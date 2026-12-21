@@ -12,8 +12,6 @@ cd "$ROOT" || exit 1
 
 # CHARMING may name another checkout. Each has a target folder of its own, as
 # Cargo takes two checkouts of one workspace for the same crates
-# CHARMING may name another checkout. Each has a target folder of its own, as
-# Cargo takes two checkouts of one workspace for the same crates
 CHARMING=${CHARMING:-../charming-rpg}
 TARGET=${CARGO_TARGET_DIR:-$ROOT/target}/charming-rpg-$(realpath "$CHARMING" | sha256sum | cut -c1-12)
 cargo build -q --manifest-path "$CHARMING/Cargo.toml" --target-dir "$TARGET" -p charming-rpg-cli || exit 1

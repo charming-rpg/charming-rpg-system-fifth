@@ -1,0 +1,80 @@
+# Fifth's checks and tests, on every push to trunk and every pull request:
+# what prek runs on a push (see .pre-commit-config.yaml), against Charming at
+# the revision in CHARMING_REV, checked out beside Fifth as ../charming-rpg.
+name: CI
+
+on:
+  push:
+    branches: [trunk]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # The Rust of Charming's Dockerfile, and Fifth's rust-version
+  RUST: "1.96"
+
+jobs:
+  check-and-test:
+    name: Checks and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out Fifth
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: charming-rpg-system-fifth
+          persist-credentials: false
+
+      - name: Read CHARMING_REV
+        id: rev
+        run: echo "charming=$(cat charming-rpg-system-fifth/CHARMING_REV)" >> "$GITHUB_OUTPUT"
+
+      - name: Check out Charming at CHARMING_REV
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: charming-rpg/charming-rpg
+          ref: ${{ steps.rev.outputs.charming }}
+          path: charming-rpg
+          persist-credentials: false
+
+      - name: Install Rust ${{ env.RUST }}
+        run: |
+          rustup toolchain install "$RUST" --profile minimal --component clippy,rustfmt
+          rustup default "$RUST"
+
+      - name: Cache Cargo's downloads and the build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            charming-rpg-system-fifth/target
+          key: fifth-${{ runner.os }}-${{ env.RUST }}-${{ steps.rev.outputs.charming }}-${{ hashFiles('charming-rpg-system-fifth/Cargo.lock') }}
+          restore-keys: |
+            fifth-${{ runner.os }}-${{ env.RUST }}-
+
+      - name: charming-rpg check and fmt --check, links to lines, and no trademarks
+        working-directory: charming-rpg-system-fifth
+        run: scripts/check.sh
+
+      - name: cargo fmt --check
+        working-directory: charming-rpg-system-fifth
+        run: cargo fmt --check
+
+      - name: cargo clippy --all-targets
+        working-directory: charming-rpg-system-fifth
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Every group of Fifth's tests
+        working-directory: charming-rpg-system-fifth
+        run: FIFTH_TEST_JOBS=$(nproc) scripts/test.sh
