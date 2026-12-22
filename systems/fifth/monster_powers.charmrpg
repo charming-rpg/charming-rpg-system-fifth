@@ -292,24 +292,6 @@ entity_type "monster_attack" {
     section = "Riders and rare cases"
     folded  = true
   }
-  # A status the hit gives as well when its attack roll had Advantage, on a
-  # target no bigger than RIDER_ADV_SIZE, as a darkmantle covers one
-  attribute "RIDER_ADV_STATUS" {
-    type    = string
-    default = ""
-    hidden  = true
-    label   = "Status as well, with Advantage"
-    section = "Riders and rare cases"
-    folded  = true
-  }
-  attribute "RIDER_ADV_SIZE" {
-    type    = string
-    default = ""
-    hidden  = true
-    label   = "That status: largest size"
-    section = "Riders and rare cases"
-    folded  = true
-  }
   # Whether its words say more than the hit plays, which the GM applies
   attribute "RIDER_PARTLY" {
     type    = bool
@@ -831,7 +813,7 @@ procedure "monster_rider" {
   }
   effect "emit" {
     when = let.fits && !let.spared && (param.attack.RIDER_CONDITION != "" || param.attack.RIDER_STATUS != "" || param.attack.RIDER_DEEP != ""
-      || param.attack.RIDER_SELF_STATUS != "" || param.attack.RIDER_ADV_STATUS != "")
+      || param.attack.RIDER_SELF_STATUS != "")
     event   = monster_rider
     targets = [param.target]
     args {
@@ -864,18 +846,12 @@ rule "monster_rider" {
 
   message = "%{ if trigger.attack.RIDER_SAVE != "" }${self.name} ${call.resist.held ? "resists" : (failed_deep(trigger.attack, default(call.resist.held, true), default(call.resist.total, 0)) ? "fails by 5 or more" : "fails")}: ${call.resist.said} against ${trigger.attack.RIDER_DC}.%{ endif }"
 
-  # The attacker's own status, and one its Advantage gives, beside the
-  # target's, so each sees the other as it starts
+  # The attacker's own status beside the target's, so each sees the other as
+  # it starts
   effect "status" {
     when   = !default(call.resist.held, false) && trigger.attack.RIDER_SELF_STATUS != ""
     status = rider_status(trigger.attack.RIDER_SELF_STATUS)
     target = trigger.source
-    source = trigger.source
-  }
-  effect "status" {
-    when   = !default(call.resist.held, false) && trigger.attack.RIDER_ADV_STATUS != "" && trigger.advantage && fits_size(self, trigger.attack.RIDER_ADV_SIZE)
-    status = rider_status(trigger.attack.RIDER_ADV_STATUS)
-    target = self
     source = trigger.source
   }
   effect "status" {
@@ -1023,7 +999,6 @@ function "rider_status" {
     stilling_venom      = status.stilling_venom
     cloaker_attached    = status.cloaker_attached
     darkmantle_attached = status.darkmantle_attached
-    darkmantle_covering = status.darkmantle_covering
     rug_smothering      = status.rug_smothering
     sheltering          = status.sheltering
     mimic_adhered       = status.mimic_adhered
@@ -1866,6 +1841,21 @@ status "darkmantle_attached" {
     rolls    = [attack]
     rolls_by = source
     flag     = advantage
+  }
+}
+
+# A darkmantle's Crush covers a Medium or smaller target when its attack roll
+# had Advantage, before it attaches (the rider's own status, in monster_rider)
+rule "darkmantle_covers" {
+  applies_to = creature
+  on         = monster_rider
+  priority   = "first"
+  when       = trigger.attack.definition == definition.darkmantle_crush && trigger.advantage && fits_size(self, "Medium") && !has_status(self, status.dead)
+
+  effect "status" {
+    status = darkmantle_covering
+    target = self
+    source = trigger.source
   }
 }
 

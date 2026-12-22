@@ -1429,6 +1429,24 @@ fn a_darkmantle_attaches_and_covers_with_advantage() {
     }
 }
 
+/// Without Advantage on the attack roll, a darkmantle's Crush attaches and
+/// does not cover (SRD 5.2.1): Brannoc standing is not Blinded.
+#[test]
+fn a_darkmantle_without_advantage_attaches_and_does_not_cover() {
+    let (game, _) = monster_hits(
+        "darkmantle",
+        "darkmantle_crush",
+        "Crush Brannoc",
+        "brannoc",
+        |_, _, _| {},
+    );
+    let brannoc = id(&game, "brannoc");
+    assert!(has(&game, brannoc, "darkmantle_attached"));
+    for status in ["darkmantle_covering", "blinded"] {
+        assert!(!has(&game, brannoc, status), "{status}");
+    }
+}
+
 /// An animated rug's Smother grapples a Medium target in place of damage,
 /// Blinded and Restrained, and smothers it as its turns start.
 #[test]
