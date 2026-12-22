@@ -878,7 +878,8 @@ reaction "opportunity_attack" {
 }
 
 # Dropping to 0: a character falls unconscious, and a monster dies, unless
-# it is a zombie whose Undead Fortitude holds (see monsters.charmrpg)
+# a rule which runs first (as Undead Fortitude, in monsters.charmrpg) has
+# raised its hit points
 rule "falls_unconscious" {
   applies_to = character
   becomes    = self.HP <= 0 && !has_status(self, status.dead)
@@ -894,9 +895,12 @@ rule "falls_unconscious" {
   }
 }
 
+# The hit points are read again as it runs, as a rule which runs first may
+# have raised them
 rule "monster_dies" {
   applies_to = monster
-  becomes    = self.HP <= 0 && !self.UNDEAD_FORTITUDE
+  becomes    = self.HP <= 0
+  when       = self.HP <= 0
   message    = "${self.name} dies."
 
   effect "status" {

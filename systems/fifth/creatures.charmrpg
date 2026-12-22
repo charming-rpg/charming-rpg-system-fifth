@@ -1748,14 +1748,6 @@ entity_type "monster" {
     default = 200
     hidden  = true
   }
-  # Zombies get up again (see monsters.charmrpg)
-  attribute "UNDEAD_FORTITUDE" {
-    label   = "Undead Fortitude"
-    type    = bool
-    section = "Defences"
-    default = false
-    hidden  = true
-  }
   attribute "CR" {
     type    = string
     section = "Kind and challenge"

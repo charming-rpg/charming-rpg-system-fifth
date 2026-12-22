@@ -1861,3 +1861,59 @@ fn a_mages_protective_magic_casts_shield_on_the_hit_against_it() {
     assert!(shielded > 0, "she never cast Shield");
     assert!(turned > 0, "no Shield turned a hit into a miss");
 }
+
+/// Undead Fortitude (SRD 5.2.1): a zombie dropped to 0 by a blow which is
+/// not Radiant or critical makes a Constitution save, DC 5 plus the damage.
+/// On a success it stays at 1 hit point and is not dead; on a failure, or
+/// whatever the save, against Radiant damage, it dies.
+#[test]
+fn undead_fortitude_keeps_a_zombie_at_one_hit_point_or_lets_it_fall() {
+    let blow = |dice: &str, kind: &str| {
+        BTreeMap::from([
+            ("dice".to_string(), Value::String(dice.into())),
+            ("kind".to_string(), Value::String(kind.into())),
+        ])
+    };
+    let hurt = |seed: u64, dice: &str, kind: &str| {
+        let mut game = crypt(seed);
+        let zombie = id(&game, "zombie");
+        let low = Edit::Set {
+            entity: zombie,
+            attribute: "HP".into(),
+            value: Value::whole(1),
+        };
+        game.edit(low, None).unwrap();
+        accepted(
+            game.run_command("deal_damage", &[zombie], blow(dice, kind))
+                .unwrap(),
+        );
+        while game.prompt().is_some() {
+            accepted(game.answer(false, Answerer::Player).unwrap());
+        }
+        let log = game.event_log();
+        (
+            number(&game, zombie, "HP"),
+            has(&game, zombie, "dead"),
+            saves_with(&game, "con_save"),
+            log,
+        )
+    };
+    let (mut stood, mut fell) = (false, false);
+    for seed in 1..=40 {
+        // A blow of 1 or 2: DC 6 or 7, which most rolls on the d20 meet
+        let (hp, dead, saves, log) = hurt(seed, "1d2", "slashing");
+        assert_eq!(saves.len(), 1, "seed {seed}");
+        if dead {
+            fell = true;
+        } else {
+            assert_eq!(hp, 1, "seed {seed} {log:?}");
+            assert!(!log.iter().any(|l| l.contains("dies")), "{log:?}");
+            stood = true;
+        }
+        // Radiant damage allows no save
+        let (_, dead, saves, _) = hurt(seed, "1d2", "radiant");
+        assert!(saves.is_empty(), "seed {seed}");
+        assert!(dead, "seed {seed}");
+    }
+    assert!(stood && fell, "stood {stood}, fell {fell}");
+}

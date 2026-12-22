@@ -183,29 +183,26 @@ function "undone" {
 
 # Undead Fortitude: dropped to 0 by anything but radiant damage or a
 # critical hit, a zombie makes a Constitution save, DC 5 + the damage, to
-# stay at 1 hit point
+# stay at 1 hit point. It runs before monster_dies (combat.charmrpg), which
+# looks again at the hit points: a zombie which stands is not dying, and
+# one which falls, or is not given the save, dies as any monster does
 rule "undead_fortitude" {
   applies_to = monster
   on         = hurt
-  when       = self.UNDEAD_FORTITUDE && self.HP <= 0 && !has_status(self, status.dead)
+  priority   = "first"
+  when       = self.definition == definition.zombie && self.HP <= 0 && !has_status(self, status.dead) && !undone(trigger.parts, trigger.crit)
 
   effect "save" "fort" {
-    when    = !undone(trigger.parts, trigger.crit)
     ability = "CON"
     dc      = 5 + trigger.amount
   }
 
-  message = "${self.name} %{ if !undone(trigger.parts, trigger.crit) && call.fort.held }lurches up again.%{ else }falls for good.%{ endif }"
+  message = "${self.name} %{ if call.fort.held }lurches up again.%{ else }falls for good.%{ endif }"
 
   effect "set" {
-    when      = !undone(trigger.parts, trigger.crit) && call.fort.held
+    when      = call.fort.held
     attribute = self.HP
     value     = 1
-  }
-  effect "status" {
-    when   = undone(trigger.parts, trigger.crit) || !call.fort.held
-    status = dead
-    target = self
   }
 }
 
