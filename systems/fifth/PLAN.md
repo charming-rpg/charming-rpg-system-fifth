@@ -97,6 +97,12 @@ difference and a gap to close. Each is listed once.
 * **Rings:** the SRD says only that a ring goes "on a finger", so Fifth sets
   no limit of two. Attunement, three items at most, limits the rings which
   do anything
+* **An item attuned by the GM:** one the GM or a scenario made attuned by
+  hand names no creature, so it is its holder's, whoever holds it, and the
+  24 hours more than 100 feet away (Ending Attunement) are not counted for
+  it: the GM ends it. For one attuned by an action, a GM's edit sets nothing
+  off, so an item the GM moves far, or a creature the GM moves away from it,
+  has its day counted from the next round passing
 * **Spell Scroll price:** a Spell Scroll costs 30 GP, the SRD's price of a
   cantrip's. A scroll does not know its spell's level, so it takes the
   least of its kinds. An item whose rarity varies costs its least costly

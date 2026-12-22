@@ -859,6 +859,10 @@ rule "attunement_far_starts" {
       who = self.ATTUNED_TO
     }
   }
+  effect "set" {
+    attribute = self.FAR_CLOCK
+    value     = self.ATTUNED_TO
+  }
 }
 
 rule "attunement_far_stops" {
@@ -867,6 +871,51 @@ rule "attunement_far_stops" {
 
   effect "unschedule" {
     key = ["far", self]
+  }
+  effect "set" {
+    attribute = self.FAR_CLOCK
+    value     = null
+  }
+}
+
+# A GM's edit sets nothing off (see An edit sets nothing off in
+# docs/engine/gm.md), so the GM moving an item to another map, or the creature
+# it is attuned to, does not make it far at that moment, to the rules above.
+# Each round passing reads it as it is, so the day is counted from the round
+# after the edit, and stops as the edit is undone
+rule "attunement_far_noticed" {
+  applies_to = item
+  on         = round_passes
+  when       = self.ATTUNED && self.ATTUNED_TO != null && self.FAR_CLOCK != self.ATTUNED_TO && attuned_and_far(self)
+
+  message = "${self.name} is more than 100 feet from ${self.ATTUNED_TO.name}: in 24 hours ${self.ATTUNED_TO.name} is no longer attuned to it."
+
+  effect "schedule" {
+    event  = attunement_far_ends
+    target = self
+    after  = 14400
+    key    = ["far", self]
+    args {
+      who = self.ATTUNED_TO
+    }
+  }
+  effect "set" {
+    attribute = self.FAR_CLOCK
+    value     = self.ATTUNED_TO
+  }
+}
+
+rule "attunement_far_forgotten" {
+  applies_to = item
+  on         = round_passes
+  when       = self.FAR_CLOCK != null && !attuned_and_far(self)
+
+  effect "unschedule" {
+    key = ["far", self]
+  }
+  effect "set" {
+    attribute = self.FAR_CLOCK
+    value     = null
   }
 }
 
@@ -883,6 +932,10 @@ rule "attunement_far_ends" {
   }
   effect "set" {
     attribute = self.ATTUNED_TO
+    value     = null
+  }
+  effect "set" {
+    attribute = self.FAR_CLOCK
     value     = null
   }
 }

@@ -505,3 +505,135 @@ fn attunement_ends_when_the_item_is_far_for_a_day() {
         "Brannoc's day ended, but the item is Wren's now"
     );
 }
+
+/// The queue holds the day an item is far for.
+fn far_clock_runs(game: &Game<MemoryStorage>) -> bool {
+    game.world()
+        .time
+        .queue
+        .iter()
+        .any(|s| s.event == "attunement_far_ends")
+}
+
+/// Ending Attunement: "if the item has been more than 100 feet away for at
+/// least 24 hours". An item the GM moves to another map is far, as `in_range`
+/// is false across maps. A GM's edit sets nothing off (see An edit sets
+/// nothing off in docs/engine/gm.md), so the day is counted from the round
+/// which passes after it, as every round reads the item as it is, and a GM who
+/// brings it back before the day is over stops the count the same way.
+#[test]
+fn an_item_the_gm_moves_to_another_map_is_far_and_attunement_ends_in_a_day() {
+    let (mut game, _brannoc, amulet) = attuned_beside_an_amulet();
+    assert!(attuned(&game, amulet));
+    let crypt = id(&game, "crypt");
+    let moved = Edit::Move {
+        entity: amulet,
+        to: crypt,
+        holder: None,
+    };
+    accepted(game.edit(moved, None).unwrap());
+    assert!(!far_clock_runs(&game), "an edit sets nothing off");
+    pass_rounds(&mut game, 1);
+    assert!(far_clock_runs(&game), "counted from the next round");
+    pass_rounds(&mut game, 14399);
+    assert!(attuned(&game, amulet), "not yet 24 hours");
+    pass_rounds(&mut game, 1);
+    assert!(!attuned(&game, amulet), "24 hours");
+    assert_eq!(game.attribute(amulet, "ATTUNED_TO").unwrap(), Value::Null);
+
+    // The GM brings it back before the day is over: it stays, and the next
+    // time it goes far, the day is counted again from the start
+    let (mut game, _brannoc, amulet) = attuned_beside_an_amulet();
+    let moved = Edit::Move {
+        entity: amulet,
+        to: id(&game, "crypt"),
+        holder: None,
+    };
+    accepted(game.edit(moved, None).unwrap());
+    pass_rounds(&mut game, 10000);
+    let back = Edit::Move {
+        entity: amulet,
+        to: id(&game, "field"),
+        holder: None,
+    };
+    accepted(game.edit(back, None).unwrap());
+    on_the_field(&mut game, amulet, 2);
+    pass_rounds(&mut game, 1);
+    assert!(!far_clock_runs(&game), "near again, so the clock stopped");
+    pass_rounds(&mut game, 10000);
+    assert!(attuned(&game, amulet));
+    let away = Edit::Move {
+        entity: amulet,
+        to: id(&game, "crypt"),
+        holder: None,
+    };
+    accepted(game.edit(away, None).unwrap());
+    pass_rounds(&mut game, 1 + 10000);
+    assert!(attuned(&game, amulet), "a new day, not the one before");
+    pass_rounds(&mut game, 4400);
+    assert!(!attuned(&game, amulet));
+}
+
+/// The GM moving the creature, as a party is moved to another map, leaves its
+/// item far as well.
+#[test]
+fn a_creature_the_gm_moves_to_another_map_leaves_its_item_far() {
+    let (mut game, brannoc, amulet) = attuned_beside_an_amulet();
+    let moved = Edit::Move {
+        entity: brannoc,
+        to: id(&game, "crypt"),
+        holder: None,
+    };
+    accepted(game.edit(moved, None).unwrap());
+    pass_rounds(&mut game, 1);
+    assert!(far_clock_runs(&game));
+    pass_rounds(&mut game, 14400);
+    assert!(!attuned(&game, amulet), "24 hours");
+}
+
+/// An item the GM or a scenario made attuned by hand names no creature: it is
+/// "its holder's" (see ATTUNED_TO in items.charmrpg), whoever holds it, so
+/// there is no creature for the 24 hours far from it to count against. It
+/// stays attuned, with no clock, until the GM ends it.
+#[test]
+fn an_item_made_attuned_by_hand_names_no_creature_and_keeps_no_clock() {
+    let defs = crypt_defs_with(FIELD, ("crypt", "crypt"), "field_hand");
+    let mut game =
+        Game::create_seeded(defs, MemoryStorage::default(), Box::new(FixedClock(0)), 1).unwrap();
+    automatic(&mut game);
+    let brannoc = id(&game, "brannoc");
+    let made = Edit::Create {
+        description: None,
+        key: Some("amulet_of_health".into()),
+        name: "amulet_of_health".into(),
+        entity_type: None,
+        definition: Some("amulet_of_health".into()),
+        location: Some(brannoc),
+        holder: Some("pack".into()),
+        values: BTreeMap::new(),
+    };
+    game.edit(made, None).unwrap();
+    let amulet = id(&game, "amulet_of_health");
+    let set = Edit::Set {
+        entity: amulet,
+        attribute: "ATTUNED".into(),
+        value: Value::Bool(true),
+    };
+    accepted(game.edit(set, None).unwrap());
+    let field = id(&game, "field");
+    for who in [amulet, brannoc] {
+        let moved = Edit::Move {
+            entity: who,
+            to: field,
+            holder: None,
+        };
+        accepted(game.edit(moved, None).unwrap());
+    }
+    on_the_field(&mut game, amulet, 2);
+    on_the_field(&mut game, brannoc, 0);
+    walks_to(&mut game, brannoc, 32);
+    pass_rounds(&mut game, 20000);
+    assert!(!far_clock_runs(&game));
+    assert!(attuned(&game, amulet), "the GM's to end");
+    assert_eq!(game.attribute(amulet, "ATTUNED_TO").unwrap(), Value::Null);
+}
