@@ -574,6 +574,89 @@ fn an_item_the_gm_moves_to_another_map_is_far_and_attunement_ends_in_a_day() {
     assert!(!attuned(&game, amulet));
 }
 
+/// How many days far are being counted, one for each item.
+fn far_clocks(game: &Game<MemoryStorage>) -> usize {
+    game.world()
+        .time
+        .queue
+        .iter()
+        .filter(|s| s.event == "attunement_far_ends")
+        .count()
+}
+
+/// Each attuned item counts its own day. Brannoc is attuned to the amulet and
+/// to a headband he wears; the GM takes both to another map, and gives the
+/// headband back into his pack part-way through the day. The headband's count
+/// stops and it stays his; the amulet's goes on, and ends at its own day.
+#[test]
+fn two_items_count_their_own_days_and_one_given_back_stays_attuned() {
+    let (mut game, brannoc, amulet) = attuned_beside_an_amulet();
+    let made = Edit::Create {
+        description: None,
+        key: Some("headband_of_intellect".into()),
+        name: "headband_of_intellect".into(),
+        entity_type: None,
+        definition: Some("headband_of_intellect".into()),
+        location: Some(brannoc),
+        holder: Some("pack".into()),
+        values: BTreeMap::new(),
+    };
+    game.edit(made, None).unwrap();
+    let headband = id(&game, "headband_of_intellect");
+    let given = offer(&game, brannoc, "put_on", "Put on headband_of_intellect");
+    accepted(take(&mut game, brannoc, "put_on", given));
+    let given = offer(&game, brannoc, "attune", "Attune to headband_of_intellect");
+    accepted(take(&mut game, brannoc, "attune", given));
+    assert!(attuned(&game, amulet) && attuned(&game, headband));
+
+    let crypt = id(&game, "crypt");
+    for item in [amulet, headband] {
+        let moved = Edit::Move {
+            entity: item,
+            to: crypt,
+            holder: None,
+        };
+        accepted(game.edit(moved, None).unwrap());
+    }
+    pass_rounds(&mut game, 1);
+    assert_eq!(far_clocks(&game), 2, "a day for each");
+    pass_rounds(&mut game, 5000);
+
+    // The GM gives the headband back, into Brannoc's pack
+    let back = Edit::Move {
+        entity: headband,
+        to: brannoc,
+        holder: Some("pack".into()),
+    };
+    accepted(game.edit(back, None).unwrap());
+    pass_rounds(&mut game, 1);
+    assert_eq!(
+        far_clocks(&game),
+        1,
+        "the headband's day stopped, the amulet's not"
+    );
+    assert_eq!(game.attribute(headband, "FAR_CLOCK").unwrap(), Value::Null);
+    assert_eq!(
+        game.attribute(amulet, "FAR_CLOCK").unwrap(),
+        Value::Entity(brannoc)
+    );
+
+    // The amulet's day ends as it would alone, 24 hours from the round after
+    // it went; the headband, given back, stays
+    pass_rounds(&mut game, 9398);
+    assert!(attuned(&game, amulet), "not yet the amulet's 24 hours");
+    pass_rounds(&mut game, 1);
+    assert!(!attuned(&game, amulet), "the amulet's 24 hours");
+    assert!(attuned(&game, headband), "given back before its day ended");
+    assert_eq!(
+        game.attribute(headband, "ATTUNED_TO").unwrap(),
+        Value::Entity(brannoc)
+    );
+    pass_rounds(&mut game, 20000);
+    assert!(attuned(&game, headband));
+    assert_eq!(far_clocks(&game), 0);
+}
+
 /// The GM moving the creature, as a party is moved to another map, leaves its
 /// item far as well.
 #[test]
