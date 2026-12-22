@@ -32,7 +32,7 @@ table "monster_played_spells" {
   # Which action below plays it
   column "PATTERN" {
     type   = enum
-    values = ["attack", "save_target", "save_area", "heal", "bless", "sanctuary", "invisibility", "command", "hold_person", "ice_knife", "misty_step", "lesser_restoration", "dispel", "magic_missile", "guiding_bolt", "place", "spiritual_weapon", "scorching_ray", "sleep", "fly", "wall", "hazard", "word"]
+    values = ["attack", "save_target", "save_area", "heal", "bless", "sanctuary", "invisibility", "command", "hold_person", "ice_knife", "misty_step", "lesser_restoration", "dispel", "magic_missile", "guiding_bolt", "place", "spiritual_weapon", "scorching_ray", "sleep", "fly", "wall", "hazard", "power_word_kill", "power_word_stun"]
   }
   column "POWER" {
     type = definition
@@ -281,13 +281,13 @@ action "monster_spell_save_target" {
       source      = self
       ability     = default(table.spells[row.SPELL].SAVE, "")
       dc          = row.DC
-      parts       = damage_parts(default(table.spells[row.SPELL].DICE_COUNT, 0) > 0 ? roll.damage.total + table.spell_save_targets["cast_${row.SPELL}"].PLUS : 0, default(table.spells[row.SPELL].DAMAGE_TYPE, ""))
+      parts       = damage_parts(default(table.spells[row.SPELL].DICE_COUNT, 0) > 0 ? roll.damage.total + table.spell_save_targets["cast_${row.SPELL}"].DAMAGE_PLUS : 0, default(table.spells[row.SPELL].DAMAGE_TYPE, ""))
       half        = table.spell_save_targets["cast_${row.SPELL}"].HALF
       condition   = table.spell_save_targets["cast_${row.SPELL}"].CONDITION
       level       = cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
       lasts       = row.LASTS > 0 ? row.LASTS : (table.spell_save_targets["cast_${row.SPELL}"].LASTS > 0 ? table.spell_save_targets["cast_${row.SPELL}"].LASTS : null)
       concentrate = table.spell_save_targets["cast_${row.SPELL}"].CONCENTRATION
-      raises      = table.spell_save_targets["cast_${row.SPELL}"].RAISES
+      cast        = "cast_${row.SPELL}"
     }
   }
   # One kept up with no condition to hold it, as Mind Spike
@@ -299,11 +299,10 @@ action "monster_spell_save_target" {
   }
 }
 
-# A word of power, as spell_word_pattern: the target's Hit Points against the
-# spell's limit, with no save, and Power Word Stun's Stunned target saving
-# against the stat block's DC
-action "monster_spell_word" {
-  for_each  = filter(table.monster_played_spells, each.PATTERN == "word")
+# Power Word Kill, as a character's (see cast_power_word_kill in
+# spell_patterns.charmrpg): the target's Hit Points against 100, with no save
+action "monster_power_word_kill" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "power_word_kill")
   label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)} on ${input.target.name}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
   actor     = monster
   ability   = row.POWER
@@ -333,14 +332,48 @@ action "monster_spell_word" {
   message = "${self.name} speaks ${monster_spell_name(row.NAME, row.VERSION)} at ${input.target.name}."
 
   effect "emit" {
-    event  = spell_word
+    event  = power_word_kill
     target = input.target
     args {
       source = self
-      word   = table.spell_words["cast_${row.SPELL}"].WORD
-      limit  = table.spell_words["cast_${row.SPELL}"].LIMIT
+      parts  = damage_parts(roll.damage.total, default(table.spells[row.SPELL].DAMAGE_TYPE, ""))
+    }
+  }
+}
+
+# Power Word Stun, as a character's (see cast_power_word_stun in
+# spell_patterns.charmrpg): the target's Hit Points against 150, with no save,
+# and the Stunned target saving against the stat block's DC
+action "monster_power_word_stun" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "power_word_stun")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)} on ${input.target.name}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, max(5, default(table.spells[row.SPELL].RANGE, 0))) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} speaks ${monster_spell_name(row.NAME, row.VERSION)} at ${input.target.name}."
+
+  effect "emit" {
+    event  = power_word_stun
+    target = input.target
+    args {
+      source = self
       dc     = row.DC
-      parts  = damage_parts(default(table.spells[row.SPELL].DICE_COUNT, 0) > 0 ? roll.damage.total : 0, default(table.spells[row.SPELL].DAMAGE_TYPE, ""))
       level  = cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
     }
   }

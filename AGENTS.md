@@ -36,6 +36,10 @@ The one exception is the SRD's attribution, which its licence requires word for 
 
 Fifth is content. Where Fifth needs something Charming's language cannot say, the language gains a general building block, in Charming's repository first, and Fifth uses it once a released Charming has it, or once the copy beside this one does. Nothing specific to Fifth goes into Charming, and Charming's repository names Fifth only by a link to this one.
 
+## Tables hold values, the DSL holds behaviour
+
+A column of a CSV table says a value which several rows may give (a number, dice, a condition, a damage type), read the same way for each. A column which only one row sets, or whose values choose between branches written for particular rows (a flag such as "raises a zombie", an enum such as "kill" or "stun"), is behaviour in disguise: write it as rules or definitions of their own in the DSL, keyed on the thing they are for. For example, Finger of Death's flat 30 is `DAMAGE_PLUS`, a value Disintegrate's 40 shares, but the zombie it raises is a rule on Finger of Death.
+
 ## Checking a change
 
 * `scripts/check.sh` runs `charming-rpg check` and `charming-rpg fmt --check` over the system and each scenario. Content stays formatted with `charming-rpg fmt`

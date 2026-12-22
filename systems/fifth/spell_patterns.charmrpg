@@ -17,8 +17,6 @@
 # * spell_save_selfs.csv: every other creature within `SIZE` feet of the
 #   caster makes a save
 # * spell_heals.csv: up to `TARGETS` creatures regain hit points
-# * spell_words.csv: a word which acts on one creature by its Hit Points,
-#   with no save, as Power Word Kill and Power Word Stun
 #
 # Anything else is cast by "Cast", spending its slot and saying what it
 # does, which the GM applies (see cast_spell below). What a pattern leaves
@@ -110,42 +108,9 @@ table "spell_save_targets" {
     default = 0
   }
   # Damage added to the dice, as Finger of Death's 30
-  column "PLUS" {
+  column "DAMAGE_PLUS" {
     type    = number
     default = 0
-  }
-  # Whether a Humanoid it kills rises (Finger of Death), which the GM is
-  # reminded of
-  column "RAISES" {
-    type    = bool
-    default = false
-  }
-}
-
-# A word which acts on a creature by its current Hit Points, with no save
-table "spell_words" {
-  source = "spells/spell_words.csv"
-  key    = "id"
-
-  column "id" {
-    type = string
-  }
-  column "SPELL" {
-    type = definition
-  }
-  column "SPELL_LEVEL" {
-    type = number
-  }
-  # The Hit Points at or under which it acts
-  column "LIMIT" {
-    type = number
-  }
-  # What it does: "kill" (a target at or under the limit dies, and one over it
-  # takes the spell's damage) or "stun" (one at or under it is Stunned, and one
-  # over it has Speed 0 until the start of the caster's next turn)
-  column "WORD" {
-    type   = enum
-    values = ["kill", "stun"]
   }
 }
 
@@ -700,10 +665,12 @@ event "spell_save" {
     type    = number
     default = null
   }
-  # Whether a Humanoid it kills rises as a Zombie (Finger of Death)
-  param "raises" {
-    type    = bool
-    default = false
+  # The row of spell_save_targets.csv which cast it, for what a rule of one spell's own does with
+  # its save (see `finger_of_death_marks`); "" for a hazard's, a monster's
+  # breath or anything which is not a row of that table
+  param "cast" {
+    type    = string
+    default = ""
   }
 }
 
@@ -726,17 +693,6 @@ rule "spell_save" {
     target = self
     parts  = trigger.parts
     half   = save_share(self, trigger.ability, trigger.half, call.save.held) == "half"
-  }
-  # Finger of Death (SRD 5.2.1): "A Humanoid killed by this spell rises at the
-  # start of your next turn as a Zombie ... that follows your verbal orders."
-  # What it raises is its caster's to command, which a monster cannot, so
-  # the GM is reminded to raise it (see `finger_marked`)
-  effect "status" {
-    when   = trigger.raises && contains(self.KIND, "humanoid")
-    status = finger_marked
-    target = self
-    source = trigger.source
-    lasts  = 1
   }
   # For as long as it says, or with no time, as a hazard's restraint, until
   # it is ended
@@ -877,13 +833,13 @@ action "spell_save_target_pattern" {
       source      = self
       ability     = source.SAVE
       dc          = spell_dc(self, casting(self, source))
-      parts       = damage_parts(source.DICE_COUNT > 0 ? roll.damage.total + row.PLUS + spell_damage_bonus(self, source, source.DAMAGE_TYPE) : 0, source.DAMAGE_TYPE)
+      parts       = damage_parts(source.DICE_COUNT > 0 ? roll.damage.total + row.DAMAGE_PLUS + spell_damage_bonus(self, source, source.DAMAGE_TYPE) : 0, source.DAMAGE_TYPE)
       half        = row.HALF
       condition   = row.CONDITION
       level       = cast_at(input.level, row.SPELL_LEVEL)
       lasts       = row.LASTS > 0 ? row.LASTS : null
       concentrate = row.CONCENTRATION
-      raises      = row.RAISES
+      cast        = row.id
     }
   }
   # One kept up with no condition to hold it, as Mind Spike
@@ -899,20 +855,16 @@ action "spell_save_target_pattern" {
   }
 }
 
-# A word of power (SRD 5.2.1): Power Word Kill, "You compel one creature you
-# can see within range to die. If the target has 100 Hit Points or fewer, it
-# dies. Otherwise, it takes 12d12 Psychic damage." Power Word Stun, "If the
-# target has 150 Hit Points or fewer, it has the Stunned condition. Otherwise,
-# its Speed is 0 until the start of your next turn. The Stunned target makes a
-# Constitution saving throw at the end of each of its turns, ending the
-# condition on itself on a success." Neither has a save to begin with, so no
-# Magic Resistance, and the Hit Points are the creature's current ones
-action "spell_word_pattern" {
-  for_each = table.spell_words
-  label    = "${source.name} on ${input.target.name}${slot_text(input.level, row.SPELL_LEVEL)}${free_note(self, source, input.level)}"
-  actor    = character
-  ability  = row.SPELL
-  when     = can_cast(self) && cast_offered(self, source)
+# Power Word Kill (SRD 5.2.1): "You compel one creature you can see within
+# range to die. If the target has 100 Hit Points or fewer, it dies. Otherwise,
+# it takes 12d12 Psychic damage." It has no save, so no Magic Resistance, and
+# the Hit Points are the creature's current ones. A monster's (see
+# monster_power_word_kill in monster_spells.charmrpg) sends the same event
+action "cast_power_word_kill" {
+  label   = "Power Word Kill on ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = power_word_kill
+  when    = can_cast(self) && cast_offered(self, source)
   settings {
     kind  = "save"
     range = max(5, source.RANGE)
@@ -920,7 +872,7 @@ action "spell_word_pattern" {
 
   input "level" {
     label        = "Which slot?"
-    options      = cast_levels(self, row.SPELL_LEVEL, source)
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
     option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
   }
   input "target" {
@@ -931,7 +883,7 @@ action "spell_word_pattern" {
 
   roll "damage" {
     label = "damage"
-    dice  = dice(max(1, spell_dice(self, source.DICE_COUNT, source.UPCAST, row.SPELL_LEVEL, input.level)), max(2, source.DICE_SIDES))
+    dice  = dice(max(1, spell_dice(self, source.DICE_COUNT, source.UPCAST, source.SPELL_LEVEL, input.level)), max(2, source.DICE_SIDES))
     tags  = concat([roll_tag.damage], kind_tags(source.DAMAGE_TYPE))
   }
 
@@ -948,15 +900,11 @@ action "spell_word_pattern" {
   message = "${self.name} speaks ${source.name} at ${input.target.name}."
 
   effect "emit" {
-    event  = spell_word
+    event  = power_word_kill
     target = input.target
     args {
       source = self
-      word   = row.WORD
-      limit  = row.LIMIT
-      dc     = spell_dc(self, casting(self, source))
-      parts  = damage_parts(source.DICE_COUNT > 0 ? roll.damage.total : 0, source.DAMAGE_TYPE)
-      level  = cast_at(input.level, row.SPELL_LEVEL)
+      parts  = damage_parts(roll.damage.total, source.DAMAGE_TYPE)
     }
   }
   effect "spent_initiate_cast" {
@@ -965,53 +913,116 @@ action "spell_word_pattern" {
   }
 }
 
-event "spell_word" {
+event "power_word_kill" {
   param "source" {}
-  param "word" {
-    type = string
+  param "parts" {}
+}
+
+rule "power_word_kill" {
+  applies_to = creature
+  on         = power_word_kill
+  when       = !has_status(self, status.dead)
+
+  message = "${trigger.source.name}'s word falls on ${self.name}, who has ${self.HP} Hit Points."
+
+  # At 100 or fewer, it dies
+  effect "status" {
+    when   = self.HP <= 100
+    status = dead
+    target = self
+    source = trigger.source
   }
-  param "limit" {
-    type = number
+  effect "set" {
+    when      = self.HP <= 100
+    attribute = self.HP
+    value     = 0
   }
-  # The save Power Word Stun's Stunned target repeats
+  # and over it, takes the damage
+  effect "take_parts" {
+    when   = self.HP > 100 && sum([for p in trigger.parts : p.total]) > 0
+    target = self
+    parts  = trigger.parts
+  }
+}
+
+# Power Word Stun (SRD 5.2.1): "You overwhelm the mind of one creature you can
+# see within range. If the target has 150 Hit Points or fewer, it has the
+# Stunned condition. Otherwise, its Speed is 0 until the start of your next
+# turn. The Stunned target makes a Constitution saving throw at the end of
+# each of its turns, ending the condition on itself on a success." It has no
+# save to begin with, and the Hit Points are the creature's current ones. A
+# monster's (see monster_power_word_stun in monster_spells.charmrpg) sends
+# the same event, with its stat block's DC
+action "cast_power_word_stun" {
+  label   = "Power Word Stun on ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = power_word_stun
+  when    = can_cast(self) && cast_offered(self, source)
+  settings {
+    kind  = "save"
+    range = max(5, source.RANGE)
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} speaks ${source.name} at ${input.target.name}."
+
+  effect "emit" {
+    event  = power_word_stun
+    target = input.target
+    args {
+      source = self
+      dc     = spell_dc(self, casting(self, source))
+      level  = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+event "power_word_stun" {
+  param "source" {}
+  # The save the Stunned target repeats
   param "dc" {
     type = number
   }
-  param "parts" {}
   param "level" {
     type    = number
     default = null
   }
 }
 
-rule "spell_word" {
+rule "power_word_stun" {
   applies_to = creature
-  on         = spell_word
+  on         = power_word_stun
   when       = !has_status(self, status.dead)
 
   message = "${trigger.source.name}'s word falls on ${self.name}, who has ${self.HP} Hit Points."
 
-  # Power Word Kill: at or under the limit, it dies
+  # At 150 or fewer, Stunned
   effect "status" {
-    when   = trigger.word == "kill" && self.HP <= trigger.limit
-    status = dead
-    target = self
-    source = trigger.source
-  }
-  effect "set" {
-    when      = trigger.word == "kill" && self.HP <= trigger.limit
-    attribute = self.HP
-    value     = 0
-  }
-  # and over it, takes the damage
-  effect "take_parts" {
-    when   = trigger.word == "kill" && self.HP > trigger.limit && sum([for p in trigger.parts : p.total]) > 0
-    target = self
-    parts  = trigger.parts
-  }
-  # Power Word Stun: at or under the limit, Stunned
-  effect "status" {
-    when   = trigger.word == "stun" && self.HP <= trigger.limit
+    when   = self.HP <= 150
     status = word_stunned
     target = self
     source = trigger.source
@@ -1020,13 +1031,13 @@ rule "spell_word" {
     }
   }
   effect "set" {
-    when      = trigger.word == "stun" && self.HP <= trigger.limit
+    when      = self.HP <= 150
     attribute = self.WORD_DC
     value     = trigger.dc
   }
   # and over it, no Speed until the start of the caster's next turn
   effect "status" {
-    when   = trigger.word == "stun" && self.HP > trigger.limit
+    when   = self.HP > 150
     status = word_stilled
     target = self
     source = trigger.source
@@ -1581,6 +1592,23 @@ function "finger_caster" {
   param "who" {}
 
   value = first([for i in statuses(param.who) : i.source if i.status == status.finger_marked])
+}
+
+# Finger of Death (SRD 5.2.1): "A Humanoid killed by this spell rises at the
+# start of your next turn as a Zombie ... that follows your verbal orders."
+# What it raises is its caster's to command, which a monster cannot, so the
+# GM is reminded to raise it, if the creature dies of it this round
+rule "finger_of_death_marks" {
+  applies_to = creature
+  on         = spell_save
+  when       = trigger.cast == "cast_finger_of_death" && contains(self.KIND, "humanoid") && !has_status(self, status.dead)
+
+  effect "status" {
+    status = finger_marked
+    target = self
+    source = trigger.source
+    lasts  = 1
+  }
 }
 
 rule "finger_of_death_raises" {

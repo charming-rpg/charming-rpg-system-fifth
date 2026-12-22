@@ -59,6 +59,8 @@ fn a_monster_casts_by_the_rules_each_spell_a_character_does() {
         ("fly", "fly"),
         ("wall", "wall_of_fire"),
         ("hazard", "insect_plague"),
+        ("power_word_kill", "power_word_kill"),
+        ("power_word_stun", "power_word_stun"),
     ];
     let mut played: Vec<String> = by_hand.iter().map(|(_, s)| s.to_string()).collect();
     played.push("spirit_guardians".to_string());
@@ -67,7 +69,6 @@ fn a_monster_casts_by_the_rules_each_spell_a_character_does() {
         ("attack", "spells/spell_attacks.csv"),
         ("save_target", "spells/spell_save_targets.csv"),
         ("save_area", "spells/spell_save_areas.csv"),
-        ("word", "spells/spell_words.csv"),
     ] {
         let theirs = pattern(characters);
         played.extend(theirs.iter().cloned());
