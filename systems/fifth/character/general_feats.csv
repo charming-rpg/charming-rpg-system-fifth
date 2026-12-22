@@ -1,0 +1,273 @@
+id,name,description,KEY,STR_UP,DEX_UP,CON_UP,INT_UP,WIS_UP,CHA_UP,REPEATABLE,NEEDS,MIN_LEVEL,MAX,grants,BRIEF,image_focus
+asi_str,Ability Score Improvement: Strength +2,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,2,,,,,,true,,4,20,ability_score_improvement,,35
+asi_dex,Ability Score Improvement: Dexterity +2,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,,2,,,,,true,,4,20,ability_score_improvement,,35
+asi_con,Ability Score Improvement: Constitution +2,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,,,2,,,,true,,4,20,ability_score_improvement,,35
+asi_int,Ability Score Improvement: Intelligence +2,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,,,,2,,,true,,4,20,ability_score_improvement,,35
+asi_wis,Ability Score Improvement: Wisdom +2,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,,,,,2,,true,,4,20,ability_score_improvement,,35
+asi_cha,Ability Score Improvement: Charisma +2,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,,,,,,2,true,,4,20,ability_score_improvement,,35
+asi_str_dex,Ability Score Improvement: Strength and Dexterity +1,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,1,1,,,,,true,,4,20,ability_score_improvement,,35
+asi_str_con,Ability Score Improvement: Strength and Constitution +1,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,1,,1,,,,true,,4,20,ability_score_improvement,,35
+asi_str_int,Ability Score Improvement: Strength and Intelligence +1,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,1,,,1,,,true,,4,20,ability_score_improvement,,35
+asi_str_wis,Ability Score Improvement: Strength and Wisdom +1,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,1,,,,1,,true,,4,20,ability_score_improvement,,35
+asi_str_cha,Ability Score Improvement: Strength and Charisma +1,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,1,,,,,1,true,,4,20,ability_score_improvement,,35
+asi_dex_con,Ability Score Improvement: Dexterity and Constitution +1,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,,1,1,,,,true,,4,20,ability_score_improvement,,35
+asi_dex_int,Ability Score Improvement: Dexterity and Intelligence +1,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,,1,,1,,,true,,4,20,ability_score_improvement,,35
+asi_dex_wis,Ability Score Improvement: Dexterity and Wisdom +1,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,,1,,,1,,true,,4,20,ability_score_improvement,,35
+asi_dex_cha,Ability Score Improvement: Dexterity and Charisma +1,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,,1,,,,1,true,,4,20,ability_score_improvement,,35
+asi_con_int,Ability Score Improvement: Constitution and Intelligence +1,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,,,1,1,,,true,,4,20,ability_score_improvement,,35
+asi_con_wis,Ability Score Improvement: Constitution and Wisdom +1,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,,,1,,1,,true,,4,20,ability_score_improvement,,35
+asi_con_cha,Ability Score Improvement: Constitution and Charisma +1,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,,,1,,,1,true,,4,20,ability_score_improvement,,35
+asi_int_wis,Ability Score Improvement: Intelligence and Wisdom +1,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,,,,1,1,,true,,4,20,ability_score_improvement,,35
+asi_int_cha,Ability Score Improvement: Intelligence and Charisma +1,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,,,,1,,1,true,,4,20,ability_score_improvement,,35
+asi_wis_cha,Ability Score Improvement: Wisdom and Charisma +1,"Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+**Repeatable.** You can take this feat more than once.",asi,,,,,1,1,true,,4,20,ability_score_improvement,,35
+grappler_str,"Grappler, with Strength +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase your Strength or Dexterity score by 1, to a maximum of 20.
+
+**Punch and Grab.** When you hit a creature with an Unarmed Strike as part of the Attack action on your turn, you can use both the Damage and the Grapple option. You can use this benefit only once per turn.
+
+**Attack Advantage.** You have Advantage on attack rolls against a creature Grappled by you.
+
+**Fast Wrestler.** You don’t have to spend extra movement to move a creature Grappled by you if the creature is your size or smaller.",grappler,1,,,,,,,STR;DEX,4,20,grappler,"Better at wrestling: hit with an Unarmed Strike and grab in the same blow, and fight a creature you have grappled with Advantage.",55
+grappler_dex,"Grappler, with Dexterity +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase your Strength or Dexterity score by 1, to a maximum of 20.
+
+**Punch and Grab.** When you hit a creature with an Unarmed Strike as part of the Attack action on your turn, you can use both the Damage and the Grapple option. You can use this benefit only once per turn.
+
+**Attack Advantage.** You have Advantage on attack rolls against a creature Grappled by you.
+
+**Fast Wrestler.** You don’t have to spend extra movement to move a creature Grappled by you if the creature is your size or smaller.",grappler,,1,,,,,,STR;DEX,4,20,grappler,"Better at wrestling: hit with an Unarmed Strike and grab in the same blow, and fight a creature you have grappled with Advantage.",55
+boon_combat_prowess_str,"Boon of Combat Prowess, with Strength +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Peerless Aim.** When you miss with an attack roll, you can hit instead. Once you use this benefit, you can’t use it again until the start of your next turn.",boon_combat_prowess,1,,,,,,,,19,30,boon_combat_prowess,"Turn a miss into a hit, once until your next turn.",50
+boon_combat_prowess_dex,"Boon of Combat Prowess, with Dexterity +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Peerless Aim.** When you miss with an attack roll, you can hit instead. Once you use this benefit, you can’t use it again until the start of your next turn.",boon_combat_prowess,,1,,,,,,,19,30,boon_combat_prowess,"Turn a miss into a hit, once until your next turn.",50
+boon_combat_prowess_con,"Boon of Combat Prowess, with Constitution +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Peerless Aim.** When you miss with an attack roll, you can hit instead. Once you use this benefit, you can’t use it again until the start of your next turn.",boon_combat_prowess,,,1,,,,,,19,30,boon_combat_prowess,"Turn a miss into a hit, once until your next turn.",50
+boon_combat_prowess_int,"Boon of Combat Prowess, with Intelligence +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Peerless Aim.** When you miss with an attack roll, you can hit instead. Once you use this benefit, you can’t use it again until the start of your next turn.",boon_combat_prowess,,,,1,,,,,19,30,boon_combat_prowess,"Turn a miss into a hit, once until your next turn.",50
+boon_combat_prowess_wis,"Boon of Combat Prowess, with Wisdom +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Peerless Aim.** When you miss with an attack roll, you can hit instead. Once you use this benefit, you can’t use it again until the start of your next turn.",boon_combat_prowess,,,,,1,,,,19,30,boon_combat_prowess,"Turn a miss into a hit, once until your next turn.",50
+boon_combat_prowess_cha,"Boon of Combat Prowess, with Charisma +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Peerless Aim.** When you miss with an attack roll, you can hit instead. Once you use this benefit, you can’t use it again until the start of your next turn.",boon_combat_prowess,,,,,,1,,,19,30,boon_combat_prowess,"Turn a miss into a hit, once until your next turn.",50
+boon_dimensional_travel_str,"Boon of Dimensional Travel, with Strength +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Blink Steps.** Immediately after you take the Attack action or the Magic action, you can teleport up to 30 feet to an unoccupied space you can see.",boon_dimensional_travel,1,,,,,,,,19,30,boon_dimensional_travel,Teleport up to 30 feet after you take the Attack or Magic action.,50
+boon_dimensional_travel_dex,"Boon of Dimensional Travel, with Dexterity +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Blink Steps.** Immediately after you take the Attack action or the Magic action, you can teleport up to 30 feet to an unoccupied space you can see.",boon_dimensional_travel,,1,,,,,,,19,30,boon_dimensional_travel,Teleport up to 30 feet after you take the Attack or Magic action.,50
+boon_dimensional_travel_con,"Boon of Dimensional Travel, with Constitution +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Blink Steps.** Immediately after you take the Attack action or the Magic action, you can teleport up to 30 feet to an unoccupied space you can see.",boon_dimensional_travel,,,1,,,,,,19,30,boon_dimensional_travel,Teleport up to 30 feet after you take the Attack or Magic action.,50
+boon_dimensional_travel_int,"Boon of Dimensional Travel, with Intelligence +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Blink Steps.** Immediately after you take the Attack action or the Magic action, you can teleport up to 30 feet to an unoccupied space you can see.",boon_dimensional_travel,,,,1,,,,,19,30,boon_dimensional_travel,Teleport up to 30 feet after you take the Attack or Magic action.,50
+boon_dimensional_travel_wis,"Boon of Dimensional Travel, with Wisdom +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Blink Steps.** Immediately after you take the Attack action or the Magic action, you can teleport up to 30 feet to an unoccupied space you can see.",boon_dimensional_travel,,,,,1,,,,19,30,boon_dimensional_travel,Teleport up to 30 feet after you take the Attack or Magic action.,50
+boon_dimensional_travel_cha,"Boon of Dimensional Travel, with Charisma +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Blink Steps.** Immediately after you take the Attack action or the Magic action, you can teleport up to 30 feet to an unoccupied space you can see.",boon_dimensional_travel,,,,,,1,,,19,30,boon_dimensional_travel,Teleport up to 30 feet after you take the Attack or Magic action.,50
+boon_fate_str,"Boon of Fate, with Strength +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Improve Fate.** When you or another creature within 60 feet of you succeeds on or fails a D20 Test, you can roll 2d4 and apply the total rolled as a bonus or penalty to the d20 roll. Once you use this benefit, you can’t use it again until you roll Initiative or finish a Short or Long Rest.",boon_fate,1,,,,,,,,19,30,boon_fate,"Add or take away 2d4 on a d20 roll of your own or a creature's within 60 feet, once until you roll Initiative or rest.",40
+boon_fate_dex,"Boon of Fate, with Dexterity +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Improve Fate.** When you or another creature within 60 feet of you succeeds on or fails a D20 Test, you can roll 2d4 and apply the total rolled as a bonus or penalty to the d20 roll. Once you use this benefit, you can’t use it again until you roll Initiative or finish a Short or Long Rest.",boon_fate,,1,,,,,,,19,30,boon_fate,"Add or take away 2d4 on a d20 roll of your own or a creature's within 60 feet, once until you roll Initiative or rest.",40
+boon_fate_con,"Boon of Fate, with Constitution +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Improve Fate.** When you or another creature within 60 feet of you succeeds on or fails a D20 Test, you can roll 2d4 and apply the total rolled as a bonus or penalty to the d20 roll. Once you use this benefit, you can’t use it again until you roll Initiative or finish a Short or Long Rest.",boon_fate,,,1,,,,,,19,30,boon_fate,"Add or take away 2d4 on a d20 roll of your own or a creature's within 60 feet, once until you roll Initiative or rest.",40
+boon_fate_int,"Boon of Fate, with Intelligence +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Improve Fate.** When you or another creature within 60 feet of you succeeds on or fails a D20 Test, you can roll 2d4 and apply the total rolled as a bonus or penalty to the d20 roll. Once you use this benefit, you can’t use it again until you roll Initiative or finish a Short or Long Rest.",boon_fate,,,,1,,,,,19,30,boon_fate,"Add or take away 2d4 on a d20 roll of your own or a creature's within 60 feet, once until you roll Initiative or rest.",40
+boon_fate_wis,"Boon of Fate, with Wisdom +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Improve Fate.** When you or another creature within 60 feet of you succeeds on or fails a D20 Test, you can roll 2d4 and apply the total rolled as a bonus or penalty to the d20 roll. Once you use this benefit, you can’t use it again until you roll Initiative or finish a Short or Long Rest.",boon_fate,,,,,1,,,,19,30,boon_fate,"Add or take away 2d4 on a d20 roll of your own or a creature's within 60 feet, once until you roll Initiative or rest.",40
+boon_fate_cha,"Boon of Fate, with Charisma +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Improve Fate.** When you or another creature within 60 feet of you succeeds on or fails a D20 Test, you can roll 2d4 and apply the total rolled as a bonus or penalty to the d20 roll. Once you use this benefit, you can’t use it again until you roll Initiative or finish a Short or Long Rest.",boon_fate,,,,,,1,,,19,30,boon_fate,"Add or take away 2d4 on a d20 roll of your own or a creature's within 60 feet, once until you roll Initiative or rest.",40
+boon_irresistible_offense_str,"Boon of Irresistible Offense, with Strength +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase your Strength or Dexterity score by 1, to a maximum of 30.
+
+**Overcome Defenses.** The Bludgeoning, Piercing, and Slashing damage you deal always ignores Resistance.
+
+**Overwhelming Strike.** When you roll a 20 on the d20 for an attack roll, you can deal extra damage to the target equal to the ability score increased by this feat. The extra damage’s type is the same as the attack’s type.",boon_irresistible_offense,1,,,,,,,,19,30,boon_irresistible_offense,"Your weapon damage ignores Resistance, and a natural 20 deals extra damage.",40
+boon_irresistible_offense_dex,"Boon of Irresistible Offense, with Dexterity +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase your Strength or Dexterity score by 1, to a maximum of 30.
+
+**Overcome Defenses.** The Bludgeoning, Piercing, and Slashing damage you deal always ignores Resistance.
+
+**Overwhelming Strike.** When you roll a 20 on the d20 for an attack roll, you can deal extra damage to the target equal to the ability score increased by this feat. The extra damage’s type is the same as the attack’s type.",boon_irresistible_offense,,1,,,,,,,19,30,boon_irresistible_offense,"Your weapon damage ignores Resistance, and a natural 20 deals extra damage.",40
+boon_spell_recall_int,"Boon of Spell Recall, with Intelligence +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 30.
+
+**Free Casting.** Whenever you cast a spell with a level 1–4 spell slot, roll 1d4. If the number you roll is the same as the slot’s level, the slot isn’t expended.",boon_spell_recall,,,,1,,,,,19,30,boon_spell_recall,A spell you cast with a level 1 to 4 slot may not use the slot up.,45
+boon_spell_recall_wis,"Boon of Spell Recall, with Wisdom +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 30.
+
+**Free Casting.** Whenever you cast a spell with a level 1–4 spell slot, roll 1d4. If the number you roll is the same as the slot’s level, the slot isn’t expended.",boon_spell_recall,,,,,1,,,,19,30,boon_spell_recall,A spell you cast with a level 1 to 4 slot may not use the slot up.,45
+boon_spell_recall_cha,"Boon of Spell Recall, with Charisma +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 30.
+
+**Free Casting.** Whenever you cast a spell with a level 1–4 spell slot, roll 1d4. If the number you roll is the same as the slot’s level, the slot isn’t expended.",boon_spell_recall,,,,,,1,,,19,30,boon_spell_recall,A spell you cast with a level 1 to 4 slot may not use the slot up.,45
+boon_night_spirit_str,"Boon of the Night Spirit, with Strength +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Merge with Shadows.** While within Dim Light or Darkness, you can give yourself the Invisible condition as a Bonus Action. The condition ends on you immediately after you take an action, a Bonus Action, or a Reaction.
+
+**Shadowy Form.** While within Dim Light or Darkness, you have Resistance to all damage except Psychic and Radiant.",boon_night_spirit,1,,,,,,,,19,30,boon_night_spirit,"In dim light or darkness, turn Invisible as a Bonus Action and resist most damage.",40
+boon_night_spirit_dex,"Boon of the Night Spirit, with Dexterity +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Merge with Shadows.** While within Dim Light or Darkness, you can give yourself the Invisible condition as a Bonus Action. The condition ends on you immediately after you take an action, a Bonus Action, or a Reaction.
+
+**Shadowy Form.** While within Dim Light or Darkness, you have Resistance to all damage except Psychic and Radiant.",boon_night_spirit,,1,,,,,,,19,30,boon_night_spirit,"In dim light or darkness, turn Invisible as a Bonus Action and resist most damage.",40
+boon_night_spirit_con,"Boon of the Night Spirit, with Constitution +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Merge with Shadows.** While within Dim Light or Darkness, you can give yourself the Invisible condition as a Bonus Action. The condition ends on you immediately after you take an action, a Bonus Action, or a Reaction.
+
+**Shadowy Form.** While within Dim Light or Darkness, you have Resistance to all damage except Psychic and Radiant.",boon_night_spirit,,,1,,,,,,19,30,boon_night_spirit,"In dim light or darkness, turn Invisible as a Bonus Action and resist most damage.",40
+boon_night_spirit_int,"Boon of the Night Spirit, with Intelligence +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Merge with Shadows.** While within Dim Light or Darkness, you can give yourself the Invisible condition as a Bonus Action. The condition ends on you immediately after you take an action, a Bonus Action, or a Reaction.
+
+**Shadowy Form.** While within Dim Light or Darkness, you have Resistance to all damage except Psychic and Radiant.",boon_night_spirit,,,,1,,,,,19,30,boon_night_spirit,"In dim light or darkness, turn Invisible as a Bonus Action and resist most damage.",40
+boon_night_spirit_wis,"Boon of the Night Spirit, with Wisdom +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Merge with Shadows.** While within Dim Light or Darkness, you can give yourself the Invisible condition as a Bonus Action. The condition ends on you immediately after you take an action, a Bonus Action, or a Reaction.
+
+**Shadowy Form.** While within Dim Light or Darkness, you have Resistance to all damage except Psychic and Radiant.",boon_night_spirit,,,,,1,,,,19,30,boon_night_spirit,"In dim light or darkness, turn Invisible as a Bonus Action and resist most damage.",40
+boon_night_spirit_cha,"Boon of the Night Spirit, with Charisma +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Merge with Shadows.** While within Dim Light or Darkness, you can give yourself the Invisible condition as a Bonus Action. The condition ends on you immediately after you take an action, a Bonus Action, or a Reaction.
+
+**Shadowy Form.** While within Dim Light or Darkness, you have Resistance to all damage except Psychic and Radiant.",boon_night_spirit,,,,,,1,,,19,30,boon_night_spirit,"In dim light or darkness, turn Invisible as a Bonus Action and resist most damage.",40
+boon_truesight_str,"Boon of Truesight, with Strength +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Truesight.** You have Truesight with a range of 60 feet.",boon_truesight,1,,,,,,,,19,30,boon_truesight,"See through darkness, illusions and the invisible, up to 60 feet.",40
+boon_truesight_dex,"Boon of Truesight, with Dexterity +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Truesight.** You have Truesight with a range of 60 feet.",boon_truesight,,1,,,,,,,19,30,boon_truesight,"See through darkness, illusions and the invisible, up to 60 feet.",40
+boon_truesight_con,"Boon of Truesight, with Constitution +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Truesight.** You have Truesight with a range of 60 feet.",boon_truesight,,,1,,,,,,19,30,boon_truesight,"See through darkness, illusions and the invisible, up to 60 feet.",40
+boon_truesight_int,"Boon of Truesight, with Intelligence +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Truesight.** You have Truesight with a range of 60 feet.",boon_truesight,,,,1,,,,,19,30,boon_truesight,"See through darkness, illusions and the invisible, up to 60 feet.",40
+boon_truesight_wis,"Boon of Truesight, with Wisdom +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Truesight.** You have Truesight with a range of 60 feet.",boon_truesight,,,,,1,,,,19,30,boon_truesight,"See through darkness, illusions and the invisible, up to 60 feet.",40
+boon_truesight_cha,"Boon of Truesight, with Charisma +1","You gain the following benefits.
+
+**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+**Truesight.** You have Truesight with a range of 60 feet.",boon_truesight,,,,,,1,,,19,30,boon_truesight,"See through darkness, illusions and the invisible, up to 60 feet.",40

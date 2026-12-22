@@ -1,0 +1,96 @@
+# Tools (SRD 5.2.1, Tools): the ability a tool's checks use, and who is
+# trained with it. A check with a tool is the one Check (`procedure "check"`
+# in procedures.charmrpg): a d20, the ability's modifier, and the Proficiency
+# Bonus for one trained with the tool; with Advantage too when it is also
+# proficient in a skill which applies, e.g. thieves' tools with Sleight of
+# Hand to pick a lock
+
+# Each tool, by its name, as a character is trained with it (tools_of), and
+# the ability its checks use
+table "tool_abilities" {
+  key  = "TOOL"
+  rows = [
+    { TOOL = "Thieves' tools", ABILITY = "DEX" },
+    { TOOL = "Calligrapher's supplies", ABILITY = "DEX" },
+    { TOOL = "Herbalism kit", ABILITY = "INT" },
+    { TOOL = "Smith's tools", ABILITY = "STR" },
+    { TOOL = "Brewer's supplies", ABILITY = "INT" },
+    { TOOL = "Mason's tools", ABILITY = "STR" },
+    { TOOL = "Alchemist's supplies", ABILITY = "INT" },
+    { TOOL = "Carpenter's tools", ABILITY = "STR" },
+    { TOOL = "Cartographer's tools", ABILITY = "WIS" },
+    { TOOL = "Cobbler's tools", ABILITY = "DEX" },
+    { TOOL = "Cook's utensils", ABILITY = "WIS" },
+    { TOOL = "Glassblower's tools", ABILITY = "INT" },
+    { TOOL = "Jeweler's tools", ABILITY = "INT" },
+    { TOOL = "Leatherworker's tools", ABILITY = "DEX" },
+    { TOOL = "Painter's supplies", ABILITY = "WIS" },
+    { TOOL = "Potter's tools", ABILITY = "INT" },
+    { TOOL = "Tinker's tools", ABILITY = "DEX" },
+    { TOOL = "Weaver's tools", ABILITY = "DEX" },
+    { TOOL = "Woodcarver's tools", ABILITY = "DEX" },
+    { TOOL = "Disguise kit", ABILITY = "CHA" },
+    { TOOL = "Forgery kit", ABILITY = "DEX" },
+    { TOOL = "Poisoner's kit", ABILITY = "INT" },
+    { TOOL = "Navigator's tools", ABILITY = "WIS" },
+    { TOOL = "Playing cards", ABILITY = "WIS" },
+    { TOOL = "Dice", ABILITY = "WIS" },
+    { TOOL = "Three-dragon ante set", ABILITY = "WIS" },
+    { TOOL = "Dragonchess set", ABILITY = "WIS" },
+    { TOOL = "Bagpipes", ABILITY = "CHA" },
+    { TOOL = "Drum", ABILITY = "CHA" },
+    { TOOL = "Dulcimer", ABILITY = "CHA" },
+    { TOOL = "Flute", ABILITY = "CHA" },
+    { TOOL = "Horn", ABILITY = "CHA" },
+    { TOOL = "Lute", ABILITY = "CHA" },
+    { TOOL = "Lyre", ABILITY = "CHA" },
+    { TOOL = "Pan flute", ABILITY = "CHA" },
+    { TOOL = "Shawm", ABILITY = "CHA" },
+    { TOOL = "Viol", ABILITY = "CHA" },
+  ]
+
+  column "TOOL" {
+    type = string
+  }
+  column "ABILITY" {
+    type = string
+  }
+}
+
+# The ability a tool's checks use, by its name: Dexterity for one Fifth
+# does not know
+function "tool_ability" {
+  param "tool" {
+    type = string
+  }
+
+  value = default(first([for r in table.tool_abilities : r.ABILITY if r.TOOL == param.tool]), "DEX")
+}
+
+# Whether `who`, a character, is trained with a tool, by its name: by its
+# class, background and choices
+function "trained_with" {
+  param "who" {}
+  param "tool" {
+    type = string
+  }
+
+  value = contains(tools_of(param.who), param.tool)
+}
+
+# A d20 for a roll's flags, with Advantage besides when `advantage` is
+# true, and the edge the GM gave when asking: "Advantage" or "Disadvantage",
+# or "Normal" (see `edge` in the asks of toolbox.charmrpg). Advantage and
+# Disadvantage cancel out as ever
+function "d20_with" {
+  param "flags" {}
+  param "advantage" {
+    type = bool
+  }
+  param "edge" {
+    type = string
+  }
+
+  value = (param.flags.advantage > 0 || param.advantage || param.edge == "Advantage") && param.flags.disadvantage == 0 && param.edge != "Disadvantage" ? "2d20kh1" : (
+    (param.flags.disadvantage > 0 || param.edge == "Disadvantage") && !(param.flags.advantage > 0 || param.advantage || param.edge == "Advantage") ? "2d20kl1" : "1d20")
+}

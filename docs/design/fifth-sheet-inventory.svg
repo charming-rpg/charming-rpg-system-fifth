@@ -1,0 +1,717 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-labelledby="title desc" font-family="system-ui, sans-serif">
+<title id="title">Wren Ashdown&#x27;s inventory, a Fifth character sheet</title>
+<desc id="desc">The Inventory page of a design for Fifth&#x27;s character sheet: what is worn and wielded on a figure, attunement, the weight carried and the purse; everything carried, and what lies nearby; and the thing chosen, in full. Every value has a tooltip.</desc>
+<style>
+  :root, svg {
+    --paper: #f6f3ec; --panel: #fffdf8; --ink: #26221c; --quiet: #6f675a;
+    --line: #d9d1c1; --accent: #8a3b12; --info: #205f74; --gold: #a98228;
+    --hp: #a3201a; --wash: #f1e6d6; --teal-wash: #e3eef1; --hover: rgba(32, 95, 116, .08);
+    --on-accent: #fffdf8; --gold-wash: #f4ecd6;
+    --abj: #205f74; --con: #3d7a3a; --div: #9a7a1c; --enc: #7b3f8c; --evo: #a3201a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root, svg {
+      --paper: #191714; --panel: #23201b; --ink: #ece6da; --quiet: #a89f8f;
+      --line: #3e382f; --accent: #e0915f; --info: #73b6cc; --gold: #cfa94e;
+      --hp: #e0645c; --wash: #33281f; --teal-wash: #1d2c31; --hover: rgba(115, 182, 204, .1);
+      --on-accent: #191714; --gold-wash: #2e2818;
+      --abj: #73b6cc; --con: #8cc488; --div: #d6b552; --enc: #c08ad0; --evo: #e0645c;
+    }
+  }
+  .bg { fill: var(--paper); }
+  .card { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .cardhead, .tablehead { fill: var(--wash); }
+  .frame { fill: none; stroke: var(--accent); stroke-width: 2; }
+  .frame2 { fill: none; stroke: var(--accent); stroke-width: 0.75; opacity: .6; }
+  .flourish { fill: none; stroke: var(--gold); stroke-width: 1.6; stroke-linecap: round; }
+  .gemfill, .gem { fill: var(--gold); }
+  .rule { stroke: var(--gold); stroke-width: 1; fill: none; }
+  .hair { stroke: var(--line); stroke-width: 1; fill: none; }
+  .dash { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; fill: none; }
+  .why { stroke: var(--info); stroke-width: 1.2; stroke-dasharray: 1.5 2.5; fill: none; }
+  .prof { fill: var(--accent); }
+  .noprof { fill: none; stroke: var(--quiet); stroke-width: 1.2; }
+  .always { fill: var(--gold); }
+  .serif, .name, .big, .mid, .h2, .score, .value, .medal, .field, .mod, .title {
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, "Iowan Old Style", Georgia, serif;
+  }
+  .name { font-size: 50px; fill: var(--ink); letter-spacing: .5px; }
+  .title { font-size: 36px; fill: var(--ink); }
+  .h2 { font-size: 15px; fill: var(--accent); letter-spacing: 3px; font-weight: 600; }
+  .label { font-size: 11.5px; fill: var(--quiet); letter-spacing: 1.6px; text-transform: uppercase; }
+  .tiny { font-size: 9.5px; fill: var(--quiet); letter-spacing: 1.2px; text-transform: uppercase; }
+  .field { font-size: 22px; fill: var(--ink); }
+  .ability { font-size: 13px; fill: var(--ink); letter-spacing: 2.2px; font-weight: 600; }
+  .big { font-size: 46px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .mod { font-size: 36px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .mid { font-size: 30px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .score { font-size: 14px; fill: var(--ink); font-weight: 600; }
+  .row { font-size: 15px; fill: var(--ink); }
+  .row.quiet, .quiet { fill: var(--quiet); }
+  .value { font-size: 16px; fill: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .value.trained { fill: var(--accent); }
+  .small { font-size: 12.5px; fill: var(--quiet); }
+  .note { font-size: 13.5px; fill: var(--quiet); }
+  .body { font-size: 14.5px; fill: var(--ink); }
+  .prose { font-size: 16px; fill: var(--ink); }
+  .desc { font-size: 13.5px; fill: var(--ink); }
+  .item { font-size: 13px; fill: var(--ink); font-weight: 600; }
+  .bold { font-weight: 600; }
+  .link { font-size: 12.5px; fill: var(--info); }
+  .medal { font-size: 40px; fill: var(--ink); }
+  .medalring { fill: var(--panel); stroke: var(--accent); stroke-width: 2; }
+  .dialtrack { fill: none; stroke: var(--line); stroke-width: 7; }
+  .dial { fill: none; stroke: var(--gold); stroke-width: 7; stroke-linecap: round; }
+  .pill { fill: var(--paper); stroke: var(--line); stroke-width: 1.2; }
+  .shield { fill: var(--panel); stroke: var(--accent); stroke-width: 2; }
+  .bar, .track { fill: var(--line); opacity: .6; }
+  .thumb { fill: var(--quiet); opacity: .7; }
+  .barhp { fill: var(--hp); }
+  .barmove { fill: var(--info); }
+  .pip { fill: var(--info); }
+  .pipused { fill: none; stroke: var(--info); stroke-width: 1.5; }
+  .ok { fill: none; stroke: var(--info); stroke-width: 1.5; }
+  .bad { fill: none; stroke: var(--hp); stroke-width: 1.5; }
+  .hp { fill: var(--hp); }
+  .chip { stroke-width: 1; }
+  .chip.race { fill: var(--teal-wash); stroke: var(--info); }
+  .chip.background { fill: var(--wash); stroke: var(--accent); }
+  .chip.chosen { fill: var(--panel); stroke: var(--quiet); }
+  .chip.class { fill: var(--panel); stroke: var(--gold); }
+  .band.class { fill: var(--gold-wash); }
+  .chip.on { fill: var(--accent); stroke: var(--accent); }
+  .chip.off { fill: var(--panel); stroke: var(--line); }
+  .chiptext { font-size: 12.5px; }
+  .chiptext.race { fill: var(--info); }
+  .chiptext.background { fill: var(--accent); }
+  .chiptext.chosen, .chiptext.class, .chiptext.off { fill: var(--ink); }
+  .chiptext.on { fill: var(--on-accent); font-weight: 600; }
+  .slotbox { fill: var(--paper); stroke: var(--line); stroke-width: 1; }
+  .slotempty { fill: var(--panel); stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; }
+  .coin { fill: var(--gold); }
+  .coinring { fill: none; stroke: var(--panel); stroke-width: 1.2; opacity: .7; }
+  .figure { fill: var(--wash); stroke: var(--quiet); stroke-width: 1.3; stroke-linejoin: round; }
+  .aura { fill: var(--wash); fill-opacity: .5; stroke: var(--line); stroke-width: 1; stroke-dasharray: 1 4; }
+  .worn { fill: var(--accent); opacity: .22; stroke: var(--accent); stroke-width: 1; stroke-opacity: .5; }
+  .steel { fill: var(--panel); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
+  .lead { stroke: var(--quiet); stroke-width: 1; fill: none; stroke-dasharray: 1 3; }
+  .leaddot { fill: var(--panel); stroke: var(--accent); stroke-width: 1.5; }
+  .button { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .buttonmark { fill: none; stroke: var(--quiet); stroke-width: 1.5; stroke-linecap: round; }
+  .btn { fill: var(--panel); stroke: var(--accent); stroke-width: 1.2; }
+  .btn.primary { fill: var(--accent); }
+  .btn.off { fill: var(--panel); stroke: var(--line); }
+  .btntext { font-size: 13.5px; fill: var(--accent); font-weight: 600; }
+  .btntext.pri { fill: var(--on-accent); }
+  .btntext.off { fill: var(--quiet); font-weight: 400; }
+  .field-box { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+  .tab { font-size: 14.5px; fill: var(--quiet); letter-spacing: .4px; }
+  .tab.on { fill: var(--accent); font-weight: 600; }
+  .tabline { stroke: var(--accent); stroke-width: 2.5; }
+  .selected { fill: var(--hover); }
+  .selbar { fill: var(--accent); }
+  .dimmed { opacity: .5; }
+  .school { stroke-width: 1.4; }
+  .schooltext { font-size: 10.5px; font-weight: 700; letter-spacing: .5px; }
+  .s-abj { stroke: var(--abj); fill: var(--abj); } .t-abj { fill: var(--abj); }
+  .s-con { stroke: var(--con); fill: var(--con); } .t-con { fill: var(--con); }
+  .s-div { stroke: var(--div); fill: var(--div); } .t-div { fill: var(--div); }
+  .s-enc { stroke: var(--enc); fill: var(--enc); } .t-enc { fill: var(--enc); }
+  .s-evo { stroke: var(--evo); fill: var(--evo); } .t-evo { fill: var(--evo); }
+  .ring { fill-opacity: .1; }
+  .hit { fill: transparent; }
+  .tip { cursor: help; }
+  .tip:hover .hit { fill: var(--hover); }
+  .tip:hover .value, .tip:hover .mod, .tip:hover .big, .tip:hover .mid, .tip:hover .medal,
+  .tip:hover .row, .tip:hover .item, .tip:hover .field, .tip:hover .score { fill: var(--info); }
+  .tip:hover .card, .tip:hover .shield, .tip:hover .slotbox, .tip:hover .slotempty,
+  .tip:hover .button, .tip:hover .medalring { stroke: var(--info); }
+</style>
+<rect width="1920" height="1080" class="bg"/>
+<rect x="14" y="14" width="1892" height="1052" class="frame"/>
+<rect x="21" y="21" width="1878" height="1038" class="frame2"/>
+<path d="M28,86 V42 Q28,28 42,28 H86 M38,68 Q38,38 68,38" class="flourish"/>
+<path d="M44,50 L50,44 L56,50 L50,56 Z" class="gemfill"/>
+<path d="M1892,86 V42 Q1892,28 1878,28 H1834 M1882,68 Q1882,38 1852,38" class="flourish"/>
+<path d="M1864,50 L1870,44 L1876,50 L1870,56 Z" class="gemfill"/>
+<path d="M28,994 V1038 Q28,1052 42,1052 H86 M38,1012 Q38,1042 68,1042" class="flourish"/>
+<path d="M44,1030 L50,1024 L56,1030 L50,1036 Z" class="gemfill"/>
+<path d="M1892,994 V1038 Q1892,1052 1878,1052 H1834 M1882,1012 Q1882,1042 1852,1042" class="flourish"/>
+<path d="M1864,1030 L1870,1024 L1876,1030 L1870,1036 Z" class="gemfill"/>
+<g class="tip"><title>Wren Ashdown, a character of player@example.org, in The Crypt</title>
+<rect x="90" y="40" width="480" height="66" class="hit"/>
+<text x="96" y="92" class="name">Wren Ashdown</text>
+</g>
+<path d="M96,108 H560" class="rule"/>
+<path d="M560,108 q14,-10 28,0 q14,10 28,0" class="flourish"/>
+<path d="M622,104 L628,108 L622,112 L616,108 Z" class="gem"/>
+<g class="tip"><title>Everything at a glance.</title>
+<rect x="88" y="120" width="101.39999999999999" height="34" class="hit"/>
+<text x="96" y="143" class="tab">Character</text>
+</g>
+<g class="tip"><title>Every spell Wren knows, by level, with what each does.</title>
+<rect x="199.39999999999998" y="120" width="75.6" height="34" class="hit"/>
+<text x="207.39999999999998" y="143" class="tab">Spells</text>
+</g>
+<g class="tip"><title>This page: Everything carried, with weight and value, and what is in the pack.</title>
+<rect x="285.0" y="120" width="101.39999999999999" height="34" class="hit"/>
+<text x="293.0" y="143" class="tab on">Inventory</text>
+<path d="M293.0,151 H370.4" class="tabline"/>
+</g>
+<g class="tip"><title>Every feature and trait in full, with where each came from.</title>
+<rect x="396.4" y="120" width="92.8" height="34" class="hit"/>
+<text x="404.4" y="143" class="tab">Features</text>
+</g>
+<g class="tip"><title>Wren&#x27;s story, allies, and the player&#x27;s own notes.</title>
+<rect x="499.2" y="120" width="67.0" height="34" class="hit"/>
+<text x="507.2" y="143" class="tab">Notes</text>
+</g>
+<g class="tip"><title>High elf: +2 Dexterity, +1 Intelligence, darkvision, keen senses, fey ancestry, trance and a wizard cantrip.</title>
+<rect x="686" y="44" width="178" height="66" class="hit"/>
+<text x="690" y="62" class="label">Race</text>
+<text x="690" y="95" class="field">High elf</text>
+</g>
+<path d="M690,106 H860" class="hair"/>
+<g class="tip"><title>Sage: Arcana and History. Researcher: you know where to find out.</title>
+<rect x="876" y="44" width="158" height="66" class="hit"/>
+<text x="880" y="62" class="label">Background</text>
+<text x="880" y="95" class="field">Sage</text>
+</g>
+<path d="M880,106 H1030" class="hair"/>
+<g class="tip"><title>Wizard, level 1. Hit die d6; saves Intelligence and Wisdom; spellcasting with Intelligence.</title>
+<rect x="1046" y="44" width="168" height="66" class="hit"/>
+<text x="1050" y="62" class="label">Class</text>
+<text x="1050" y="95" class="field">Wizard 1</text>
+</g>
+<path d="M1050,106 H1210" class="hair"/>
+<g class="tip"><title>Playing in The Crypt, a world of Fifth 0.1.0.</title>
+<rect x="1226" y="44" width="208" height="66" class="hit"/>
+<text x="1230" y="62" class="label">World</text>
+<text x="1230" y="95" class="field">The Crypt</text>
+</g>
+<path d="M1230,106 H1430" class="hair"/>
+<g class="tip"><title>Proficiency bonus +2, from total level 1. Added to whatever Wren is trained in.</title>
+<polygon points="1560,40 1595,60 1595,100 1560,120 1525,100 1525,60" class="medalring"/>
+<text x="1560" y="90" class="mid" text-anchor="middle">+2</text>
+<text x="1560" y="150" class="label" text-anchor="middle">Proficiency</text>
+</g>
+<g class="tip"><title>Inspiration: none. The GM gives it; spend it for advantage on one roll.</title>
+<rect x="1622" y="50" width="60" height="60" class="hit"/>
+<path d="M1636,80 L1652,58 L1668,80 L1652,102 Z" class="noprof"/>
+<text x="1652" y="150" class="label" text-anchor="middle">Inspired</text>
+</g>
+<g class="tip"><title>Level 1. Experience 120 of 300: 180 more to reach level 2.</title>
+<circle cx="1760" cy="82" r="50" class="dialtrack"/>
+<path d="M1760,32 A50,50 0 0 1 1789.4,122.5" class="dial"/>
+<circle cx="1760" cy="82" r="44" class="medalring"/>
+<text x="1760" y="90" class="medal" text-anchor="middle">1</text>
+<text x="1760" y="110" class="small" text-anchor="middle">120 / 300</text>
+<text x="1760" y="150" class="label" text-anchor="middle">Level</text>
+</g>
+<text x="217.0" y="185" class="h2" text-anchor="middle">EQUIPPED</text>
+<path d="M66,180 H160.4" class="rule"/>
+<path d="M273.6,180 H368" class="rule"/>
+<path d="M55,180 L60,175 L65,180 L60,185 Z" class="gem"/>
+<path d="M369,180 L374,175 L379,180 L374,185 Z" class="gem"/>
+<path d="M62,204 H372 L382,214 V566 L372,576 H62 L52,566 V214 Z" class="card"/>
+<ellipse cx="217.0" cy="394" rx="74" ry="166" class="aura"/>
+<ellipse cx="217.0" cy="542" rx="40" ry="6" class="bar"/>
+<path d="M211.7,282.0 C209.4,283.5 210.8,288.7 208.2,291.0 C205.6,293.3 199.4,294.2 195.9,296.0 C192.4,297.8 189.1,298.7 187.1,302.0 C185.0,305.3 184.6,308.2 183.6,316.0 C182.5,323.8 181.8,338.0 180.9,349.0 C180.0,360.0 179.0,374.2 178.3,382.0 C177.5,389.8 176.2,391.8 176.5,396.0 C176.8,400.2 178.4,405.7 180.0,407.0 C181.7,408.3 185.0,406.8 186.2,404.0 C187.4,401.2 186.6,398.0 187.1,390.0 C187.5,382.0 188.1,366.0 188.8,356.0 C189.6,346.0 190.5,330.3 191.5,330.0 C192.5,329.7 193.8,345.3 195.0,354.0 C196.2,362.7 198.4,372.7 198.5,382.0 C198.7,391.3 196.2,398.8 195.9,410.0 C195.6,421.2 196.2,435.8 196.8,449.0 C197.3,462.2 198.5,476.5 199.4,489.0 C200.3,501.5 202.5,516.7 202.0,524.0 C201.6,531.3 197.3,530.2 196.8,533.0 C196.2,535.8 196.0,539.7 198.5,541.0 C201.0,542.3 209.5,543.2 211.7,541.0 C213.9,538.8 211.7,537.5 211.7,528.0 C211.7,518.5 211.6,498.0 211.7,484.0 C211.9,470.0 212.0,455.0 212.6,444.0 C213.2,433.0 214.5,423.0 215.2,418.0 C216.0,413.0 216.4,414.0 217.0,414.0 C217.6,414.0 218.0,413.0 218.8,418.0 C219.5,423.0 220.8,433.0 221.4,444.0 C222.0,455.0 222.1,470.0 222.3,484.0 C222.4,498.0 222.3,518.5 222.3,528.0 C222.3,537.5 220.1,538.8 222.3,541.0 C224.5,543.2 233.0,542.3 235.5,541.0 C238.0,539.7 237.8,535.8 237.2,533.0 C236.7,530.2 232.4,531.3 232.0,524.0 C231.5,516.7 233.7,501.5 234.6,489.0 C235.5,476.5 236.7,462.2 237.2,449.0 C237.8,435.8 238.4,421.2 238.1,410.0 C237.8,398.8 235.3,391.3 235.5,382.0 C235.6,372.7 237.8,362.7 239.0,354.0 C240.2,345.3 241.5,329.7 242.5,330.0 C243.5,330.3 244.4,346.0 245.2,356.0 C245.9,366.0 246.5,382.0 246.9,390.0 C247.4,398.0 246.6,401.2 247.8,404.0 C249.0,406.8 252.3,408.3 254.0,407.0 C255.6,405.7 257.2,400.2 257.5,396.0 C257.8,391.8 256.5,389.8 255.7,382.0 C255.0,374.2 254.0,360.0 253.1,349.0 C252.2,338.0 251.5,323.8 250.4,316.0 C249.4,308.2 249.0,305.3 246.9,302.0 C244.9,298.7 241.6,297.8 238.1,296.0 C234.6,294.2 228.4,293.3 225.8,291.0 C223.2,288.7 224.6,283.5 222.3,282.0 C219.9,280.5 214.1,280.5 211.7,282.0 Z" class="figure"/>
+<ellipse cx="217.0" cy="265" rx="15" ry="18" class="figure"/>
+<g class="tip"><title>Leather armour, worn: light, armour class 11 + Dexterity.</title>
+<path d="M195.0,298.0 C197.3,290.0 205.4,292.0 209.1,294.0 C212.7,296.0 214.4,310.0 217.0,310.0 C219.6,310.0 221.3,296.0 224.9,294.0 C228.6,292.0 236.7,290.0 239.0,298.0 C241.3,306.0 239.1,326.3 239.0,342.0 C238.9,357.7 241.8,383.0 238.1,392.0 C234.5,401.0 224.0,396.0 217.0,396.0 C210.0,396.0 199.5,401.0 195.9,392.0 C192.2,383.0 195.1,357.7 195.0,342.0 C194.9,326.3 192.7,306.0 195.0,298.0 Z" class="worn"/>
+<path d="M196.76,382 H237.24" class="steel" style="stroke-width:2.2;stroke:var(--accent)"/>
+<rect x="213.0" y="378" width="8" height="8" rx="1" class="steel" style="stroke:var(--accent)"/>
+</g>
+<g class="tip"><title>Cloak: nothing worn. Holds a wearable, such as a cloak of protection.</title>
+<rect x="62" y="244" width="70" height="44" rx="5" class="slotempty"/>
+<text x="70" y="260" class="tiny">Cloak</text>
+<text x="70" y="278" class="note">—</text>
+</g>
+<path d="M132,266.0 H140 L190.6,304" class="lead"/>
+<circle cx="190.6" cy="304" r="3" class="leaddot"/>
+<g class="tip"><title>Leather armour: light, armour class 11 + Dexterity. Worn.</title>
+<rect x="62" y="318" width="70" height="44" rx="5" class="slotbox"/>
+<text x="70" y="334" class="tiny">Armour</text>
+<text x="70" y="347" class="item" font-size="12">Leather</text>
+<text x="70" y="359" class="item" font-size="12">armour</text>
+</g>
+<path d="M132,340.0 H140 L206.44,344" class="lead"/>
+<circle cx="206.44" cy="344" r="3" class="leaddot"/>
+<g class="tip"><title>Dagger, in the main hand: 1d4 piercing; finesse, light, thrown (20/60).</title>
+<rect x="62" y="396" width="70" height="44" rx="5" class="slotbox"/>
+<text x="70" y="412" class="tiny">Main hand</text>
+<text x="70" y="430" class="item">Dagger</text>
+</g>
+<path d="M132,418.0 H140 L180.04,400" class="lead"/>
+<circle cx="180.04" cy="400" r="3" class="leaddot"/>
+<g class="tip"><title>Boots: nothing worn. Holds a wearable.</title>
+<rect x="62" y="496" width="70" height="44" rx="5" class="slotempty"/>
+<text x="70" y="512" class="tiny">Boots</text>
+<text x="70" y="530" class="note">—</text>
+</g>
+<path d="M132,518.0 H140 L204.68,536" class="lead"/>
+<circle cx="204.68" cy="536" r="3" class="leaddot"/>
+<g class="tip"><title>Focus: nothing held. An arcane focus can take the place of components.</title>
+<rect x="302" y="244" width="70" height="44" rx="5" class="slotempty"/>
+<text x="310" y="260" class="tiny">Focus</text>
+<text x="310" y="278" class="note">—</text>
+</g>
+<path d="M302,266.0 H294 L224.04,290" class="lead"/>
+<circle cx="224.04" cy="290" r="3" class="leaddot"/>
+<g class="tip"><title>Shield: none. +2 armour class with one.</title>
+<rect x="302" y="318" width="70" height="44" rx="5" class="slotempty"/>
+<text x="310" y="334" class="tiny">Shield</text>
+<text x="310" y="352" class="note">—</text>
+</g>
+<path d="M302,340.0 H294 L250.44,356" class="lead"/>
+<circle cx="250.44" cy="356" r="3" class="leaddot"/>
+<g class="tip"><title>Off hand: empty. Holds a weapon.</title>
+<rect x="302" y="396" width="70" height="44" rx="5" class="slotempty"/>
+<text x="310" y="412" class="tiny">Off hand</text>
+<text x="310" y="430" class="note">—</text>
+</g>
+<path d="M302,418.0 H294 L253.96,400" class="lead"/>
+<circle cx="253.96" cy="400" r="3" class="leaddot"/>
+<path d="M62,590 H372 L382,600 V1020 L372,1030 H62 L52,1020 V600 Z" class="card"/>
+<g class="tip"><title>Attuned 0 of 3. A magic item which needs it works only once attuned: an hour with it, worn in the cloak, boots or focus slot. At most three.</title>
+<rect x="62" y="600" width="310" height="30" class="hit"/>
+<text x="72" y="620" class="label">Attuned</text>
+<text x="362" y="620" class="small" text-anchor="end">0 of 3</text>
+</g>
+<g class="tip"><title>An empty place for attunement.</title>
+<rect x="72" y="634" width="290" height="32" rx="5" class="slotempty"/>
+<path d="M85,650 L90,645 L95,650 L90,655 Z" class="noprof"/>
+<text x="104" y="655" class="note">Empty</text>
+</g>
+<g class="tip"><title>An empty place for attunement.</title>
+<rect x="72" y="674" width="290" height="32" rx="5" class="slotempty"/>
+<path d="M85,690 L90,685 L95,690 L90,695 Z" class="noprof"/>
+<text x="104" y="695" class="note">Empty</text>
+</g>
+<g class="tip"><title>An empty place for attunement.</title>
+<rect x="72" y="714" width="290" height="32" rx="5" class="slotempty"/>
+<path d="M85,730 L90,725 L95,730 L90,735 Z" class="noprof"/>
+<text x="104" y="735" class="note">Empty</text>
+</g>
+<g class="tip"><title>The cloak of protection needs attunement: wear it in the cloak slot, then attune, which takes an hour.</title>
+<text x="72" y="770" class="note">The cloak of protection needs it. Wear it</text>
+<text x="72" y="788" class="note">first.</text>
+</g>
+<path d="M72,800 H362" class="hair"/>
+<g class="tip"><title>Carrying 19 lb of 120 before Wren is slowed: Strength 8 × 15. Worn and wielded 11 lb, the pack 8 lb.</title>
+<rect x="62" y="812" width="310" height="50" class="hit"/>
+<text x="72" y="832" class="label">Carrying</text>
+<text x="362" y="832" class="small" text-anchor="end">19 / 120 lb</text>
+<rect x="72" y="844" width="290" height="8" rx="4" class="bar"/>
+<rect x="72" y="844" width="26.6" height="8" rx="4" class="barmove"/>
+<rect x="98.6" y="844" width="19.3" height="8" class="barmove" opacity=".5"/>
+<text x="72" y="870" class="small">Worn 11 lb · pack 8 lb</text>
+</g>
+<path d="M72,886 H362" class="hair"/>
+<g class="tip"><title>Purse: 88 gold, kept from the 100 gp for making Wren. Fifth counts gold only.</title>
+<rect x="62" y="898" width="310" height="44" class="hit"/>
+<ellipse cx="92" cy="924" rx="17" ry="7" class="coin"/>
+<ellipse cx="92" cy="924" rx="12" ry="4.5" class="coinring"/>
+<ellipse cx="92" cy="919" rx="17" ry="7" class="coin"/>
+<ellipse cx="92" cy="919" rx="12" ry="4.5" class="coinring"/>
+<ellipse cx="92" cy="914" rx="17" ry="7" class="coin"/>
+<ellipse cx="92" cy="914" rx="12" ry="4.5" class="coinring"/>
+<text x="122" y="930" class="mid" font-size="28">88</text>
+<text x="158" y="930" class="row quiet">gp</text>
+<text x="362" y="930" class="label" text-anchor="end">Purse</text>
+</g>
+<text x="852.0" y="185" class="h2" text-anchor="middle">CARRIED</text>
+<path d="M416,180 H800.6" class="rule"/>
+<path d="M903.4,180 H1288" class="rule"/>
+<path d="M405,180 L410,175 L415,180 L410,185 Z" class="gem"/>
+<path d="M1289,180 L1294,175 L1299,180 L1294,185 Z" class="gem"/>
+<g class="tip"><title>Search by name, kind or what a thing does.</title>
+<rect x="402" y="204" width="260" height="34" rx="17" class="field-box"/>
+<circle cx="424" cy="220" r="6" class="noprof"/>
+<path d="M428,224 L433,229" class="noprof"/>
+<text x="442" y="226" class="note">Search</text>
+</g>
+<g class="tip"><title>Everything carried, and what lies nearby.</title>
+<rect x="682" y="209" width="45.9" height="24" rx="12" class="chip on"/>
+<text x="704.95" y="225.5" class="chiptext on" text-anchor="middle">All</text>
+</g>
+<g class="tip"><title>Only magic things.</title>
+<rect x="735.9" y="209" width="60.5" height="24" rx="12" class="chip off"/>
+<text x="766.15" y="225.5" class="chiptext off" text-anchor="middle">Magic</text>
+</g>
+<g class="tip"><title>Only what works once attuned.</title>
+<rect x="804.4" y="209" width="140.8" height="24" rx="12" class="chip off"/>
+<text x="874.8" y="225.5" class="chiptext off" text-anchor="middle">Needs attunement</text>
+</g>
+<g class="tip"><title>Only what Wren can use with this turn&#x27;s action.</title>
+<rect x="953.2" y="209" width="104.3" height="24" rx="12" class="chip off"/>
+<text x="1005.35" y="225.5" class="chiptext off" text-anchor="middle">Can use now</text>
+</g>
+<text x="1302" y="226" class="small" text-anchor="end">7 things · 19 lb</text>
+<path d="M412,250 H1292 L1302,260 V1020 L1292,1030 H412 L402,1020 V260 Z" class="card"/>
+<path d="M412,250 H1292 L1302,260 V282 H402 V260 Z" class="tablehead"/>
+<text x="462" y="272" class="label">Thing</text>
+<text x="702" y="272" class="label" text-anchor="middle">No.</text>
+<text x="782" y="272" class="label" text-anchor="end">Weight</text>
+<text x="852" y="272" class="label" text-anchor="end">Value</text>
+<text x="884" y="272" class="label">What it does</text>
+<g class="tip"><title>Compact: things one line each, with no descriptions. Press again to open them.</title>
+<rect x="1268" y="255" width="22" height="22" rx="4" class="button"/>
+<path d="M1273,262 H1285 M1273,266 H1285 M1273,270 H1285" class="buttonmark" style="stroke-width:1.3"/>
+<path d="M1271,258 L1287,258 M1271,274 L1287,274" class="buttonmark" style="stroke-width:1;opacity:.5"/>
+</g>
+<g class="tip"><title>On the figure: in a slot, and in use.</title>
+<rect x="410" y="294" width="884" height="30" class="hit"/>
+<text x="424" y="314" class="h2" style="font-size:12.5px;letter-spacing:2.4px">WORN AND WIELDED</text>
+<text x="1280" y="314" class="small" text-anchor="end">2 · 11 lb</text>
+</g>
+<path d="M424,323 H1280" class="rule"/>
+<g class="tip"><title>Dagger: weapon · simple · main hand. 1d4 piercing. Finesse, light, thrown (20/60).</title>
+<rect x="410" y="326" width="270" height="44" class="hit"/>
+<circle cx="434" cy="348.0" r="15" class="slotbox"/>
+<path d="M427,355.0 L441,341.0 M426,350.0 L432,356.0" class="steel"/>
+<text x="462" y="344" class="row bold">Dagger</text>
+<text x="462" y="362" class="small">Weapon · simple · main hand</text>
+</g>
+<g class="tip"><title>One.</title>
+<text x="702" y="344" class="value" text-anchor="middle" style="font-size:15px">1</text>
+</g>
+<g class="tip"><title>Weight: 1 lb each.</title>
+<text x="782" y="344" class="row" text-anchor="end">1 lb</text>
+</g>
+<g class="tip"><title>Worth 2 gp each, to buy.</title>
+<text x="852" y="344" class="row" text-anchor="end">2 gp</text>
+</g>
+<g class="tip"><title>1d4 piercing. Finesse, light, thrown (20/60).</title>
+<rect x="878" y="326" width="298" height="44" class="hit"/>
+<text x="884" y="344" class="desc">1d4 piercing. Finesse, light, thrown</text>
+<text x="884" y="361" class="desc">(20/60).</text>
+</g>
+<g class="tip"><title>Put the dagger in the pack, leaving the main hand empty.</title>
+<rect x="1186" y="333" width="96" height="30" rx="6" class="btn"/>
+<text x="1234.0" y="353" class="btntext" text-anchor="middle">Put away</text>
+</g>
+<path d="M424,374 H1280" class="dash"/>
+<g class="tip"><title>Leather armour: armour · light · worn. AC 11 + Dex.</title>
+<rect x="410" y="378" width="270" height="44" class="hit"/>
+<circle cx="434" cy="400.0" r="15" class="slotbox"/>
+<path d="M426,392.0 L431,391.0 L434,395.0 L437,391.0 L442,392.0 L441,408.0 L427,408.0 Z" class="steel"/>
+<text x="462" y="396" class="row bold">Leather armour</text>
+<text x="462" y="414" class="small">Armour · light · worn</text>
+</g>
+<g class="tip"><title>One.</title>
+<text x="702" y="396" class="value" text-anchor="middle" style="font-size:15px">1</text>
+</g>
+<g class="tip"><title>Weight: 10 lb each.</title>
+<text x="782" y="396" class="row" text-anchor="end">10 lb</text>
+</g>
+<g class="tip"><title>Worth 10 gp each, to buy.</title>
+<text x="852" y="396" class="row" text-anchor="end">10 gp</text>
+</g>
+<g class="tip"><title>AC 11 + Dex.</title>
+<rect x="878" y="378" width="298" height="44" class="hit"/>
+<text x="884" y="396" class="desc">AC 11 + Dex.</text>
+</g>
+<g class="tip"><title>Take off the armour: armour class becomes 10 + Dexterity, 13.</title>
+<rect x="1186" y="385" width="96" height="30" rx="6" class="btn"/>
+<text x="1234.0" y="405" class="btntext" text-anchor="middle">Take off</text>
+</g>
+<path d="M424,426 H1280" class="dash"/>
+<g class="tip"><title>In the pack: carried, not in use. Taking something out uses the turn&#x27;s free interaction, in a fight.</title>
+<rect x="410" y="438" width="884" height="30" class="hit"/>
+<text x="424" y="458" class="h2" style="font-size:12.5px;letter-spacing:2.4px">PACK</text>
+<text x="1280" y="458" class="small" text-anchor="end">5 · 8 lb</text>
+</g>
+<path d="M424,467 H1280" class="rule"/>
+<rect x="404" y="466" width="896" height="52" class="selected"/>
+<rect x="404" y="466" width="4" height="52" class="selbar"/>
+<g class="tip"><title>Wand of magic missiles: wondrous · held in a focus slot. 7 charges: Magic Missile, for one charge. Recharges at dawn.</title>
+<rect x="410" y="470" width="270" height="44" class="hit"/>
+<circle cx="434" cy="492.0" r="15" class="slotbox"/>
+<path d="M427,499.0 L438,488.0" class="steel" style="stroke-width:2.2"/>
+<path d="M440,482.0 L441,485.0 L444,486.0 L441,487.0 L440,490.0 L439,487.0 L436,486.0 L439,485.0 Z" class="gemfill"/>
+<path d="M445,476.0 L446.5,479.5 L450,481.0 L446.5,482.5 L445,486.0 L443.5,482.5 L440,481.0 L443.5,479.5 Z" class="gemfill"/>
+<text x="462" y="488" class="row bold">Wand of magic missiles</text>
+<text x="462" y="506" class="small">Wondrous · held in a focus slot</text>
+</g>
+<g class="tip"><title>One.</title>
+<text x="702" y="488" class="value" text-anchor="middle" style="font-size:15px">1</text>
+</g>
+<g class="tip"><title>Weight: none to speak of.</title>
+<text x="782" y="488" class="note" text-anchor="end">—</text>
+</g>
+<g class="tip"><title>Worth: not set. Magic things are priced by the GM.</title>
+<text x="852" y="488" class="note" text-anchor="end">—</text>
+</g>
+<g class="tip"><title>7 charges: Magic Missile, for one charge. Recharges at dawn.</title>
+<rect x="878" y="470" width="298" height="44" class="hit"/>
+<text x="884" y="488" class="desc">7 charges: Magic Missile, for one</text>
+<text x="884" y="505" class="desc">charge. Recharges at dawn.</text>
+</g>
+<g class="tip"><title>Hold the wand in the Focus slot, so its charges can be used.</title>
+<rect x="1186" y="477" width="96" height="30" rx="6" class="btn"/>
+<text x="1234.0" y="497" class="btntext" text-anchor="middle">Hold</text>
+</g>
+<path d="M424,518 H1280" class="dash"/>
+<g class="tip"><title>Cloak of protection: wondrous · needs attunement. +1 to AC and saves, once attuned.</title>
+<rect x="410" y="522" width="270" height="44" class="hit"/>
+<circle cx="434" cy="544.0" r="15" class="slotbox"/>
+<path d="M431,535.0 Q434,533.0 437,535.0 L443,552.0 Q434,555.0 425,552.0 Z" class="steel"/>
+<path d="M445,528.0 L446.5,531.5 L450,533.0 L446.5,534.5 L445,538.0 L443.5,534.5 L440,533.0 L443.5,531.5 Z" class="gemfill"/>
+<text x="462" y="540" class="row bold">Cloak of protection</text>
+<text x="462" y="558" class="small">Wondrous · needs attunement</text>
+</g>
+<g class="tip"><title>One.</title>
+<text x="702" y="540" class="value" text-anchor="middle" style="font-size:15px">1</text>
+</g>
+<g class="tip"><title>Weight: none to speak of.</title>
+<text x="782" y="540" class="note" text-anchor="end">—</text>
+</g>
+<g class="tip"><title>Worth: not set. Magic things are priced by the GM.</title>
+<text x="852" y="540" class="note" text-anchor="end">—</text>
+</g>
+<g class="tip"><title>+1 to AC and saves, once attuned.</title>
+<rect x="878" y="522" width="298" height="44" class="hit"/>
+<text x="884" y="540" class="desc">+1 to AC and saves, once attuned.</text>
+</g>
+<g class="tip"><title>Wear it in the Cloak slot. It does nothing until attuned, an hour&#x27;s work.</title>
+<rect x="1186" y="529" width="96" height="30" rx="6" class="btn"/>
+<text x="1234.0" y="549" class="btntext" text-anchor="middle">Wear</text>
+</g>
+<path d="M424,570 H1280" class="dash"/>
+<g class="tip"><title>Potion of healing: potion. Heals 2d4 + 2.</title>
+<rect x="410" y="574" width="270" height="44" class="hit"/>
+<circle cx="434" cy="596.0" r="15" class="slotbox"/>
+<path d="M432,587.0 H436 V592.0 Q442,595.0 441,600.0 Q439,605.0 434,605.0 Q429,605.0 427,600.0 Q426,595.0 432,592.0 Z" class="steel"/>
+<path d="M428,599.0 H440 Q438,604.0 434,604.0 Q430,604.0 428,599.0 Z" class="hp"/>
+<path d="M445,580.0 L446.5,583.5 L450,585.0 L446.5,586.5 L445,590.0 L443.5,586.5 L440,585.0 L443.5,583.5 Z" class="gemfill"/>
+<text x="462" y="592" class="row bold">Potion of healing</text>
+<text x="462" y="610" class="small">Potion</text>
+</g>
+<g class="tip"><title>2 carried.</title>
+<text x="702" y="592" class="value" text-anchor="middle" style="font-size:15px">2</text>
+</g>
+<g class="tip"><title>Weight: none to speak of.</title>
+<text x="782" y="592" class="note" text-anchor="end">—</text>
+</g>
+<g class="tip"><title>Worth 50 gp each, to buy.</title>
+<text x="852" y="592" class="row" text-anchor="end">50 gp</text>
+</g>
+<g class="tip"><title>Heals 2d4 + 2.</title>
+<rect x="878" y="574" width="298" height="44" class="hit"/>
+<text x="884" y="592" class="desc">Heals 2d4 + 2.</text>
+</g>
+<g class="tip"><title>Drink one: heals 2d4 + 2. Takes an action.</title>
+<rect x="1186" y="581" width="96" height="30" rx="6" class="btn"/>
+<text x="1234.0" y="601" class="btntext" text-anchor="middle">Drink</text>
+</g>
+<path d="M424,622 H1280" class="dash"/>
+<g class="tip"><title>Handaxe: weapon · simple. 1d6 slashing. Light, thrown (20/60).</title>
+<rect x="410" y="626" width="270" height="44" class="hit"/>
+<circle cx="434" cy="648.0" r="15" class="slotbox"/>
+<path d="M427,656.0 L438,643.0" class="steel" style="stroke-width:2"/>
+<path d="M435,639.0 Q443,640.0 442,648.0 L437,645.0 Z" class="steel"/>
+<text x="462" y="644" class="row bold">Handaxe</text>
+<text x="462" y="662" class="small">Weapon · simple</text>
+</g>
+<g class="tip"><title>One.</title>
+<text x="702" y="644" class="value" text-anchor="middle" style="font-size:15px">1</text>
+</g>
+<g class="tip"><title>Weight: 2 lb each.</title>
+<text x="782" y="644" class="row" text-anchor="end">2 lb</text>
+</g>
+<g class="tip"><title>Worth 5 gp each, to buy.</title>
+<text x="852" y="644" class="row" text-anchor="end">5 gp</text>
+</g>
+<g class="tip"><title>1d6 slashing. Light, thrown (20/60).</title>
+<rect x="878" y="626" width="298" height="44" class="hit"/>
+<text x="884" y="644" class="desc">1d6 slashing. Light, thrown (20/60).</text>
+</g>
+<g class="tip"><title>Wield it in the off hand, as the main hand holds the dagger.</title>
+<rect x="1186" y="633" width="96" height="30" rx="6" class="btn"/>
+<text x="1234.0" y="653" class="btntext" text-anchor="middle">Wield</text>
+</g>
+<path d="M424,674 H1280" class="dash"/>
+<g class="tip"><title>Shield: shield. +2 AC.</title>
+<rect x="410" y="678" width="270" height="44" class="hit"/>
+<circle cx="434" cy="700.0" r="15" class="slotbox"/>
+<path d="M434,691.0 L442,694.0 V700.0 Q441,707.0 434,710.0 Q427,707.0 426,700.0 V694.0 Z" class="steel"/>
+<text x="462" y="696" class="row bold">Shield</text>
+<text x="462" y="714" class="small">Shield</text>
+</g>
+<g class="tip"><title>One.</title>
+<text x="702" y="696" class="value" text-anchor="middle" style="font-size:15px">1</text>
+</g>
+<g class="tip"><title>Weight: 6 lb each.</title>
+<text x="782" y="696" class="row" text-anchor="end">6 lb</text>
+</g>
+<g class="tip"><title>Worth 10 gp each, to buy.</title>
+<text x="852" y="696" class="row" text-anchor="end">10 gp</text>
+</g>
+<g class="tip"><title>+2 AC.</title>
+<rect x="878" y="678" width="298" height="44" class="hit"/>
+<text x="884" y="696" class="desc">+2 AC.</text>
+</g>
+<g class="tip"><title>Take up the shield: armour class 16. The off hand must be empty.</title>
+<rect x="1186" y="685" width="96" height="30" rx="6" class="btn"/>
+<text x="1234.0" y="705" class="btntext" text-anchor="middle">Take up</text>
+</g>
+<path d="M424,726 H1280" class="dash"/>
+<g class="tip"><title>What lies where Wren stands, which can be taken.</title>
+<rect x="410" y="738" width="884" height="30" class="hit"/>
+<text x="424" y="758" class="h2" style="font-size:12.5px;letter-spacing:2.4px">HERE</text>
+<text x="1280" y="758" class="small" text-anchor="end">In the Crypt&#x27;s antechamber</text>
+</g>
+<path d="M424,767 H1280" class="rule"/>
+<g class="tip"><title>Longsword +1: weapon · martial · magic. +1 to attack and damage. 1d8 slashing.</title>
+<rect x="410" y="770" width="270" height="44" class="hit"/>
+<circle cx="434" cy="792.0" r="15" class="slotbox"/>
+<path d="M427,799.0 L441,785.0 M426,794.0 L432,800.0" class="steel"/>
+<path d="M445,776.0 L446.5,779.5 L450,781.0 L446.5,782.5 L445,786.0 L443.5,782.5 L440,781.0 L443.5,779.5 Z" class="gemfill"/>
+<text x="462" y="788" class="row bold">Longsword +1</text>
+<text x="462" y="806" class="small">Weapon · martial · magic</text>
+</g>
+<g class="tip"><title>One.</title>
+<text x="702" y="788" class="value" text-anchor="middle" style="font-size:15px">1</text>
+</g>
+<g class="tip"><title>Weight: 3 lb each.</title>
+<text x="782" y="788" class="row" text-anchor="end">3 lb</text>
+</g>
+<g class="tip"><title>Worth: not set. Magic things are priced by the GM.</title>
+<text x="852" y="788" class="note" text-anchor="end">—</text>
+</g>
+<g class="tip"><title>+1 to attack and damage. 1d8 slashing.</title>
+<rect x="878" y="770" width="298" height="44" class="hit"/>
+<text x="884" y="788" class="desc">+1 to attack and damage. 1d8 slashing.</text>
+</g>
+<g class="tip"><title>Pick it up, into the pack. On the GM&#x27;s map, it lies at Wren&#x27;s feet.</title>
+<rect x="1186" y="777" width="96" height="30" rx="6" class="btn"/>
+<text x="1234.0" y="797" class="btntext" text-anchor="middle">Take</text>
+</g>
+<path d="M424,818 H1280" class="dash"/>
+<g class="tip"><title>Boots of elvenkind: wondrous. Silent steps: advantage on Stealth checks.</title>
+<rect x="410" y="822" width="270" height="44" class="hit"/>
+<circle cx="434" cy="844.0" r="15" class="slotbox"/>
+<path d="M429,835.0 H435 V847.0 L442,849.0 V852.0 H429 Z" class="steel"/>
+<path d="M445,828.0 L446.5,831.5 L450,833.0 L446.5,834.5 L445,838.0 L443.5,834.5 L440,833.0 L443.5,831.5 Z" class="gemfill"/>
+<text x="462" y="840" class="row bold">Boots of elvenkind</text>
+<text x="462" y="858" class="small">Wondrous</text>
+</g>
+<g class="tip"><title>One.</title>
+<text x="702" y="840" class="value" text-anchor="middle" style="font-size:15px">1</text>
+</g>
+<g class="tip"><title>Weight: none to speak of.</title>
+<text x="782" y="840" class="note" text-anchor="end">—</text>
+</g>
+<g class="tip"><title>Worth: not set. Magic things are priced by the GM.</title>
+<text x="852" y="840" class="note" text-anchor="end">—</text>
+</g>
+<g class="tip"><title>Silent steps: advantage on Stealth checks.</title>
+<rect x="878" y="822" width="298" height="44" class="hit"/>
+<text x="884" y="840" class="desc">Silent steps: advantage on Stealth</text>
+<text x="884" y="857" class="desc">checks.</text>
+</g>
+<g class="tip"><title>Pick them up, into the pack.</title>
+<rect x="1186" y="829" width="96" height="30" rx="6" class="btn"/>
+<text x="1234.0" y="849" class="btntext" text-anchor="middle">Take</text>
+</g>
+<path d="M424,870 H1280" class="dash"/>
+<text x="1595.0" y="185" class="h2" text-anchor="middle">CHOSEN</text>
+<path d="M1336,180 H1548.8" class="rule"/>
+<path d="M1641.2,180 H1854" class="rule"/>
+<path d="M1325,180 L1330,175 L1335,180 L1330,185 Z" class="gem"/>
+<path d="M1855,180 L1860,175 L1865,180 L1860,185 Z" class="gem"/>
+<path d="M1332,204 H1858 L1868,214 V1020 L1858,1030 H1332 L1322,1020 V214 Z" class="card"/>
+<g class="tip"><title>A wand: a wondrous item, magic.</title>
+<circle cx="1374" cy="262" r="32" class="slotbox"/>
+<circle cx="1374" cy="262" r="26" class="noprof" stroke-dasharray="1 3"/>
+<path d="M1358,278 L1382,254" class="steel" style="stroke-width:4;stroke-linecap:round"/>
+<path d="M1386,238 L1388,246 L1396,248 L1388,250 L1386,258 L1384,250 L1376,248 L1384,246 Z" class="gemfill"/>
+</g>
+<text x="1422" y="260" class="title" style="font-size:32px">Wand of magic</text>
+<text x="1422" y="296" class="title" style="font-size:32px">missiles</text>
+<text x="1423" y="320" class="note">Wondrous item · in the pack</text>
+<g class="tip"><title>Magic.</title>
+<rect x="1342" y="344" width="66" height="22" rx="11" class="chip class"/>
+<text x="1375" y="359.5" class="chiptext class" text-anchor="middle">Magic</text>
+</g>
+<g class="tip"><title>It needs no attunement: it works once held.</title>
+<rect x="1416" y="344" width="140" height="22" rx="11" class="chip off"/>
+<text x="1486" y="359.5" class="chiptext off" text-anchor="middle">No attunement</text>
+</g>
+<path d="M1342,386 H1848" class="hair"/>
+<text x="1342" y="420" class="prose" style="font-size:18px">7 charges: Magic Missile, for one charge.</text>
+<text x="1342" y="446" class="prose" style="font-size:18px">Recharges at dawn.</text>
+<g class="tip"><title>Charges: 7 of 7. Each Magic Missile from the wand spends one; all come back at dawn, when the GM runs Dawn.</title>
+<rect x="1336" y="470" width="518" height="56" class="hit"/>
+<text x="1342" y="490" class="label">Charges</text>
+<text x="1848" y="490" class="small" text-anchor="end">7 of 7 · back at dawn</text>
+<path d="M1344,512 L1354,502 L1364,512 L1354,522 Z" class="pip"/>
+<path d="M1372,512 L1382,502 L1392,512 L1382,522 Z" class="pip"/>
+<path d="M1400,512 L1410,502 L1420,512 L1410,522 Z" class="pip"/>
+<path d="M1428,512 L1438,502 L1448,512 L1438,522 Z" class="pip"/>
+<path d="M1456,512 L1466,502 L1476,512 L1466,522 Z" class="pip"/>
+<path d="M1484,512 L1494,502 L1504,512 L1494,522 Z" class="pip"/>
+<path d="M1512,512 L1522,502 L1532,512 L1522,522 Z" class="pip"/>
+</g>
+<text x="1342" y="556" class="label">It gives</text>
+<g class="tip"><title>Wand: Magic Missile. Three darts of 1d4 + 1 force damage, which always hit. One charge each; no spell slot, and Wren need not have it prepared.</title>
+<rect x="1342" y="570" width="506" height="78" rx="8" class="slotbox"/>
+<circle cx="1370" cy="600" r="11" class="school s-evo ring"/>
+<text x="1370" y="604" class="schooltext t-evo" text-anchor="middle">Ev</text>
+<text x="1392" y="604" class="row bold">Wand: Magic Missile</text>
+<text x="1392" y="626" class="note">Three darts of 1d4 + 1 force damage.</text>
+<text x="1832" y="604" class="small" text-anchor="end">1 charge</text>
+</g>
+<g class="tip"><title>Weight: none to speak of.</title>
+<rect x="1336" y="654" width="518" height="30" class="hit"/>
+<text x="1342" y="674" class="row quiet">Weight</text>
+<text x="1848" y="674" class="row bold" text-anchor="end">—</text>
+</g>
+<path d="M1342,685 H1848" class="dash"/>
+<g class="tip"><title>Magic things have no price in Fifth&#x27;s tables.</title>
+<rect x="1336" y="690" width="518" height="30" class="hit"/>
+<text x="1342" y="710" class="row quiet">Value</text>
+<text x="1848" y="710" class="row bold" text-anchor="end">Set by the GM</text>
+</g>
+<path d="M1342,721 H1848" class="dash"/>
+<g class="tip"><title>In the pack. Held in the Focus slot, its charges can be used.</title>
+<rect x="1336" y="726" width="518" height="30" class="hit"/>
+<text x="1342" y="746" class="row quiet">Where</text>
+<text x="1848" y="746" class="row bold" text-anchor="end">Pack</text>
+</g>
+<path d="M1342,757 H1848" class="dash"/>
+<text x="1342" y="802" class="label">On the Timeline</text>
+<g class="tip"><title>Wren took it from the bone altar in the Crypt&#x27;s antechamber. From the Timeline.</title>
+<rect x="1336" y="812" width="518" height="28" class="hit"/>
+<circle cx="1348" cy="827" r="4" class="leaddot"/>
+<text x="1362" y="832" class="body">Taken from the bone altar</text>
+<text x="1848" y="832" class="small" text-anchor="end">Round 14</text>
+</g>
+<g class="tip"><title>Detect Magic showed an evocation aura on the altar. From the Timeline.</title>
+<rect x="1336" y="842" width="518" height="28" class="hit"/>
+<circle cx="1348" cy="857" r="4" class="leaddot"/>
+<text x="1362" y="862" class="body">Seen by Detect Magic</text>
+<text x="1848" y="862" class="small" text-anchor="end">Round 9</text>
+</g>
+<g class="tip"><title>Hold the wand in the Focus slot, so its charges can be used.</title>
+<rect x="1342" y="974" width="200" height="30" rx="6" class="btn primary"/>
+<text x="1442.0" y="994" class="btntext pri" text-anchor="middle">Hold in Focus</text>
+</g>
+<g class="tip"><title>Drop it where Wren stands.</title>
+<rect x="1554" y="974" width="90" height="30" rx="6" class="btn"/>
+<text x="1599.0" y="994" class="btntext" text-anchor="middle">Drop</text>
+</g>
+<g class="tip"><title>Give it to someone beside Wren.</title>
+<rect x="1656" y="974" width="90" height="30" rx="6" class="btn"/>
+<text x="1701.0" y="994" class="btntext" text-anchor="middle">Give</text>
+</g>
+<path d="M96,1039 L97.8,1043.2 L102,1045 L97.8,1046.8 L96,1051 L94.2,1046.8 L90,1045 L94.2,1043.2 Z" class="gemfill"/>
+<text x="108" y="1050" class="small">Magic</text>
+<rect x="163.5" y="1038" width="14" height="12" rx="2" class="slotempty"/>
+<text x="182.5" y="1050" class="small">Empty slot</text>
+<path d="M273.5,1053 H287.5" class="why"/>
+<text x="291.5" y="1050" class="small">Ask how it was worked out</text>
+<text x="1824" y="1050" class="small" text-anchor="end">Fifth 0.1.0 · Wren Ashdown · Inventory · a design, not yet drawn by the page</text>
+</svg>

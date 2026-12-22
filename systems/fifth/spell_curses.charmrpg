@@ -1,0 +1,304 @@
+# Bestow Curse (SRD 5.2.1): "You touch a creature, which must succeed on a
+# Wisdom saving throw or become cursed for the duration. Until the curse
+# ends, the target suffers one of the following effects of your choice": a
+# Disadvantage on ability checks and saving throws made with one ability
+# chosen, Disadvantage on attack rolls against you, a Wisdom save at the start
+# of each of its turns or the Dodge action forced on it, or an extra 1d8
+# necrotic damage when you deal damage to it with an attack roll. Each
+# curse is a status, which the `spell_save` event gives (see
+# spell_patterns.charmrpg), so a save is rolled as for any spell, Dispel
+# Magic reads its `level`, and Remove Curse ends it.
+#
+# "Using a Higher-Level Spell Slot": a 4th-level slot, Concentration for up to
+# 10 minutes; a 5th or 6th-level slot, no Concentration and 8 hours; a 7th or
+# 8th, 24 hours; a 9th, until dispelled. A minute is 10 rounds. A spell's damage which is
+# no attack roll's has the extra 1d8 too (`bestow_curse_spell_damage`)
+action "bestow_curse" {
+  label   = "Bestow Curse${slot_text(input.level, source.SPELL_LEVEL)} (DC ${spell_dc(self, casting(self, source))}${ability_note(self, source)})${free_note(self, source, input.level)}"
+  actor   = character
+  ability = bestow_curse
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "save"
+    range = 5
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "target" {
+    label       = "Touch whom?"
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+  input "curse" {
+    label        = "Which curse?"
+    options      = range(0, 9)
+    option_label = curse_names()[each]
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} touches ${input.target.name} and bestows a curse: ${curse_names()[input.curse]}."
+
+  effect "emit" {
+    event  = spell_save
+    target = input.target
+    args {
+      source      = self
+      ability     = "WIS"
+      dc          = spell_dc(self, casting(self, source))
+      parts       = []
+      half        = false
+      condition   = curse_conditions()[input.curse]
+      level       = cast_at(input.level, source.SPELL_LEVEL)
+      lasts       = curse_rounds(cast_at(input.level, source.SPELL_LEVEL))
+      concentrate = cast_at(input.level, source.SPELL_LEVEL) < 5
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+function "curse_names" {
+  value = ["Strength checks and saves", "Dexterity checks and saves", "Constitution checks and saves", "Intelligence checks and saves", "Wisdom checks and saves", "Charisma checks and saves", "Disadvantage to attack you", "Dodge each turn", "1d8 necrotic more from you"]
+}
+
+function "curse_conditions" {
+  value = ["cursed_str", "cursed_dex", "cursed_con", "cursed_int", "cursed_wis", "cursed_cha", "cursed_attacks", "cursed_dodge", "cursed_necrotic"]
+}
+
+# How long a curse lasts, in rounds, by the slot (null: until dispelled)
+function "curse_rounds" {
+  param "slot" {
+    type = number
+  }
+
+  value = param.slot < 4 ? 10 : (param.slot == 4 ? 100 : (param.slot < 7 ? 4800 : (param.slot < 9 ? 14400 : null)))
+}
+
+status "cursed_str" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Bestow Curse (Strength)"
+  description = "Cursed by ${source.name}'s Bestow Curse: Disadvantage on Strength checks and saving throws."
+
+  roll_modifier {
+    rolls = [str_check, str_save]
+    flag  = disadvantage
+  }
+}
+
+status "cursed_dex" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Bestow Curse (Dexterity)"
+  description = "Cursed by ${source.name}'s Bestow Curse: Disadvantage on Dexterity checks and saving throws."
+
+  roll_modifier {
+    rolls = [dex_check, dex_save]
+    flag  = disadvantage
+  }
+}
+
+status "cursed_con" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Bestow Curse (Constitution)"
+  description = "Cursed by ${source.name}'s Bestow Curse: Disadvantage on Constitution checks and saving throws."
+
+  roll_modifier {
+    rolls = [con_check, con_save]
+    flag  = disadvantage
+  }
+}
+
+status "cursed_int" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Bestow Curse (Intelligence)"
+  description = "Cursed by ${source.name}'s Bestow Curse: Disadvantage on Intelligence checks and saving throws."
+
+  roll_modifier {
+    rolls = [int_check, int_save]
+    flag  = disadvantage
+  }
+}
+
+status "cursed_wis" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Bestow Curse (Wisdom)"
+  description = "Cursed by ${source.name}'s Bestow Curse: Disadvantage on Wisdom checks and saving throws."
+
+  roll_modifier {
+    rolls = [wis_check, wis_save]
+    flag  = disadvantage
+  }
+}
+
+status "cursed_cha" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Bestow Curse (Charisma)"
+  description = "Cursed by ${source.name}'s Bestow Curse: Disadvantage on Charisma checks and saving throws."
+
+  roll_modifier {
+    rolls = [cha_check, cha_save]
+    flag  = disadvantage
+  }
+}
+
+status "cursed_attacks" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Bestow Curse (attacks)"
+  description = "Cursed by ${source.name}'s Bestow Curse: Disadvantage on attack rolls against ${source.name}."
+
+  roll_modifier {
+    rolls = [attack]
+    flag  = disadvantage
+    when  = target == instance.source
+  }
+}
+
+status "cursed_dodge" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Bestow Curse (Dodge)"
+  description = "Cursed by ${source.name}'s Bestow Curse: in combat, a Wisdom save against ${instance.CURSE_DC} at the start of each of its turns, or it must take the Dodge action that turn."
+
+  stores {
+    CURSE_DC = 0
+  }
+
+  rule "compelled" {
+    on   = engine.turn_started
+    when = in_encounter(self)
+
+    effect "save" "save" {
+      ability = "WIS"
+      dc      = instance.CURSE_DC
+      spell   = true
+    }
+
+    message = "${self.name} ${call.save.held ? "shakes off the curse's compulsion" : "is forced to Dodge"}: ${call.save.said} against ${instance.CURSE_DC}."
+
+    effect "status" {
+      when   = !call.save.held
+      status = dodging
+      target = self
+    }
+    effect "set" {
+      when      = !call.save.held
+      attribute = self.ACTIONS
+      value     = 0
+    }
+  }
+}
+
+status "cursed_necrotic" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Bestow Curse (necrotic)"
+  description = "Cursed by ${source.name}'s Bestow Curse: 1d8 necrotic damage more from each of ${source.name}'s attack hits."
+}
+
+rule "bestow_curse_damage" {
+  applies_to = creature
+  on         = engine.roll_made
+  rolls      = [attack_damage]
+  when       = has_status(trigger.roll.against, status.cursed_necrotic, self)
+
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = crit_dice(trigger.roll, 1, 8)
+    tags   = [necrotic]
+    source = status_from(trigger.roll.against, status.cursed_necrotic, self)
+  }
+}
+
+# "If you deal damage to the target with an attack roll or a spell": a spell's
+# damage which is no attack roll's, a save's or a dart's, takes the extra 1d8
+# too, as its own blow. The caster of the spell is the actor of the act the
+# damage came from, and the spell its source; a blow after an attack roll
+# has its 1d8 as a part of the roll (`bestow_curse_damage`), which this
+# leaves be. Not played: damage a zone deals on a later turn, which is no act
+# of the caster's
+function "curse_adds_to" {
+  param "victim" {}
+  param "origin" {}
+  param "parts" {}
+
+  value = param.origin != null && param.origin.actor != null && param.origin.source != null && (is_a(param.origin.source, entity_type.spell) || is_a(param.origin.source, entity_type.cantrip)) && has_status(param.victim, status.cursed_necrotic, param.origin.actor) && sum([for p in param.parts : p.total]) > 0 && !any(param.parts, each.source != null && each.source == status_from(param.victim, status.cursed_necrotic, param.origin.actor))
+}
+
+rule "bestow_curse_spell_damage" {
+  applies_to = creature
+  on         = damaged
+  when       = !trigger.extra && curse_adds_to(self, trigger.origin, trigger.parts)
+
+  message = "${self.name} takes 1d8 necrotic more from ${trigger.origin.actor.name}'s Bestow Curse."
+
+  effect "bestow_curse_extra" {}
+}
+
+procedure "bestow_curse_extra" {
+  roll "extra" {
+    label   = "necrotic damage (Bestow Curse)"
+    tags    = [roll_tag.damage]
+    against = self
+
+    term "dice" {
+      dice = "1d8"
+      tags = kind_tags("necrotic")
+    }
+  }
+
+  effect "take_parts" {
+    target = self
+    parts  = roll.extra.parts
+    extra  = true
+  }
+}

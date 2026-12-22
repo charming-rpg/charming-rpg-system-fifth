@@ -1,0 +1,922 @@
+# Species (SRD 5.2.1, Character Origins): a definition held in the
+# character's species slot, which grants its traits while it is there. Its
+# speed, darkvision, resistances and size are the character's (see
+# creatures.charmrpg). A species gives no ability scores; a background does.
+#
+# Five species have a lineage, ancestry or legacy to choose, held in the
+# lineage slot: it grants a cantrip or a boon, and may change speed,
+# darkvision or resistance. The spells a lineage gives are cast with an
+# ability chosen with it, held in the origin_casting slot.
+#
+# Not yet: a goliath's Large Form at 5th, which waits for levels by table
+# (see What is not yet built in PLAN.md).
+entity_type "species" {
+  # Its name in creation's steps, e.g. "elf"
+  attribute "KEY" {
+    type   = string
+    hidden = true
+    label  = "Name in creation"
+    help   = "What creation's steps call it, e.g. elf. The Key is what the game's files call it."
+  }
+  # What the SRD calls it under its name, "Humanoid" for all nine
+  attribute "CREATURE_TYPE" {
+    type    = string
+    default = "Humanoid"
+    label   = "Creature type"
+  }
+  # Its traits, in the SRD's order, for its card in the character maker,
+  # which reads a species before any of them is given, each by its name and
+  # with its text: what it grants, which fifth_creation.rs holds them to
+  attribute "TRAITS" {
+    type    = list(definition)
+    default = []
+    label   = "Traits"
+  }
+  # The sizes it may be: one, or Medium or Small, chosen
+  attribute "SIZES" {
+    type    = set(string)
+    values  = ["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"]
+    default = ["Medium"]
+    label   = "Size"
+  }
+  attribute "SPEED" {
+    type    = number
+    default = 30
+    label   = "Speed"
+  }
+  attribute "DARKVISION" {
+    type    = number
+    default = 0
+    label   = "Darkvision"
+  }
+  attribute "RESIST" {
+    type    = set(string)
+    values  = ["acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"]
+    default = []
+    label   = "Resistances"
+  }
+  # Extra hit points each level: a dwarf's toughness
+  attribute "HP_PER_LEVEL" {
+    type    = number
+    default = 0
+    label   = "Hit points per level"
+  }
+  # What its lineage is called, if it has one to choose, e.g. "Elven
+  # lineage"; empty if not
+  attribute "LINEAGE" {
+    type    = string
+    default = ""
+    label   = "Lineage"
+  }
+  # Whether it or its lineage gives spells, cast with an ability chosen
+  attribute "CASTS" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+}
+
+table "species" {
+  source = "character/species.csv"
+  key    = "id"
+  type   = species
+
+  column "grants" {
+    type    = list(definition)
+    default = null
+  }
+
+  # How far down its picture the species is, so a crop shows its head
+  column "image_focus" {
+    type    = number
+    default = null
+  }
+}
+
+definition "species" {
+  for_each    = table.species
+  type        = species
+  image       = "species_${row.id}.webp"
+  image_focus = row.image_focus
+  attributes  = row
+}
+
+# A lineage, ancestry or legacy: one row each of lineages.csv
+entity_type "lineage" {
+  # The species it belongs to, by KEY
+  attribute "SPECIES" {
+    type   = string
+    hidden = true
+  }
+  # Speed, if it changes the species' (a wood elf's 35); 0 if not
+  attribute "SPEED" {
+    type    = number
+    default = 0
+    label   = "Speed"
+  }
+  attribute "DARKVISION" {
+    type    = number
+    default = 0
+    label   = "Darkvision"
+  }
+  attribute "RESIST" {
+    type    = set(string)
+    values  = ["acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"]
+    default = []
+    label   = "Resistances"
+  }
+  # A dragonborn's breath weapon's damage
+  attribute "DAMAGE" {
+    type    = string
+    default = ""
+    label   = "Damage"
+  }
+  # Who the character is, under its name, e.g. "High elf"
+  attribute "SHOWN" {
+    type   = string
+    hidden = true
+  }
+  # Whether its spells are cast without a slot as often as the Proficiency
+  # Bonus (a forest gnome's), rather than once (an elf's or a tiefling's)
+  attribute "FREE_PROF" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+}
+
+table "lineages" {
+  source = "character/lineages.csv"
+  key    = "id"
+  type   = lineage
+
+  column "grants" {
+    type    = list(definition)
+    default = null
+  }
+  # The spells it gives at 3rd and 5th level, always prepared, cast once
+  # without a slot (see free_ready)
+  column "SPELL3" {
+    type    = definition
+    default = null
+  }
+  column "SPELL5" {
+    type    = definition
+    default = null
+  }
+  # The cantrip it gives, which its bearer may replace after a Long Rest: a
+  # high elf's (see replace_lineage_cantrip)
+  column "CANTRIP" {
+    type    = definition
+    default = null
+  }
+}
+
+definition "lineage" {
+  for_each   = table.lineages
+  type       = lineage
+  attributes = row
+  ignore     = ["SPELL3", "SPELL5", "CANTRIP"]
+
+  grant "spell3" {
+    ability = row.SPELL3
+    when    = bearer.LEVEL >= 3
+  }
+  grant "spell5" {
+    ability = row.SPELL5
+    when    = bearer.LEVEL >= 5
+  }
+  # It goes when its bearer replaces it, and another cantrip, which the
+  # lineage is the source of, takes its place
+  grant "cantrip" {
+    ability = row.CANTRIP
+    when    = !bearer.LINEAGE_CANTRIP_REPLACED
+  }
+}
+
+# The ability a lineage's or species' spells are cast with
+entity_type "casting_ability" {
+  attribute "KEY" {
+    type   = enum
+    values = ["INT", "WIS", "CHA"]
+  }
+}
+
+definition "casting_intelligence" {
+  type        = casting_ability
+  name        = "Intelligence"
+  description = "Your origin's spells are cast with Intelligence."
+  KEY         = "INT"
+}
+
+definition "casting_wisdom" {
+  type        = casting_ability
+  name        = "Wisdom"
+  description = "Your origin's spells are cast with Wisdom."
+  KEY         = "WIS"
+}
+
+definition "casting_charisma" {
+  type        = casting_ability
+  name        = "Charisma"
+  description = "Your origin's spells are cast with Charisma."
+  KEY         = "CHA"
+}
+
+# A size, chosen by a human or tiefling
+entity_type "size" {}
+
+definition "size_medium" {
+  type        = size
+  name        = "Medium"
+  description = "About as tall as most humans."
+}
+
+definition "size_small" {
+  type        = size
+  name        = "Small"
+  description = "About as tall as a halfling or gnome."
+}
+
+# Traits: what a species or lineage gives, always ready, for as long as it
+# is held
+entity_type "trait" {
+  ability {
+    holder = character
+    label  = "Traits"
+  }
+}
+
+# Traits with uses: as often as the proficiency bonus
+entity_type "long_rest_trait" {
+  ability {
+    holder   = character
+    label    = "Traits (long rest)"
+    uses     = holder.PROF
+    recovers = [long_rest]
+  }
+}
+
+# Traits used once, as often as a Long Rest gives them back
+entity_type "once_a_day_trait" {
+  ability {
+    holder   = character
+    label    = "Traits (once a day)"
+    uses     = 1
+    recovers = [long_rest]
+  }
+}
+
+entity_type "short_rest_trait" {
+  ability {
+    holder   = character
+    label    = "Traits (short rest)"
+    uses     = holder.PROF
+    recovers = [short_rest, long_rest]
+  }
+}
+
+# The Rules Glossary's Darkvision, which no species grants: each gives its
+# own, with its range, below
+definition "darkvision" {
+  type        = trait
+  name        = "Darkvision"
+  description = "If you have Darkvision, you can see in Dim Light within a specified range as if it were Bright Light and in Darkness within that range as if it were Dim Light. You discern colors in that Darkness only as shades of gray. See also “Playing the Game” (“Exploration”)."
+}
+
+# Traits which are a choice, whose options are in lineages.csv, and the traits the species' text had no definition for
+# Darkvision, as a species gives it: the elf's, gnome's, tiefling's and dragonborn's 60 feet, the dwarf's and orc's 120
+definition "darkvision_60" {
+  type        = trait
+  name        = "Darkvision"
+  description = <<-EOT
+    **Darkvision.** You have Darkvision with a range of 60 feet.
+  EOT
+}
+
+definition "darkvision_120" {
+  type        = trait
+  name        = "Darkvision"
+  description = <<-EOT
+    **Darkvision.** You have Darkvision with a range of 120 feet.
+  EOT
+}
+
+definition "draconic_ancestry" {
+  type        = trait
+  name        = "Draconic Ancestry"
+  description = <<-EOT
+    **Draconic Ancestry.** Your lineage stems from a dragon progenitor. Choose the kind of dragon from the Draconic Ancestors table. Your choice affects your Breath Weapon and Damage Resistance traits as well as your appearance.
+
+    **Draconic Ancestors**
+
+    | Dragon | Damage Type | Dragon | Damage Type |
+    |---|---|---|---|
+    | Black | Acid | Gold | Fire |
+    | Blue | Lightning | Green | Poison |
+    | Brass | Fire | Red | Fire |
+    | Bronze | Lightning | Silver | Cold |
+    | Copper | Acid | White | Cold |
+  EOT
+}
+
+# Played from flying.charmrpg: the wings, a Fly Speed equal to its Speed
+definition "draconic_flight" {
+  type        = once_a_day_trait
+  name        = "Draconic Flight"
+  description = <<-EOT
+    **Draconic Flight.** When you reach character level 5, you can channel draconic magic to give yourself temporary flight. As a Bonus Action, you sprout spectral wings on your back that last for 10 minutes or until you retract the wings (no action required) or have the Incapacitated condition. During that time, you have a Fly Speed equal to your Speed. Your wings appear to be made of the same energy as your Breath Weapon. Once you use this trait, you can’t use it again until you finish a Long Rest.
+  EOT
+}
+
+definition "elven_lineage" {
+  type        = trait
+  name        = "Elven Lineage"
+  description = <<-EOT
+    **Elven Lineage.** You are part of a lineage that grants you supernatural abilities. Choose a lineage from the Elven Lineages table. You gain the level 1 benefit of that lineage.
+
+    When you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level.
+
+    Intelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the lineage).
+
+    **Elven Lineages**
+
+    | Lineage | Level 1 | Level 3 | Level 5 |
+    |---|---|---|---|
+    | Drow | The range of your Darkvision increases to 120 feet. You also know the Dancing Lights cantrip. | Faerie Fire | Darkness |
+    | High Elf | You know the Prestidigitation cantrip. Whenever you finish a Long Rest, you can replace that cantrip with a different cantrip from the Wizard spell list. | Detect Magic | Misty Step |
+    | Wood Elf | Your Speed increases to 35 feet. You also know the Druidcraft cantrip. | Longstrider | Pass without Trace |
+  EOT
+}
+
+definition "gnomish_lineage" {
+  type        = trait
+  name        = "Gnomish Lineage"
+  description = <<-EOT
+    **Gnomish Lineage.** You are part of a lineage that grants you supernatural abilities. Choose one of the following options; whichever one you choose, Intelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the lineage):
+
+    - **Forest Gnome.** You know the Minor Illusion cantrip. You also always have the Speak with Animals spell prepared. You can cast it without a spell slot a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest. You can also use any spell slots you have to cast the spell.
+    - **Rock Gnome.** You know the Mending and Prestidigitation cantrips. In addition, you can spend 10 minutes casting Prestidigitation to create a Tiny clockwork device (AC 5, 1 HP), such as a toy, fire starter, or music box. When you create the device, you determine its function by choosing one effect from Prestidigitation; the device produces that effect whenever you or another creature takes a Bonus Action to activate it with a touch. If the chosen effect has options within it, you choose one of those options for the device when you create it. For example, if you choose the spell’s ignite-extinguish effect, you determine whether the device ignites or extinguishes fire; the device doesn’t do both. You can have three such devices in existence at a time, and each falls apart 8 hours after its creation or when you dismantle it with a touch as a Utilize action.
+  EOT
+}
+
+definition "giant_ancestry" {
+  type        = trait
+  name        = "Giant Ancestry"
+  description = <<-EOT
+    **Giant Ancestry.** You are descended from Giants. Choose one of the following benefits—a supernatural boon from your ancestry; you can use the chosen benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest:
+
+    - **Cloud’s Jaunt (Cloud Giant).** As a Bonus Action, you magically teleport up to 30 feet to an unoccupied space you can see.
+    - **Fire’s Burn (Fire Giant).** When you hit a target with an attack roll and deal damage to it, you can also deal 1d10 Fire damage to that target.
+    - **Frost’s Chill (Frost Giant).** When you hit a target with an attack roll and deal damage to it, you can also deal 1d6 Cold damage to that target and reduce its Speed by 10 feet until the start of your next turn.
+    - **Hill’s Tumble (Hill Giant).** When you hit a Large or smaller creature with an attack roll and deal damage to it, you can give that target the Prone condition.
+    - **Stone’s Endurance (Stone Giant).** When you take damage, you can take a Reaction to roll 1d12. Add your Constitution modifier to the number rolled and reduce the damage by that total.
+    - **Storm’s Thunder (Storm Giant).** When you take damage from a creature within 60 feet of you, you can take a Reaction to deal 1d8 Thunder damage to that creature.
+  EOT
+}
+
+definition "fiendish_legacy" {
+  type        = trait
+  name        = "Fiendish Legacy"
+  description = <<-EOT
+    **Fiendish Legacy.** You are the recipient of a legacy that grants you supernatural abilities. Choose a legacy from the Fiendish Legacies table. You gain the level 1 benefit of the chosen legacy.
+
+    When you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level.
+
+    Intelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the legacy).
+
+    **Fiendish Legacies**
+
+    | Legacy | Level 1 | Level 3 | Level 5 |
+    |---|---|---|---|
+    | Abyssal | You have Resistance to Poison damage. You also know the Poison Spray cantrip. | Ray of Sickness | Hold Person |
+    | Chthonic | You have Resistance to Necrotic damage. You also know the Chill Touch cantrip. | False Life | Ray of Enfeeblement |
+    | Infernal | You have Resistance to Fire damage. You also know the Fire Bolt cantrip. | Hellish Rebuke | Darkness |
+  EOT
+}
+
+# Dragonborn
+definition "breath_weapon" {
+  type        = long_rest_trait
+  name        = "Breath Weapon"
+  description = <<-EOT
+    **Breath Weapon.** When you take the Attack action on your turn, you can replace one of your attacks with an exhalation of magical energy in either a 15-foot Cone or a 30-foot Line that is 5 feet wide (choose the shape each time). Each creature in that area must make a Dexterity saving throw (DC 8 plus your Constitution modifier and Proficiency Bonus). On a failed save, a creature takes 1d10 damage of the type determined by your Draconic Ancestry trait. On a successful save, a creature takes half as much damage. This damage increases by 1d10 when you reach character levels 5 (2d10), 11 (3d10), and 17 (4d10).
+
+    You can use this Breath Weapon a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest.
+  EOT
+}
+
+definition "draconic_resistance" {
+  type        = trait
+  name        = "Damage Resistance"
+  description = "**Damage Resistance.** You have Resistance to the damage type determined by your Draconic Ancestry trait."
+}
+
+# Dwarf
+definition "dwarven_resilience" {
+  type        = trait
+  name        = "Dwarven Resilience"
+  description = "**Dwarven Resilience.** You have Resistance to Poison damage. You also have Advantage on saving throws you make to avoid or end the Poisoned condition."
+}
+
+definition "dwarven_toughness" {
+  type        = trait
+  name        = "Dwarven Toughness"
+  description = "**Dwarven Toughness.** Your Hit Point maximum increases by 1, and it increases by 1 again whenever you gain a level."
+}
+
+definition "stonecunning" {
+  type        = trait
+  name        = "Stonecunning"
+  description = <<-EOT
+    **Stonecunning.** As a Bonus Action, you gain Tremorsense with a range of 60 feet for 10 minutes. You must be on a stone surface or touching a stone surface to use this Tremorsense. The stone can be natural or worked.
+
+    You can use this Bonus Action a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest.
+  EOT
+}
+
+# Elf
+definition "fey_ancestry" {
+  type        = trait
+  name        = "Fey Ancestry"
+  description = "**Fey Ancestry.** You have Advantage on saving throws you make to avoid or end the Charmed condition."
+}
+
+definition "keen_senses" {
+  type        = trait
+  name        = "Keen Senses"
+  description = "**Keen Senses.** You have proficiency in the Insight, Perception, or Survival skill."
+}
+
+definition "trance" {
+  type        = trait
+  name        = "Trance"
+  description = "**Trance.** You don’t need to sleep, and magic can’t put you to sleep. You can finish a Long Rest in 4 hours if you spend those hours in a trancelike meditation, during which you retain consciousness."
+}
+
+# Gnome
+definition "gnomish_cunning" {
+  type        = trait
+  name        = "Gnomish Cunning"
+  description = "**Gnomish Cunning.** You have Advantage on Intelligence, Wisdom, and Charisma saving throws."
+}
+
+# Goliath, and the giant ancestries' boons
+definition "powerful_build" {
+  type        = trait
+  name        = "Powerful Build"
+  description = "**Powerful Build.** You have Advantage on any ability check you make to end the Grappled condition. You also count as one size larger when determining your carrying capacity."
+}
+
+definition "large_form" {
+  type        = trait
+  name        = "Large Form"
+  description = "**Large Form.** Starting at character level 5, you can change your size to Large as a Bonus Action if you’re in a big enough space. This transformation lasts for 10 minutes or until you end it (no action required). For that duration, you have Advantage on Strength checks, and your Speed increases by 10 feet. Once you use this trait, you can’t use it again until you finish a Long Rest."
+}
+
+definition "clouds_jaunt" {
+  type        = long_rest_trait
+  name        = "Cloud's Jaunt"
+  description = "**Cloud’s Jaunt (Cloud Giant).** As a Bonus Action, you magically teleport up to 30 feet to an unoccupied space you can see."
+}
+
+# A goliath's boons, each used as often as the proficiency bonus, spent by
+# the `use` effect (see the reactions after Storm's Thunder)
+definition "fires_burn" {
+  type        = long_rest_trait
+  name        = "Fire's Burn"
+  description = "**Fire’s Burn (Fire Giant).** When you hit a target with an attack roll and deal damage to it, you can also deal 1d10 Fire damage to that target."
+}
+
+definition "frosts_chill" {
+  type        = long_rest_trait
+  name        = "Frost's Chill"
+  description = "**Frost’s Chill (Frost Giant).** When you hit a target with an attack roll and deal damage to it, you can also deal 1d6 Cold damage to that target and reduce its Speed by 10 feet until the start of your next turn."
+}
+
+definition "hills_tumble" {
+  type        = long_rest_trait
+  name        = "Hill's Tumble"
+  description = "**Hill’s Tumble (Hill Giant).** When you hit a Large or smaller creature with an attack roll and deal damage to it, you can give that target the Prone condition."
+}
+
+definition "stones_endurance" {
+  type        = long_rest_trait
+  name        = "Stone's Endurance"
+  description = "**Stone’s Endurance (Stone Giant).** When you take damage, you can take a Reaction to roll 1d12. Add your Constitution modifier to the number rolled and reduce the damage by that total."
+}
+
+definition "storms_thunder" {
+  type        = long_rest_trait
+  name        = "Storm's Thunder"
+  description = "**Storm’s Thunder (Storm Giant).** When you take damage from a creature within 60 feet of you, you can take a Reaction to deal 1d8 Thunder damage to that creature."
+}
+
+# A goliath's boon it has with a use left, or null
+function "boon" {
+  param "who" {}
+  param "trait" {}
+
+  value = one_of(filter(abilities(param.who), each.definition == param.trait && uses_left(each) > 0))
+}
+
+# Fire's Burn, Frost's Chill and Hill's Tumble: on a hit with an attack
+# roll, a use for 1d10 fire, 1d6 cold and 10 feet less speed, or prone on a
+# Large or smaller target. They are offered as the attack hits, before its
+# damage, which nearly always follows
+reaction "fires_burn" {
+  actor    = character
+  actor_is = "rolling"
+  on       = engine.roll_resolved
+  rolls    = [attack]
+  when     = trigger.roll.succeeded && boon(self, definition.fires_burn) != null
+
+  label   = "Fire's Burn, for 1d10 fire?"
+  message = "${self.name} burns ${trigger.roll.against.name}: ${call.burn.total} fire."
+
+  effect "use" {
+    ability = boon(self, definition.fires_burn)
+  }
+  effect "deal" "burn" {
+    target = trigger.roll.against
+    dice   = "1d10"
+    kind   = "fire"
+  }
+}
+
+reaction "frosts_chill" {
+  actor    = character
+  actor_is = "rolling"
+  on       = engine.roll_resolved
+  rolls    = [attack]
+  when     = trigger.roll.succeeded && boon(self, definition.frosts_chill) != null
+
+  label   = "Frost's Chill, for 1d6 cold and 10 feet less speed?"
+  message = "${self.name} chills ${trigger.roll.against.name}: ${call.chill.total} cold."
+
+  effect "use" {
+    ability = boon(self, definition.frosts_chill)
+  }
+  effect "deal" "chill" {
+    target = trigger.roll.against
+    dice   = "1d6"
+    kind   = "cold"
+  }
+  effect "status" {
+    status = chilled_by_frost
+    target = trigger.roll.against
+  }
+}
+
+status "chilled_by_frost" {
+  applies_to  = creature
+  label       = "Frost's Chill"
+  description = "Its Speed is reduced by 10 feet until the start of the goliath's next turn."
+  repeat      = "restart"
+
+  ends_on {
+    turn_start = source
+  }
+  bonus {
+    SPEED = -10
+  }
+}
+
+reaction "hills_tumble" {
+  actor    = character
+  actor_is = "rolling"
+  on       = engine.roll_resolved
+  rolls    = [attack]
+  when     = (trigger.roll.succeeded && boon(self, definition.hills_tumble) != null
+    && !contains(["Huge", "Gargantuan"], trigger.roll.against.SIZE) && !has_status(trigger.roll.against, status.prone))
+
+  label   = "Hill's Tumble, to knock ${trigger.roll.against.name} prone?"
+  message = "${self.name} knocks ${trigger.roll.against.name} prone."
+
+  effect "use" {
+    ability = boon(self, definition.hills_tumble)
+  }
+  effect "status" {
+    status = prone
+    target = trigger.roll.against
+  }
+}
+
+# Stone's Endurance and Storm's Thunder: a reaction to an attack which hits
+# the goliath, before its damage. Damage by other means, such as a failed
+# save, is the GM's
+reaction "stones_endurance" {
+  actor    = character
+  actor_is = "rolled_against"
+  on       = engine.roll_resolved
+  rolls    = [attack]
+  when     = trigger.roll.succeeded && boon(self, definition.stones_endurance) != null
+
+  costs {
+    REACTIONS = 1
+  }
+
+  label   = "Stone's Endurance, to take 1d12 + ${self.CON_MOD} off the damage?"
+  message = "${self.name} endures, by ${call.endure.total}."
+
+  effect "use" {
+    ability = boon(self, definition.stones_endurance)
+  }
+  effect "endure" "endure" {}
+}
+
+procedure "endure" {
+  roll "endure" {
+    dice = "1d12"
+  }
+
+  result {
+    total = max(0, roll.endure.total + self.CON_MOD)
+  }
+
+  effect "set" {
+    attribute = self.ENDURE_BY
+    value     = max(0, roll.endure.total + self.CON_MOD)
+  }
+}
+
+reaction "storms_thunder" {
+  actor    = character
+  actor_is = "rolled_against"
+  on       = engine.roll_resolved
+  rolls    = [attack]
+  when     = (trigger.roll.succeeded && boon(self, definition.storms_thunder) != null
+    && in_range(self, trigger.roll.roller, 60))
+
+  costs {
+    REACTIONS = 1
+  }
+
+  label   = "Storm's Thunder, for 1d8 thunder to ${trigger.roll.roller.name}?"
+  message = "${self.name} thunders at ${trigger.roll.roller.name}: ${call.thunder.total} thunder."
+
+  effect "use" {
+    ability = boon(self, definition.storms_thunder)
+  }
+  effect "deal" "thunder" {
+    target = trigger.roll.roller
+    dice   = "1d8"
+    kind   = "thunder"
+  }
+}
+
+# Halfling
+definition "brave" {
+  type        = trait
+  name        = "Brave"
+  description = "**Brave.** You have Advantage on saving throws you make to avoid or end the Frightened condition."
+}
+
+definition "halfling_nimbleness" {
+  type        = trait
+  name        = "Halfling Nimbleness"
+  description = "**Halfling Nimbleness.** You can move through the space of any creature that is a size larger than you, but you can’t stop in the same space."
+}
+
+definition "luck" {
+  type        = trait
+  name        = "Luck"
+  description = "**Luck.** When you roll a 1 on the d20 of a D20 Test, you can reroll the die, and you must use the new roll."
+}
+
+definition "naturally_stealthy" {
+  type        = trait
+  name        = "Naturally Stealthy"
+  description = "**Naturally Stealthy.** You can take the Hide action even when you are obscured only by a creature that is at least one size larger than you."
+}
+
+# Human
+definition "resourceful" {
+  type        = trait
+  name        = "Resourceful"
+  description = "**Resourceful.** You gain Heroic Inspiration whenever you finish a Long Rest."
+}
+
+definition "skillful" {
+  type        = trait
+  name        = "Skillful"
+  description = "**Skillful.** You gain proficiency in one skill of your choice."
+}
+
+definition "versatile" {
+  type        = trait
+  name        = "Versatile"
+  description = "**Versatile.** You gain an Origin feat of your choice (see “Feats”). Skilled is recommended."
+}
+
+# Orc
+definition "adrenaline_rush" {
+  type        = short_rest_trait
+  name        = "Adrenaline Rush"
+  description = <<-EOT
+    **Adrenaline Rush.** You can take the Dash action as a Bonus Action. When you do so, you gain a number of Temporary Hit Points equal to your Proficiency Bonus.
+
+    You can use this trait a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Short or Long Rest.
+  EOT
+}
+
+definition "relentless_endurance" {
+  type        = trait
+  name        = "Relentless Endurance"
+  description = "**Relentless Endurance.** When you are reduced to 0 Hit Points but not killed outright, you can drop to 1 Hit Point instead. Once you use this trait, you can’t do so again until you finish a Long Rest."
+}
+
+# Tiefling
+definition "otherworldly_presence" {
+  type        = trait
+  name        = "Otherworldly Presence"
+  description = "**Otherworldly Presence.** You know the Thaumaturgy cantrip. When you cast it with this trait, the spell uses the same spellcasting ability you use for your Fiendish Legacy trait."
+}
+
+# Advantage on saves against conditions: a save against one has its tag
+# (see save_tags in procedures.charmrpg)
+roll_modifier "dwarven_resilience" {
+  applies_to = trait
+  rolls      = [vs_poisoned]
+  when       = self.definition == definition.dwarven_resilience
+  flag       = advantage
+}
+
+roll_modifier "fey_ancestry" {
+  applies_to = trait
+  rolls      = [vs_charmed]
+  when       = self.definition == definition.fey_ancestry
+  flag       = advantage
+}
+
+roll_modifier "brave" {
+  applies_to = trait
+  rolls      = [vs_frightened]
+  when       = self.definition == definition.brave
+  flag       = advantage
+}
+
+roll_modifier "gnomish_cunning" {
+  applies_to = trait
+  rolls      = [int_save, wis_save, cha_save]
+  when       = self.definition == definition.gnomish_cunning
+  flag       = advantage
+}
+
+# Luck: a 1 on a d20 test is rolled again
+rule "luck" {
+  applies_to = character
+  on         = engine.roll_made
+  rolls      = [d20_test]
+  when       = has_feature(self, definition.luck) && trigger.roll.natural == 1
+
+  effect "reroll" {
+    roll = trigger.roll
+    dice = each.face == 1 && each.kept && length(each.rerolls) == 0
+    keep = "new"
+  }
+}
+
+# Breath weapon: in place of an attack. Fifth has one attack an action
+# until Extra Attack, so it takes the action
+action "breath_cone" {
+  label   = "Breath weapon, a 15-foot cone (DC ${breath_dc(self)})"
+  actor   = character
+  ability = breath_weapon
+  when    = self.lineage != null
+
+  input "cone" {
+    area {
+      shape = cone(self, each, 15, 1)
+      range = 15
+      ask   = area_ask(self, caught, "Breathe")
+    }
+  }
+
+  roll "breath" {
+    label = "breath damage"
+    dice  = "${cantrip_dice(self.LEVEL)}d10"
+    tags  = [damage]
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} breathes ${self.lineage.DAMAGE}."
+
+  effect "save_or_damage" {
+    targets = filter(contents(self.location), is_a(each, entity_type.creature) && each != self && !has_status(each, status.dead) && inside(each, input.cone))
+    ability = "DEX"
+    dc      = breath_dc(self)
+    amount  = roll.breath.total
+    kind    = self.lineage.DAMAGE
+  }
+}
+
+action "breath_line" {
+  label   = "Breath weapon, a 30-foot line (DC ${breath_dc(self)})"
+  actor   = character
+  ability = breath_weapon
+  when    = self.lineage != null
+
+  input "line" {
+    area {
+      shape = line(self, each, 5)
+      range = 30
+      ask   = area_ask(self, caught, "Breathe")
+    }
+  }
+
+  roll "breath" {
+    label = "breath damage"
+    dice  = "${cantrip_dice(self.LEVEL)}d10"
+    tags  = [damage]
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} breathes ${self.lineage.DAMAGE}."
+
+  effect "save_or_damage" {
+    targets = filter(contents(self.location), is_a(each, entity_type.creature) && each != self && !has_status(each, status.dead) && inside(each, input.line))
+    ability = "DEX"
+    dc      = breath_dc(self)
+    amount  = roll.breath.total
+    kind    = self.lineage.DAMAGE
+  }
+}
+
+function "breath_dc" {
+  param "who" {}
+
+  value = 8 + param.who.CON_MOD + param.who.PROF
+}
+
+action "clouds_jaunt" {
+  label   = "Cloud's jaunt"
+  actor   = character
+  ability = clouds_jaunt
+  when    = self.position != null
+
+  input "there" {
+    point {
+      range = 30
+      where = each == null
+    }
+  }
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} steps through the air."
+
+  effect "move" {
+    entity = self
+    at     = input.there
+  }
+}
+
+action "adrenaline_rush" {
+  label   = "Adrenaline rush"
+  actor   = character
+  ability = adrenaline_rush
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} rushes on."
+
+  effect "change" {
+    attribute = self.MOVE_LEFT
+    by        = dash_feet(self)
+  }
+  effect "set" {
+    attribute = self.TEMP_HP
+    value     = max(self.TEMP_HP, self.PROF)
+  }
+}
+
+# Relentless endurance: at 0 hit points, but not dead, back to 1, once
+# each long rest
+rule "relentless_endurance" {
+  applies_to = character
+  on         = hurt
+  priority   = "first"
+  when       = has_feature(self, definition.relentless_endurance) && !self.ENDURANCE_USED && self.HP <= 0 && !has_status(self, status.dead)
+
+  message = "${self.name} will not fall."
+
+  effect "set" {
+    attribute = self.HP
+    value     = 1
+  }
+  effect "set" {
+    attribute = self.ENDURANCE_USED
+    value     = true
+  }
+}

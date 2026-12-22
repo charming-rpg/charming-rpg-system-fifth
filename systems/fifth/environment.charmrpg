@@ -1,0 +1,288 @@
+# The world around the fighting (SRD 5.2.1, Rules Glossary and Gameplay
+# Toolbox): falling, the environment's dangers, cover, jumping, travel and
+# crafting. The GM decides when they happen, so they are commands, for the
+# creatures selected. Obscurement, terrain, mounts and fighting underwater
+# are the GM's to apply, with conditions and the map's terrain.
+
+# Falling: 1d6 bludgeoning damage for each 10 feet, at most 20d6, and prone
+# if it hurts. A hidden pit is a fall of 10 feet, a spiked pit 2d8 piercing
+# damage more
+command "fall" {
+  label = "Fall"
+  for   = creature
+
+  param "feet" {
+    type    = number
+    label   = "Feet fallen"
+    default = 10
+  }
+
+  message = "${self.name} falls ${param.feet} feet%{ if floor(param.feet / 10) > 0 }: ${call.landing.total} bludgeoning%{ endif }."
+
+  require {
+    condition = param.feet >= 0
+    reason    = "A fall is of 0 feet or more."
+  }
+
+  # Slow Fall: a monk takes five times its level less
+  effect "deal" "landing" {
+    when   = floor(param.feet / 10) > 0
+    target = self
+    dice   = "${min(20, floor(param.feet / 10))}d6"
+    plus   = has_feature(self, definition.slow_fall) ? -5 * self.MONK_LEVEL : 0
+    kind   = "bludgeoning"
+  }
+  effect "status" {
+    when   = floor(param.feet / 10) > 0
+    status = prone
+    target = self
+  }
+}
+
+# The environment's dangers, each a Constitution save at the end of an hour
+# (or a minute, in frigid water) or a level of exhaustion: extreme cold, DC
+# 10; extreme heat, DC 5 and 1 more for each hour after the first; frigid
+# water and deep water, DC 10. Resistance or immunity to cold, or to fire
+# for heat, passes it, as a swim speed does deep water (which the GM
+# judges). Medium or heavy armour in the heat saves with disadvantage,
+# which the GM gives with the roll
+command "endure" {
+  label = "Endure the elements"
+  for   = creature
+
+  param "danger" {
+    type    = string
+    label   = "What"
+    options = ["extreme cold", "extreme heat", "frigid water", "deep water"]
+  }
+  param "dc" {
+    type    = number
+    label   = "DC"
+    default = 10
+  }
+
+  message = "${self.name} endures the ${param.danger}: %{ if elements_pass(self, param.danger) }untouched by it.%{ else }${call.endure.said} against ${param.dc}, ${call.endure.held ? "a success" : "a level of exhaustion"}.%{ endif }"
+
+  effect "save" "endure" {
+    when    = !elements_pass(self, param.danger)
+    ability = "CON"
+    dc      = param.dc
+  }
+  effect "status" {
+    when   = !elements_pass(self, param.danger) && !call.endure.held
+    status = exhaustion
+    target = self
+  }
+}
+
+# Whether a creature passes the elements' save without making it
+function "elements_pass" {
+  param "who" {}
+  param "danger" {
+    type = string
+  }
+
+  value = (param.danger == "extreme heat"
+    ? contains(param.who.RESIST, "fire") || contains(param.who.IMMUNE, "fire")
+    : (param.danger != "deep water" && (contains(param.who.RESIST, "cold") || contains(param.who.IMMUNE, "cold"))))
+}
+
+# Slippery ice: a DC 10 Dexterity save, or prone
+command "slip" {
+  label   = "Slippery ice"
+  for     = creature
+  message = "${self.name} ${call.footing.held ? "keeps their footing" : "slips and falls"}: ${call.footing.said} against 10."
+
+  effect "save" "footing" {
+    ability = "DEX"
+    dc      = 10
+  }
+  effect "status" {
+    when   = !call.footing.held
+    status = prone
+    target = self
+  }
+}
+
+# Cover: half cover gives +2 to AC and Dexterity saves, three-quarters cover
+# +5. The GM gives it, and takes it away as the creature moves. Total cover
+# is the GM's: such a creature cannot be targeted
+status "half_cover" {
+  applies_to  = creature
+  label       = "Half cover"
+  description = "Cover provides a degree of protection to a target behind it. There are three degrees of cover, each of which provides a different benefit to a target: Half Cover (+2 bonus to AC and Dexterity saving throws), Three-Quarters Cover (+5 bonus to AC and Dexterity saving throws), and Total Cover (can’t be targeted directly). If behind more than one degree of cover, a target benefits only from the most protective degree. See also “Playing the Game” (“Combat”)."
+  group       = cover
+
+  bonus {
+    AC = 2
+  }
+  roll_modifier {
+    rolls = [dex_save]
+    add   = 2
+  }
+}
+
+status "three_quarters_cover" {
+  applies_to  = creature
+  label       = "Three-quarters cover"
+  description = "Cover provides a degree of protection to a target behind it. There are three degrees of cover, each of which provides a different benefit to a target: Half Cover (+2 bonus to AC and Dexterity saving throws), Three-Quarters Cover (+5 bonus to AC and Dexterity saving throws), and Total Cover (can’t be targeted directly). If behind more than one degree of cover, a target benefits only from the most protective degree. See also “Playing the Game” (“Combat”)."
+  group       = cover
+
+  bonus {
+    AC = 5
+  }
+  roll_modifier {
+    rolls = [dex_save]
+    add   = 5
+  }
+}
+
+group "cover" {
+  label = "Cover"
+}
+
+command "take_cover" {
+  label = "Cover"
+  for   = creature
+
+  param "cover" {
+    type    = string
+    label   = "How much"
+    options = ["none", "half", "three-quarters"]
+  }
+
+  message = "${self.name} has ${param.cover == "none" ? "no cover" : "${param.cover} cover"}."
+
+  effect "end_status" {
+    status = half_cover
+    target = self
+  }
+  effect "end_status" {
+    status = three_quarters_cover
+    target = self
+  }
+  effect "status" {
+    when   = param.cover == "half"
+    status = half_cover
+    target = self
+  }
+  effect "status" {
+    when   = param.cover == "three-quarters"
+    status = three_quarters_cover
+    target = self
+  }
+}
+
+# Travel pace: 4 miles an hour fast, 3 normal and 2 slow. More than 8 hours
+# in a day is a forced march: a Constitution save at the end of each hour
+# after the 8th, DC 10 and 1 more for each, or a level of exhaustion, which
+# the GM calls for with "Endure the elements" or "Call for a save"
+command "travel" {
+  label = "Travel"
+  for   = character
+
+  param "hours" {
+    type    = number
+    label   = "Hours"
+    default = 8
+  }
+  param "pace" {
+    type    = string
+    label   = "Pace"
+    options = ["fast", "normal", "slow"]
+  }
+
+  message = "${self.name} travels ${param.hours} hours at a ${param.pace} pace: ${param.hours * travel_speed(param.pace)} miles.%{ if param.hours > 8 } A forced march: ${param.hours - 8} Constitution saves, DC 11 upwards, or exhaustion.%{ endif }"
+}
+
+# Miles an hour at a pace
+function "travel_speed" {
+  param "pace" {
+    type = string
+  }
+
+  value = param.pace == "fast" ? 4 : (param.pace == "slow" ? 2 : 3)
+}
+
+# Crafting a nonmagical item (SRD 5.2.1, Equipment): raw materials of half
+# its price, and a day of work for each 10 gp of it, rounded up. The GM
+# judges the tool it needs, and gives the item when it is done
+command "craft" {
+  label = "Craft an item"
+  for   = character
+
+  param "item" {
+    type  = string
+    label = "Item"
+  }
+  param "price" {
+    type  = number
+    label = "Price (gp)"
+  }
+
+  require {
+    condition = self.GOLD >= floor(param.price / 2)
+    reason    = "${self.name} has ${self.GOLD} gp, and the materials cost ${floor(param.price / 2)} gp."
+  }
+
+  message = "${self.name} begins ${param.item}: ${floor(param.price / 2)} gp of materials, and ${ceil(param.price / 10)} days of work."
+
+  effect "change" {
+    attribute = self.GOLD
+    by        = -floor(param.price / 2)
+  }
+}
+
+# Crafting a magic item: proficiency in Arcana, the right tool, and the
+# time and cost of its rarity; half each for a consumable other than a
+# scroll. A potion of healing takes a day and 25 gp, with an herbalism kit
+command "craft_magic_item" {
+  label = "Craft a magic item"
+  for   = character
+
+  param "item" {
+    type  = string
+    label = "Item"
+  }
+  param "rarity" {
+    type    = string
+    label   = "Rarity"
+    options = ["common", "uncommon", "rare", "very rare", "legendary"]
+  }
+  param "consumable" {
+    type    = bool
+    label   = "Consumable"
+    default = false
+  }
+
+  require {
+    condition = proficient(self, "Arcana")
+    reason    = "Crafting a magic item needs proficiency in Arcana."
+  }
+  require {
+    condition = self.GOLD >= magic_craft(param.rarity).COST / (param.consumable ? 2 : 1)
+    reason    = "${self.name} has ${self.GOLD} gp, and it costs ${magic_craft(param.rarity).COST / (param.consumable ? 2 : 1)} gp."
+  }
+
+  message = "${self.name} begins ${param.item}: ${magic_craft(param.rarity).COST / (param.consumable ? 2 : 1)} gp, and ${magic_craft(param.rarity).DAYS / (param.consumable ? 2 : 1)} days of work."
+
+  effect "change" {
+    attribute = self.GOLD
+    by        = -magic_craft(param.rarity).COST / (param.consumable ? 2 : 1)
+  }
+}
+
+# The time and cost of a magic item, by its rarity
+function "magic_craft" {
+  param "rarity" {
+    type = string
+  }
+
+  value = {
+    common   = { DAYS = 5, COST = 50 }
+    uncommon = { DAYS = 10, COST = 200 }
+    rare     = { DAYS = 50, COST = 2000 }
+    "very rare" = { DAYS = 125, COST = 20000 }
+    legendary = { DAYS = 250, COST = 100000 }
+  }[param.rarity]
+}

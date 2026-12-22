@@ -1,0 +1,1039 @@
+//! Casting by the rules: slots, cantrips, rituals, metamagic, areas and the dice of a slot.
+
+use super::*;
+
+/// Sleep (SRD 5.2.1): a failed save leaves a foe drowsy and incapacitated;
+/// as the round passes it saves again, and sleeps if it fails.
+#[test]
+fn sleep_takes_two_failed_saves() {
+    let mut slept = false;
+    for seed in 1..=30 {
+        let mut game = crypt(seed);
+        let ilse = id(&game, "ilse");
+        let goblin = id(&game, "goblin_1");
+        let mut given = offer(&game, ilse, "sleep", "Sleep");
+        given.insert("level".to_string(), Input::of(&Value::whole(1)));
+        given.insert(
+            "burst".to_string(),
+            Input::Area {
+                area: Point::whole(7, 3).unwrap(),
+                shape: None,
+                version: None,
+            },
+        );
+        accepted(take(&mut game, ilse, "sleep", given));
+        pass_time(&mut game);
+        // Casting passes a round, so the second save is made already: a
+        // goblin which failed both sleeps, and is incapacitated
+        let saves = game
+            .timeline().unwrap()
+            .iter()
+            .filter(|e| matches!(&e.kind, EntryKind::Roll { record, .. } if record.tags.iter().any(|t| t == "wis_save")))
+            .count();
+        if has(&game, goblin, "asleep") {
+            assert!(saves >= 2, "{saves} saves");
+            // Asleep is the spell Sleep, cast at the 1st level
+            assert_eq!(level_of(&game, goblin, "asleep"), Some(1));
+            assert!(labels(&game, goblin, "attack").is_empty());
+            slept = true;
+            break;
+        }
+    }
+    assert!(slept, "no goblin ever slept");
+}
+
+/// Confusion (SRD 5.2.1): "The Sphere's radius increases by 5 feet for each
+/// spell slot level above 4." The area reads the slot chosen before it, so
+/// what the map lights and the Sphere cast are as big as the slot says.
+#[test]
+fn confusions_sphere_grows_five_feet_for_each_slot_above_fourth() {
+    let mut game = paladin("confusion, fireball", "spheres")(1);
+    let brannoc = id(&game, "brannoc");
+    let slots: Vec<Value> = [0, 0, 0, 2, 2, 2, 0, 0, 0].map(Value::whole).to_vec();
+    let set = Edit::Set {
+        entity: brannoc,
+        attribute: "SLOTS".into(),
+        value: Value::List(slots),
+    };
+    game.edit(set, None).unwrap();
+    let at = Point::whole(7, 3).unwrap();
+    // What a page sends with the slot: the spell it is for, and the slot
+    let covered = |action: &str, label: &str| {
+        let given = offer(&game, brannoc, action, label);
+        let area = game
+            .area_for(brannoc, action, at, Viewer::gm(Some(brannoc)), &given)
+            .unwrap()
+            .unwrap();
+        assert_eq!(area.refused, None);
+        area.cells.len()
+    };
+    let confusion = |label: &str| covered("cast_confusion", label);
+    let (fourth, fifth, sixth) = (
+        confusion("Confusion ("),
+        confusion("Confusion at 5th"),
+        confusion("Confusion at 6th"),
+    );
+    // A 10-, 15- and 20-foot radius: each covers more than the one before
+    assert!(fourth < fifth && fifth < sixth, "{fourth} {fifth} {sixth}");
+    // Spells which do not grow stay as they were at any slot
+    let fireball = |label: &str| covered("cast_fireball", label);
+    assert_eq!(fireball("Fireball at 4th"), fireball("Fireball at 6th"));
+}
+
+/// A cone's point of origin is not in it (SRD 5.2.1, Areas of Effect), so
+/// the Burning Hands preview does not say it covers its caster; it does say
+/// it covers the goblin in the cone.
+#[test]
+fn the_burning_hands_preview_does_not_cover_its_caster() {
+    let mut game = crypt(1);
+    let ilse = id(&game, "ilse");
+    let goblin = id(&game, "goblin_1");
+    stand(&mut game, ilse, 4, 3);
+    stand(&mut game, goblin, 5, 3);
+    let given = offer(&game, ilse, "burning_hands", "Burning Hands");
+    let model = game
+        .area_for(
+            ilse,
+            "burning_hands",
+            Point::whole(5, 3).unwrap(),
+            charming_rpg_engine::Viewer::gm(Some(ilse)),
+            &given,
+        )
+        .unwrap()
+        .unwrap();
+    let covered: Vec<_> = model.entities.iter().map(|e| e.id).collect();
+    assert!(covered.contains(&goblin), "{covered:?}");
+    assert!(!covered.contains(&ilse), "{covered:?}");
+}
+
+/// Shatter, from spell_save_areas.csv, by its own action: a 2nd-level slot spent, each
+/// creature in the burst saves with Constitution, and takes 3d8 thunder
+/// damage, or half on a success.
+#[test]
+fn shatter_is_cast_by_its_row_of_the_area_pattern() {
+    let mut game = crypt(1);
+    let ilse = id(&game, "ilse");
+    let goblin = id(&game, "goblin_1");
+    swap_prepared(&mut game, ilse, "Burning Hands", "Shatter");
+    let hp = number(&game, goblin, "HP");
+    let mut given = offer(&game, ilse, "cast_shatter", "Shatter");
+    given.insert(
+        "area".to_string(),
+        Input::Area {
+            area: Point::whole(7, 3).unwrap(),
+            shape: None,
+            version: None,
+        },
+    );
+    accepted(take(&mut game, ilse, "cast_shatter", given));
+    assert_eq!(slot(&game, ilse, 2), 1);
+    assert_eq!(saves_with(&game, "con_save").len(), 1);
+    let damage = game
+        .timeline()
+        .unwrap()
+        .iter()
+        .rev()
+        .find_map(|e| match &e.kind {
+            EntryKind::Roll { record, .. } if record.tags.iter().any(|t| t == "damage") => {
+                Some(record.total.to_string().parse::<i64>().unwrap())
+            }
+            _ => None,
+        })
+        .unwrap();
+    assert!((3..=24).contains(&damage), "{damage}");
+    // Whole or half, and no more than it had
+    let taken = hp - number(&game, goblin, "HP");
+    assert!(
+        [damage, damage / 2].iter().any(|d| *d.min(&hp) == taken),
+        "{taken} of {damage}"
+    );
+}
+
+/// Divine Favor (SRD 5.2.1): for a minute, each weapon hit deals 1d4
+/// radiant more, a part of the one hit, which the Event Log names (see
+/// A roll's parts in docs/dsl/rolls.md).
+#[test]
+fn divine_favor_adds_radiant_to_each_weapon_hit() {
+    let game_of = paladin("divine_favor", "divine_favor");
+    for seed in 1..=30 {
+        let mut game = game_of(seed);
+        let brannoc = id(&game, "brannoc");
+        let favor = offer(&game, brannoc, "divine_favor", "Divine Favor");
+        accepted(take(&mut game, brannoc, "divine_favor", favor));
+        assert_eq!(slot(&game, brannoc, 1), 1);
+        assert!(has(&game, brannoc, "divinely_favored"));
+        if !brannoc_attacks(&mut game, |_| None) {
+            continue;
+        }
+        let taken = damage_taken(&game);
+        assert_eq!(taken.len(), 1, "one hit: {taken:?}");
+        assert!(taken[0].contains("roll_tag.radiant"), "{taken:?}");
+        let favor = part_of(&game, "damage", "divine_favor_damage");
+        assert!((1..=8).contains(&favor), "{favor}");
+        let log = said(&game);
+        assert!(
+            log.iter().any(|m| m.starts_with("Goblin warrior takes")
+                && m.contains(&format!("{favor} radiant (Divine Favor)"))),
+            "{log:?}"
+        );
+        return;
+    }
+    panic!("Brannoc never hit");
+}
+
+/// Searing Smite (SRD 5.2.1): as a melee weapon hits, a slot for 1d6 fire
+/// more, a part of the hit, and the target burns as each of its turns
+/// starts, until a Constitution save puts it out.
+#[test]
+fn searing_smite_sets_a_hit_alight() {
+    let game_of = paladin("searing_smite", "searing_smite");
+    for seed in 1..=30 {
+        let mut game = game_of(seed);
+        let brannoc = id(&game, "brannoc");
+        let goblin = id(&game, "goblin_1");
+        let level = |question: &str| {
+            question
+                .starts_with("Searing Smite on Goblin")
+                .then(|| Inputs::from([("level".to_string(), Input::of(&Value::whole(1)))]))
+        };
+        if !brannoc_attacks(&mut game, level) {
+            continue;
+        }
+        assert_eq!(slot(&game, brannoc, 1), 1);
+        let taken = damage_taken(&game);
+        assert_eq!(taken.len(), 1, "one hit: {taken:?}");
+        assert!(taken[0].contains("roll_tag.fire"), "{taken:?}");
+        if has(&game, goblin, "dead") {
+            continue;
+        }
+        assert!(has(&game, goblin, "seared"));
+        // The goblin's turn: it burns, and saves
+        let manual = Edit::Gm {
+            mode: charming_rpg_dsl::model::GmMode::Manual,
+        };
+        game.edit(manual, None).unwrap();
+        accepted(
+            game.set_encounter(true, Some(vec![brannoc, goblin]))
+                .unwrap(),
+        );
+        // Its turn may come first, or after Brannoc's
+        while !said(&game)
+            .iter()
+            .any(|m| m.starts_with("Goblin warrior burns"))
+        {
+            let whose = game.turn_of()[0];
+            assert_ne!(whose, goblin, "{:?}", said(&game));
+            accepted(game.end_turn(Some(whose), Answerer::Gm).unwrap());
+        }
+        let log = said(&game);
+        assert!(
+            log.iter()
+                .any(|m| m.starts_with("Goblin warrior takes") && m.ends_with("fire.")),
+            "{log:?}"
+        );
+        assert_eq!(damage_taken(&game).len(), 2);
+        assert_eq!(saves_with(&game, "con_save").len(), 1);
+        return;
+    }
+    panic!("Brannoc never hit, or killed the goblin each time");
+}
+
+/// Divine Smite: after a melee hit, the paladin (Brannoc, a seat's) is
+/// asked, and with the lowest slot deals 2d8 radiant more. Hunter's Mark: the ranger marks a
+/// goblin, and each of her hits on it deals 1d6 force more.
+#[test]
+fn divine_smite_and_hunters_mark_add_their_dice_to_a_hit() {
+    let defs = crypt_defs_with(
+        SMITERS,
+        (
+            "entity \"brannoc\" {\n  type          = character",
+            "entity \"brannoc\" {\n  type          = character\n  PALADIN_LEVEL = 2\n  SLOTS         = [2, 0, 0, 0, 0, 0, 0, 0, 0]\n  abilities     = [divine_smite]",
+        ),
+        "smiters",
+    );
+    let game_of = |seed: u64| {
+        Game::create_seeded(
+            defs.clone(),
+            MemoryStorage::default(),
+            Box::new(FixedClock(0)),
+            seed,
+        )
+        .unwrap()
+    };
+    let mut smote = false;
+    for seed in 1..=30 {
+        let mut game = game_of(seed);
+        let aldo = id(&game, "brannoc");
+        stand(&mut game, aldo, 6, 3);
+        let given = offer(&game, aldo, "attack", "Attack Goblin");
+        let given = Inputs::from([("target".to_string(), given["target"].clone())]);
+        take(&mut game, aldo, "attack", given);
+        let Some(prompt) = game.prompt() else {
+            continue; // a miss
+        };
+        let asked = game.summary().prompt.unwrap().question;
+        assert!(asked.starts_with("Divine Smite on Goblin"), "{prompt:?}");
+        // The slot is chosen: level 1, 2d8
+        let level = &game.summary().prompt.unwrap().inputs[0];
+        assert!(level.options[0].label.starts_with("Level 1: "), "{level:?}");
+        let chose = Inputs::from([("level".to_string(), level.options[0].input.clone())]);
+        accepted(game.answer_with(true, &chose, Answerer::Player).unwrap());
+        assert_eq!(slot(&game, aldo, 1), 1);
+        assert!(
+            damage_dice(&game).contains(&"2d8".to_string()),
+            "{:?}",
+            damage_dice(&game)
+        );
+        smote = true;
+        break;
+    }
+    assert!(smote, "Brannoc never hit");
+
+    for seed in 1..=30 {
+        let mut game = game_of(seed);
+        let rhea = id(&game, "rhea");
+        let mut mark = offer(&game, rhea, "hunters_mark", "Hunter's Mark on Goblin");
+        mark.insert("level".to_string(), Input::of(&Value::whole(1)));
+        accepted(take(&mut game, rhea, "hunters_mark", mark));
+        assert_eq!(slot(&game, rhea, 1), 1);
+        let goblin = game
+            .world()
+            .instances
+            .iter()
+            .find(|i| i.status == "hunters_marked")
+            .unwrap()
+            .target;
+        let before = damage_dice(&game).len();
+        let given = game
+            .actions_for(rhea)
+            .into_iter()
+            .find(|o| o.action == "attack" && o.inputs["target"] == Input::Entity(goblin))
+            .unwrap()
+            .inputs;
+        let given = Inputs::from([("target".to_string(), given["target"].clone())]);
+        take(&mut game, rhea, "attack", given);
+        let after = damage_dice(&game);
+        if after.len() == before {
+            continue; // a miss
+        }
+        assert!(after[before..].contains(&"1d6".to_string()), "{after:?}");
+        return;
+    }
+    panic!("Rhea never hit");
+}
+
+/// Hex (SRD 5.2.1): a bonus action and a slot curse a creature, which takes
+/// 1d6 necrotic more from each of the warlock's attack hits, spells too: a
+/// part of each Eldritch Blast beam's hit (see A roll's parts in docs/dsl/rolls.md).
+#[test]
+fn hex_adds_necrotic_to_each_beam() {
+    let warlock = WARLOCK.replace(
+        "abilities     = [eldritch_blast, agonizing_blast]",
+        "abilities     = [eldritch_blast, agonizing_blast, hex]\n  SLOTS         = [2, 0, 0, 0, 0, 0, 0, 0, 0]",
+    );
+    let defs = crypt_defs_with(&warlock, ("crypt", "crypt"), "hex");
+    for seed in 1..=30 {
+        let mut game = Game::create_seeded(
+            defs.clone(),
+            MemoryStorage::default(),
+            Box::new(FixedClock(0)),
+            seed,
+        )
+        .unwrap();
+        let vex = id(&game, "vex");
+        let goblin = id(&game, "goblin_1");
+        let mut hex = offer(&game, vex, "hex", "Hex on Goblin");
+        hex.insert("level".to_string(), Input::of(&Value::whole(1)));
+        accepted(take(&mut game, vex, "hex", hex));
+        assert!(has(&game, goblin, "hexed"));
+        let mut given = offer(&game, vex, "eldritch_blast", "Eldritch Blast");
+        given.insert(
+            "targets".to_string(),
+            Input::List(vec![Input::Entity(goblin)]),
+        );
+        accepted(take(&mut game, vex, "eldritch_blast", given));
+        let taken = damage_taken(&game);
+        if taken.is_empty() {
+            continue;
+        }
+        // Each beam which hits is one hit, of force and the Hex's necrotic
+        for t in &taken {
+            assert!(
+                t.contains("roll_tag.force") && t.contains("roll_tag.necrotic"),
+                "{t}"
+            );
+        }
+        let log = said(&game);
+        assert!(log.iter().any(|m| m.contains("necrotic (Hex)")), "{log:?}");
+        return;
+    }
+    panic!("Vex never hit");
+}
+
+/// Eldritch Blast at 5th level: two beams, each its own spell attack, of
+/// 1d10 force with the Charisma modifier of Agonizing Blast.
+#[test]
+fn eldritch_blast_fires_a_beam_for_each_tier_with_agonizing_blast() {
+    let defs = crypt_defs_with(WARLOCK, ("crypt", "crypt"), "warlock");
+    let mut game =
+        Game::create_seeded(defs, MemoryStorage::default(), Box::new(FixedClock(0)), 1).unwrap();
+    let vex = id(&game, "vex");
+    let goblin = id(&game, "goblin_1");
+    let mut given = offer(&game, vex, "eldritch_blast", "Eldritch Blast");
+    given.insert(
+        "targets".to_string(),
+        Input::List(vec![Input::Entity(goblin)]),
+    );
+    accepted(take(&mut game, vex, "eldritch_blast", given));
+    let attacks = game
+        .timeline().unwrap()
+        .iter()
+        .filter(|e| matches!(&e.kind, EntryKind::Roll { record, .. } if record.tags.iter().any(|t| t == "attack")))
+        .count();
+    assert_eq!(attacks, 2);
+    let hurt: Vec<String> = game
+        .timeline()
+        .unwrap()
+        .iter()
+        .filter_map(|e| match &e.kind {
+            EntryKind::Event { event, args, .. } if event == "damaged" => Some(args.join(" ")),
+            _ => None,
+        })
+        .collect();
+    let dice = damage_dice(&game);
+    assert!(dice.iter().all(|d| d == "1d10" || d == "2d10"), "{dice:?}");
+    // Each hit is its die and 4 more, both force
+    for (h, d) in hurt.iter().zip(
+        game.timeline()
+            .unwrap()
+            .iter()
+            .filter_map(|e| match &e.kind {
+                EntryKind::Roll { record, .. } if record.tags.iter().any(|t| t == "damage") => {
+                    Some(record.parts[0].total.to_string().parse::<i64>().unwrap())
+                }
+                _ => None,
+            }),
+    ) {
+        assert_eq!(hit_total(h), d + 4, "{h} after {d}");
+        assert_eq!(h.matches("roll_tag.force").count(), 2, "{h}");
+    }
+}
+
+/// Metamagic (SRD 5.2.1): action modifiers, each chosen as a spell is cast,
+/// which fit the spells they say and can be paid for. Quickened Spell casts
+/// Fire Bolt with a Bonus Action, keeping the action, for 2 Sorcery Points;
+/// Heightened Spell gives Hold Person's target, a bandit, disadvantage on
+/// its save; and a caster with none is offered none.
+#[test]
+fn metamagic_quickens_and_heightens_a_spell_for_sorcery_points() {
+    let defs = crypt_defs_with(SORCERER, SEAT_SABLE, "sorcerer");
+    let mut game =
+        Game::create_seeded(defs, MemoryStorage::default(), Box::new(FixedClock(0)), 1).unwrap();
+    let sable = id(&game, "sable");
+    // Her turn, alone, so actions are counted
+    accepted(game.set_encounter(true, Some(vec![sable])).unwrap());
+    let tamsin = id(&game, "tamsin");
+    // A bandit, a humanoid whom Hold Person can hold, as a goblin is fey
+    bring(&mut game, "bandit", 6, 3);
+    // No Metamagic, nothing offered
+    assert!(metamagic(&game, tamsin).is_empty());
+    // Seeking Spell is a reaction to a miss, so not among them
+    assert_eq!(
+        metamagic(&game, sable),
+        [
+            "Heightened Spell (2 Sorcery Points)",
+            "Quickened Spell (2 Sorcery Points)",
+            "Subtle Spell (1 Sorcery Point)"
+        ]
+    );
+    // Fire Bolt is an attack, so Heightened Spell does not change it
+    let heightened = changed_labels(&game, sable, "heightened_spell");
+    assert!(
+        !heightened.iter().any(|l| l.starts_with("Fire Bolt")),
+        "{heightened:?}"
+    );
+
+    let bolt = changed(&game, sable, "quickened_spell", "Fire Bolt at Goblin");
+    let actions = number(&game, sable, "ACTIONS");
+    let bonus = number(&game, sable, "BONUS_ACTIONS");
+    accepted(take(&mut game, sable, "fire_bolt", bolt));
+    assert_eq!(number(&game, sable, "SORCERY_SPENT"), 2);
+    assert_eq!(number(&game, sable, "ACTIONS"), actions);
+    assert_eq!(number(&game, sable, "BONUS_ACTIONS"), bonus - 1);
+    if game.prompt().is_some() {
+        // Seeking Spell, on a miss: not this time
+        accepted(game.answer(false, Answerer::Player).unwrap());
+    }
+
+    // Hold Person forces a save: Heightened Spell, but no Bonus Action left
+    // to quicken it
+    assert!(changed_labels(&game, sable, "quickened_spell").is_empty());
+    let mut hold = changed(&game, sable, "heightened_spell", "Hold Person on bandit");
+    hold.insert("level".to_string(), Input::of(&Value::whole(2)));
+    accepted(take(&mut game, sable, "hold_person", hold));
+    assert_eq!(number(&game, sable, "SORCERY_SPENT"), 4);
+    let save = game
+        .timeline()
+        .unwrap()
+        .iter()
+        .rev()
+        .find_map(|e| match &e.kind {
+            EntryKind::Roll { record, .. } if record.tags.iter().any(|t| t == "wis_save") => {
+                Some(record.clone())
+            }
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(save.flags.get("disadvantage"), Some(&1), "{save:?}");
+    // It lasts, for the casting's later saves (see
+    // heightened_spell_covers_every_save_against_the_spell)
+    assert!(has(&game, id(&game, "bandit"), "heightened"));
+    // One Sorcery Point left: only Subtle Spell
+    assert_eq!(metamagic(&game, sable), ["Subtle Spell (1 Sorcery Point)"]);
+}
+
+/// Distant Spell (SRD 5.2.1): a touch spell reaches 30 feet, so a goblin
+/// out of reach is offered as a target, and it costs a Sorcery Point.
+#[test]
+fn distant_spell_reaches_a_goblin_a_touch_cannot() {
+    let sorcerer = SORCERER.replace(
+        "abilities      = [fire_bolt, hold_person, quickened_spell, heightened_spell, seeking_spell, subtle_spell]",
+        "abilities      = [chill_touch, distant_spell]",
+    );
+    let defs = crypt_defs_with(&sorcerer, SEAT_SABLE, "distant");
+    let mut game =
+        Game::create_seeded(defs, MemoryStorage::default(), Box::new(FixedClock(0)), 1).unwrap();
+    let sable = id(&game, "sable");
+    let goblin = id(&game, "goblin_1");
+    stand(&mut game, sable, 3, 3);
+    stand(&mut game, goblin, 7, 3);
+    let plain = labels(&game, sable, "chill_touch");
+    assert!(plain.is_empty(), "{plain:?}");
+    let touch = changed(
+        &game,
+        sable,
+        "distant_spell",
+        "Chill Touch on Goblin warrior (",
+    );
+    accepted(take(&mut game, sable, "chill_touch", touch));
+    assert_eq!(number(&game, sable, "SORCERY_SPENT"), 1);
+    let said = game.timeline().unwrap().iter().any(|e| {
+        matches!(&e.kind, EntryKind::Message { message } if game.render(message).ends_with("With Distant Spell."))
+    });
+    assert!(said);
+}
+
+/// Seeking Spell (SRD 5.2.1): a missed spell attack is rolled again, for a
+/// Sorcery Point.
+#[test]
+fn seeking_spell_rolls_a_missed_spell_attack_again() {
+    for seed in 1..=30 {
+        let defs = crypt_defs_with(SORCERER, SEAT_SABLE, "seeking");
+        let mut game = Game::create_seeded(
+            defs,
+            MemoryStorage::default(),
+            Box::new(FixedClock(0)),
+            seed,
+        )
+        .unwrap();
+        let sable = id(&game, "sable");
+        let bolt = offer(&game, sable, "fire_bolt", "Fire Bolt at Goblin");
+        take(&mut game, sable, "fire_bolt", bolt);
+        let Some(prompt) = game.prompt() else {
+            continue; // a hit
+        };
+        assert_eq!(prompt.key.reaction, "seeking_spell");
+        accepted(game.answer(true, Answerer::Player).unwrap());
+        assert_eq!(number(&game, sable, "SORCERY_SPENT"), 1);
+        return;
+    }
+    panic!("Sable never missed");
+}
+
+/// Heightened Spell (SRD 5.2.1) gives disadvantage on every save against
+/// the spell: Hold Person's at the end of each of its target's turns as
+/// well as the first, as each is made for the casting, and not the save
+/// against another casting.
+#[test]
+fn heightened_spell_covers_every_save_against_the_spell() {
+    let defs = crypt_defs_with(SORCERER, SEAT_SABLE, "heightened_every_save");
+    for seed in 1..=30 {
+        let mut game = Game::create_seeded(
+            defs.clone(),
+            MemoryStorage::default(),
+            Box::new(FixedClock(0)),
+            seed,
+        )
+        .unwrap();
+        let sable = id(&game, "sable");
+        let bandit = bring(&mut game, "bandit", 6, 3);
+        let mut hold = changed(&game, sable, "heightened_spell", "Hold Person on bandit");
+        hold.insert("level".to_string(), Input::of(&Value::whole(2)));
+        accepted(take(&mut game, sable, "hold_person", hold));
+        assert_eq!(wis_saves(&game), [1]);
+        if !has(&game, bandit, "held") {
+            continue; // it shook it off
+        }
+        assert!(has(&game, bandit, "paralyzed"));
+        // Its turn ends, and it saves again, for the casting
+        let manual = Edit::Gm {
+            mode: charming_rpg_dsl::model::GmMode::Manual,
+        };
+        game.edit(manual, None).unwrap();
+        accepted(game.set_encounter(true, Some(vec![sable, bandit])).unwrap());
+        while wis_saves(&game).len() < 2 {
+            next_turn(&mut game);
+        }
+        assert_eq!(wis_saves(&game), [1, 1]);
+        if !has(&game, bandit, "held") {
+            assert!(!has(&game, bandit, "paralyzed"), "the hold ends both");
+            continue;
+        }
+        // Another Hold Person, with no Metamagic, on Sable's next turn: its
+        // save is against another casting
+        while game.turn_of().first() != Some(&sable) {
+            next_turn(&mut game);
+        }
+        let mut hold = offer(&game, sable, "hold_person", "Hold Person on bandit");
+        hold.insert("level".to_string(), Input::of(&Value::whole(2)));
+        accepted(take(&mut game, sable, "hold_person", hold));
+        assert_eq!(wis_saves(&game)[2], 0);
+        return;
+    }
+    panic!("the bandit always shook off the hold, or its second save");
+}
+
+/// Hold Person (SRD 5.2.1): "You can target one additional Humanoid for each
+/// spell slot level above 2". Sable's 3rd-level slot holds two bandits, each
+/// saves; a 2nd-level slot takes no second.
+#[test]
+fn hold_person_takes_one_more_humanoid_for_each_slot_level_above_the_second() {
+    let defs = crypt_defs_with(SORCERER, SEAT_SABLE, "hold_upcast");
+    let mut game =
+        Game::create_seeded(defs, MemoryStorage::default(), Box::new(FixedClock(0)), 1).unwrap();
+    let sable = id(&game, "sable");
+    let first = bring(&mut game, "bandit", 6, 3);
+    let second = bring(&mut game, "cultist_fanatic", 6, 4);
+    let mut hold = offer(&game, sable, "hold_person", "");
+    hold.insert("target".to_string(), Input::Entity(first));
+    hold.insert("level".to_string(), Input::of(&Value::whole(2)));
+    hold.insert("also".to_string(), Input::List(vec![Input::Entity(second)]));
+    let outcome = game
+        .submit_as(Some(sable), "hold_person", &hold, Answerer::Player)
+        .unwrap();
+    assert!(
+        !matches!(outcome, Outcome::Accepted { .. }),
+        "a 2nd-level slot holds one: {outcome:?}"
+    );
+    hold.insert("level".to_string(), Input::of(&Value::whole(3)));
+    accepted(take(&mut game, sable, "hold_person", hold));
+    assert_eq!(slot(&game, sable, 3), 1);
+    assert_eq!(wis_saves(&game).len(), 2, "each of the two saves");
+    let said = game.event_log().join("\n");
+    assert!(said.contains("speaks a word of binding at"), "{said}");
+}
+
+/// One Spell with a Spell Slot per Turn (SRD 5.2.1, Casting Spells): a cleric
+/// who casts Cure Wounds with a slot cannot cast Healing Word with one too,
+/// in the bonus action, on the same turn, and is told why; and on her next
+/// turn she can.
+#[test]
+fn a_cleric_casts_one_spell_with_a_slot_a_turn() {
+    let mut game = crypt(1);
+    let tamsin = id(&game, "tamsin");
+    let brannoc = id(&game, "brannoc");
+    automatic(&mut game);
+    accepted(
+        game.set_encounter(true, Some(vec![tamsin, brannoc]))
+            .unwrap(),
+    );
+    if !game.turn_of().contains(&tamsin) {
+        accepted(game.end_turn(Some(brannoc), Answerer::Player).unwrap());
+    }
+    let slots = slot(&game, tamsin, 1);
+    let mut given = offer(&game, tamsin, "cure_wounds", "Cure Wounds on Brannoc");
+    given.insert("level".to_string(), Input::of(&Value::whole(1)));
+    accepted(take(&mut game, tamsin, "cure_wounds", given));
+    assert_eq!(slot(&game, tamsin, 1), slots - 1);
+    let second = game
+        .actions_for(tamsin)
+        .into_iter()
+        .find(|o| {
+            o.action == "healing_word"
+                && o.label.starts_with("Healing Word on Brannoc")
+                && !o.label.contains("with no slot")
+        })
+        .unwrap();
+    assert_eq!(
+        second.unavailable.as_deref(),
+        Some("Tamsin has spent a spell slot on a spell this turn, and can spend only one."),
+    );
+    accepted(game.end_turn(Some(tamsin), Answerer::Player).unwrap());
+    accepted(game.end_turn(Some(brannoc), Answerer::Player).unwrap());
+    let mut again = offer(&game, tamsin, "healing_word", "Healing Word on Brannoc");
+    again.insert("level".to_string(), Input::of(&Value::whole(1)));
+    accepted(take(&mut game, tamsin, "healing_word", again));
+    assert_eq!(slot(&game, tamsin, 1), slots - 2);
+}
+
+/// Pyra, a wizard who knows Mage Armor and Misty Step, in a seat of her own.
+const CASTER: &str = r#"
+entity "pyra" {
+  type         = character
+  name         = "Pyra"
+  location     = crypt
+  at           = point(4, 3)
+  INT_BASE     = 16
+  LEVEL        = 5
+  WIZARD_LEVEL = 5
+  SLOTS        = [4, 3, 2, 0, 0, 0, 0, 0, 0]
+  abilities    = [fire_bolt, mage_armor, misty_step]
+}
+"#;
+
+/// The same for a wizard: Mage Armor with a slot, then Misty Step with
+/// another, in the bonus action, is refused; a cantrip is not held; and
+/// the cantrip after a slot's spell is allowed.
+#[test]
+fn a_wizard_casts_one_spell_with_a_slot_a_turn_and_any_cantrips() {
+    let defs = crypt_defs_with(CASTER, SEAT_PYRA, "one_slot");
+    let mut game =
+        Game::create_seeded(defs, MemoryStorage::default(), Box::new(FixedClock(0)), 1).unwrap();
+    let pyra = id(&game, "pyra");
+    let slots = slot(&game, pyra, 1);
+    let mut cast = offer(&game, pyra, "mage_armor", "Mage Armor");
+    cast.insert("level".to_string(), Input::of(&Value::whole(1)));
+    let refused = game
+        .actions_for(pyra)
+        .into_iter()
+        .filter(|o| o.action == "misty_step" || o.action == "fire_bolt")
+        .map(|o| (o.action, o.unavailable))
+        .collect::<Vec<_>>();
+    assert!(refused.iter().all(|(_, u)| u.is_none()), "{refused:?}");
+    accepted(take(&mut game, pyra, "mage_armor", cast));
+    assert_eq!(slot(&game, pyra, 1), slots - 1);
+    let after = game
+        .actions_for(pyra)
+        .into_iter()
+        .filter(|o| o.action == "misty_step" || o.action == "fire_bolt")
+        .map(|o| (o.action, o.unavailable))
+        .collect::<Vec<_>>();
+    for (action, unavailable) in &after {
+        if action == "misty_step" {
+            assert_eq!(
+                unavailable.as_deref(),
+                Some("Pyra has spent a spell slot on a spell this turn, and can spend only one.")
+            );
+        } else {
+            assert_ne!(
+                unavailable.as_deref(),
+                Some("Pyra has spent a spell slot on a spell this turn, and can spend only one."),
+                "a cantrip is held"
+            );
+        }
+    }
+}
+
+/// "The Ritual version of a spell takes 10 minutes longer to cast than
+/// normal" (SRD 5.2.1, Spellcasting): Detect Magic's action and 100 rounds of
+/// 6 seconds, the 100 asked for at length on purpose, so an automatic GM
+/// passes the ritual whole where it stops at 100 for a request made by
+/// mistake.
+#[test]
+fn detect_magics_ritual_passes_under_an_automatic_gm() {
+    let mut game = crypt(1);
+    automatic(&mut game);
+    let ilse = id(&game, "ilse");
+    let given = offer(&game, ilse, "detect_magic_ritual", "Detect Magic (ritual");
+    let before = game.world().time.now;
+    accepted(take(&mut game, ilse, "detect_magic_ritual", given));
+    assert_eq!(game.world().time.now - before, 101);
+    assert!(game.time_request().is_none());
+    // Concentration for its 10 minutes starts as the ritual ends
+    assert!(has(&game, ilse, "detecting_magic"));
+    assert!(
+        !game
+            .timeline()
+            .unwrap()
+            .iter()
+            .any(|e| matches!(e.kind, EntryKind::Halted { .. })),
+        "nothing halted"
+    );
+}
+
+/// SRD 5.2.1's Detect Magic ritual: "The Ritual version of a spell takes 10
+/// minutes longer", and the spell takes effect as it ends. The status is not
+/// on during the ritual's rounds, and is on after them for the spell's 100.
+#[test]
+fn detect_magics_ritual_takes_effect_as_it_ends() {
+    let mut game = crypt(1);
+    automatic(&mut game);
+    let ilse = id(&game, "ilse");
+    let given = offer(&game, ilse, "detect_magic_ritual", "Detect Magic (ritual");
+    let before = game.world().time.now;
+    accepted(take(&mut game, ilse, "detect_magic_ritual", given));
+    assert_eq!(game.world().time.now - before, 101);
+    assert!(has(&game, ilse, "detecting_magic"), "on as it ends");
+    // It lasts the spell's 100 rounds from then, not the ritual's 101 too
+    let log = game.event_log();
+    assert!(
+        log.iter().any(|l| l.contains("finishes the ritual")),
+        "{log:?}"
+    );
+    let mut game = crypt(1);
+    let ilse = id(&game, "ilse");
+    let given = offer(&game, ilse, "detect_magic_ritual", "Detect Magic (ritual");
+    accepted(take(&mut game, ilse, "detect_magic_ritual", given));
+    assert!(!has(&game, ilse, "detecting_magic"), "not on during it");
+    pass_time(&mut game);
+    assert!(has(&game, ilse, "detecting_magic"), "on after it");
+    accepted(game.advance_time(99).unwrap());
+    assert!(has(&game, ilse, "detecting_magic"), "on at 99 rounds");
+    accepted(game.advance_time(2).unwrap());
+    assert!(!has(&game, ilse, "detecting_magic"), "off after 100");
+}
+
+/// SRD 5.2.1's Scorching Ray: "You hurl three fiery rays. You can hurl them
+/// at one target within range or at several. Make a ranged spell attack for
+/// each ray", and a slot above 2nd gives "one more ray for each slot level
+/// above 2". The slot is asked for, the rays go where each is sent, and
+/// each is its own attack.
+#[test]
+fn scorching_ray_asks_for_a_slot_and_splits_its_rays() {
+    let rays = SORCERER.replace(
+        "abilities      = [fire_bolt,",
+        "abilities      = [scorching_ray, fire_bolt,",
+    );
+    let defs = crypt_defs_with(&rays, SEAT_SABLE, "scorching_split");
+    let attacks_of = |game: &Game<MemoryStorage>, from: usize| -> usize {
+        game.timeline().unwrap()[from..]
+            .iter()
+            .filter_map(|e| match &e.kind {
+                EntryKind::Roll { record, .. } if record.tags.iter().any(|t| t == "attack") => {
+                    Some(())
+                }
+                _ => None,
+            })
+            .count()
+    };
+    for (level, count) in [(2, 3), (3, 4)] {
+        let mut game = Game::create_seeded(
+            defs.clone(),
+            MemoryStorage::default(),
+            Box::new(FixedClock(0)),
+            1,
+        )
+        .unwrap();
+        let sable = id(&game, "sable");
+        let one = id(&game, "goblin_1");
+        let two = id(&game, "goblin_2");
+        // Each slot Sable has of 2nd level or more is offered
+        let offered = labels(&game, sable, "scorching_ray");
+        assert_eq!(
+            offered,
+            ["Scorching Ray (level 2)", "Scorching Ray (level 3)"]
+        );
+        let mut given = offer(
+            &game,
+            sable,
+            "scorching_ray",
+            &format!("Scorching Ray (level {level})"),
+        );
+        let targets: Vec<EntityId> = (0..count)
+            .map(|n| if n % 2 == 0 { one } else { two })
+            .collect();
+        given.insert(
+            "rays".to_string(),
+            Input::List(targets.iter().map(|t| Input::Entity(*t)).collect()),
+        );
+        let before = game.timeline().unwrap().len();
+        take(&mut game, sable, "scorching_ray", given);
+        while game.prompt().is_some() {
+            game.answer(false, Answerer::Player).unwrap();
+        }
+        let attacks = attacks_of(&game, before);
+        assert_eq!(attacks, count, "level {level}");
+        let slots = game
+            .world()
+            .entity(sable)
+            .unwrap()
+            .stored
+            .get("SLOTS")
+            .cloned();
+        let left = |l: usize| match &slots {
+            Some(Value::List(v)) => v[l].clone(),
+            other => panic!("{other:?}"),
+        };
+        // One slot of the level cast at is spent: of 3 and 2, 2 and 1 are left
+        assert_eq!(
+            left(level - 1),
+            Value::whole(if level == 2 { 2 } else { 1 })
+        );
+    }
+}
+
+/// SRD 5.2.1's Ritual Adept: "You can cast any spell as a Ritual if that
+/// spell has the Ritual tag and the spell is in your spellbook. You needn't
+/// have the spell prepared". Ilse, a wizard, performs Detect Magic's ritual
+/// from her book with it unprepared; a cleric, who has no such feature, does
+/// not, though she performs it with the spell prepared.
+#[test]
+fn ritual_adept_casts_an_unprepared_ritual_from_the_spellbook() {
+    let mut game = crypt(1);
+    automatic(&mut game);
+    let ilse = id(&game, "ilse");
+    // Prepared, the ritual is the usual one
+    assert!(!labels(&game, ilse, "detect_magic_ritual").is_empty());
+    assert!(labels(&game, ilse, "detect_magic_ritual_from_book").is_empty());
+    after_a_long_rest(&mut game, ilse);
+    let given = offer(&game, ilse, "unprepare_spell", "Unprepare Detect Magic");
+    accepted(take(&mut game, ilse, "unprepare_spell", given));
+    // Her lineage gives it too, always prepared, so only that ritual is left
+    assert!(
+        labels(&game, ilse, "detect_magic_ritual")
+            .iter()
+            .all(|l| !l.contains("from Wizard")),
+        "{:?}",
+        labels(&game, ilse, "detect_magic_ritual")
+    );
+    let given = offer(
+        &game,
+        ilse,
+        "detect_magic_ritual_from_book",
+        "Detect Magic (ritual",
+    );
+    let before = game.world().time.now;
+    accepted(take(
+        &mut game,
+        ilse,
+        "detect_magic_ritual_from_book",
+        given,
+    ));
+    assert_eq!(game.world().time.now - before, 101);
+    assert!(has(&game, ilse, "detecting_magic"));
+    // No slot spent and nothing cast by the slot's rules, but for the one her
+    // lineage gives
+    assert!(
+        labels(&game, ilse, "detect_magic")
+            .iter()
+            .all(|l| !l.contains("Wizard")),
+        "{:?}",
+        labels(&game, ilse, "detect_magic")
+    );
+
+    // A cleric has no Ritual Adept: her ritual is of a spell prepared
+    let mut game = crypt(1);
+    let tamsin = id(&game, "tamsin");
+    assert!(labels(&game, tamsin, "detect_magic_ritual_from_book").is_empty());
+    let prepared = labels(&game, tamsin, "detect_magic_ritual");
+    if !prepared.is_empty() {
+        after_a_long_rest(&mut game, tamsin);
+        let given = offer(&game, tamsin, "unprepare_spell", "Unprepare Detect Magic");
+        accepted(take(&mut game, tamsin, "unprepare_spell", given));
+    }
+    assert!(labels(&game, tamsin, "detect_magic_ritual_from_book").is_empty());
+    assert!(labels(&game, tamsin, "detect_magic_ritual").is_empty());
+}
+
+/// A spell held twice is offered once, with nothing said of where it is
+/// from, where the copies are cast alike: Tamsin's Bless and Cure Wounds are
+/// her domain's, always prepared, and the cleric's own, which she still has
+/// prepared (a character made before the domain's copy freed hers), cast with
+/// the same Wisdom, so the class's, which comes first, keeps the entries. A
+/// spell held once says nothing of it either.
+#[test]
+fn a_spell_held_twice_is_offered_once_where_cast_alike() {
+    let game = crypt(1);
+    let tamsin = id(&game, "tamsin");
+    let labels = |action: &str| -> Vec<String> {
+        game.actions_for(tamsin)
+            .into_iter()
+            .filter(|o| o.action == action)
+            .map(|o| o.label)
+            .collect()
+    };
+    assert_eq!(
+        labels("bless"),
+        ["Bless", "Bless at 2nd level (1 more target)"]
+    );
+    let cure = labels("cure_wounds");
+    assert_eq!(cure.len(), 3, "{cure:?}");
+    assert!(
+        cure.contains(&"Cure Wounds on Ilse".to_string()),
+        "{cure:?}"
+    );
+    assert!(cure.iter().all(|l| !l.contains("from")), "{cure:?}");
+    let once = labels("command");
+    assert!(once.iter().all(|l| !l.contains("from")), "{once:?}");
+}
+
+/// A character made before the domain's copy freed the class's, Tamsin of The
+/// Crypt, has both ready. She sees Bless once, and may Unprepare her own after
+/// a Long Rest, which is then not offered to Prepare again: it is hers
+/// already, from her domain, and she prepares another in its place.
+#[test]
+fn an_existing_cleric_puts_away_her_wasted_copy_and_is_not_offered_it_again() {
+    let mut game = crypt(1);
+    let tamsin = id(&game, "tamsin");
+    assert_eq!(
+        labels(&game, tamsin, "bless"),
+        ["Bless", "Bless at 2nd level (1 more target)"]
+    );
+    after_a_long_rest(&mut game, tamsin);
+    let given = offer(&game, tamsin, "unprepare_spell", "Unprepare Bless");
+    accepted(take(&mut game, tamsin, "unprepare_spell", given));
+    // Still offered once: now the domain's copy casts it
+    assert_eq!(
+        labels(&game, tamsin, "bless"),
+        ["Bless", "Bless at 2nd level (1 more target)"]
+    );
+    // Not offered to prepare again, nor Cure Wounds, which she has twice
+    let prepare = labels(&game, tamsin, "prepare_spell");
+    assert!(
+        prepare
+            .iter()
+            .all(|l| !l.contains("Bless") && !l.contains("Cure Wounds")),
+        "{prepare:?}"
+    );
+}
+
+/// Agonizing Blast adds the Charisma modifier to the cantrip it was taken
+/// for (SRD 5.2.1: "Choose one of your known Warlock cantrips that deals
+/// damage"), and to no other: here Poison Spray's 2d12 at 5th level.
+#[test]
+fn agonizing_blast_is_for_the_cantrip_it_was_taken_for() {
+    for (invocation, plus) in [("agonizing_blast_poison_spray", 4), ("agonizing_blast", 0)] {
+        let warlock = WARLOCK.replace(
+            "[eldritch_blast, agonizing_blast]",
+            &format!("[eldritch_blast, poison_spray, {invocation}]"),
+        );
+        let defs = crypt_defs_with(&warlock, ("crypt", "crypt"), invocation);
+        let hit = (1..=40).find_map(|seed| {
+            let mut game = Game::create_seeded(
+                defs.clone(),
+                MemoryStorage::default(),
+                Box::new(FixedClock(0)),
+                seed,
+            )
+            .unwrap();
+            let vex = id(&game, "vex");
+            let ogre = bring(&mut game, "ogre", 5, 3);
+            let given = offer(&game, vex, "poison_spray", "Poison Spray at ogre");
+            accepted(take(&mut game, vex, "poison_spray", given));
+            let dice = game
+                .timeline()
+                .unwrap()
+                .iter()
+                .find_map(|e| match &e.kind {
+                    EntryKind::Roll { record, .. } if record.tags.iter().any(|t| t == "damage") => {
+                        Some(record.parts[0].total.to_string().parse::<i64>().unwrap())
+                    }
+                    _ => None,
+                })?;
+            let lost = number(&game, ogre, "HP_MAX") - number(&game, ogre, "HP");
+            Some((lost, dice))
+        });
+        let (lost, dice) = hit.expect("Vex never hit");
+        assert_eq!(lost, dice + plus, "{invocation}");
+    }
+}

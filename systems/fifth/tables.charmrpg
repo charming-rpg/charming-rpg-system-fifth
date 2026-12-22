@@ -1,0 +1,156 @@
+# The tables by level, in levels.csv: the experience a level needs, a full
+# caster's spell slots of each level from 1st (by caster level), the
+# proficiency bonus (by character level), and the XP
+# budget for one character of an encounter of low, moderate and high
+# difficulty. Level 0 is a character not yet given a class, and counts as
+# 1st
+table "levels" {
+  source = "character/levels.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = range
+  }
+  column "XP" {
+    type = number
+  }
+  column "SLOTS" {
+    type = list(number)
+  }
+  column "BUDGET" {
+    type = list(number)
+  }
+  column "PROF" {
+    type = number
+  }
+}
+
+# The nine levels of spell slot, each with its name, as `SLOTS` holds them
+# from 1st (see creatures.charmrpg)
+table "spell_slots" {
+  key  = "KEY"
+  rows = [
+    { KEY = "SLOTS_1", LEVEL = 1, NAME = "1st" },
+    { KEY = "SLOTS_2", LEVEL = 2, NAME = "2nd" },
+    { KEY = "SLOTS_3", LEVEL = 3, NAME = "3rd" },
+    { KEY = "SLOTS_4", LEVEL = 4, NAME = "4th" },
+    { KEY = "SLOTS_5", LEVEL = 5, NAME = "5th" },
+    { KEY = "SLOTS_6", LEVEL = 6, NAME = "6th" },
+    { KEY = "SLOTS_7", LEVEL = 7, NAME = "7th" },
+    { KEY = "SLOTS_8", LEVEL = 8, NAME = "8th" },
+    { KEY = "SLOTS_9", LEVEL = 9, NAME = "9th" },
+  ]
+
+  column "KEY" {
+    type = string
+  }
+  column "LEVEL" {
+    type = number
+  }
+  column "NAME" {
+    type = string
+  }
+}
+
+# Hit dice, by their size: the character's attribute for each, the dice of
+# that size it has left (see creatures.charmrpg). A class's hit die is one of
+# these
+table "hit_dice" {
+  key  = "KEY"
+  rows = [
+    { KEY = "HIT_D6", SIZE = 6 },
+    { KEY = "HIT_D8", SIZE = 8 },
+    { KEY = "HIT_D10", SIZE = 10 },
+    { KEY = "HIT_D12", SIZE = 12 },
+  ]
+
+  column "KEY" {
+    type = string
+  }
+  column "SIZE" {
+    type = number
+  }
+}
+
+# The six abilities, by their short names: each one's name, and what it is
+# for, as the steps giving scores say it. Read by key, e.g.
+# `table.abilities["DEX"].NAME`, in place of a chain of conditionals
+table "abilities" {
+  key  = "KEY"
+  rows = [
+    { KEY = "STR", NAME = "Strength", USE = "Melee attacks, Athletics, carrying." },
+    { KEY = "DEX", NAME = "Dexterity", USE = "Armour class, finesse and ranged attacks, Stealth." },
+    { KEY = "CON", NAME = "Constitution", USE = "Hit points, and holding concentration." },
+    { KEY = "INT", NAME = "Intelligence", USE = "A wizard's spells, Arcana, Investigation." },
+    { KEY = "WIS", NAME = "Wisdom", USE = "A cleric's spells, Perception, Insight." },
+    { KEY = "CHA", NAME = "Charisma", USE = "Persuasion, Deception, presence." },
+  ]
+
+  column "KEY" {
+    type = string
+  }
+  column "NAME" {
+    type = string
+  }
+  column "USE" {
+    type = string
+  }
+}
+
+# The scores a character is given, and what its background adds, by
+# attribute, each with its ability, for a step's options
+table "base_scores" {
+  key  = "KEY"
+  rows = [
+    { KEY = "STR_BASE", ABILITY = "STR" },
+    { KEY = "DEX_BASE", ABILITY = "DEX" },
+    { KEY = "CON_BASE", ABILITY = "CON" },
+    { KEY = "INT_BASE", ABILITY = "INT" },
+    { KEY = "WIS_BASE", ABILITY = "WIS" },
+    { KEY = "CHA_BASE", ABILITY = "CHA" },
+  ]
+
+  column "KEY" {
+    type = string
+  }
+  column "ABILITY" {
+    type = string
+  }
+}
+
+table "background_scores" {
+  key  = "KEY"
+  rows = [
+    { KEY = "STR_BG", ABILITY = "STR" },
+    { KEY = "DEX_BG", ABILITY = "DEX" },
+    { KEY = "CON_BG", ABILITY = "CON" },
+    { KEY = "INT_BG", ABILITY = "INT" },
+    { KEY = "WIS_BG", ABILITY = "WIS" },
+    { KEY = "CHA_BG", ABILITY = "CHA" },
+  ]
+
+  column "KEY" {
+    type = string
+  }
+  column "ABILITY" {
+    type = string
+  }
+}
+
+# Cantrips grow at 5th, 11th and 17th level
+table "cantrip_dice" {
+  key  = "LEVEL"
+  rows = [
+    { LEVEL = "0-4", DICE = 1 },
+    { LEVEL = "5-10", DICE = 2 },
+    { LEVEL = "11-16", DICE = 3 },
+    { LEVEL = "17+", DICE = 4 },
+  ]
+
+  column "LEVEL" {
+    type = range
+  }
+  column "DICE" {
+    type = number
+  }
+}

@@ -1,0 +1,446 @@
+# What creatures carry (SRD 5.2.1, Equipment). Weapons and armour are rows
+# of tables, one definition for each row, and the shield a block of its own.
+# Heavy, versatile, loading, ammunition and mastery are played, but for
+# Nick and Cleave (see What is not yet built in PLAN.md).
+entity_type "item" {
+  attribute "WEIGHT" {
+    type    = number
+    default = 0
+    label   = "Weight"
+  }
+  attribute "COST" {
+    type    = number
+    default = 0
+    label   = "Cost (gp)"
+  }
+  # A magic weapon, armour or shield, made from a row of a table of them,
+  # which is not for sale as a character is made (see `for_sale`)
+  attribute "MAGIC" {
+    type    = bool
+    default = false
+    label   = "Magic"
+  }
+  # +1, +2 and +3 weapons, armour and shields
+  attribute "BONUS" {
+    type    = number
+    default = 0
+    label   = "Magic bonus"
+  }
+  attribute "ATTUNEMENT" {
+    type    = bool
+    default = false
+    label   = "Needs attunement"
+  }
+  # A magic item's rarity, as the SRD names it ("uncommon", "very rare")
+  attribute "RARITY" {
+    type    = enum
+    values  = ["", "common", "uncommon", "rare", "very rare", "legendary", "artifact", "varies"]
+    default = ""
+    label   = "Rarity"
+  }
+  # Who may attune to it, if only some may: any one of these, a class, a
+  # spellcaster, or what else the SRD's items ask (see may_attune in
+  # magic_items.charmrpg)
+  attribute "ATTUNE_BY" {
+    type   = set(string)
+    values = ["barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard",
+      "spellcaster", "dwarf", "creature attuned to a Belt of Dwarvenkind"]
+    default = []
+    label   = "Attuned by"
+  }
+  # Its charges, where it has a count of them ("This staff has 10 charges"),
+  # and what returns them, in the SRD's words ("1d6 + 4 expended charges
+  # daily at dawn"). Both are also in its text, which the rules play from. A
+  # count of dice, as a Nine Lives Stealer's, is in the text alone
+  attribute "CHARGES" {
+    type    = number
+    default = 0
+    label   = "Charges"
+  }
+  attribute "RECHARGE" {
+    type    = string
+    default = ""
+    label   = "Regains"
+  }
+  # A cursed item, whose text says what the curse does (Armor of
+  # Vulnerability, Demon Armor, Berserker Axe, Shield of Missile Attraction);
+  # a mark for the GM, which "end_attunement" reads: attunement to a cursed
+  # item cannot be ended
+  attribute "CURSED" {
+    type    = bool
+    default = false
+    label   = "Cursed"
+  }
+  attribute "ATTUNED" {
+    type    = bool
+    default = false
+    label   = "Attuned"
+  }
+  # Who it is attuned to, set as the creature's hour with it ends. Empty for
+  # one a scenario or the GM made attuned, which is its holder's. Another
+  # creature's Attune takes it over, as SRD 5.2.1's Ending Attunement says
+  attribute "ATTUNED_TO" {
+    type    = creature
+    default = null
+    hidden  = true
+  }
+  # What a magic item gives, a score it sets or a bonus to AC, saves or
+  # checks, is a status it grants (see magic_items.charmrpg). An item which
+  # gives it only with no armour or shield says so
+  attribute "UNARMOURED" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  # Damage types its wearer has Resistance to. One the GM chooses, as a
+  # Ring of Resistance's, is set on the item in play
+  attribute "RESISTS" {
+    type    = set(string)
+    values  = ["acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"]
+    default = []
+    label   = "Resistances"
+  }
+  # Whether the damage type it resists is the GM's to choose, or rolled, as
+  # a Ring or Armor of Resistance's is (see Resistance rolled in
+  # magic_items.charmrpg)
+  attribute "ROLLS_RESISTANCE" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  # Damage types and conditions its wearer has Immunity to, as a Periapt
+  # of Proof against Poison gives
+  attribute "IMMUNE" {
+    type    = set(string)
+    values  = ["acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"]
+    default = []
+    label   = "Immunities"
+  }
+  attribute "IMMUNE_CONDITIONS" {
+    type    = set(status)
+    default = []
+    label   = "Condition immunities"
+  }
+  # How a magic item is used, as its text says (SRD 5.2.1, Wearing and
+  # Wielding Items: "A magic item meant to be worn must be donned in the
+  # intended fashion"): worn on a `finger`, the `shoulders`, `feet`,
+  # `hands`, `arms` or `head`, each a place of its own, or `worn` otherwise,
+  # as an amulet, a belt or a robe; `held`; `carried`, working while on
+  # one's person, as a Luck Blade; or `used`, as a potion or a bag. Empty
+  # is as its kind is: a weapon, an armour and a shield go in their own
+  # slots, and a wondrous item, as a GM's own charm, is worn. Only what is
+  # worn, held, or carried where it says so gives anything (see
+  # `while_worn` in magic_items.charmrpg)
+  attribute "WORN_ON" {
+    type    = string
+    default = ""
+    label   = "Worn, held or carried"
+  }
+}
+
+entity_type "weapon" {
+  extends = item
+
+  attribute "CATEGORY" {
+    type    = enum
+    values  = ["simple", "martial", "natural"]
+    default = "simple"
+    label   = "Category"
+  }
+  # What it is a magic one of, by name, for proficiency, e.g. "Longsword";
+  # empty for an ordinary one, which is what its name says
+  attribute "BASE" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+  attribute "DICE_COUNT" {
+    type    = number
+    default = 1
+    hidden  = true
+  }
+  attribute "DICE_SIDES" {
+    type    = number
+    default = 4
+    hidden  = true
+  }
+  # Damage with no dice, for a weapon whose DICE_COUNT is 0: a blowgun's 1
+  attribute "FLAT_DAMAGE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "DAMAGE_TYPE" {
+    type    = string
+    default = "bludgeoning"
+    label   = "Damage type"
+  }
+  attribute "FINESSE" {
+    type    = bool
+    default = false
+    label   = "Finesse"
+  }
+  attribute "LIGHT" {
+    type    = bool
+    default = false
+    label   = "Light (weapon property)"
+  }
+  attribute "HEAVY" {
+    type    = bool
+    default = false
+    label   = "Heavy"
+  }
+  attribute "TWO_HANDED" {
+    type    = bool
+    default = false
+    label   = "Two-handed"
+  }
+  # The die it rolls in two hands, e.g. 10 for a longsword; 0 if it is not
+  # versatile
+  attribute "VERSATILE" {
+    type    = number
+    default = 0
+    label   = "Versatile"
+  }
+  # A ranged weapon: a bow, a crossbow, a sling, a dart
+  attribute "RANGED" {
+    type    = bool
+    default = false
+    label   = "Ranged"
+  }
+  attribute "THROWN" {
+    type    = bool
+    default = false
+    label   = "Thrown"
+  }
+  attribute "REACH" {
+    type    = number
+    default = 5
+    label   = "Reach"
+  }
+  attribute "RANGE" {
+    type    = number
+    default = 0
+    label   = "Range"
+  }
+  attribute "LONG_RANGE" {
+    type    = number
+    default = 0
+    label   = "Long range"
+  }
+  # What it shoots, e.g. "Arrow"; empty if it needs none
+  attribute "AMMUNITION" {
+    type    = string
+    default = ""
+    label   = "Ammunition"
+  }
+  attribute "LOADING" {
+    type    = bool
+    default = false
+    label   = "Loading"
+  }
+  # The weapon's mastery property, which a character trained in it can use;
+  # "None" for a monster's natural weapons
+  attribute "MASTERY" {
+    type    = enum
+    values  = ["None", "Cleave", "Graze", "Nick", "Push", "Sap", "Slow", "Topple", "Vex"]
+    default = "None"
+    label   = "Mastery"
+  }
+
+  derived "DAMAGE" {
+    label = "Damage"
+    value = "${damage_dice(self)} ${self.DAMAGE_TYPE}"
+  }
+}
+
+# A weapon of the Weapons table (SRD 5.2.1, Weapons), as sold, not magic:
+# what making a character chooses from and takes in its kit, so a step is
+# not judged against each magic weapon made from it too
+entity_type "plain_weapon" {
+  extends = weapon
+}
+
+entity_type "armour" {
+  extends = item
+
+  attribute "BASE_AC" {
+    type    = number
+    default = 11
+    label   = "Armour class"
+  }
+  # 99 for light armour, 2 for medium, 0 for heavy, which takes no Dexterity
+  # modifier at all, a negative one included (see AC in creatures.charmrpg)
+  attribute "MAX_DEX" {
+    type    = number
+    default = 99
+    hidden  = true
+  }
+  attribute "STEALTH_DISADVANTAGE" {
+    type    = bool
+    default = false
+    label   = "Stealth disadvantage"
+  }
+  attribute "STR_NEEDED" {
+    type    = number
+    default = 0
+    label   = "Strength needed"
+  }
+  # AC it has lost to acid, as a black pudding's Pseudopod takes it, until
+  # Mending puts it back (see RIDER_CORRODES in monster_powers.charmrpg)
+  attribute "WORN" {
+    type    = number
+    default = 0
+    label   = "Armour class lost"
+  }
+}
+
+# Armour of the Armor table (SRD 5.2.1, Armor), as sold, not magic, as a
+# plain weapon is
+entity_type "plain_armour" {
+  extends = armour
+}
+
+entity_type "shield" {
+  extends = item
+}
+
+# A potion of healing, of one kind or another, by the hit points it gives.
+# It is adventuring gear (SRD 5.2.1, Adventuring Gear), so one with a price
+# is bought with the rest as a character is made
+entity_type "potion" {
+  extends = gear
+
+  attribute "HEAL_DICE" {
+    type    = string
+    default = "2d4"
+    label   = "Heals"
+  }
+  attribute "HEAL_PLUS" {
+    type    = number
+    default = 2
+    hidden  = true
+  }
+}
+
+entity_type "wondrous" {
+  extends = item
+
+  # "wondrous item", "ring", "wand" and so on, as SRD 5.2.1 heads the item
+  attribute "CATEGORY" {
+    type    = enum
+    values  = ["wondrous item", "potion", "ring", "rod", "scroll", "staff", "wand", "weapon"]
+    default = "wondrous item"
+    label   = "Kind"
+  }
+}
+
+# Weapons, one row each of weapons.csv. An empty cell is the weapon's default,
+# e.g. a simple weapon, 1 die, reach 5
+table "weapons" {
+  source = "items/weapons.csv"
+  key    = "id"
+  type   = plain_weapon
+}
+
+definition "weapon" {
+  for_each   = table.weapons
+  type       = plain_weapon
+  attributes = row
+}
+
+# Armour, one row each of armour.csv
+table "armour" {
+  source = "items/armour.csv"
+  key    = "id"
+  type   = plain_armour
+}
+
+definition "armour" {
+  for_each   = table.armour
+  type       = plain_armour
+  attributes = row
+}
+
+# Armour's Stealth disadvantage (SRD 5.2.1, Armor Training and the Armor
+# Table: "Disadvantage on Dexterity (Stealth) checks")
+roll_modifier "armour_stealth" {
+  applies_to = character
+  rolls      = [stealth]
+  when       = self.armour != null && self.armour.STEALTH_DISADVANTAGE
+  flag       = disadvantage
+}
+
+definition "shield" {
+  type        = shield
+  name        = "Shield"
+  description = "You gain the Armor Class benefit of a Shield only if you have training with it."
+  WEIGHT      = 6
+  COST        = 10
+}
+
+# A weapon's damage dice as written: "1d8", or "1" for a blowgun, which has
+# flat damage and no dice
+function "damage_dice" {
+  param "weapon" {}
+
+  value = param.weapon.DICE_COUNT == 0 ? "${param.weapon.FLAT_DAMAGE}" : "${param.weapon.DICE_COUNT}d${param.weapon.DICE_SIDES}"
+}
+
+# A weapon's damage dice as its wielder rolls them: a versatile weapon's
+# bigger die in two hands, and with Great Weapon Fighting, a melee weapon
+# held in two hands rolls dice whose 1 and 2 count as 3 (see the `gwf`
+# dice below). `count` is the dice, doubled on a critical hit
+function "damage_notation" {
+  param "who" {}
+  param "weapon" {}
+  param "count" {
+    type = number
+  }
+
+  value = (has_feature(param.who, definition.great_weapon_style) && !param.weapon.RANGED && two_handed_grip(param.who, param.weapon)
+    ? "${param.count}d[gwf_d${damage_sides(param.who, param.weapon)}]"
+    : "${param.count}d${damage_sides(param.who, param.weapon)}")
+}
+
+# The sides of a weapon's damage dice: a versatile one's bigger die when it
+# is held in both hands
+function "damage_sides" {
+  param "who" {}
+  param "weapon" {}
+
+  value = param.weapon.VERSATILE > 0 && two_handed_grip(param.who, param.weapon) ? param.weapon.VERSATILE : param.weapon.DICE_SIDES
+}
+
+# Whether a weapon is held in both hands: a two-handed one, or a versatile
+# one in the main hand with nothing in the other and no shield
+function "two_handed_grip" {
+  param "who" {}
+  param "weapon" {}
+
+  value = (param.weapon.TWO_HANDED
+    || (param.weapon.VERSATILE > 0 && param.who.main_hand == param.weapon && hands_used(param.who) == 1))
+}
+
+# Great Weapon Fighting's dice: a 1 or a 2 counts as a 3. The rules throw
+# them, so the GM's dice tray does not offer them
+die "gwf_d4" {
+  faces = [3, 3, 3, 4]
+  tray  = false
+}
+die "gwf_d6" {
+  faces = [3, 3, 3, 4, 5, 6]
+  tray  = false
+}
+die "gwf_d8" {
+  faces = [3, 3, 3, 4, 5, 6, 7, 8]
+  tray  = false
+}
+die "gwf_d10" {
+  faces = [3, 3, 3, 4, 5, 6, 7, 8, 9, 10]
+  tray  = false
+}
+die "gwf_d12" {
+  faces = [3, 3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  tray  = false
+}

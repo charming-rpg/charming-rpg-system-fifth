@@ -1,0 +1,1287 @@
+# The game's own vocabulary of effects: attacks, damage, saves and healing.
+# Everything else is written in these.
+
+# The roll tags of a save, by ability, and by the condition it is against,
+# for traits giving advantage against one: "poisoned", "charmed" or
+# "frightened" (see species.charmrpg)
+function "save_tags" {
+  param "ability" {
+    type = string
+  }
+  param "against" {
+    type = string
+  }
+
+  value = concat(
+    [roll_tag.d20_test, roll_tag.save],
+    [{
+        STR = roll_tag.str_save, DEX = roll_tag.dex_save, CON = roll_tag.con_save,
+        INT = roll_tag.int_save, WIS = roll_tag.wis_save, CHA = roll_tag.cha_save,
+      }[param.ability]],
+    switch(param.against, {
+        poisoned   = [roll_tag.vs_poisoned],
+        charmed    = [roll_tag.vs_charmed],
+        frightened = [roll_tag.vs_frightened],
+      }, []),
+    )
+}
+
+# Paralyzed, petrified, stunned and unconscious creatures fail Strength and
+# Dexterity saves
+function "fails_save" {
+  param "who" {}
+  param "ability" {
+    type = string
+  }
+
+  value = contains(["STR", "DEX"], param.ability) && has_any_status(param.who, [status.paralyzed, status.stunned, status.unconscious, status.asleep, status.petrified])
+}
+
+# Whether a hit is a critical hit: the natural roll, or a melee hit on a
+# paralyzed or unconscious target within 5 feet
+function "is_crit" {
+  param "natural" {
+    type = number
+  }
+  param "crit_on" {
+    type = number
+  }
+  param "attacker" {}
+  param "target" {}
+
+  value = (!has_status(param.target, status.adamantine_armour)
+    && (param.natural >= param.crit_on || (in_range(param.attacker, param.target, 5)
+        && has_any_status(param.target, [status.paralyzed, status.unconscious, status.asleep]))))
+}
+
+# What a roll's account adds where Adamantine Armor turned a critical hit
+# (SRD 5.2.1, Adamantine Armor) into a normal one, so the Log says why the
+# dice were not doubled
+function "crit_turned" {
+  param "natural" {
+    type = number
+  }
+  param "crit_on" {
+    type = number
+  }
+  param "target" {}
+
+  value = param.natural >= param.crit_on && has_status(param.target, status.adamantine_armour) ? " (a critical hit, but Adamantine Armor makes it a normal hit)" : ""
+}
+
+# Sanctuary (SRD 5.2.1): whether a creature must save before attacking another,
+# and the save's DC, the caster's: what it was cast with, or the caster's best
+# where the GM started it by hand. From nobody, it is as if the warded
+# creature had cast it on itself
+function "sanctuary_guards" {
+  param "attacker" {}
+  param "target" {}
+
+  value = param.attacker != param.target && has_status(param.target, status.sanctuary)
+}
+
+function "sanctuary_dc" {
+  param "target" {}
+
+  value = ward_dc(default(first(statuses(param.target, status.sanctuary)).source, param.target))
+}
+
+function "ward_dc" {
+  param "caster" {}
+
+  value = param.caster.SANCTUARY_DC > 0 ? param.caster.SANCTUARY_DC : best_dc(param.caster)
+}
+
+# What the Log says of the save against Sanctuary: nothing if none was made
+function "sanctuary_said" {
+  param "who" {}
+  param "target" {}
+  param "made" {
+    type = bool
+  }
+  param "held" {
+    type = bool
+  }
+  param "rolled" {}
+  param "natural" {
+    type = number
+  }
+  param "total" {
+    type = number
+  }
+
+  value = param.made ? "${param.held ? "${param.who.name} resists Sanctuary" : "Sanctuary turns the attack aside, and it is lost"}: ${roll_said(param.rolled, param.natural, param.total + save_bonus(param.who, "WIS"))} against ${sanctuary_dc(param.target)}. " : ""
+}
+
+# Sanctuary (SRD 5.2.1) against a spell which damages the creatures it
+# targets: each of them warded is asked the caster's save first, and the
+# spell is lost on one it fails ("must succeed on a Wisdom saving throw or
+# either choose a new target or lose the attack or spell"). An area is not
+# asked ("This spell doesn't protect the warded creature from areas of
+# effect"). `targets` is those the spell still reaches, and `said` what the
+# Log says
+procedure "ward_targets" {
+  param "targets" {}
+  param "damaging" {
+    type = bool
+  }
+
+  effect "ward_target" "wards" {
+    for_each = param.targets
+    target   = each
+    damaging = param.damaging
+  }
+
+  result {
+    targets = [for w in call.wards : w.target if !w.lost]
+    said    = join([for w in call.wards : w.said], "")
+  }
+}
+
+# One creature such a spell targets: whether it is lost on them
+procedure "ward_target" {
+  param "target" {}
+  param "damaging" {
+    type = bool
+  }
+
+  roll "ward" {
+    when     = param.damaging && sanctuary_guards(self, param.target)
+    label    = "your save against Sanctuary"
+    dice     = d20_with(this.flags, false, "Normal")
+    tags     = save_tags("WIS", "")
+    succeeds = !fails_save(self, "WIS") && this.total + save_bonus(self, "WIS") >= sanctuary_dc(param.target)
+  }
+
+  result {
+    target = param.target
+    lost   = roll.ward.made && !roll.ward.succeeded
+    said   = sanctuary_said(self, param.target, roll.ward.made, roll.ward.succeeded, roll.ward.rolled, roll.ward.natural, roll.ward.total)
+  }
+}
+
+# A weapon attack: a natural 20 always hits and a natural 1 always misses
+procedure "weapon_attack" {
+  param "target" {}
+  param "weapon" {
+    type = weapon
+  }
+  param "add_mod" {
+    type    = bool
+    default = true
+  }
+
+  # The bonus is worked out before the roll, and whether it is a critical
+  # hit straight after it, so `weapon_damage` can read it
+  let {
+    bonus  = attack_bonus(self, param.weapon)
+    ranged = param.weapon.RANGED || (param.weapon.THROWN && !in_range(self, param.target, 5))
+    far    = let.ranged && param.weapon.RANGE > 0 && !in_range(self, param.target, param.weapon.RANGE)
+    crit   = is_crit(roll.hit.natural, self.CRIT_ON, self, param.target)
+    ammo   = counts_ammunition(self, param.weapon) ? ammunition_of(self, param.weapon) : null
+    # A weapon with Thrown, held and thrown at one beyond reach, leaves the
+    # hand (SRD 5.2.1, Thrown: "you can throw the weapon to make a ranged
+    # attack, and you can draw that weapon as part of the attack"): it lands
+    # at the target's cell, hit or miss, where anyone may pick it up, and
+    # another of its kind in the pack is drawn in its place
+    thrown = param.weapon.THROWN && !param.weapon.RANGED && !in_range(self, param.target, 5) && (self.main_hand == param.weapon || off_weapon(self) == param.weapon)
+    spare  = one_of(filter(self.pack, each.definition == param.weapon.definition))
+  }
+
+  # Sanctuary: the save is made first, and a failure loses the attack
+  roll "ward" {
+    when     = sanctuary_guards(self, param.target)
+    label    = "your save against Sanctuary"
+    dice     = d20_with(this.flags, false, "Normal")
+    tags     = save_tags("WIS", "")
+    succeeds = !fails_save(self, "WIS") && this.total + save_bonus(self, "WIS") >= sanctuary_dc(param.target)
+  }
+
+  roll "hit" {
+    label = "your attack"
+    when  = !(roll.ward.made && !roll.ward.succeeded)
+    term "d20" {
+      dice = d20(this.flags)
+    }
+    term "bonus" {
+      dice = let.bonus
+    }
+    tags = concat([roll_tag.d20_test, roll_tag.attack, let.ranged ? roll_tag.ranged : roll_tag.melee], let.far ? [roll_tag.beyond_range] : [],
+      strength_attack(self, param.weapon) ? [roll_tag.str_attack] : [])
+    against  = param.target
+    succeeds = this.natural != 1 && (this.natural >= self.CRIT_ON || this.total >= param.target.AC)
+  }
+
+  result {
+    hit   = default(roll.hit.succeeded, false)
+    total = roll.hit.total
+    said  = "${sanctuary_said(self, param.target, roll.ward.made, roll.ward.succeeded, roll.ward.rolled, roll.ward.natural, roll.ward.total)}%{ if roll.hit.made }${roll_said(roll.hit.rolled, roll.hit.natural, roll.hit.total)}%{ endif }${crit_turned(roll.hit.natural, self.CRIT_ON, param.target)}"
+    crit  = default(roll.hit.succeeded, false) && let.crit
+  }
+
+  # Each attack expends a piece of ammunition (SRD 5.2.1, Ammunition)
+  effect "change" {
+    when      = counts_ammunition(self, param.weapon) && let.ammo != null
+    attribute = let.ammo.PIECES
+    by        = -1
+  }
+  # and is counted, in a fight, for recovering half of them after it
+  effect "change" {
+    when      = counts_ammunition(self, param.weapon) && let.ammo != null && in_encounter(self)
+    attribute = let.ammo.USED
+    by        = 1
+  }
+  effect "weapon_damage" {
+    when         = default(roll.hit.succeeded, false)
+    target       = param.target
+    weapon       = param.weapon
+    crit         = let.crit
+    add_mod      = param.add_mod
+    ranged       = let.ranged
+    advantage    = had_advantage(roll.hit.flags)
+    disadvantage = had_disadvantage(roll.hit.flags)
+  }
+  effect "move" {
+    when   = let.thrown
+    entity = param.weapon
+    to     = param.target.location
+    at     = param.target.position
+  }
+  effect "move" {
+    when   = let.thrown && let.spare != null && self.main_hand == param.weapon
+    entity = let.spare
+    to     = self.main_hand
+  }
+  effect "move" {
+    when   = let.thrown && let.spare != null && off_weapon(self) == param.weapon
+    entity = let.spare
+    to     = self.off_hand
+  }
+  effect "weapon_mastery" {
+    when     = mastery_of(self, param.weapon) != ""
+    target   = param.target
+    weapon   = param.weapon
+    hit      = default(roll.hit.succeeded, false)
+    property = mastery_of(self, param.weapon)
+  }
+  effect "emit" {
+    when   = default(roll.hit.succeeded, false)
+    event  = hit
+    target = self
+    args {
+      victim    = param.target
+      weapon    = param.weapon
+      crit      = let.crit
+      advantage = had_advantage(roll.hit.flags)
+    }
+  }
+}
+
+# A weapon's damage: one roll of the weapon's dice and what it adds, each a
+# part of the weapon's damage type (see A roll's parts in docs/dsl/rolls.md). A critical hit doubles
+# the dice. A weapon with none, such as a blowgun, deals its flat damage,
+# which a critical hit leaves. With Savage Attacker, once a turn, the dice
+# are rolled twice and the better used. The roll is tagged with how the
+# attack went, for what a hit adds to it
+procedure "weapon_damage" {
+  param "target" {}
+  param "weapon" {
+    type = weapon
+  }
+  param "crit" {
+    type = bool
+  }
+  param "add_mod" {
+    type    = bool
+    default = true
+  }
+  param "ranged" {
+    type    = bool
+    default = false
+  }
+  param "advantage" {
+    type    = bool
+    default = false
+  }
+  param "disadvantage" {
+    type    = bool
+    default = false
+  }
+
+  let {
+    savage = param.weapon.DICE_COUNT > 0 && savage_now(self)
+    dice   = damage_notation(self, param.weapon, param.weapon.DICE_COUNT * (param.crit ? 2 : 1))
+  }
+
+  roll "first" {
+    when = let.savage
+    dice = let.dice
+  }
+  roll "second" {
+    when = let.savage
+    dice = let.dice
+  }
+  roll "damage" {
+    label   = "damage"
+    tags    = concat(attack_damage_tags(param.ranged, param.crit, param.advantage, param.disadvantage), weapon_damage_tags(self, param.weapon))
+    against = param.target
+
+    term "weapon" {
+      dice = (param.weapon.DICE_COUNT == 0 ? param.weapon.FLAT_DAMAGE
+        : (let.savage ? max(roll.first.total, roll.second.total) : let.dice))
+      tags = kind_tags(param.weapon.DAMAGE_TYPE)
+    }
+    term "bonus" {
+      dice = ability_damage(self, param.weapon, param.add_mod) + magic_bonus(param.weapon, self)
+      tags = kind_tags(param.weapon.DAMAGE_TYPE)
+    }
+  }
+
+  result {
+    total = roll.damage.total
+  }
+
+  effect "set" {
+    when      = let.savage
+    attribute = self.SAVAGE_USED
+    value     = true
+  }
+  effect "take_parts" {
+    target = param.target
+    parts  = roll.damage.parts
+    crit   = param.crit
+  }
+}
+
+# The tags of an attack's damage roll: how the attack went (see A roll's parts in docs/dsl/rolls.md).
+# Not `melee` or `ranged`, which are an attack roll's
+function "attack_damage_tags" {
+  param "ranged" {
+    type = bool
+  }
+  param "crit" {
+    type = bool
+  }
+  param "advantage" {
+    type = bool
+  }
+  param "disadvantage" {
+    type = bool
+  }
+
+  value = concat([roll_tag.damage, roll_tag.attack_damage], param.ranged ? [] : [roll_tag.melee_damage],
+    param.crit ? [roll_tag.critical] : [], param.advantage ? [roll_tag.advantage] : [],
+    param.disadvantage ? [roll_tag.disadvantage] : [])
+}
+
+# What a weapon's damage roll says of the weapon: that it is a weapon's,
+# finesse, and an attack using Strength, for Sneak Attack, Rage and Frenzy
+function "weapon_damage_tags" {
+  param "who" {}
+  param "weapon" {
+    type = weapon
+  }
+
+  value = concat([roll_tag.weapon_hit], param.weapon.FINESSE ? [roll_tag.finesse] : [],
+    strength_attack(param.who, param.weapon) ? [roll_tag.strength_damage] : [])
+}
+
+# Dice of damage of one kind, plus a number, e.g. a spell's: one roll, its
+# dice and its number each a part of the kind
+procedure "deal" {
+  param "target" {}
+  param "dice" {
+    type = string
+  }
+  param "plus" {
+    type    = number
+    default = 0
+  }
+  param "kind" {
+    type = string
+  }
+  # Half, rounded down: a wizard's Potent Cantrip on a miss
+  param "half" {
+    type    = bool
+    default = false
+  }
+  # From a critical hit, whose dice the caller has doubled
+  param "crit" {
+    type    = bool
+    default = false
+  }
+  # After an attack roll, a spell's, for what a hit adds (see A roll's parts in docs/dsl/rolls.md)
+  param "attack" {
+    type    = bool
+    default = false
+  }
+  # What halves it, for the Log: "Potent Cantrip"
+  param "halved_by" {
+    type    = string
+    default = ""
+  }
+
+  roll "damage" {
+    label   = "damage"
+    tags    = concat([roll_tag.damage], param.attack ? [roll_tag.attack_damage] : [], param.crit ? [roll_tag.critical] : [])
+    against = param.target
+
+    # No dice, "", is a number alone, as the GM's Deal damage can be, and
+    # so is a number written in place of dice, "3"
+    term "dice" {
+      dice = param.dice == "" ? 0 : default(to_number(param.dice), param.dice)
+      tags = kind_tags(param.kind)
+    }
+    term "plus" {
+      dice = param.plus
+      tags = kind_tags(param.kind)
+    }
+  }
+
+  result {
+    total = roll.damage.total
+  }
+
+  effect "take_parts" {
+    target    = param.target
+    parts     = roll.damage.parts
+    half      = param.half
+    crit      = param.crit
+    halved_by = param.halved_by
+  }
+}
+
+# A damage type kept as text, as the tags of a part: none for "" or "none"
+# (see A roll's parts in docs/dsl/rolls.md)
+function "kind_tags" {
+  param "kind" {
+    type = string
+  }
+
+  value = param.kind == "" || param.kind == "none" ? [] : [roll_tag_named(param.kind)]
+}
+
+# The damage types, as resistance works them out, one at a time
+function "damage_types" {
+  value = [roll_tag.acid, roll_tag.bludgeoning, roll_tag.cold, roll_tag.fire, roll_tag.force, roll_tag.lightning,
+    roll_tag.necrotic, roll_tag.piercing, roll_tag.poison, roll_tag.psychic, roll_tag.radiant, roll_tag.slashing, roll_tag.thunder]
+}
+
+# A number of damage of one kind, as a hit of one part: what a save, a
+# fall or a GM's command deals
+procedure "take_damage" {
+  param "target" {}
+  param "amount" {
+    type = number
+  }
+  param "kind" {
+    type = string
+  }
+  param "crit" {
+    type    = bool
+    default = false
+  }
+
+  effect "take_parts" {
+    target = param.target
+    parts  = damage_parts(param.amount, param.kind)
+    crit   = param.crit
+  }
+}
+
+# A number of one damage type, as the parts of a hit: one part
+function "damage_parts" {
+  param "amount" {
+    type = number
+  }
+  param "kind" {
+    type = string
+  }
+
+  value = [{ name = "damage", dice = "${param.amount}", total = param.amount, tags = kind_tags(param.kind), source = null }]
+}
+
+# Damage in parts is sent as an event, and taken by a rule on the target as
+# one hit. An action is one moment, so three rays setting hit points in one
+# action would each start from the hit points before it, and the last would
+# win; each rule run starts from the world as the one before left it
+procedure "take_parts" {
+  param "target" {}
+  param "parts" {}
+  # Halved, each type rounded down, by a save
+  param "half" {
+    type    = bool
+    default = false
+  }
+  param "crit" {
+    type    = bool
+    default = false
+  }
+  param "halved_by" {
+    type    = string
+    default = ""
+  }
+  # Damage which a curse or the like adds to damage just dealt: it sets off
+  # nothing more (see Bestow Curse)
+  param "extra" {
+    type    = bool
+    default = false
+  }
+
+  effect "emit" {
+    event  = damaged
+    target = param.target
+    args {
+      parts     = param.parts
+      half      = param.half
+      crit      = param.crit
+      halved_by = param.halved_by
+      extra     = param.extra
+    }
+  }
+}
+
+event "damaged" {
+  param "extra" {
+    type    = bool
+    default = false
+  }
+  param "parts" {}
+  param "half" {
+    type = bool
+  }
+  param "crit" {
+    type = bool
+  }
+  param "halved_by" {
+    type    = string
+    default = ""
+  }
+}
+
+# One hit, after immunity, resistance and vulnerability, taken from
+# temporary hit points first. Damage at 0 hit points is a failed death save,
+# two from a critical hit; damage left over at least the maximum kills
+# outright. A rule has no `let`, so it calls a procedure which has
+rule "take_damage" {
+  applies_to = creature
+  on         = damaged
+  priority   = "first"
+
+  effect "apply_damage" "hit" {
+    parts = trigger.parts
+    half  = trigger.half
+    crit  = trigger.crit
+  }
+
+  message = "${self.name} takes ${call.hit.taken} damage${trigger.half ? ", halved${trigger.halved_by == "" ? "" : " by ${trigger.halved_by}"}," : ""} from ${parts_text(trigger.parts)}."
+}
+
+# A hit's parts as the Event Log says them, e.g. "9 slashing, 2 slashing
+# (Raging), 4 force (Hunter's Mark)": the weapon's or spell's own, its dice
+# and what its ability adds, as one number of each type, then each part
+# something added, with where it came from, and what scaled it or held
+# it to a floor said so, "1 piercing (Vestments, at least 0)" (see A
+# roll's parts in docs/dsl/rolls.md)
+function "parts_text" {
+  param "parts" {}
+
+  value = join(concat(
+      [for t in damage_types() : "${own_damage(param.parts, t)} ${t}" if own_damage(param.parts, t) != 0],
+      [for p in param.parts : "${p.total}${length(p.tags) > 0 ? " ${p.tags[0]}" : ""}" if p.source == null && !(length(p.tags) > 0 ? contains(damage_types(), p.tags[0]) : false) && p.total != 0],
+      [for p in param.parts : "${p.total}${length(p.tags) > 0 ? " ${p.tags[0]}" : ""} (${p.source.name}${contains(["scale", "at_least"], p.name) ? ", ${p.dice}" : ""})" if p.source != null && p.total != 0]
+      ), ", ")
+}
+
+# The parts of a hit of a damage type which nothing added
+function "own_damage" {
+  param "parts" {}
+  param "type" {}
+
+  value = sum([for p in param.parts : p.total if p.source == null && (length(p.tags) > 0 ? p.tags[0] == param.type : false)])
+}
+
+# How much of a hit a creature takes: for each damage type, the sum of its
+# parts, at least 0, halved if a save halved it, then immunity, resistance
+# or vulnerability to it. Parts of no type are taken as they are
+function "damage_taken" {
+  param "who" {}
+  param "parts" {}
+  param "half" {
+    type = bool
+  }
+
+  value = (sum([for t in damage_types() : mitigated(param.who, "${t}", halved(param.half, sum([for p in param.parts : p.total if contains(p.tags, t)])))])
+    + halved(param.half, sum([for p in param.parts : p.total if !any(damage_types(), contains(p.tags, each))])))
+}
+
+# At least 0, and half of it, rounded down, if `half`
+function "halved" {
+  param "half" {
+    type = bool
+  }
+  param "amount" {
+    type = number
+  }
+
+  value = param.half ? floor(max(0, param.amount) / 2) : max(0, param.amount)
+}
+
+# Damage of one type after immunity, resistance and vulnerability. Being
+# petrified, and Uncanny Dodge, resist every type
+function "mitigated" {
+  param "who" {}
+  param "kind" {
+    type = string
+  }
+  param "amount" {
+    type = number
+  }
+
+  value = (contains(param.who.IMMUNE, param.kind) ? 0 : (
+    contains(param.who.RESIST, param.kind) || has_any_status(param.who, [status.petrified, status.dodging_uncannily, status.sheltering]) ? floor(param.amount / 2) : (
+    contains(param.who.VULNERABLE, param.kind) ? param.amount * 2 : param.amount)))
+}
+
+# Whether a hit has a part of any of these types
+function "has_kind" {
+  param "parts" {}
+  param "kinds" {}
+
+  value = any(param.parts, any([for k in param.kinds : contains(each.tags, k)]))
+}
+
+procedure "apply_damage" {
+  param "parts" {}
+  param "half" {
+    type = bool
+  }
+  param "crit" {
+    type = bool
+  }
+
+  let {
+    deflected = has_kind(param.parts, [roll_tag.bludgeoning, roll_tag.piercing, roll_tag.slashing]) || has_feature(self, definition.deflect_energy)
+    taken     = max(0, damage_taken(self, param.parts, param.half) - (let.deflected ? self.DEFLECT_BY : 0) - self.ENDURE_BY)
+  }
+
+  result {
+    taken = let.taken
+  }
+
+  # Deflect Attacks takes its amount off, once
+  effect "set" {
+    when      = self.DEFLECT_BY > 0
+    attribute = self.DEFLECT_BY
+    value     = 0
+  }
+  # Stone's Endurance takes its amount off, once
+  effect "set" {
+    when      = self.ENDURE_BY > 0
+    attribute = self.ENDURE_BY
+    value     = 0
+  }
+  # Uncanny Dodge halves the damage of the attack it was taken against
+  effect "end_status" {
+    when   = has_status(self, status.dodging_uncannily)
+    status = dodging_uncannily
+    target = self
+  }
+
+  effect "change" {
+    when      = min(self.TEMP_HP, let.taken) > 0
+    attribute = self.TEMP_HP
+    by        = -min(self.TEMP_HP, let.taken)
+  }
+  effect "set" {
+    attribute = self.HP
+    value     = self.HP - (let.taken - min(self.TEMP_HP, let.taken))
+  }
+  effect "change" {
+    when      = self.HP <= 0 && let.taken > 0 && is_a(self, entity_type.character)
+    attribute = self.DEATH_FAILURES
+    by        = param.crit ? 2 : 1
+  }
+  effect "status" {
+    when   = let.taken - min(self.TEMP_HP, let.taken) - self.HP >= self.HP_MAX
+    status = dead
+    target = self
+  }
+  effect "emit" {
+    when   = let.taken > 0
+    event  = hurt
+    target = self
+    args {
+      amount = let.taken
+      parts  = param.parts
+      crit   = param.crit
+    }
+  }
+}
+
+# Healing, up to the maximum, which closes an infernal wound
+procedure "heal" {
+  param "target" {}
+  param "amount" {
+    type = number
+  }
+
+  effect "change" {
+    when      = can_regain(param.target)
+    attribute = param.target.HP
+    by        = param.amount
+  }
+  effect "end_status" {
+    when   = can_regain(param.target) && param.amount > 0
+    status = infernal_wound
+    target = param.target
+  }
+}
+
+# Whether a creature can regain Hit Points: not dead, and nothing on it
+# stopping it, as Chill Touch and a pit fiend's poison do
+function "can_regain" {
+  param "who" {}
+
+  value = !has_any_status(param.who, [status.dead, status.grave_chill, status.unhealing, status.fiendish_poison, status.mummy_rot, status.mummy_lord_rot])
+}
+
+# Dice of healing, plus a number, both in the roll, so what changes the
+# healing a creature gives, as a roll modifier, changes all of it
+procedure "heal_dice" {
+  param "target" {}
+  param "dice" {
+    type = string
+  }
+  param "plus" {
+    type    = number
+    default = 0
+  }
+
+  roll "healing" {
+    label   = "healing"
+    tags    = [healing]
+    against = param.target
+
+    term "dice" {
+      dice = param.dice
+    }
+    term "plus" {
+      dice = param.plus
+    }
+  }
+
+  effect "heal" {
+    target = param.target
+    amount = roll.healing.total
+  }
+}
+
+# A saving throw by whoever calls it
+procedure "save" {
+  param "ability" {
+    type = string
+  }
+  param "dc" {
+    type = number
+  }
+  # The condition it is against, if any, e.g. "poisoned"
+  param "against" {
+    type    = string
+    default = ""
+  }
+  # Whether it is against a spell, for Magic Resistance
+  param "spell" {
+    type    = bool
+    default = false
+  }
+  # What the GM gave when asking: "Normal", "Advantage" or "Disadvantage"
+  param "edge" {
+    type    = string
+    default = "Normal"
+  }
+
+  roll "save" {
+    label    = "your save"
+    dice     = d20_with(this.flags, false, param.edge)
+    tags     = concat(save_tags(param.ability, param.against), param.spell ? [roll_tag.vs_spell] : [])
+    succeeds = !fails_save(self, param.ability) && this.total + save_bonus(self, param.ability) >= param.dc
+  }
+
+  result {
+    held  = roll.save.succeeded
+    total = roll.save.total + save_bonus(self, param.ability)
+    said  = roll_said(roll.save.rolled, roll.save.natural, roll.save.total + save_bonus(self, param.ability))
+  }
+}
+
+# A d20 test's total with its working, for the Log: "14 (d20 11 +3)", or with
+# advantage "14 (d20 11 and 5, 11 kept, +3)". What was added to the die, from
+# an ability or proficiency or a Bless, is the total before any raise, less
+# the die kept. A die counted as another number (Reliable Talent's 10) says
+# so, "15 (d20 4, counted as 10, +5)", and a total raised (Indomitable Might's
+# Strength score) says so, "18 (d20 3 +4, raised to 18)"
+function "roll_said" {
+  param "rolled" {}
+  param "die" {
+    type = number
+  }
+  param "total" {
+    type = number
+  }
+  # The die as it counted, if not as rolled, or 0
+  param "counted" {
+    type    = number
+    default = 0
+  }
+  # The total before a raise, or -1 for none
+  param "before" {
+    type    = number
+    default = -1
+  }
+
+  let {
+    base  = param.counted > 0 ? param.counted : param.die
+    shown = param.before >= 0 ? param.before : param.total
+    comma = length(param.rolled) > 1 || param.counted > 0 ? "," : ""
+  }
+
+  value = "${param.total} (d20 ${length(param.rolled) > 1 ? "${join(param.rolled, " and ")}, ${param.die} kept" : "${param.die}"}${param.counted > 0 ? ", counted as ${param.counted}" : ""}${let.shown > let.base ? "${let.comma} +${let.shown - let.base}" : (let.shown < let.base ? "${let.comma} -${let.base - let.shown}" : "")}${param.before >= 0 && param.total > param.before ? ", raised to ${param.total} by Indomitable Might" : ""})"
+}
+
+# The ability a check uses (SRD 5.2.1, Ability Checks: every check is an
+# ability check, and a skill or a tool is a proficiency added to it): the
+# one the GM chose, or else the skill's own, or else the tool's
+function "check_ability" {
+  param "ability" {
+    type = string
+  }
+  param "skill" {
+    type = string
+  }
+  param "tool" {
+    type = string
+  }
+
+  value = param.ability != "" ? param.ability : (param.skill != "" ? skill_ability(param.skill) : (param.tool != "" ? tool_ability(param.tool) : "STR"))
+}
+
+# Whether a character is trained with the tool a check uses: nothing is
+# for a check with no tool, and a monster's tool is the GM's to give
+function "check_tool_trained" {
+  param "who" {}
+  param "tool" {
+    type = string
+  }
+
+  value = param.tool != "" && is_a(param.who, entity_type.character) && trained_with(param.who, param.tool)
+}
+
+# Whether a check has a proficiency in it, which Reliable Talent reads: the
+# skill's, or the tool's (SRD 5.2.1, Rogue: "uses one of your skill or tool
+# proficiencies")
+function "check_proficient" {
+  param "who" {}
+  param "skill" {
+    type = string
+  }
+  param "tool" {
+    type = string
+  }
+
+  value = (param.skill != "" && proficient(param.who, param.skill)) || check_tool_trained(param.who, param.tool)
+}
+
+# What a check adds to its d20: the ability's modifier, and the Proficiency
+# Bonus once for a skill, a tool, or both (SRD 5.2.1, Tool Proficiency)
+function "check_bonus" {
+  param "who" {}
+  param "ability" {
+    type = string
+  }
+  param "skill" {
+    type = string
+  }
+  param "tool" {
+    type = string
+  }
+
+  value = param.skill != "" ? skill_bonus_with(param.who, param.skill, check_ability(param.ability, param.skill, param.tool), check_tool_trained(param.who, param.tool)) : (
+    mod_of(param.who, check_ability(param.ability, param.skill, param.tool)) + (check_tool_trained(param.who, param.tool) ? param.who.PROF : 0))
+}
+
+# A check's total with its working: Reliable Talent's 10 and Indomitable
+# Might's Strength score are said where they were used
+function "check_said" {
+  param "who" {}
+  param "ability" {
+    type = string
+  }
+  param "skill" {
+    type = string
+  }
+  param "tool" {
+    type = string
+  }
+  param "rolled" {}
+  param "die" {
+    type = number
+  }
+  param "roll" {
+    type = number
+  }
+
+  value = roll_said(param.rolled, param.die, check_total(param.who, param.ability, param.skill, param.tool, param.roll),
+    has_feature(param.who, definition.reliable_talent) && check_proficient(param.who, param.skill, param.tool) && param.roll < 10 ? 10 : 0,
+    (has_feature(param.who, definition.reliable_talent) && check_proficient(param.who, param.skill, param.tool) ? max(10, param.roll) : param.roll) + check_bonus(param.who, param.ability, param.skill, param.tool))
+}
+
+# A check's total from its d20: Reliable Talent treats a 9 or lower as a 10
+# on a check with proficiency, and Indomitable Might makes a Strength check
+# at least the Strength score (SRD 5.2.1)
+function "check_total" {
+  param "who" {}
+  param "ability" {
+    type = string
+  }
+  param "skill" {
+    type = string
+  }
+  param "tool" {
+    type = string
+  }
+  param "rolled" {
+    type = number
+  }
+
+  value = max(
+    (has_feature(param.who, definition.reliable_talent) && check_proficient(param.who, param.skill, param.tool) ? max(10, param.rolled) : param.rolled)
+    + check_bonus(param.who, param.ability, param.skill, param.tool),
+    has_feature(param.who, definition.indomitable_might) && check_ability(param.ability, param.skill, param.tool) == "STR" ? param.who.STR : 0)
+}
+
+# An ability check, which every check is (SRD 5.2.1, Ability Checks): its
+# `ability`, which is the skill's or the tool's own if left out, with a
+# `skill`, a `tool`, both or neither. A character with a tool's proficiency
+# adds the Proficiency Bonus, and with the skill's too has Advantage (Tool
+# Proficiency: "If you have proficiency in a skill that's used with that
+# check, you have Advantage on the check too"). A monster's tool is the GM's
+procedure "check" {
+  param "ability" {
+    type    = string
+    default = ""
+  }
+  param "skill" {
+    type    = string
+    default = ""
+  }
+  param "tool" {
+    type    = string
+    default = ""
+  }
+  param "dc" {
+    type = number
+  }
+  # What the GM gave when asking: "Normal", "Advantage" or "Disadvantage"
+  param "edge" {
+    type    = string
+    default = "Normal"
+  }
+
+  let {
+    ability = check_ability(param.ability, param.skill, param.tool)
+  }
+
+  roll "check" {
+    label = "your check"
+    dice  = d20_with(this.flags, check_tool_trained(self, param.tool) && param.skill != "" && proficient(self, param.skill), param.edge)
+    tags  = concat(
+      (param.skill == "Stealth" ? [roll_tag.d20_test, roll_tag.check, roll_tag.stealth] : (
+        param.skill == "Athletics" ? [roll_tag.d20_test, roll_tag.check, roll_tag.athletics] : (
+        param.skill == "Perception" ? [roll_tag.d20_test, roll_tag.check, roll_tag.perception] : (
+        param.skill == "Survival" ? [roll_tag.d20_test, roll_tag.check, roll_tag.survival] : [roll_tag.d20_test, roll_tag.check])))),
+      try([{
+            STR = roll_tag.str_check, DEX = roll_tag.dex_check, CON = roll_tag.con_check, INT = roll_tag.int_check,
+            WIS = roll_tag.wis_check, CHA = roll_tag.cha_check,
+          }[let.ability]], []))
+    succeeds = check_total(self, param.ability, param.skill, param.tool, this.total) >= param.dc
+  }
+
+  result {
+    success = roll.check.succeeded
+    total   = check_total(self, param.ability, param.skill, param.tool, roll.check.total)
+    said    = check_said(self, param.ability, param.skill, param.tool, roll.check.rolled, roll.check.natural, roll.check.total)
+  }
+}
+
+# A spell attack, ranged or melee: hit and critical hit, for the spell to
+# deal its own damage. A monster's is the stat block's bonus, `bonus`, and a
+# character's its proficiency and the ability's modifier
+procedure "spell_attack" {
+  param "target" {}
+  param "ability" {
+    type = string
+  }
+  param "ranged" {
+    type    = bool
+    default = true
+  }
+  param "bonus" {
+    default = null
+  }
+
+  let {
+    bonus = default(param.bonus, spell_attack(self, param.ability))
+  }
+
+  # Sanctuary: the save is made first, and a failure loses the attack
+  roll "ward" {
+    when     = sanctuary_guards(self, param.target)
+    label    = "your save against Sanctuary"
+    dice     = d20_with(this.flags, false, "Normal")
+    tags     = save_tags("WIS", "")
+    succeeds = !fails_save(self, "WIS") && this.total + save_bonus(self, "WIS") >= sanctuary_dc(param.target)
+  }
+
+  roll "hit" {
+    label = "your attack"
+    when  = !(roll.ward.made && !roll.ward.succeeded)
+    term "d20" {
+      dice = d20(this.flags)
+    }
+    term "bonus" {
+      dice = let.bonus
+    }
+    tags     = param.ranged ? [roll_tag.d20_test, roll_tag.attack, roll_tag.spell, roll_tag.ranged] : [roll_tag.d20_test, roll_tag.attack, roll_tag.spell, roll_tag.melee]
+    against  = param.target
+    succeeds = this.natural != 1 && (this.natural == 20 || this.total >= param.target.AC)
+  }
+
+  result {
+    hit   = default(roll.hit.succeeded, false)
+    crit  = default(roll.hit.succeeded, false) && is_crit(roll.hit.natural, 20, self, param.target)
+    total = roll.hit.total
+    said  = "${sanctuary_said(self, param.target, roll.ward.made, roll.ward.succeeded, roll.ward.rolled, roll.ward.natural, roll.ward.total)}%{ if roll.hit.made }${roll_said(roll.hit.rolled, roll.hit.natural, roll.hit.total)}%{ endif }${crit_turned(roll.hit.natural, 20, param.target)}"
+  }
+}
+
+# Asks a save of each target, who rolls it: half or no damage on a success,
+# and a status on a failure. The damage is rolled once, by the caller
+procedure "save_or_damage" {
+  param "targets" {}
+  param "ability" {
+    type = string
+  }
+  param "dc" {
+    type = number
+  }
+  param "amount" {
+    type    = number
+    default = 0
+  }
+  param "kind" {
+    type    = string
+    default = "none"
+  }
+  param "half" {
+    type    = bool
+    default = true
+  }
+  param "spell" {
+    type    = bool
+    default = false
+  }
+  # What gives half on a success, for the Log, when it is a feature and not
+  # the save's own: "Potent Cantrip"
+  param "halved_by" {
+    type    = string
+    default = ""
+  }
+
+  effect "emit" {
+    event   = save_or_damage
+    targets = param.targets
+    args {
+      ability   = param.ability
+      dc        = param.dc
+      amount    = param.amount
+      kind      = param.kind
+      half      = param.half
+      spell     = param.spell
+      halved_by = param.halved_by
+    }
+  }
+}
+
+rule "save_against" {
+  applies_to = creature
+  on         = save_or_damage
+  when       = !has_status(self, status.dead)
+
+  effect "save" "save" {
+    ability = trigger.ability
+    dc      = trigger.dc
+    spell   = trigger.spell
+  }
+
+  message = "${self.name} ${call.save.held ? "saves" : "fails"}: ${call.save.said} against ${trigger.dc}${call.save.held && trigger.halved_by != "" ? ", and takes half from ${trigger.halved_by}" : ""}."
+
+  effect "take_damage" {
+    when   = saved_damage(self, trigger.ability, trigger.half, call.save.held, trigger.amount) > 0
+    target = self
+    amount = saved_damage(self, trigger.ability, trigger.half, call.save.held, trigger.amount)
+    kind   = trigger.kind
+  }
+}
+
+# The damage of a save: all of it on a failure, and on a success half of
+# it, or none if the save does not say half. Evasion, on a Dexterity save
+# for half (SRD 5.2.1): none on a success and half on a failure, unless
+# incapacitated
+function "saved_damage" {
+  param "who" {}
+  param "ability" {
+    type = string
+  }
+  param "half" {
+    type = bool
+  }
+  param "held" {
+    type = bool
+  }
+  param "amount" {
+    type = number
+  }
+
+  value = (param.half && param.ability == "DEX" && has_feature(param.who, definition.evasion) && !incapacitated(param.who)
+    ? (param.held ? 0 : floor(param.amount / 2))
+    : (param.held ? (param.half ? floor(param.amount / 2) : 0) : param.amount))
+}
+
+# How much of a save's damage a creature takes: "full", "half" or "none".
+# Half on a success if the save says so, and none otherwise. Evasion, on a
+# Dexterity save for half (SRD 5.2.1): none on a success and half on a
+# failure, unless incapacitated
+function "save_share" {
+  param "who" {}
+  param "ability" {
+    type = string
+  }
+  param "half" {
+    type = bool
+  }
+  param "held" {
+    type = bool
+  }
+
+  value = (evading(param.who, param.ability, param.half) ? (param.held ? "none" : "half")
+    : (param.held ? (param.half ? "half" : "none") : "full"))
+}
+
+# Whether Evasion takes away a save's damage, or halves it on a failure
+function "evading" {
+  param "who" {}
+  param "ability" {
+    type = string
+  }
+  param "half" {
+    type = bool
+  }
+
+  value = param.half && param.ability == "DEX" && has_feature(param.who, definition.evasion) && !incapacitated(param.who)
+}
+
+# Asks a save of each target, who rolls it: a condition on a failure, for
+# `lasts` rounds. A status cannot be passed as a value, so the condition is
+# named as text, and the rule has an effect for each
+procedure "save_or_status" {
+  param "targets" {}
+  param "ability" {
+    type = string
+  }
+  param "dc" {
+    type = number
+  }
+  # The condition, as a status, e.g. status.frightened
+  param "status" {}
+  # Units of Game Time, or null for until it is ended
+  param "lasts" {}
+  # What the GM gave when asking: "Normal", "Advantage" or "Disadvantage"
+  param "edge" {
+    type    = string
+    default = "Normal"
+  }
+  # The level of the spell which gives it, if one does, which the status keeps
+  # for Dispel Magic (see spell_dispel.charmrpg); the status must declare it
+  param "level" {
+    type    = number
+    default = null
+  }
+
+  effect "emit" {
+    event   = save_or_status
+    targets = param.targets
+    args {
+      ability = param.ability
+      dc      = param.dc
+      status  = param.status
+      lasts   = param.lasts
+      edge    = param.edge
+      level   = param.level
+    }
+  }
+}
+
+event "save_or_status" {
+  param "ability" {
+    type = string
+  }
+  param "dc" {
+    type = number
+  }
+  param "status" {}
+  param "lasts" {}
+  param "edge" {
+    type    = string
+    default = "Normal"
+  }
+  param "level" {
+    type    = number
+    default = null
+  }
+}
+
+# The save, then the condition given, whichever it is (see Statuses as values in docs/dsl/statuses.md). Petrified creatures cannot be poisoned
+rule "save_or_status" {
+  applies_to = creature
+  on         = save_or_status
+  when       = !has_status(self, status.dead)
+
+  effect "save" "save" {
+    ability = trigger.ability
+    dc      = trigger.dc
+    against = "${trigger.status}"
+    edge    = trigger.edge
+  }
+
+  message = "${self.name} ${call.save.held ? "resists" : "is ${trigger.status}"}: ${call.save.said} against ${trigger.dc}."
+
+  effect "status" {
+    when   = !call.save.held && trigger.level == null
+    status = trigger.status
+    target = self
+    source = default(actor_of(trigger.origin), self)
+    lasts  = trigger.lasts
+  }
+  # A spell's, whose status keeps its level
+  effect "status" {
+    when   = !call.save.held && trigger.level != null
+    status = trigger.status
+    target = self
+    source = default(actor_of(trigger.origin), self)
+    lasts  = trigger.lasts
+    params {
+      level = trigger.level
+    }
+  }
+}

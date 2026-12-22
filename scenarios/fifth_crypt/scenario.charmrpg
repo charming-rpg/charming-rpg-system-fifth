@@ -1,0 +1,530 @@
+# A test of Fifth: a party of four at 3rd level in a small crypt, with
+# goblins, a skeleton and a zombie, and a pit trap. A fifth seat has no
+# class yet, for a character made by the choice process, which then gains
+# levels by the advancement.
+scenario "fifth_crypt" {
+  name               = "The Crypt"
+  version            = "0.1.0"
+  system             = fifth
+  min_system_version = "0.1.0"
+  players            = [brannoc, wren, ilse, tamsin, novice]
+  # A GM answers for time here: Fifth's monsters do not take their own
+  # turns, and a level or an edit is for the GM to see and apply
+  gm            = "manual"
+  content_notes = ["undead", "the dead waking in a crypt", "fighting goblins", "a pit trap which hurts"]
+}
+
+map "crypt" {
+  type    = place
+  name    = "The Crypt"
+  grid    = "square"
+  columns = 16
+  rows    = 10
+  scale   = 5
+  # How it looks: flagstones, with rubble fallen in the corners, and walls
+  # of hewn rock. The pit's loose flagstones look as the rest do
+  tilesets  = ["dungeon"]
+  base      = "flagstone"
+  wall_look = "hewn"
+
+  ground "rubble" {
+    cells = [point(0, 0), point(1, 0), point(0, 9), point(8, 0), point(8, 9), point(7, 9), point(15, 0), point(14, 0), point(15, 9), point(15, 8), point(14, 9)]
+  }
+
+  wall {
+    points = [point(0, 0), point(16, 0), point(16, 10), point(0, 10), point(0, 0)]
+  }
+  wall {
+    points = [point(9, 0), point(9, 3)]
+  }
+  wall {
+    points = [point(9, 7), point(9, 10)]
+  }
+
+  region "pit" {
+    label   = "Loose flagstones"
+    cells   = [point(5, 4), point(5, 5)]
+    visible = false
+  }
+
+  # Along the far wall, behind the dead, where the far hall wakes (see
+  # encounter `far_hall`)
+  region "far_wall" {
+    label   = "The far wall"
+    cells   = [point(15, 3), point(15, 4), point(15, 5), point(15, 6)]
+    visible = false
+  }
+
+  trigger "far_hall_wakes" {
+    where = region.far_wall
+    on    = "enter"
+
+    effect "start_encounter" {
+      encounter = encounter.far_hall
+    }
+  }
+}
+
+entity "brannoc" {
+  type          = character
+  name          = "Brannoc"
+  location      = crypt
+  at            = point(2, 4)
+  STR_BASE      = 16
+  DEX_BASE      = 13
+  CON_BASE      = 15
+  INT_BASE      = 10
+  WIS_BASE      = 13
+  CHA_BASE      = 12
+  STR_BG        = 1
+  DEX_BG        = 1
+  CON_BG        = 1
+  LEVEL         = 3
+  FIGHTER_LEVEL = 3
+  HIT_D10       = 3
+  HP            = 31
+  HP_MAX        = 31
+  SAVES         = ["STR", "CON"]
+  SKILLS        = ["Perception"]
+}
+
+entity "brannoc_class" {
+  definition = fighter
+  location   = brannoc
+  holder     = "classes"
+}
+
+entity "brannoc_subclass" {
+  definition = champion
+  location   = brannoc
+  holder     = "subclasses"
+}
+
+entity "brannoc_style" {
+  definition = defense
+  location   = brannoc
+  holder     = "style"
+}
+
+entity "brannoc_species" {
+  definition = human
+  location   = brannoc
+  holder     = "species"
+}
+
+entity "brannoc_feat" {
+  definition = feat_savage_attacker
+  location   = brannoc
+  holder     = "origin_feat"
+}
+
+entity "brannoc_versatile" {
+  definition = feat_skilled
+  location   = brannoc
+  holder     = "versatile_feat"
+}
+
+entity "brannoc_background" {
+  definition = soldier
+  location   = brannoc
+  holder     = "background"
+}
+
+entity "brannoc_sword" {
+  definition = longsword_plus_1
+  location   = brannoc
+  holder     = "main_hand"
+}
+
+entity "brannoc_mail" {
+  definition = chain_mail
+  location   = brannoc
+  holder     = "armour"
+}
+
+entity "brannoc_shield" {
+  definition = shield
+  location   = brannoc
+  holder     = "shield"
+}
+
+entity "brannoc_potion" {
+  definition = potion_of_healing
+  location   = brannoc
+  holder     = "pack"
+}
+
+entity "brannoc_mastery_longsword" {
+  definition = mastery_longsword
+  location   = brannoc
+  holder     = "masteries"
+}
+
+entity "brannoc_mastery_handaxe" {
+  definition = mastery_handaxe
+  location   = brannoc
+  holder     = "masteries"
+}
+
+entity "brannoc_mastery_javelin" {
+  definition = mastery_javelin
+  location   = brannoc
+  holder     = "masteries"
+}
+
+entity "wren" {
+  type        = character
+  name        = "Wren"
+  location    = crypt
+  at          = point(2, 6)
+  STR_BASE    = 8
+  DEX_BASE    = 15
+  CON_BASE    = 13
+  INT_BASE    = 12
+  WIS_BASE    = 13
+  CHA_BASE    = 11
+  DEX_BG      = 2
+  CON_BG      = 1
+  LEVEL       = 3
+  ROGUE_LEVEL = 3
+  HIT_D8      = 3
+  HP          = 24
+  HP_MAX      = 24
+  SAVES       = ["DEX", "INT"]
+  SKILLS      = ["Acrobatics", "Perception", "Sleight of Hand"]
+  EXPERTISE   = ["Stealth", "Perception"]
+}
+
+entity "wren_class" {
+  definition = rogue
+  location   = wren
+  holder     = "classes"
+}
+
+entity "wren_subclass" {
+  definition = thief
+  location   = wren
+  holder     = "subclasses"
+}
+
+entity "wren_species" {
+  definition = halfling
+  location   = wren
+  holder     = "species"
+}
+
+entity "wren_feat" {
+  definition = feat_alert
+  location   = wren
+  holder     = "origin_feat"
+}
+
+entity "wren_background" {
+  definition = criminal
+  location   = wren
+  holder     = "background"
+}
+
+entity "wren_sword" {
+  definition = shortsword
+  location   = wren
+  holder     = "main_hand"
+}
+
+entity "wren_dagger" {
+  definition = dagger
+  location   = wren
+  holder     = "off_hand"
+}
+
+entity "wren_leather" {
+  definition = studded_leather
+  location   = wren
+  holder     = "armour"
+}
+
+entity "wren_bow" {
+  definition = shortbow
+  location   = wren
+  holder     = "pack"
+}
+
+entity "wren_arrows" {
+  definition = arrows
+  location   = wren
+  holder     = "pack"
+}
+
+entity "wren_boots" {
+  definition = boots_of_elvenkind
+  location   = wren
+  holder     = "boots"
+}
+
+entity "wren_mastery_shortsword" {
+  definition = mastery_shortsword
+  location   = wren
+  holder     = "masteries"
+}
+
+entity "wren_mastery_shortbow" {
+  definition = mastery_shortbow
+  location   = wren
+  holder     = "masteries"
+}
+
+# An elf sage, made by the choices of Fifth's character maker, at 1st level
+# and then two levels by the advancement, as the temple's party is (see its
+# party.charmrpg). Her scores were rolled, and her background raises
+# Intelligence by 2 and Constitution by 1. A wizard's book holds six spells
+# at 1st level and two more at each level after, and an Evoker's two free
+# evocations beside them; Magic Initiate's Shield is the feat's, not the
+# book's
+entity "ilse" {
+  location = crypt
+  at       = point(1, 5)
+
+  choices {
+    version = "0.1.0"
+
+    step "name" { text = "Ilse" }
+    step "class" { chosen = [wizard] }
+    step "species" { chosen = [elf] }
+    step "lineage" { chosen = [high_elf] }
+    step "origin_casting" { chosen = [casting_intelligence] }
+    step "background" { chosen = [sage] }
+    step "background_scores" { values = { INT_BG = 2, CON_BG = 1 } }
+    # The Sage's kit would give a staff and robe again, so she took its
+    # 50 gp in its place
+    step "kit_choice" { chosen = [background_gold] }
+    step "method" { chosen = [rolled] }
+    step "roll" { rolled = [15, 15, 13, 12, 10, 8] }
+    step "rolled_scores" { values = { STR_BASE = 8, DEX_BASE = 15, CON_BASE = 13, INT_BASE = 15, WIS_BASE = 12, CHA_BASE = 10 } }
+    step "origin_feat" { chosen = [feat_mi_wizard_int] }
+    # A wizard's two, besides the Sage's Arcana and History, and one from
+    # an elf's Keen Senses
+    step "skills" { chosen = [skill_investigation, skill_religion] }
+    step "keen_senses" { chosen = [skill_insight] }
+    step "languages" { chosen = [elvish_tongue, draconic_tongue] }
+    step "cantrips" { chosen = [ray_of_frost, fire_bolt, light] }
+    step "spellbook" { chosen = [magic_missile, burning_hands, sleep, mage_armor, detect_magic, feather_fall] }
+    step "wizard_prepared" { chosen = [magic_missile, burning_hands, sleep, mage_armor] }
+    step "initiate_cantrips" { chosen = [mage_hand, minor_illusion] }
+    step "initiate_spell" { chosen = [shield_spell] }
+    # The wizard's kit: two daggers, her quarterstaff, a robe, a spellbook,
+    # a scholar's pack and 5 gp
+    step "class_kit" { chosen = [wizard_kit] }
+    step "weapon" { chosen = [quarterstaff] }
+
+    level {
+      step "class" { chosen = [wizard] }
+      step "hp_method" { chosen = [average_hp] }
+      step "spellbook" { chosen = [comprehend_languages, thunderwave] }
+      step "scholar" { chosen = [skill_arcana] }
+      step "prepared" { chosen = [detect_magic] }
+    }
+    level {
+      step "class" { chosen = [wizard] }
+      step "subclass" { chosen = [evoker] }
+      step "spellbook" { chosen = [misty_step, hold_person] }
+      step "evocation_savant" { chosen = [scorching_ray, shatter] }
+      step "prepared" { chosen = [misty_step] }
+    }
+  }
+}
+
+entity "ilse_wand" {
+  definition = wand_of_magic_missiles
+  location   = ilse
+  holder     = "focus"
+}
+
+entity "tamsin" {
+  type         = character
+  name         = "Tamsin"
+  location     = crypt
+  at           = point(1, 4)
+  STR_BASE     = 14
+  DEX_BASE     = 10
+  CON_BASE     = 16
+  INT_BASE     = 10
+  WIS_BASE     = 15
+  CHA_BASE     = 11
+  WIS_BG       = 2
+  CHA_BG       = 1
+  LEVEL        = 3
+  CLERIC_LEVEL = 3
+  HIT_D8       = 3
+  HP           = 30
+  HP_MAX       = 30
+  SLOTS        = [4, 2, 0, 0, 0, 0, 0, 0, 0]
+  SAVES        = ["WIS", "CHA"]
+  SKILLS       = ["Medicine"]
+  abilities    = [bless, cure_wounds, healing_word, guiding_bolt, shield_of_faith, spiritual_weapon,
+    hold_person, protector, sacred_flame, guidance]
+}
+
+entity "tamsin_class" {
+  definition = cleric
+  location   = tamsin
+  holder     = "classes"
+}
+
+entity "tamsin_subclass" {
+  definition = life
+  location   = tamsin
+  holder     = "subclasses"
+}
+
+entity "tamsin_species" {
+  definition = dwarf
+  location   = tamsin
+  holder     = "species"
+}
+
+entity "tamsin_feat" {
+  definition = feat_mi_cleric_wis
+  location   = tamsin
+  holder     = "origin_feat"
+}
+
+entity "tamsin_background" {
+  definition = acolyte
+  location   = tamsin
+  holder     = "background"
+}
+
+entity "tamsin_mace" {
+  definition = mace
+  location   = tamsin
+  holder     = "main_hand"
+}
+
+entity "tamsin_mail" {
+  definition = chain_mail
+  location   = tamsin
+  holder     = "armour"
+}
+
+entity "tamsin_shield" {
+  definition = shield
+  location   = tamsin
+  holder     = "shield"
+}
+
+entity "tamsin_cloak" {
+  definition = cloak_of_protection
+  location   = tamsin
+  holder     = "cloak"
+  ATTUNED    = true
+}
+
+# No class yet: a seat for a character made by the choice process
+entity "novice" {
+  type     = character
+  name     = "Novice"
+  location = crypt
+  at       = point(0, 8)
+  STR_BASE = 15
+  DEX_BASE = 13
+  CON_BASE = 14
+  INT_BASE = 12
+  WIS_BASE = 10
+  CHA_BASE = 8
+  LEVEL    = 0
+  HP       = 1
+  HP_MAX   = 1
+}
+
+# The loose flagstones: a trap of Fifth's on the pit's cells, a hidden pit
+# (SRD 5.2.1, Hidden Pit): its lid is found by a Study, an Intelligence
+# (Investigation) check against DC 15, and then wedged shut with an iron
+# spike, so it is made safe with no check. Stepped on, it drops the
+# creature to the floor below: a DC 15 Dexterity save, 2d6 and prone
+entity "pit_trap" {
+  type       = trap
+  name       = "A pit opens"
+  location   = crypt
+  at         = point(5, 4)
+  WHERE      = region.pit
+  FIND_SKILL = "Investigation"
+  DISARM_DC  = 0
+  PRONE      = true
+}
+
+entity "goblin_1" {
+  definition = goblin_warrior
+  location   = crypt
+  at         = point(7, 3)
+}
+
+entity "goblin_2" {
+  definition = goblin_warrior
+  location   = crypt
+  at         = point(7, 6)
+}
+
+entity "skeleton" {
+  definition = skeleton
+  location   = crypt
+  at         = point(12, 4)
+}
+
+entity "zombie" {
+  definition = zombie
+  location   = crypt
+  at         = point(13, 6)
+}
+
+# Prepared encounters, each an `encounter` block
+
+# The goblins by the door are lookouts; two more wait outside, and come in
+# behind the party
+encounter "goblin_ambush" {
+  label = "Goblin ambush"
+  place = entity.crypt
+  notes = "Two goblins come in at the west wall, behind the party, as the lookouts shout."
+
+  creature "lookout_north" {
+    entity = entity.goblin_1
+    at     = point(7, 3)
+  }
+  creature "lookout_south" {
+    entity = entity.goblin_2
+    at     = point(7, 6)
+  }
+  creature "behind" {
+    definition = definition.goblin_warrior
+    at         = [point(0, 2), point(0, 6)]
+  }
+}
+
+# The dead in the far hall, and two more skeletons rising from the floor,
+# when someone reaches the far wall
+encounter "far_hall" {
+  label = "The far hall"
+  place = entity.crypt
+  notes = "Started by the trigger along the far wall, or by the GM."
+
+  creature "skeleton" {
+    entity = entity.skeleton
+    at     = point(12, 4)
+  }
+  creature "zombie" {
+    entity = entity.zombie
+    at     = point(13, 6)
+  }
+  creature "risen" {
+    definition = definition.skeleton
+    at         = [point(14, 2), point(14, 7)]
+    group      = true
+    facing     = 270
+  }
+}
+
+# What the GM gives the party as a whole, to share out later (see
+# treasure.charmrpg in Fifth)
+entity "treasure" {
+  type = treasure
+  name = "The party's treasure"
+}

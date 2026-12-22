@@ -1,0 +1,165 @@
+# The undercroft beneath the temple: the foot of the stair, the drowned
+# altar and its black pool to the west, the egg chamber to the south-east,
+# and the culvert, half full of water, out to the edge of the fen. 80 by 60
+# feet, in dim light, the water knee deep in the pool and the culvert
+
+map "undercroft" {
+  type        = place
+  name        = "The Undercroft"
+  description = "A vault of the same green stone, lower and older, and wet to the knee in places. Something has been carved into every pillar and worn smooth again by water."
+  grid        = "square"
+  columns     = 16
+  rows        = 12
+  scale       = 5
+  ambient     = 1
+  fog         = "sight"
+  # How it looks: wet stone, under walls of hewn rock; mud round the black
+  # pool and at the culvert, whose water is drawn as the terrain's, below;
+  # and peat trodden into the egg chamber
+  tilesets  = ["dungeon", "swamp"]
+  base      = "wet_stone"
+  wall_look = "hewn"
+
+  ground "mud" {
+    cells = [
+      rect(point(0, 1), point(5, 1)), rect(point(0, 5), point(5, 5)),
+      point(0, 2), point(0, 3), point(0, 4), point(5, 2), point(5, 3), point(5, 4),
+      point(0, 10), point(0, 11), point(3, 10), point(3, 11),
+    ]
+  }
+  ground "peat" {
+    cells = [rect(point(6, 6), point(15, 11))]
+  }
+
+  # Down the stair from the temple
+  entry {
+    from = temple
+    at   = point(14, 2)
+  }
+  # In through the culvert, from the fen's edge
+  entry {
+    from = fen
+    at   = point(2, 10)
+  }
+
+  # The outer walls
+  wall {
+    points = [point(0, 0), point(16, 0), point(16, 12), point(0, 12), point(0, 0)]
+  }
+
+  ## The altar's chamber, to the west, open to the hall at its middle
+
+  wall {
+    points = [point(6, 0), point(6, 5)]
+  }
+  wall {
+    points = [point(6, 7), point(6, 12)]
+  }
+
+  ## The egg chamber, to the south-east, off the hall
+
+  wall {
+    points = [point(6, 6), point(10, 6)]
+  }
+  wall {
+    points = [point(12, 6), point(16, 6)]
+  }
+
+  ## Two pillars in the hall, which hide what stands behind them
+
+  wall {
+    points = [point(9, 2), point(10, 2), point(10, 3), point(9, 3), point(9, 2)]
+  }
+  wall {
+    points = [point(12, 3), point(13, 3), point(13, 4), point(12, 4), point(12, 3)]
+  }
+
+  # The black pool before the altar, and the culvert's water: Fifth doubles
+  # a step's cost on terrain called difficult
+  terrain "difficult" {
+    label  = "Black water, knee deep"
+    color  = "#1f2b33"
+    ground = "murky_water"
+    cells  = [rect(point(1, 2), point(4, 4)), rect(point(1, 10), point(2, 11))]
+  }
+
+  # The foot of the stair: the way back up into the temple
+  region "stair_up" {
+    label = "The stair up"
+    cells = [point(14, 0), point(15, 0)]
+  }
+
+  region "altar_below" {
+    label = "The drowned altar"
+    cells = [point(2, 6), point(3, 6)]
+  }
+
+  # The culvert's mouth, the way out to the fen
+  region "culvert" {
+    label = "The culvert"
+    cells = [point(0, 11), point(1, 11)]
+  }
+
+  # What the party can see for themselves, and the ways out
+  layer "marks" {
+    mark {
+      at   = point(14, 0)
+      text = "The stair, up to the temple."
+      icon = "stairs"
+    }
+    mark {
+      at   = point(1, 11)
+      text = "A culvert, half full of water, going west."
+      icon = "door"
+    }
+  }
+
+  # The GM's notes, which the players do not see
+  layer "notes" {
+    visible = false
+    mark {
+      at   = point(2, 6)
+      text = "The drowned altar: on the third night, Ovin breaks the eggs on it, and the Drowned One stirs in the pool."
+      icon = "note"
+    }
+    mark {
+      at   = point(13, 9)
+      text = "The egg chamber: from the second night, Sesk's eggs are here, in a nest of reeds."
+      icon = "treasure"
+    }
+  }
+
+  # The pool wakes as anyone comes to the altar
+  trigger "the_pool" {
+    where  = region.altar_below
+    on     = "enter"
+    who    = is_a(each, entity_type.creature)
+    remind = "The black pool stirs: start The drowned altar. Brother Maddoc rises from the water, and the crocodile with him."
+  }
+
+  # Up the stair, back into the temple
+  trigger "up_to_the_temple" {
+    where  = region.stair_up
+    on     = "stop"
+    who    = is_a(each, entity_type.creature)
+    repeat = "each"
+
+    effect "move" {
+      entity = trigger.entity
+      to     = entity.temple
+    }
+  }
+
+  # Out through the culvert, to the edge of the fen
+  trigger "out_by_the_culvert" {
+    where  = region.culvert
+    on     = "stop"
+    who    = is_a(each, entity_type.creature)
+    repeat = "each"
+
+    effect "move" {
+      entity = trigger.entity
+      to     = entity.fen
+    }
+  }
+}

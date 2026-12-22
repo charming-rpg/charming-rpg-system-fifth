@@ -1,0 +1,256 @@
+# Metamagic (SRD 5.2.1, Sorcerer): options a sorcerer learns, two at 2nd
+# level and two more at 10th and 17th (see the step in levels.charmrpg), each
+# spending Sorcery Points to change a spell as it is cast: an action
+# modifier, chosen before the spell's target. The rules play Quickened
+# Spell, which casts with a Bonus Action in place of the action, Distant
+# Spell, which doubles a range, Heightened Spell on a spell with one target,
+# and Seeking Spell, a reaction to a missed spell attack. The others spend
+# their points, and the GM applies them, as the GM judges the rest of each,
+# such as Quickened Spell's limit on spells in a turn. Their text is the
+# SRD's (metamagic.csv).
+entity_type "metamagic" {
+  ability {
+    holder = character
+    label  = "Metamagic"
+  }
+
+  attribute "COST" {
+    type    = number
+    default = 1
+    label   = "Sorcery Points"
+  }
+}
+
+table "metamagic" {
+  source = "classes/metamagic.csv"
+  key    = "id"
+  type   = metamagic
+}
+
+definition "metamagic" {
+  for_each   = table.metamagic
+  type       = metamagic
+  attributes = row
+}
+
+# How many options a sorcerer of a level knows
+function "metamagic_known" {
+  param "level" {
+    type = number
+  }
+
+  value = threshold(param.level, 0, [2, 2], [10, 4], [17, 6])
+}
+
+# How many it learns at its next level
+function "new_metamagic" {
+  param "who" {}
+
+  value = metamagic_known(min(20, param.who.SORCERER_LEVEL + 1)) - metamagic_known(param.who.SORCERER_LEVEL)
+}
+
+## Each option is an action modifier, chosen as a spell is cast, which fits a
+## spell by its settings: `kind`, what it does ("attack", "save" on one
+## target, "area" for saves over an area, "any" for a spell the GM applies,
+## or "other"), and `range`, in feet, where its target is chosen by one. One
+## Metamagic option on a spell, as the group says. Sorcery Points are
+## counted as spent, so each is an effect, and `when` asks that they are
+## there (see Action modifiers in docs/dsl/actions.md)
+
+action_modifier "careful_spell" {
+  label   = "Careful Spell (1 Sorcery Point)"
+  actor   = character
+  ability = definition.careful_spell
+  group   = "Metamagic"
+  fits    = setting.kind != null && contains(["area", "any"], setting.kind)
+  when    = sorcery_left(self) >= 1
+
+  message = " With Careful Spell${for_gm(", which the GM applies")}."
+
+  effect "change" {
+    attribute = self.SORCERY_SPENT
+    by        = 1
+  }
+}
+
+action_modifier "distant_spell" {
+  label   = "Distant Spell (1 Sorcery Point)"
+  actor   = character
+  ability = definition.distant_spell
+  group   = "Metamagic"
+  fits    = setting.kind != null && setting.range != null
+  when    = sorcery_left(self) >= 1
+
+  message = " With Distant Spell."
+
+  effect "change" {
+    attribute = self.SORCERY_SPENT
+    by        = 1
+  }
+  # Double the range, or 30 feet for a touch
+  settings {
+    range = setting.range == 5 ? 30 : setting.range * 2
+  }
+}
+
+action_modifier "empowered_spell" {
+  label   = "Empowered Spell (1 Sorcery Point)"
+  actor   = character
+  ability = definition.empowered_spell
+  group   = "Metamagic"
+  fits    = setting.kind != null && setting.kind != "other"
+  when    = sorcery_left(self) >= 1
+
+  message = " With Empowered Spell${for_gm(", which the GM applies")}."
+
+  effect "change" {
+    attribute = self.SORCERY_SPENT
+    by        = 1
+  }
+}
+
+action_modifier "extended_spell" {
+  label   = "Extended Spell (1 Sorcery Point)"
+  actor   = character
+  ability = definition.extended_spell
+  group   = "Metamagic"
+  fits    = setting.kind != null
+  when    = sorcery_left(self) >= 1
+
+  message = " With Extended Spell${for_gm(", which the GM applies")}."
+
+  effect "change" {
+    attribute = self.SORCERY_SPENT
+    by        = 1
+  }
+}
+
+action_modifier "heightened_spell" {
+  label   = "Heightened Spell (2 Sorcery Points)"
+  actor   = character
+  ability = definition.heightened_spell
+  group   = "Metamagic"
+  fits    = setting.kind != null && contains(["save", "area", "any"], setting.kind)
+  when    = sorcery_left(self) >= 2
+
+  message = " With Heightened Spell%{ if setting.kind != "save" }${for_gm(", which the GM applies")}%{ endif }."
+
+  effect "change" {
+    attribute = self.SORCERY_SPENT
+    by        = 2
+  }
+  # The one target of a spell which forces a save
+  effect "status" {
+    when   = setting.kind == "save"
+    status = heightened
+    target = input.target
+    source = self
+    lasts  = 10
+  }
+}
+
+action_modifier "quickened_spell" {
+  label   = "Quickened Spell (2 Sorcery Points)"
+  actor   = character
+  ability = definition.quickened_spell
+  group   = "Metamagic"
+  fits    = setting.kind != null && source.CASTING == "action"
+  when    = sorcery_left(self) >= 2 && self.BONUS_ACTIONS > 0
+
+  message = " With Quickened Spell."
+
+  # A Bonus Action in place of the action
+  costs {
+    ACTIONS       = -1
+    BONUS_ACTIONS = 1
+  }
+  effect "change" {
+    attribute = self.SORCERY_SPENT
+    by        = 2
+  }
+}
+
+action_modifier "subtle_spell" {
+  label   = "Subtle Spell (1 Sorcery Point)"
+  actor   = character
+  ability = definition.subtle_spell
+  group   = "Metamagic"
+  fits    = setting.kind != null
+  when    = sorcery_left(self) >= 1
+
+  message = " With Subtle Spell${for_gm(", which the GM applies")}."
+
+  effect "change" {
+    attribute = self.SORCERY_SPENT
+    by        = 1
+  }
+}
+
+action_modifier "transmuted_spell" {
+  label   = "Transmuted Spell (1 Sorcery Point)"
+  actor   = character
+  ability = definition.transmuted_spell
+  group   = "Metamagic"
+  fits    = setting.kind != null && setting.kind != "other"
+  when    = sorcery_left(self) >= 1
+
+  message = " With Transmuted Spell${for_gm(", which the GM applies")}."
+
+  effect "change" {
+    attribute = self.SORCERY_SPENT
+    by        = 1
+  }
+}
+
+action_modifier "twinned_spell" {
+  label   = "Twinned Spell (1 Sorcery Point)"
+  actor   = character
+  ability = definition.twinned_spell
+  group   = "Metamagic"
+  fits    = setting.kind != null
+  when    = sorcery_left(self) >= 1
+
+  message = " With Twinned Spell${for_gm(", which the GM applies")}."
+
+  effect "change" {
+    attribute = self.SORCERY_SPENT
+    by        = 1
+  }
+}
+
+# Heightened Spell: disadvantage on saves against the spell, each made for
+# its casting, such as Hold Person's at the end of each turn, and no
+# others. A minute is as long as any spell it is played on asks saves
+status "heightened" {
+  applies_to  = creature
+  label       = "Heightened"
+  description = "Disadvantage on saves against ${source.name}'s spell."
+
+  roll_modifier {
+    rolls = [save]
+    when  = origin != null && origin.id == instance.origin.id
+    flag  = disadvantage
+  }
+}
+
+# Seeking Spell: a missed spell attack rolled again, for a Sorcery Point
+reaction "seeking_spell" {
+  actor    = character
+  actor_is = "rolling"
+  on       = engine.roll_resolved
+  rolls    = [spell]
+  when     = trigger.roll.succeeded == false && has_feature(self, definition.seeking_spell) && sorcery_left(self) >= 1
+
+  label   = "Use Seeking Spell (1 Sorcery Point) to roll ${trigger.roll.total} again?"
+  message = "${self.name} spends a Sorcery Point to seek the mark."
+
+  effect "change" {
+    attribute = self.SORCERY_SPENT
+    by        = 1
+  }
+  effect "reroll" {
+    roll = trigger.roll
+    dice = each.kept
+    keep = "new"
+  }
+}

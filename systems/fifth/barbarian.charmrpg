@@ -1,0 +1,286 @@
+# The barbarian's features the rules play (SRD 5.2.1): Rage, Unarmored
+# Defense, Danger Sense, Reckless Attack and Fast Movement, and the monk's
+# Unarmored Defense and Unarmored Movement beside them. Their text is the
+# SRD's, in class_features.csv; the rest of the barbarian's features say
+# what they do, and the GM applies them.
+#
+# Rage lasts its 10 minutes. Keeping it going from turn to turn by
+# attacking, and its ending early, are the GM's: "End rage" ends it.
+
+# Rages left until a long rest, by the barbarian's table
+function "rages_left" {
+  param "who" {}
+
+  value = (param.who.BARBARIAN_LEVEL > 0 ? table.barbarian[param.who.BARBARIAN_LEVEL].RAGES : 0) - param.who.RAGES_USED
+}
+
+# The Rage Damage of the barbarian's table
+function "rage_damage" {
+  param "who" {}
+
+  value = param.who.BARBARIAN_LEVEL > 0 ? table.barbarian[param.who.BARBARIAN_LEVEL].RAGE_DAMAGE : 0
+}
+
+# Whether an attack with a weapon uses Strength: a melee weapon, unless it
+# is finesse and Dexterity is the better
+function "strength_attack" {
+  param "who" {}
+  param "weapon" {
+    type = weapon
+  }
+
+  value = !param.weapon.RANGED && !(param.weapon.FINESSE && param.who.DEX_MOD > param.who.STR_MOD)
+}
+
+# What Unarmored Defense adds to 10 + Dexterity with no armour: a
+# barbarian's Constitution, with or without a shield, a monk's Wisdom with
+# no shield, or a draconic sorcerer's Charisma, the best of them
+function "unarmored_bonus" {
+  param "who" {}
+
+  value = max(0,
+    has_feature(param.who, definition.unarmored_defense) ? param.who.CON_MOD : 0,
+    has_feature(param.who, definition.monk_unarmored_defense) && param.who.shield == null ? param.who.WIS_MOD : 0,
+    has_feature(param.who, definition.draconic_resilience) ? param.who.CHA_MOD : 0)
+}
+
+# Speed a class adds: a barbarian's Fast Movement and a ranger's Roving, 10
+# feet each out of heavy
+# armour, and a monk's Unarmored Movement, by its table, with no armour
+# or shield
+function "class_speed" {
+  param "who" {}
+
+  value = ((has_feature(param.who, definition.fast_movement) && (param.who.armour == null || armour_kind(param.who.armour) != "heavy") ? 10 : 0)
+    + (has_feature(param.who, definition.roving) && (param.who.armour == null || armour_kind(param.who.armour) != "heavy") ? 10 : 0)
+    + (has_feature(param.who, definition.unarmored_movement) && param.who.armour == null && param.who.shield == null
+      ? table.monk[param.who.MONK_LEVEL].UNARMORED_MOVEMENT : 0))
+}
+
+action "rage" {
+  label = "Rage (${rages_left(self)} left)"
+  actor = character
+  when  = has_feature(self, definition.rage) && !has_status(self, status.raging)
+
+  require {
+    condition = rages_left(self) > 0
+    reason    = "${self.name} has no rages left until a long rest."
+  }
+  require {
+    condition = self.armour == null || armour_kind(self.armour) != "heavy"
+    reason    = "${self.name} cannot rage in heavy armour."
+  }
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} rages!"
+
+  effect "change" {
+    attribute = self.RAGES_USED
+    by        = 1
+  }
+  effect "status" {
+    status = raging
+    target = self
+    lasts  = 100
+  }
+  # Instinctive Pounce: a move of half its Speed, with the Rage
+  effect "status" {
+    when   = has_feature(self, definition.instinctive_pounce)
+    status = pouncing
+    target = self
+  }
+}
+
+# Instinctive Pounce (7th level): a move given by entering a Rage, offered
+# until it is taken or the turn ends
+status "pouncing" {
+  applies_to  = character
+  label       = "Pouncing"
+  description = "May move up to half its Speed, as part of entering its Rage."
+
+  ends_on {
+    turn_end = target
+  }
+}
+
+action "pounce" {
+  label = "Instinctive Pounce (${floor(self.SPEED / 2)} feet)"
+  actor = character
+  free  = true
+  takes = 0
+  when  = has_status(self, status.pouncing) && self.position != null
+
+  input "route" {
+    path {
+      limit = floor(self.SPEED / 2)
+      cost  = step_cost(self, each)
+    }
+  }
+
+  message = "${self.name} pounces."
+
+  effect "walk" {
+    entity = self
+    path   = input.route
+    cost   = step_cost(self, each)
+    then   = pounced
+  }
+}
+
+event "pounced" {}
+
+rule "pounced" {
+  applies_to = character
+  on         = pounced
+
+  effect "end_status" {
+    status = pouncing
+    target = self
+  }
+}
+
+action "end_rage" {
+  label = "End rage"
+  actor = character
+  free  = true
+  takes = 0
+  when  = has_status(self, status.raging)
+
+  message = "${self.name}'s rage ends."
+
+  effect "end_status" {
+    status = raging
+    target = self
+  }
+}
+
+status "raging" {
+  applies_to  = character
+  label       = "Raging"
+  description = "Resistance to bludgeoning, piercing and slashing damage, the Rage Damage on Strength attacks, and advantage on Strength checks and saves. No spells, and no concentration."
+
+  roll_modifier {
+    rolls = [str_save, str_check]
+    flag  = advantage
+  }
+  # The Rage Damage, a part of a Strength attack's damage of its type
+  roll_modifier {
+    rolls = [strength_damage]
+    add   = rage_damage(self)
+  }
+}
+
+# Reckless Attack: from the start of the turn, advantage on melee attacks,
+# and attacks against the barbarian have advantage, until its next turn
+action "reckless_attack" {
+  label = "Attack recklessly"
+  actor = character
+  free  = true
+  takes = 0
+  when  = has_feature(self, definition.reckless_attack) && !has_status(self, status.reckless)
+
+  message = "${self.name} throws caution aside."
+
+  effect "status" {
+    status = reckless
+    target = self
+  }
+}
+
+status "reckless" {
+  applies_to  = character
+  label       = "Reckless"
+  description = "Advantage on melee attacks, and attacks against it have advantage, until its next turn."
+
+  ends_on {
+    turn_start = target
+  }
+  roll_modifier {
+    rolls = [melee]
+    flag  = advantage
+  }
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [attack]
+    flag   = advantage
+  }
+}
+
+# Danger Sense: advantage on Dexterity saves, unless incapacitated
+roll_modifier "danger_sense" {
+  applies_to = character
+  rolls      = [dex_save]
+  when       = has_feature(self, definition.barbarian_danger_sense) && !incapacitated(self)
+  flag       = advantage
+}
+
+# Primal Champion (barbarian, 20th) adds 4 to Strength and Constitution,
+# and Body and Mind (monk, 20th) to Dexterity and Wisdom, each to at most
+# 25
+function "capstone_bonus" {
+  param "who" {}
+  param "ability" {
+    type = string
+  }
+  param "score" {
+    type = number
+  }
+
+  value = ((contains(["STR", "CON"], param.ability) && has_feature(param.who, definition.primal_champion))
+    || (contains(["DEX", "WIS"], param.ability) && has_feature(param.who, definition.body_and_mind))
+    ? clamp(25 - param.score, 0, 4) : 0)
+}
+
+# Feral Instinct: advantage on Initiative
+roll_modifier "feral_instinct" {
+  applies_to = character
+  rolls      = [initiative]
+  when       = has_feature(self, definition.feral_instinct)
+  flag       = advantage
+}
+
+# Relentless Rage: dropped to 0 while raging, a Constitution save keeps the
+# barbarian up with twice its level in hit points. The DC is 10, and 5 more
+# each time, back to 10 on a short or long rest
+rule "relentless_rage" {
+  applies_to = character
+  on         = hurt
+  when       = self.HP <= 0 && has_status(self, status.raging) && has_feature(self, definition.relentless_rage) && !has_status(self, status.dead)
+
+  effect "save" "relentless" {
+    ability = "CON"
+    dc      = self.RELENTLESS_DC
+  }
+
+  message = "${self.name} ${call.relentless.held ? "refuses to fall" : "falls"}: ${call.relentless.said} against ${self.RELENTLESS_DC}."
+
+  effect "set" {
+    when      = call.relentless.held
+    attribute = self.HP
+    value     = 2 * self.BARBARIAN_LEVEL
+  }
+  effect "change" {
+    attribute = self.RELENTLESS_DC
+    by        = 5
+  }
+}
+
+# Persistent Rage: rolling Initiative gives back every rage spent, once a
+# long rest. Its rage lasting the full 10 minutes is how Fifth plays every
+# rage
+rule "persistent_rage" {
+  applies_to = character
+  on         = engine.roll_resolved
+  rolls      = [initiative]
+  when       = has_feature(self, definition.persistent_rage) && !self.PERSISTENT_USED && self.RAGES_USED > 0
+
+  effect "set" {
+    values {
+      RAGES_USED      = 0
+      PERSISTENT_USED = true
+    }
+  }
+}

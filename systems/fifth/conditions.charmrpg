@@ -1,0 +1,912 @@
+# The kinds of roll, and the two flags
+roll_tag "d20_test" {
+  label = "d20 test"
+}
+roll_tag "attack" {
+  label = "Attack"
+}
+roll_tag "melee" {
+  label = "Melee"
+}
+roll_tag "ranged" {
+  label = "Ranged"
+}
+roll_tag "beyond_range" {
+  label = "Beyond normal range"
+}
+roll_tag "spell" {
+  label = "Spell"
+}
+roll_tag "save" {
+  label = "Saving throw"
+}
+roll_tag "str_save" {
+  label = "Strength save"
+}
+roll_tag "dex_save" {
+  label = "Dexterity save"
+}
+roll_tag "con_save" {
+  label = "Constitution save"
+}
+roll_tag "int_save" {
+  label = "Intelligence save"
+}
+roll_tag "wis_save" {
+  label = "Wisdom save"
+}
+roll_tag "cha_save" {
+  label = "Charisma save"
+}
+# Saves against a condition, for traits giving advantage against one
+roll_tag "vs_spell" {
+  label = "Save against a spell"
+}
+
+roll_tag "vs_poisoned" {
+  label = "Save against being poisoned"
+}
+roll_tag "vs_charmed" {
+  label = "Save against being charmed"
+}
+roll_tag "vs_frightened" {
+  label = "Save against being frightened"
+}
+roll_tag "str_check" {
+  label = "Strength check"
+}
+
+roll_tag "dex_check" {
+  label = "Dexterity check"
+}
+roll_tag "con_check" {
+  label = "Constitution check"
+}
+roll_tag "int_check" {
+  label = "Intelligence check"
+}
+roll_tag "wis_check" {
+  label = "Wisdom check"
+}
+roll_tag "cha_check" {
+  label = "Charisma check"
+}
+# An attack roll using Strength, a Strength-based D20 Test as Ray of
+# Enfeeblement says: a melee weapon's (or one thrown) with Strength, an
+# unarmed strike's with Strength, and a monster's whose bonus is its
+# Strength's
+roll_tag "str_attack" {
+  label = "Strength attack"
+}
+
+roll_tag "check" {
+  label = "Ability check"
+}
+roll_tag "stealth" {
+  label = "Stealth"
+}
+roll_tag "athletics" {
+  label = "Athletics"
+}
+roll_tag "perception" {
+  label = "Perception"
+}
+roll_tag "survival" {
+  label = "Survival"
+}
+roll_tag "initiative" {
+  label = "Initiative"
+}
+roll_tag "damage" {
+  label = "Damage"
+}
+# A damage roll after an attack roll, which says how the attack went, for
+# what an attack's hit adds: Sneak Attack, Hunter's Mark, Divine Smite (see
+# A roll's parts in docs/dsl/rolls.md)
+roll_tag "attack_damage" {
+  label = "Attack damage"
+}
+roll_tag "melee_damage" {
+  label = "Melee damage"
+}
+roll_tag "weapon_hit" {
+  label = "Weapon hit"
+}
+roll_tag "finesse" {
+  label = "Finesse"
+}
+roll_tag "strength_damage" {
+  label = "Strength damage"
+}
+roll_tag "critical" {
+  label = "Critical hit"
+}
+roll_tag "advantage" {
+  label = "With Advantage"
+}
+roll_tag "disadvantage" {
+  label = "With Disadvantage"
+}
+
+# The damage types (SRD 5.2.1, Rules Glossary), each a part of a damage
+# roll, which resistance, immunity and vulnerability read (see damage_types
+# in procedures.charmrpg)
+roll_tag "acid" {
+  label = "Acid"
+}
+roll_tag "bludgeoning" {
+  label = "Bludgeoning"
+}
+roll_tag "cold" {
+  label = "Cold"
+}
+roll_tag "fire" {
+  label = "Fire"
+}
+roll_tag "force" {
+  label = "Force"
+}
+roll_tag "lightning" {
+  label = "Lightning"
+}
+roll_tag "necrotic" {
+  label = "Necrotic"
+}
+roll_tag "piercing" {
+  label = "Piercing"
+}
+roll_tag "poison" {
+  label = "Poison"
+}
+roll_tag "psychic" {
+  label = "Psychic"
+}
+roll_tag "radiant" {
+  label = "Radiant"
+}
+roll_tag "slashing" {
+  label = "Slashing"
+}
+roll_tag "thunder" {
+  label = "Thunder"
+}
+
+roll_tag "healing" {
+  label = "Healing"
+}
+roll_tag "death_save" {
+  label = "Death save"
+}
+
+roll_flag "advantage" {
+  label = "Advantage"
+}
+roll_flag "disadvantage" {
+  label = "Disadvantage"
+}
+
+# Initiative is a Dexterity check. The turns roll has no `this`, so
+# advantage on it (e.g. from being invisible) cannot be read
+roll_modifier "initiative_dex" {
+  applies_to = creature
+  rolls      = [initiative]
+  add        = self.DEX_MOD
+}
+
+# Armour its wearer lacks training with (SRD 5.2.1, Armor Training):
+# Disadvantage on any D20 Test that involves Strength or Dexterity. A weapon
+# attack is one, and no spell is cast in such armour. Not played: Initiative,
+# a Dexterity check whose roll cannot read flags (see above)
+roll_modifier "untrained_armour" {
+  applies_to = character
+  when       = armour_untrained(self)
+  rolls      = [attack, str_save, dex_save, str_check, dex_check]
+  flag       = disadvantage
+}
+
+# The conditions (SRD 5.2.1, Rules Glossary). Their effects on
+# rolls are roll modifiers; their effects on what a creature can do are read
+# by `incapacitated` (see functions.charmrpg), which `acts` on `creature` reads. Each of the
+# 15 says `condition = true`, so the GM's list puts them first (see The GM's table on the page in docs/page/gm-screen.md)
+status "blinded" {
+  applies_to = creature
+  label      = "Blinded"
+  condition  = true
+  # The level of the spell which gave it, if one did, for Dispel Magic to
+  # read (see A status's own params in docs/dsl/statuses.md); a condition from a monster's
+  # trait, a poison or the GM has none
+  param "level" {
+    type    = number
+    default = null
+  }
+  description = <<-EOT
+    While you have the Blinded condition, you experience the following effects.
+
+    **Can’t See.** You can’t see and automatically fail any ability check that requires sight.
+
+    **Attacks Affected.** Attack rolls against you have Advantage, and your attack rolls have Disadvantage.
+  EOT
+
+  roll_modifier {
+    rolls = [attack]
+    flag  = disadvantage
+  }
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [attack]
+    flag   = advantage
+  }
+}
+
+status "charmed" {
+  applies_to = creature
+  label      = "Charmed"
+  condition  = true
+  # The level of the spell which gave it, if one did, for Dispel Magic to
+  # read (see A status's own params in docs/dsl/statuses.md); a condition from a monster's
+  # trait, a poison or the GM has none
+  param "level" {
+    type    = number
+    default = null
+  }
+  # Immunity from Mindless Rage and Aura of Devotion (see
+  # subclass_features.charmrpg): it does not start, and one already there ends
+  # as the immunity comes
+  until = raging_mind(self) || devotion_aura(self)
+  require {
+    condition = !raging_mind(self)
+    reason    = "${self.name}'s Mindless Rage keeps off Charmed."
+  }
+  require {
+    condition = !devotion_aura(self)
+    reason    = "${self.name} is in an Aura of Devotion, which keeps off Charmed."
+  }
+  require {
+    condition = !has_status(self, status.protected_from_evil_and_good) || !otherworldly(source)
+    reason    = "${self.name}'s Protection from Evil and Good keeps off Charmed from ${source.name}."
+  }
+  description = <<-EOT
+    While you have the Charmed condition, you experience the following effects.
+
+    **Can’t Harm the Charmer.** You can’t attack the charmer or target the charmer with damaging abilities or magical effects.
+
+    **Social Advantage.** The charmer has Advantage on any ability check to interact with you socially.
+  EOT
+}
+
+status "frightened" {
+  applies_to = creature
+  label      = "Frightened"
+  condition  = true
+  # The level of the spell which gave it, if one did, for Dispel Magic to
+  # read (see A status's own params in docs/dsl/statuses.md); a condition from a monster's
+  # trait, a poison or the GM has none
+  param "level" {
+    type    = number
+    default = null
+  }
+  # Immunity from Mindless Rage and Aura of Courage (see
+  # subclass_features.charmrpg and class_features.charmrpg), as for charmed
+  until = raging_mind(self) || courage_aura(self) || has_status(self, status.heroic)
+  require {
+    condition = !raging_mind(self)
+    reason    = "${self.name}'s Mindless Rage keeps off Frightened."
+  }
+  require {
+    condition = !courage_aura(self)
+    reason    = "${self.name} is in an Aura of Courage, which keeps off Frightened."
+  }
+  require {
+    condition = !has_status(self, status.protected_from_evil_and_good) || !otherworldly(source)
+    reason    = "${self.name}'s Protection from Evil and Good keeps off Frightened from ${source.name}."
+  }
+  require {
+    condition = !has_status(self, status.heroic)
+    reason    = "${self.name}'s Heroism keeps off Frightened."
+  }
+  description = <<-EOT
+    While you have the Frightened condition, you experience the following effects.
+
+    **Ability Checks and Attacks Affected.** You have Disadvantage on ability checks and attack rolls while the source of fear is within line of sight.
+
+    **Can’t Approach.** You can’t willingly move closer to the source of fear.
+  EOT
+
+  # While its source is in sight: off a map, the GM's to say, so it counts
+  roll_modifier {
+    rolls = [attack, check]
+    flag  = disadvantage
+    when  = instance.source == null || self.position == null || instance.source.position == null || perceives(self, instance.source)
+  }
+}
+
+status "grappled" {
+  applies_to = creature
+  label      = "Grappled"
+  condition  = true
+  # The level of the spell which gave it, if one did, for Dispel Magic to
+  # read (see A status's own params in docs/dsl/statuses.md); a condition from a monster's
+  # trait, a poison or the GM has none
+  param "level" {
+    type    = number
+    default = null
+  }
+  description = <<-EOT
+    While you have the Grappled condition, you experience the following effects.
+
+    **Speed 0.** Your Speed is 0 and can’t increase.
+
+    **Attacks Affected.** You have Disadvantage on attack rolls against any target other than the grappler.
+
+    **Movable.** The grappler can drag or carry you when it moves, but every foot of movement costs it 1 extra foot unless you are Tiny or two or more sizes smaller than it.
+  EOT
+
+  final {
+    SPEED     = 0
+    MOVE_LEFT = 0
+  }
+
+  roll_modifier {
+    rolls = [attack]
+    flag  = disadvantage
+    when  = target != instance.source
+  }
+
+  # A grapple which restrains until it ends, as a crocodile's bite: the
+  # Restrained from the same grappler ends with it (see grapple in
+  # combat.charmrpg)
+  on_end {
+    effect "end_status" {
+      when   = source != null
+      status = restrained
+      target = self
+      source = source
+    }
+  }
+}
+
+status "incapacitated" {
+  applies_to   = creature
+  label        = "Incapacitated"
+  stops_acting = true
+  condition    = true
+  # The level of the spell which gave it, if one did, for Dispel Magic to
+  # read (see A status's own params in docs/dsl/statuses.md); a condition from a monster's
+  # trait, a poison or the GM has none
+  param "level" {
+    type    = number
+    default = null
+  }
+  description = <<-EOT
+    While you have the Incapacitated condition, you experience the following effects.
+
+    **Inactive.** You can’t take any action, Bonus Action, or Reaction.
+
+    **No Concentration.** Your Concentration is broken.
+
+    **Speechless.** You can’t speak.
+
+    **Surprised.** If you’re Incapacitated when you roll Initiative, you have Disadvantage on the roll.
+  EOT
+}
+
+status "invisible" {
+  applies_to  = creature
+  label       = "Invisible"
+  condition   = true
+  description = <<-EOT
+    While you have the Invisible condition, you experience the following effects.
+
+    **Surprise.** If you’re Invisible when you roll Initiative, you have Advantage on the roll.
+
+    **Concealed.** You aren’t affected by any effect that requires its target to be seen unless the effect’s creator can somehow see you. Any equipment you are wearing or carrying is also concealed.
+
+    **Attacks Affected.** Attack rolls against you have Disadvantage, and your attack rolls have Advantage. If a creature can somehow see you, you don’t gain this benefit against that creature.
+  EOT
+
+  # Faerie Fire's outline takes both away (see faerie_fire_lit), and so does
+  # Shining Smite's light (see shining)
+  roll_modifier {
+    rolls = [attack, initiative]
+    flag  = advantage
+    when  = !has_status(self, status.faerie_fire_lit) && !has_status(self, status.shining)
+  }
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [attack]
+    flag   = disadvantage
+    when   = !has_status(self, status.faerie_fire_lit) && !has_status(self, status.shining)
+  }
+}
+
+status "paralyzed" {
+  applies_to   = creature
+  label        = "Paralyzed"
+  stops_acting = true
+  condition    = true
+  # The level of the spell which gave it, if one did, for Dispel Magic to
+  # read (see A status's own params in docs/dsl/statuses.md); a condition from a monster's
+  # trait, a poison or the GM has none
+  param "level" {
+    type    = number
+    default = null
+  }
+  counts_as   = [incapacitated]
+  description = <<-EOT
+    While you have the Paralyzed condition, you experience the following effects.
+
+    **Incapacitated.** You have the Incapacitated condition.
+
+    **Speed 0.** Your Speed is 0 and can’t increase.
+
+    **Saving Throws Affected.** You automatically fail Strength and Dexterity saving throws.
+
+    **Attacks Affected.** Attack rolls against you have Advantage.
+
+    **Automatic Critical Hits.** Any attack roll that hits you is a Critical Hit if the attacker is within 5 feet of you.
+  EOT
+
+  final {
+    SPEED     = 0
+    MOVE_LEFT = 0
+  }
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [attack]
+    flag   = advantage
+  }
+}
+
+status "poisoned" {
+  applies_to = creature
+  label      = "Poisoned"
+  condition  = true
+  # The level of the spell which gave it, if one did, for Dispel Magic to
+  # read (see A status's own params in docs/dsl/statuses.md); a condition from a monster's
+  # trait, a poison or the GM has none
+  param "level" {
+    type    = number
+    default = null
+  }
+  description = <<-EOT
+    While you have the Poisoned condition, you experience the following effect.
+
+    **Ability Checks and Attacks Affected.** You have Disadvantage on attack rolls and ability checks.
+  EOT
+
+  roll_modifier {
+    rolls = [attack, check]
+    flag  = disadvantage
+  }
+}
+
+status "deafened" {
+  applies_to = creature
+  label      = "Deafened"
+  condition  = true
+  # The level of the spell which gave it, if one did, for Dispel Magic to
+  # read (see A status's own params in docs/dsl/statuses.md); a condition from a monster's
+  # trait, a poison or the GM has none
+  param "level" {
+    type    = number
+    default = null
+  }
+  description = <<-EOT
+    While you have the Deafened condition, you experience the following effect.
+
+    **Can’t Hear.** You can’t hear and automatically fail any ability check that requires hearing.
+  EOT
+}
+
+# Turned to stone: incapacitated (see `incapacitated` in functions.charmrpg),
+# failing Strength and Dexterity saves (`fails_save` in procedures.charmrpg),
+# resistant to all damage (`apply_damage`), and not poisoned: it ends a
+# poisoning, and what poisons passes it by. A status cannot refuse to
+# start, so each effect giving Poisoned asks
+status "petrified" {
+  applies_to   = creature
+  label        = "Petrified"
+  stops_acting = true
+  condition    = true
+  counts_as    = [incapacitated]
+  refuses      = [poisoned]
+  description  = <<-EOT
+    While you have the Petrified condition, you experience the following effects.
+
+    **Turned to Inanimate Substance.** You are transformed, along with any nonmagical objects you are wearing and carrying, into a solid inanimate substance (usually stone). Your weight increases by a factor of ten, and you cease aging.
+
+    **Incapacitated.** You have the Incapacitated condition.
+
+    **Speed 0.** Your Speed is 0 and can’t increase.
+
+    **Attacks Affected.** Attack rolls against you have Advantage.
+
+    **Saving Throws Affected.** You automatically fail Strength and Dexterity saving throws.
+
+    **Resist Damage.** You have Resistance to all damage.
+
+    **Poison Immunity.** You have Immunity to the Poisoned condition. Player Character A player character is a character controlled by a player. See also “Character Creation.”
+  EOT
+
+  final {
+    SPEED     = 0
+    MOVE_LEFT = 0
+  }
+
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [attack]
+    flag   = advantage
+  }
+
+  on_start {
+    effect "end_status" {
+      status = poisoned
+      target = self
+    }
+  }
+}
+
+status "prone" {
+  applies_to = creature
+  label      = "Prone"
+  condition  = true
+  # The level of the spell which gave it, if one did, for Dispel Magic to
+  # read (see A status's own params in docs/dsl/statuses.md); a condition from a monster's
+  # trait, a poison or the GM has none
+  param "level" {
+    type    = number
+    default = null
+  }
+  description = <<-EOT
+    While you have the Prone condition, you experience the following effects.
+
+    **Restricted Movement.** Your only movement options are to crawl or to spend an amount of movement equal to half your Speed (round down) to right yourself and thereby end the condition. If your Speed is 0, you can’t right yourself.
+
+    **Attacks Affected.** You have Disadvantage on attack rolls. An attack roll against you has Advantage if the attacker is within 5 feet of you. Otherwise, that attack roll has Disadvantage.
+  EOT
+
+  roll_modifier {
+    rolls = [attack]
+    flag  = disadvantage
+  }
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [melee]
+    flag   = advantage
+  }
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [ranged]
+    flag   = disadvantage
+  }
+}
+
+status "restrained" {
+  applies_to = creature
+  label      = "Restrained"
+  condition  = true
+  # The level of the spell which gave it, if one did, for Dispel Magic to
+  # read (see A status's own params in docs/dsl/statuses.md); a condition from a monster's
+  # trait, a poison or the GM has none
+  param "level" {
+    type    = number
+    default = null
+  }
+  description = <<-EOT
+    While you have the Restrained condition, you experience the following effects.
+
+    **Speed 0.** Your Speed is 0 and can’t increase.
+
+    **Attacks Affected.** Attack rolls against you have Advantage, and your attack rolls have Disadvantage.
+
+    **Saving Throws Affected.** You have Disadvantage on Dexterity saving throws.
+  EOT
+
+  final {
+    SPEED     = 0
+    MOVE_LEFT = 0
+  }
+  roll_modifier {
+    rolls = [attack, dex_save]
+    flag  = disadvantage
+  }
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [attack]
+    flag   = advantage
+  }
+}
+
+status "stunned" {
+  applies_to   = creature
+  label        = "Stunned"
+  stops_acting = true
+  condition    = true
+  # The level of the spell which gave it, if one did, for Dispel Magic to
+  # read (see A status's own params in docs/dsl/statuses.md); a condition from a monster's
+  # trait, a poison or the GM has none
+  param "level" {
+    type    = number
+    default = null
+  }
+  counts_as   = [incapacitated]
+  description = <<-EOT
+    While you have the Stunned condition, you experience the following effects.
+
+    **Incapacitated.** You have the Incapacitated condition.
+
+    **Saving Throws Affected.** You automatically fail Strength and Dexterity saving throws.
+
+    **Attacks Affected.** Attack rolls against you have Advantage.
+  EOT
+
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [attack]
+    flag   = advantage
+  }
+}
+
+status "unconscious" {
+  applies_to   = creature
+  label        = "Unconscious"
+  stops_acting = true
+  condition    = true
+  # The level of the spell which gave it, if one did, for Dispel Magic to
+  # read (see A status's own params in docs/dsl/statuses.md); a condition from a monster's
+  # trait, a poison or the GM has none
+  param "level" {
+    type    = number
+    default = null
+  }
+  counts_as   = [incapacitated]
+  description = <<-EOT
+    While you have the Unconscious condition, you experience the following effects.
+
+    **Inert.** You have the Incapacitated and Prone conditions, and you drop whatever you’re holding. When this condition ends, you remain Prone.
+
+    **Speed 0.** Your Speed is 0 and can’t increase.
+
+    **Attacks Affected.** Attack rolls against you have Advantage.
+
+    **Saving Throws Affected.** You automatically fail Strength and Dexterity saving throws.
+
+    **Automatic Critical Hits.** Any attack roll that hits you is a Critical Hit if the attacker is within 5 feet of you.
+
+    **Unaware.** You’re unaware of your surroundings.
+  EOT
+
+  final {
+    SPEED     = 0
+    MOVE_LEFT = 0
+  }
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [attack]
+    flag   = advantage
+  }
+}
+
+status "dead" {
+  applies_to   = creature
+  label        = "Dead"
+  stops_acting = true
+  description  = <<-EOT
+    A dead creature has no Hit Points and can’t regain them unless it is first revived by magic such as the Raise Dead or Revivify spell. When such a spell is cast, the spirit knows who is casting it and can refuse. The spirit of a dead creature has left the body and departed for the Outer Planes, and reviving the creature requires calling the spirit back.
+
+    If the creature returns to life, the revival effect determines the creature’s current Hit Points. Unless otherwise stated, the creature returns to life with any conditions, magical contagions, or curses that were affecting it at death if the durations of those effects are still ongoing. If the creature died with any Exhaustion levels, it returns with 1 fewer level. If the creature had Attunement to one or more magic items, it is no longer attuned to them.
+  EOT
+
+  # Revivify only revives one who died within the last minute
+  on_start {
+    effect "set" {
+      attribute = self.DIED_AT
+      value     = time.now
+    }
+  }
+
+  final {
+    SPEED     = 0
+    MOVE_LEFT = 0
+  }
+}
+
+# Exhaustion (SRD 5.2.1): six levels, as stacks of one status. Each level
+# takes 2 from every d20 test and 5 feet from speed; the sixth is death. The
+# GM's command gives the next, and a long rest takes one away
+status "exhaustion" {
+  applies_to  = creature
+  label       = "Exhaustion"
+  condition   = true
+  repeat      = "stack"
+  max         = 6
+  description = <<-EOT
+    While you have the Exhaustion condition, you experience the following effects.
+
+    **Exhaustion Levels.** This condition is cumulative. Each time you receive it, you gain 1 Exhaustion level. You die if your Exhaustion level is 6.
+
+    **D20 Tests Affected.** When you make a D20 Test, the roll is reduced by 2 times your Exhaustion level.
+
+    **Speed Reduced.** Your Speed is reduced by a number of feet equal to 5 times your Exhaustion level.
+
+    **Removing Exhaustion Levels.** Finishing a Long Rest removes 1 of your Exhaustion levels. When your Exhaustion level reaches 0, the condition ends.
+  EOT
+
+  roll_modifier {
+    rolls = [d20_test]
+    add   = -2 * instance.stacks
+  }
+
+  bonus {
+    SPEED = -5 * instance.stacks
+  }
+}
+
+# A creature's level of exhaustion: 0 to 6
+function "exhaustion_level" {
+  param "who" {}
+
+  value = sum([for i in statuses(param.who) : i.stacks if i.status == status.exhaustion])
+}
+
+# The sixth level of exhaustion is death
+rule "exhausted_to_death" {
+  applies_to = creature
+  becomes    = exhaustion_level(self) >= 6 && !has_status(self, status.dead)
+  message    = "${self.name} dies of exhaustion."
+
+  effect "status" {
+    status = dead
+    target = self
+  }
+}
+
+# What the actions in combat.charmrpg leave on whoever takes them
+status "dodging" {
+  applies_to  = creature
+  label       = "Dodging"
+  description = <<-EOT
+    If you take the Dodge action, you gain the following benefits: until the start of your next turn, any attack roll made against you has Disadvantage if you can see the attacker, and you make Dexterity saving throws with Advantage.
+
+    You lose these benefits if you have the Incapacitated condition or if your Speed is 0.
+  EOT
+
+  ends_on {
+    turn_start = target
+  }
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [attack]
+    flag   = disadvantage
+  }
+  roll_modifier {
+    rolls = [dex_save]
+    flag  = advantage
+  }
+}
+
+status "disengaged" {
+  applies_to  = creature
+  label       = "Disengaged"
+  description = "If you take the Disengage action, your movement doesn’t provoke Opportunity Attacks for the rest of the current turn."
+
+  ends_on {
+    turn_end = target
+  }
+}
+
+status "hidden" {
+  applies_to  = creature
+  label       = "Hidden"
+  description = <<-EOT
+    With the Hide action, you try to hide yourself. To do so, you must succeed on a DC 15 Dexterity (Stealth) check while you’re Heavily Obscured or behind Three-Quarters Cover or Total Cover, and you must be out of any enemy’s line of sight; if you can see a creature, you can discern whether it can see you.
+
+    On a successful check, you have the Invisible condition while hidden. Make note of your check’s total, which is the DC for a creature to find you with a Wisdom (Perception) check.
+
+    You stop being hidden immediately after any of the following occurs: you make a sound louder than a whisper, an enemy finds you, you make an attack roll, or you cast a spell with a Verbal component.
+  EOT
+  charges = 1
+
+  roll_modifier {
+    rolls = [attack]
+    flag  = advantage
+  }
+}
+
+# Hidden gives the Invisible condition (SRD 5.2.1, Hide), whose Surprise is
+# "If you're Invisible when you roll Initiative, you have Advantage on the
+# roll". It is a modifier of its own, not the status's, as the status's one
+# charge goes with an attack roll, not with Initiative
+roll_modifier "hidden_surprise" {
+  applies_to = creature
+  rolls      = [initiative]
+  when       = has_status(self, status.hidden) && !has_status(self, status.faerie_fire_lit) && !has_status(self, status.shining)
+  flag       = advantage
+}
+
+status "helped" {
+  applies_to  = creature
+  label       = "Helped"
+  description = "**Assist an Ability Check.** Choose one of your skill or tool proficiencies and one ally who is near enough for you to assist verbally or physically when they make an ability check. That ally has Advantage on the next ability check they make with the chosen skill or tool. This benefit expires if the ally doesn’t use it before the start of your next turn. The GM has final say on whether your assistance is possible."
+  charges     = 1
+  ends_on {
+    turn_start = source
+  }
+  roll_modifier {
+    rolls = [check]
+    flag  = advantage
+  }
+}
+
+# Distracted by Help: the next attack on it has advantage
+status "distracted" {
+  applies_to  = creature
+  label       = "Distracted"
+  description = "**Assist an Attack Roll.** You momentarily distract an enemy within 5 feet of you, giving Advantage to the next attack roll by one of your allies against that enemy. This benefit expires at the start of your next turn."
+  charges     = 1
+  ends_on {
+    turn_start = source
+  }
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [attack]
+    flag   = advantage
+  }
+}
+
+# Heroic inspiration (SRD 5.2.1): spent to roll a die again, and use the
+# new roll. Fifth offers it when the character's own d20 test fails
+reaction "heroic_inspiration" {
+  actor    = character
+  actor_is = "rolling"
+  # It spends no action, so one who cannot act may use it (see Who cannot act in docs/dsl/entity-types.md)
+  unable = true
+  on     = engine.roll_resolved
+  rolls  = [d20_test]
+  when   = trigger.roll.succeeded == false && self.HEROIC_INSPIRATION > 0
+
+  costs {
+    HEROIC_INSPIRATION = 1
+  }
+
+  label   = "Use heroic inspiration to roll ${trigger.roll.total} again?"
+  message = "${self.name} is inspired."
+
+  effect "reroll" {
+    roll = trigger.roll
+    dice = each.kept
+    keep = "new"
+  }
+}
+
+# Incapacitated (SRD 5.2.1), by any condition which counts as it: Initiative
+# with disadvantage
+roll_modifier "incapacitated_initiative" {
+  applies_to = creature
+  rolls      = [initiative]
+  when       = incapacitated(self)
+  flag       = disadvantage
+}
+
+# Ranged Attacks in Close Combat (SRD 5.2.1): a ranged attack roll, with a
+# weapon, a spell or another means, has Disadvantage if its roller is within
+# 5 feet of a foe who can see it and is not Incapacitated. A thrown weapon
+# within 5 feet is a melee attack, so it is not one (see `attack`)
+roll_modifier "ranged_in_close_combat" {
+  applies_to = creature
+  rolls      = [ranged]
+  when       = any(others_of(self), each.SIDE == opposed_side(self) && in_range(self, each, 5) && !incapacitated(each) && !has_status(each, status.blinded) && can_see(each, self))
+  flag       = disadvantage
+}
+
+# The Range weapon property (SRD 5.2.1): an attack with a weapon, or a monster's
+# ranged attack, against a target beyond its normal range, and within its long
+# range, has Disadvantage. The attack's roll is tagged `beyond_range` where it
+# is made (see `weapon_attack` and `monster_strike`). Nothing in Fifth ignores
+# it: Sharpshooter is not in this slice
+roll_modifier "beyond_normal_range" {
+  applies_to = creature
+  rolls      = [beyond_range]
+  flag       = disadvantage
+}

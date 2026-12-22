@@ -1,0 +1,48 @@
+id,name,SPELL_LEVEL,SCHOOL,CLASS,ALSO,CONCENTRATION,RITUAL,CASTING,PLAYED,ATTACK,SAVE,RANGE,DICE_COUNT,DICE_SIDES,UPCAST,DAMAGE_TYPE,description,CAST_TIME,SPELL_RANGE,COMPONENTS,MATERIAL,MATERIAL_COST,MATERIAL_CONSUMED,DURATION
+acid_splash,Acid Splash,0,evocation,sorcerer,wizard,,,action,true,,DEX,60,1,6,,acid,"You create an acidic bubble at a point within range, where it explodes in a 5-foot-radius Sphere. Each creature in that Sphere must succeed on a Dexterity saving throw or take 1d6 Acid damage.
+
+**Cantrip Upgrade.** The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6).",Action,60 feet,"V, S",,,,Instantaneous
+eldritch_blast,Eldritch Blast,0,evocation,warlock,,,,action,true,ranged,,120,1,10,,force,"You hurl a beam of crackling energy. Make a ranged spell attack against one creature or object in range. On a hit, the target takes 1d10 Force damage.
+
+**Cantrip Upgrade.** The spell creates two beams at level 5, three beams at level 11, and four beams at level 17. You can direct the beams at the same target or at different ones. Make a separate attack roll for each beam.",Action,120 feet,"V, S",,,,Instantaneous
+elementalism,Elementalism,0,transmutation,druid,sorcerer;wizard,,,action,,,,,,,,,"You exert control over the elements, creating one of the following effects within range.
+
+**Beckon Air.** You create a breeze strong enough to ripple cloth, stir dust, rustle leaves, and close open doors and shutters, all in a 5-foot Cube. Doors and shutters being held open by someone or something aren’t affected.
+
+**Beckon Earth.** You create a thin shroud of dust or sand that covers surfaces in a 5-foot-square area, or you cause a single word to appear in your handwriting in a patch of dirt or sand.
+
+**Beckon Fire.** You create a thin cloud of harmless embers and colored, scented smoke in a 5-foot Cube. You choose the color and scent, and the embers can light candles, torches, or lamps in that area. The smoke’s scent lingers for 1 minute.
+
+**Beckon Water.** You create a spray of cool mist that lightly dampens creatures and objects in a 5-foot Cube. Alternatively, you create 1 cup of clean water either in an open container or on a surface, and the water evaporates in 1 minute.
+
+**Sculpt Element.** You cause dirt, sand, fire, smoke, mist, or water that can fit in a 1-foot Cube to assume a crude shape (such as that of a creature) for 1 hour.",Action,30 feet,"V, S",,,,Instantaneous
+message,Message,0,transmutation,bard,druid;sorcerer;wizard,,,action,,,,,,,,,"You point toward a creature within range and whisper a message. The target (and only the target) hears the message and can reply in a whisper that only you can hear.
+
+You can cast this spell through solid objects if you are familiar with the target and know it is beyond the barrier. Magical silence; 1 foot of stone, metal, or wood; or a thin sheet of lead blocks the spell.",Action,120 feet,"S, M",a copper wire,0,,1 round
+produce_flame,Produce Flame,0,conjuration,druid,,,,bonus action,,ranged,,60,1,8,,fire,"A flickering flame appears in your hand and remains there for the duration. While there, the flame emits no heat and ignites nothing, and it sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. The spell ends if you cast it again.
+
+Until the spell ends, you can take a Magic action to hurl fire at a creature or an object within 60 feet of you. Make a ranged spell attack. On a hit, the target takes 1d8 Fire damage.
+
+**Cantrip Upgrade.** The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",Bonus Action,Self,"V, S",,,,10 minutes
+shillelagh,Shillelagh,0,transmutation,druid,,,,bonus action,,,,,,,,,"A Club or Quarterstaff you are holding is imbued with nature’s power. For the duration, you can use your spellcasting ability instead of Strength for the attack and damage rolls of melee attacks using that weapon, and the weapon’s damage die becomes a d8. If the attack deals damage, it can be Force damage or the weapon’s normal damage type (your choice).
+
+The spell ends early if you cast it again or if you let go of the weapon.
+
+**Cantrip Upgrade.** The damage die changes when you reach levels 5 (d10), 11 (d12), and 17 (2d6).",Bonus Action,Self,"V, S, M",mistletoe,0,,1 minute
+shocking_grasp,Shocking Grasp,0,evocation,sorcerer,wizard,,,action,true,melee,,5,1,8,,lightning,"Lightning springs from you to a creature that you try to touch. Make a melee spell attack against the target. On a hit, the target takes 1d8 Lightning damage, and it can’t make Opportunity Attacks until the start of its next turn.
+
+**Cantrip Upgrade.** The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",Action,Touch,"V, S",,,,Instantaneous
+sorcerous_burst,Sorcerous Burst,0,evocation,sorcerer,,,,action,,ranged,,120,1,8,,,"You cast sorcerous energy at one creature or object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d8 damage of a type you choose: Acid, Cold, Fire, Lightning, Poison, Psychic, or Thunder.
+
+If you roll an 8 on a d8 for this spell, you can roll another d8, and add it to the damage. When you cast this spell, the maximum number of these d8s you can add to the spell’s damage equals your spellcasting ability modifier.
+
+**Cantrip Upgrade.** The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",Action,120 feet,"V, S",,,,Instantaneous
+starry_wisp,Starry Wisp,0,evocation,bard,druid,,,action,true,ranged,,60,1,8,,radiant,"You launch a mote of light at one creature or object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d8 Radiant damage, and until the end of your next turn, it emits Dim Light in a 10-foot radius and can’t benefit from the Invisible condition.
+
+**Cantrip Upgrade.** The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",Action,60 feet,"V, S",,,,Instantaneous
+true_strike,True Strike,0,divination,bard,sorcerer;warlock;wizard,,,action,,,,,,,,,"Guided by a flash of magical insight, you make one attack with the weapon used in the spell’s casting. The attack uses your spellcasting ability for the attack and damage rolls instead of using Strength or Dexterity. If the attack deals damage, it can be Radiant damage or the weapon’s normal damage type (your choice).
+
+**Cantrip Upgrade.** Whether you deal Radiant damage or the weapon’s normal damage type, the attack deals extra Radiant damage when you reach levels 5 (1d6), 11 (2d6), and 17 (3d6).",Action,Self,"S, M",a weapon with which you have proficiency and that is worth 1+ CP,0,,Instantaneous
+vicious_mockery,Vicious Mockery,0,enchantment,bard,,,,action,true,,WIS,60,1,6,,psychic,"You unleash a string of insults laced with subtle enchantments at one creature you can see or hear within range. The target must succeed on a Wisdom saving throw or take 1d6 Psychic damage and have Disadvantage on the next attack roll it makes before the end of its next turn.
+
+**Cantrip Upgrade.** The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6).",Action,60 feet,V,,,,Instantaneous

@@ -1,0 +1,448 @@
+# Doors: a door, a gate, a cage's bars or a portcullis, as a wall rules can
+# change (see Walls in docs/dsl/maps.md). Shut, it stops moving, and seeing too unless
+# it can be seen through; open, nothing. A locked door is picked with
+# thieves' tools, or forced, each at its own DC, or unlocked by whoever
+# carries its key, as SRD 5.2.1's Lock "comes with a key". A scenario writes
+# one where its line runs, and its key, an item, wherever it is:
+#
+#   entity "cage_door" {
+#     type        = door
+#     name        = "The bone cage"
+#     location    = temple
+#     at          = [point(3, 6), point(3, 7)]
+#     SEE_THROUGH = true
+#     LOCKED      = true
+#     LOCK_DC     = 12
+#     FORCE_DC    = 14
+#     UNLOCKED_BY = [entity.cage_key]
+#   }
+#
+#   entity "cage_key" {
+#     type     = gear
+#     name     = "A bone key"
+#     location = entity.sesk
+#     holder   = "pack"
+#   }
+entity_type "door" {
+  attribute "OPEN" {
+    type    = bool
+    default = false
+    label   = "Open"
+  }
+  attribute "LOCKED" {
+    type    = bool
+    default = false
+    label   = "Locked"
+  }
+  # Bars, a grille or a portcullis: shut, it stops moving and not seeing
+  attribute "SEE_THROUGH" {
+    type    = bool
+    default = false
+    label   = "Can be seen through"
+  }
+  # The DC to pick its lock with thieves' tools, and to force it with
+  # Strength (Athletics); 0 if it cannot be
+  attribute "LOCK_DC" {
+    type    = number
+    default = 15
+    label   = "Lock DC"
+  }
+  attribute "FORCE_DC" {
+    type    = number
+    default = 15
+    label   = "Force DC"
+  }
+  # Stuck shut, not locked: it is not opened by hand, as a slab is not, and
+  # only forcing it gives, at its Force DC
+  attribute "STUCK" {
+    type    = bool
+    default = false
+    label   = "Stuck shut"
+  }
+  # The keys which lock and unlock it, items, any number: a key of its own,
+  # and the warden's master key which opens every cell. Several doors may
+  # name the same key. With none, no key does
+  attribute "UNLOCKED_BY" {
+    type    = list(item)
+    default = []
+    label   = "Its keys"
+  }
+
+  barrier {
+    stops  = self.OPEN ? [] : (self.SEE_THROUGH ? ["move"] : ["move", "senses"])
+    locked = self.LOCKED
+  }
+}
+
+# Whether `who` can reach the door with a hand: within 5 feet of where its
+# line starts, on its map
+function "at_door" {
+  param "who" {}
+  param "door" {}
+
+  value = in_range(param.who, param.door, 5)
+}
+
+# Whether `who` carries `what`: in a slot or the pack. A hand holds only a
+# weapon, so a key, which is gear, is in the pack, but it is found wherever
+# it is held
+function "carries" {
+  param "who" {}
+  param "what" {}
+
+  value = param.what != null && contains(contents(param.who), param.what)
+}
+
+# The first of a door's keys `who` carries, or nothing
+function "key_carried" {
+  param "who" {}
+  param "door" {}
+
+  value = first(filter(param.door.UNLOCKED_BY, carries(param.who, each)))
+}
+
+# An object interaction: opening a door, turning a key, picking something
+# up or handing it on. In a fight, where time is short, one a turn is free
+# and another takes the Utilize action, an action (SRD 5.2.1, Time-Limited
+# Object Interactions); outside one, each is free. An action which is one
+# pays `INTERACTIONS = free_interaction(self) ? 1 : 0` and
+# `ACTIONS = utilize(self) ? 1 : 0`, and says so in its label
+function "free_interaction" {
+  param "who" {}
+
+  value = in_encounter(param.who) && param.who.INTERACTIONS > 0
+}
+
+function "utilize" {
+  param "who" {}
+
+  value = in_encounter(param.who) && param.who.INTERACTIONS <= 0
+}
+
+# What an object interaction's label says when it takes an action
+function "utilize_text" {
+  param "who" {}
+
+  value = utilize(param.who) ? " (Utilize action)" : ""
+}
+
+# Opening or shutting a door within reach, an object interaction. A locked
+# one does not open, nor one stuck shut, until it is forced
+action "open_door" {
+  label = "Open ${input.door.name}${utilize_text(self)}"
+  actor = creature
+  free  = true
+  takes = 0
+
+  costs {
+    INTERACTIONS = free_interaction(self) ? 1 : 0
+    ACTIONS      = utilize(self) ? 1 : 0
+  }
+  # Haste's action may be a Utilize action (see `hasted`)
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+  input "door" {
+    select {
+      from  = door
+      where = !each.OPEN && !each.LOCKED && !each.STUCK && at_door(self, each)
+    }
+  }
+
+  message = "${self.name} opens ${input.door.name}."
+
+  effect "set" {
+    attribute = input.door.OPEN
+    value     = true
+  }
+}
+
+action "close_door" {
+  label = "Shut ${input.door.name}${utilize_text(self)}"
+  actor = creature
+  free  = true
+  takes = 0
+
+  costs {
+    INTERACTIONS = free_interaction(self) ? 1 : 0
+    ACTIONS      = utilize(self) ? 1 : 0
+  }
+  # Haste's action may be a Utilize action (see `hasted`)
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+  input "door" {
+    select {
+      from  = door
+      where = each.OPEN && at_door(self, each)
+    }
+  }
+
+  message = "${self.name} shuts ${input.door.name}."
+
+  effect "set" {
+    attribute = input.door.OPEN
+    value     = false
+  }
+}
+
+# Picking a lock: an action, with thieves' tools carried, a tool check
+# against the lock's DC, with Advantage for one trained with them and in
+# Sleight of Hand (see tool_checks.charmrpg)
+action "pick_lock" {
+  label = "Pick the lock of ${input.door.name} (DC ${input.door.LOCK_DC})"
+  actor = character
+  when  = any(self.pack, is_a(each, definition.thieves_tools))
+
+  input "door" {
+    select {
+      from  = door
+      where = each.LOCKED && each.LOCK_DC > 0 && at_door(self, each)
+    }
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+  # Thieves' tools' Utilize action (SRD 5.2.1), which Haste's may be
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+
+  message = "${self.name} works at the lock of ${input.door.name}: ${call.pick.said} against ${input.door.LOCK_DC}, ${call.pick.success ? "and it clicks open." : "and it holds."}"
+
+  effect "check" "pick" {
+    tool  = "Thieves' tools"
+    skill = "Sleight of Hand"
+    dc    = input.door.LOCK_DC
+  }
+  effect "set" {
+    when      = call.pick.success
+    attribute = input.door.LOCKED
+    value     = false
+  }
+}
+
+# Unlocking or locking a door with its key, carried: using an object, which
+# is free, as opening a door is (Interacting with Things, in SRD 5.2.1)
+action "unlock_with_key" {
+  label = "Unlock ${input.door.name} with ${key_carried(self, input.door).name}${utilize_text(self)}"
+  actor = creature
+  free  = true
+  takes = 0
+
+  costs {
+    INTERACTIONS = free_interaction(self) ? 1 : 0
+    ACTIONS      = utilize(self) ? 1 : 0
+  }
+  # Haste's action may be a Utilize action (see `hasted`)
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+  input "door" {
+    select {
+      from  = door
+      where = each.LOCKED && key_carried(self, each) != null && at_door(self, each)
+    }
+  }
+
+  message = "${self.name} unlocks ${input.door.name} with ${key_carried(self, input.door).name}."
+
+  effect "set" {
+    attribute = input.door.LOCKED
+    value     = false
+  }
+}
+
+action "lock_with_key" {
+  label = "Lock ${input.door.name} with ${key_carried(self, input.door).name}${utilize_text(self)}"
+  actor = creature
+  free  = true
+  takes = 0
+
+  costs {
+    INTERACTIONS = free_interaction(self) ? 1 : 0
+    ACTIONS      = utilize(self) ? 1 : 0
+  }
+  # Haste's action may be a Utilize action (see `hasted`)
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+  input "door" {
+    select {
+      from  = door
+      where = !each.OPEN && !each.LOCKED && key_carried(self, each) != null && at_door(self, each)
+    }
+  }
+
+  message = "${self.name} locks ${input.door.name} with ${key_carried(self, input.door).name}."
+
+  effect "set" {
+    attribute = input.door.LOCKED
+    value     = true
+  }
+}
+
+# Dropping an item held or carried, onto the creature's own cell, where
+# anyone within reach may pick it up (see pick_up). SRD 5.2.1 has no rule of
+# dropping as such; it is an interaction with an object, which "Interacting
+# with Things" gives one of free in a turn, a second costing the Utilize
+# action. But a weapon is another matter in the Attack action: "You can
+# either equip or unequip one weapon when you make an attack as part of this
+# action... Unequipping a weapon includes sheathing, stowing, or dropping
+# it", and equipping includes "picking it up". So a weapon dropped or picked
+# up between the attacks of an Attack action (one for each attack made, see
+# weapon_swap_free) costs nothing
+function "weapon_swap_free" {
+  param "who" {}
+  param "item" {}
+
+  value = is_a(param.item, entity_type.weapon) && param.who.ATTACKING && param.who.WEAPON_SWAPS < 1 + extra_attacks(param.who) - param.who.ATTACKS_LEFT
+}
+
+# What the label says of an item dropped or picked up: that it is part of
+# the attack, or what the object interaction costs
+function "interaction_text" {
+  param "who" {}
+  param "item" {}
+
+  value = weapon_swap_free(param.who, param.item) ? " (as part of the attack)" : utilize_text(param.who)
+}
+
+action "drop" {
+  label = "Drop ${input.item.name}${interaction_text(self, input.item)}"
+  actor = creature
+  when  = self.position != null
+  free  = true
+  takes = 0
+
+  let {
+    swap = weapon_swap_free(self, input.item)
+  }
+  costs {
+    INTERACTIONS = free_interaction(self) && !let.swap ? 1 : 0
+    ACTIONS      = utilize(self) && !let.swap ? 1 : 0
+  }
+  # Haste's action may be a Utilize action (see `hasted`)
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+  input "item" {
+    options = concat(filter([self.main_hand, off_weapon(self)], each != null), self.pack)
+  }
+
+  message = "${self.name} drops ${input.item.name}."
+
+  effect "set" {
+    when      = let.swap
+    attribute = self.WEAPON_SWAPS
+    value     = self.WEAPON_SWAPS + 1
+  }
+  effect "move" {
+    entity = input.item
+    to     = self.location
+    at     = self.position
+  }
+}
+
+# Picking up something lying on the floor within reach, a key or a dropped
+# or thrown weapon, into the pack: an object interaction, free
+action "pick_up" {
+  label = "Pick up ${input.item.name}${interaction_text(self, input.item)}"
+  actor = creature
+  free  = true
+  takes = 0
+
+  let {
+    swap = weapon_swap_free(self, input.item)
+  }
+  costs {
+    INTERACTIONS = free_interaction(self) && !let.swap ? 1 : 0
+    ACTIONS      = utilize(self) && !let.swap ? 1 : 0
+  }
+  # Haste's action may be a Utilize action (see `hasted`)
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+  input "item" {
+    select {
+      from  = item
+      where = is_a(each.location, entity_type.place) && in_range(self, each, 5)
+    }
+  }
+
+  message = "${self.name} picks up ${input.item.name}."
+
+  effect "set" {
+    when      = let.swap
+    attribute = self.WEAPON_SWAPS
+    value     = self.WEAPON_SWAPS + 1
+  }
+  effect "move" {
+    entity = input.item
+    to     = self.pack
+  }
+}
+
+# Forcing a door, or a slab, a grating or the bars of a cage: an action, a
+# Strength (Athletics) check against its DC. It gives, and is open
+action "force_door" {
+  label = "Force ${input.door.name} (DC ${input.door.FORCE_DC})"
+  actor = creature
+
+  input "door" {
+    select {
+      from  = door
+      where = !each.OPEN && each.FORCE_DC > 0 && at_door(self, each)
+    }
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} heaves at ${input.door.name}: ${call.force.said} against ${input.door.FORCE_DC}, ${call.force.success ? "and it gives." : "and it holds."}"
+
+  effect "check" "force" {
+    skill = "Athletics"
+    dc    = input.door.FORCE_DC
+  }
+  effect "set" {
+    when      = call.force.success
+    attribute = input.door.LOCKED
+    value     = false
+  }
+  effect "set" {
+    when      = call.force.success
+    attribute = input.door.STUCK
+    value     = false
+  }
+  effect "set" {
+    when      = call.force.success
+    attribute = input.door.OPEN
+    value     = true
+  }
+}
+
+# The GM locks or unlocks a door, as with a key
+command "lock_door" {
+  label   = "Lock or unlock"
+  for     = door
+  message = "${self.name} is ${param.locked ? "locked" : "unlocked"}."
+
+  param "locked" {
+    type    = bool
+    label   = "Locked"
+    default = true
+  }
+
+  effect "set" {
+    attribute = self.LOCKED
+    value     = param.locked
+  }
+  effect "set" {
+    when      = param.locked
+    attribute = self.OPEN
+    value     = false
+  }
+}

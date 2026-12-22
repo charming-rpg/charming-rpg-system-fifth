@@ -1,0 +1,185 @@
+# The prepared encounters, each
+# against a party of four at 3rd level, whose moderate budget is 900 XP
+
+# The village, if the party comes to fight: low, as the marsh-kin would
+# rather talk. 450 XP
+encounter "village_stirs" {
+  label      = "The village stirs"
+  place      = entity.fen
+  notes      = "They fight to drive the party off, not to kill. When two have fallen the rest flee into the fen, and one opens the lizard pen as they go."
+  read_aloud = "Scaled figures rise from around the fire, bone spears levelled. Behind the stakes of a pen, something large hisses."
+
+  creature "by_the_fire" {
+    entity = entity.marsh_kin_1
+    at     = point(20, 28)
+  }
+  creature "by_the_fire_too" {
+    entity = entity.marsh_kin_2
+    at     = point(24, 28)
+  }
+  creature "from_the_west_hut" {
+    entity = entity.marsh_kin_3
+    at     = point(13, 28)
+  }
+  creature "from_the_east_hut" {
+    entity = entity.marsh_kin_4
+    at     = point(30, 28)
+  }
+  creature "lizard" {
+    entity = entity.lizard_1
+    at     = point(37, 13)
+  }
+}
+
+# The dead of the graveyard, on the first night or when the bone bell rings: low.
+# 500 XP
+encounter "the_dead_rise" {
+  label      = "The dead rise"
+  place      = entity.fen
+  notes      = "The first night's dead; from the second night, start The dead rise again in its place. They make for the temple door, and attack whoever stands between. Fire and radiant light send the marsh-kin's dead back to the mud; the village knows this, and will say so if asked."
+  read_aloud = "The mud of the graves heaves. Hands come up first, then skulls, then the whole of them, dripping."
+  treasure   = "Grave goods: 30 gold in old coins, and a jade fish."
+  rewards    = "30 gold, a jade fish"
+
+  effect "give_gold" {
+    to     = entity.treasure
+    amount = 30
+  }
+  effect "give_item" {
+    to   = entity.treasure
+    item = definition.jade_fish
+  }
+
+  creature "skeletons" {
+    definition = definition.skeleton
+    at         = [point(14, 3), point(18, 3), point(26, 3), point(30, 3)]
+    group      = true
+    facing     = 180
+  }
+  creature "zombies" {
+    definition = definition.zombie
+    at         = [point(16, 6), point(28, 6)]
+    group      = true
+    facing     = 180
+  }
+  creature "ghoul" {
+    definition = definition.ghoul
+    at         = point(22, 6)
+    facing     = 180
+  }
+}
+
+# The dead of the second night and after: more of them, two skeletons from
+# the graves at either end of the row. Low still, at the top of it. 600 XP
+encounter "the_dead_rise_again" {
+  label      = "The dead rise again"
+  place      = entity.fen
+  notes      = "From the second night on, in place of The dead rise: the graves dug by the first night's dead give up two more. As before, they make for the temple door, and fire and radiant light send them back to the mud."
+  read_aloud = "The graves are open already, and more of them now. The mud heaves along the whole row, end to end."
+  treasure   = "Grave goods, if not taken on the first night: 30 gold in old coins, and a jade fish."
+  rewards    = "30 gold, a jade fish"
+
+  effect "give_gold" {
+    to     = entity.treasure
+    amount = 30
+  }
+  effect "give_item" {
+    to   = entity.treasure
+    item = definition.jade_fish
+  }
+
+  creature "skeletons" {
+    definition = definition.skeleton
+    at         = [point(12, 3), point(14, 3), point(18, 3), point(26, 3), point(30, 3), point(32, 3)]
+    group      = true
+    facing     = 180
+  }
+  creature "zombies" {
+    definition = definition.zombie
+    at         = [point(16, 6), point(28, 6)]
+    group      = true
+    facing     = 180
+  }
+  creature "ghoul" {
+    definition = definition.ghoul
+    at         = point(22, 6)
+    facing     = 180
+  }
+}
+
+# Ovin and his cultists in the nave, with the temple guards from the
+# guardroom behind the party: moderate, and hard if the dead join. 700 XP
+encounter "the_nave" {
+  label      = "Ovin's sermon"
+  place      = entity.temple
+  notes      = "Ovin talks first: he offers the party a share of what the Drowned One will give. The guards come from the guardroom in the second round. Ovin makes for the altar to ring the bone bell, and surrenders at 10 hit points, offering the eggs for his life."
+  read_aloud = "A man in robes black with damp stands before the altar, arms raised. Two figures kneel before him. He does not turn. \"You are early,\" he says. \"The new moon is three nights off.\""
+  treasure   = "In Ovin's chest: 80 gold, a potion of healing, and Ovin's letters. In the ossuary, on the first night: Sesk's clutch of eggs, which from the second night are below, in the undercroft's egg chamber. Give the eggs with Give an item, as they are the GM's to place."
+  rewards    = "80 gold, a potion of healing, Ovin's letters"
+
+  effect "give_gold" {
+    to     = entity.treasure
+    amount = 80
+  }
+  effect "give_item" {
+    to   = entity.treasure
+    item = definition.potion_of_healing
+  }
+  effect "give_item" {
+    to   = entity.treasure
+    item = definition.ovins_letters
+  }
+
+  creature "ovin" {
+    entity = entity.ovin
+    at     = point(8, 3)
+    facing = 180
+  }
+  creature "cultist_west" {
+    entity = entity.cultist_1
+    at     = point(7, 5)
+  }
+  creature "cultist_east" {
+    entity = entity.cultist_2
+    at     = point(9, 5)
+  }
+  creature "guard_1" {
+    entity = entity.temple_guard_1
+    at     = point(13, 10)
+  }
+  creature "guard_2" {
+    entity = entity.temple_guard_2
+    at     = point(14, 11)
+  }
+}
+
+# Brother Maddoc and a crocodile, up out of the black pool as anyone comes
+# to the drowned altar: moderate. 800 XP
+encounter "the_drowned_altar" {
+  label      = "The drowned altar"
+  place      = entity.undercroft
+  notes      = "Maddoc wants the eggs on the altar, and fights whoever holds them first. He speaks, in a voice full of water: the Drowned One is patient. Sunlight would undo him; there is none here. If Ovin lives and is with the party, Maddoc calls him by name and he wavers. The crocodile's bite grapples and restrains: Grapple, by it, restrained until it ends."
+  read_aloud = "The black water bulges, and a man walks up out of it: robed, bloated, a bronze circlet green on his brow. Behind him, something long slides off the steps of the altar into the pool."
+  treasure   = "Maddoc's circlet, and under the altar the temple's old offerings: 60 gold in coins no one has minted for three hundred years."
+  rewards    = "60 gold, Maddoc's circlet"
+
+  effect "give_gold" {
+    to     = entity.treasure
+    amount = 60
+  }
+  effect "give_item" {
+    to   = entity.treasure
+    item = definition.maddocs_circlet
+  }
+
+  creature "maddoc" {
+    entity = entity.maddoc
+    at     = point(2, 5)
+    facing = 90
+  }
+  creature "crocodile" {
+    definition = definition.crocodile
+    at         = point(3, 3)
+    facing     = 90
+  }
+}

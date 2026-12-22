@@ -1,0 +1,1025 @@
+id,name,CATEGORY,DICE_COUNT,DICE_SIDES,FLAT_DAMAGE,DAMAGE_TYPE,FINESSE,LIGHT,HEAVY,TWO_HANDED,VERSATILE,THROWN,RANGED,REACH,RANGE,LONG_RANGE,AMMUNITION,LOADING,MASTERY,WEIGHT,COST,description,BASE,BONUS,ATTUNEMENT,ATTUNE_BY,WORN_ON,RESISTS,GIVES,MAGIC,CHARGES,RECHARGE,CURSED,RARITY
+berserker_axe_battleaxe,Berserker Axe (Battleaxe),martial,1,8,,slashing,,,,,10,,,,,,,,Topple,4,4010,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. In addition, while you are attuned to this weapon, your Hit Point maximum increases by 1 for each level you have attained.
+
+**Curse.** This weapon is cursed, and becoming attuned to it extends the curse to you. As long as you remain cursed, you are unwilling to part with the weapon, keeping it within reach at all times. You also have Disadvantage on attack rolls with weapons other than this one.
+
+Whenever another creature damages you while the weapon is in your possession, you must succeed on a DC 15 Wisdom saving throw or go berserk. This berserk state ends when you start your turn and there are no creatures within 60 feet of you that you can see or hear.
+
+While berserk, you regard the creature nearest to you that you can see or hear as your enemy. If there are multiple possible creatures, choose one at random. On each of your turns, you must move as close to the creature as possible and take the Attack action, targeting the creature. If you’re unable to get close enough to the creature to attack it with the weapon, your turn ends after you’ve used up all your available movement. If the creature dies or can no longer be seen or heard by you, the next nearest creature that you can see or hear becomes your new target.",Battleaxe,1,true,,,,,true,,,true,rare
+berserker_axe_greataxe,Berserker Axe (Greataxe),martial,1,12,,slashing,,,true,true,,,,,,,,,Cleave,7,4030,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. In addition, while you are attuned to this weapon, your Hit Point maximum increases by 1 for each level you have attained.
+
+**Curse.** This weapon is cursed, and becoming attuned to it extends the curse to you. As long as you remain cursed, you are unwilling to part with the weapon, keeping it within reach at all times. You also have Disadvantage on attack rolls with weapons other than this one.
+
+Whenever another creature damages you while the weapon is in your possession, you must succeed on a DC 15 Wisdom saving throw or go berserk. This berserk state ends when you start your turn and there are no creatures within 60 feet of you that you can see or hear.
+
+While berserk, you regard the creature nearest to you that you can see or hear as your enemy. If there are multiple possible creatures, choose one at random. On each of your turns, you must move as close to the creature as possible and take the Attack action, targeting the creature. If you’re unable to get close enough to the creature to attack it with the weapon, your turn ends after you’ve used up all your available movement. If the creature dies or can no longer be seen or heard by you, the next nearest creature that you can see or hear becomes your new target.",Greataxe,1,true,,,,,true,,,true,rare
+berserker_axe_halberd,Berserker Axe (Halberd),martial,1,10,,slashing,,,true,true,,,,10,,,,,Cleave,6,4020,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. In addition, while you are attuned to this weapon, your Hit Point maximum increases by 1 for each level you have attained.
+
+**Curse.** This weapon is cursed, and becoming attuned to it extends the curse to you. As long as you remain cursed, you are unwilling to part with the weapon, keeping it within reach at all times. You also have Disadvantage on attack rolls with weapons other than this one.
+
+Whenever another creature damages you while the weapon is in your possession, you must succeed on a DC 15 Wisdom saving throw or go berserk. This berserk state ends when you start your turn and there are no creatures within 60 feet of you that you can see or hear.
+
+While berserk, you regard the creature nearest to you that you can see or hear as your enemy. If there are multiple possible creatures, choose one at random. On each of your turns, you must move as close to the creature as possible and take the Attack action, targeting the creature. If you’re unable to get close enough to the creature to attack it with the weapon, your turn ends after you’ve used up all your available movement. If the creature dies or can no longer be seen or heard by you, the next nearest creature that you can see or hear becomes your new target.",Halberd,1,true,,,,,true,,,true,rare
+dagger_of_venom,Dagger of Venom,simple,1,4,,piercing,true,true,,,,true,,,20,60,,,Nick,1,4002,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+You can take a Bonus Action to magically coat the blade with poison. The poison remains for 1 minute or until an attack using this weapon hits a creature. That creature must succeed on a DC 15 Constitution saving throw or take 2d10 Poison damage and have the Poisoned condition for 1 minute. The weapon can’t be used this way again until the next dawn.",Dagger,1,,,,,,true,,,,rare
+dancing_sword_greatsword,Dancing Sword (Greatsword),martial,2,6,,slashing,,,true,true,,,,,,,,,Graze,6,40050,"You can take a Bonus Action to toss this magic weapon into the air. When you do so, the weapon begins to hover, flies up to 30 feet, and attacks one creature of your choice within 5 feet of itself. The weapon uses your attack roll and adds your ability modifier to damage rolls.
+
+While the weapon hovers, you can take a Bonus Action to cause it to fly up to 30 feet to another spot within 30 feet of you. As part of the same Bonus Action, you can cause the weapon to attack one creature within 5 feet of the weapon.
+
+After the hovering weapon attacks for the fourth time, it flies back to you and tries to return to your hand. If you have no hand free, the weapon falls to the ground in your space. If the weapon has no unobstructed path to you, it moves as close to you as it can and then falls to the ground. It also ceases to hover if you grasp it or are more than 30 feet away from it.",Greatsword,,true,,,,,true,,,,very rare
+dancing_sword_longsword,Dancing Sword (Longsword),martial,1,8,,slashing,,,,,10,,,,,,,,Sap,3,40015,"You can take a Bonus Action to toss this magic weapon into the air. When you do so, the weapon begins to hover, flies up to 30 feet, and attacks one creature of your choice within 5 feet of itself. The weapon uses your attack roll and adds your ability modifier to damage rolls.
+
+While the weapon hovers, you can take a Bonus Action to cause it to fly up to 30 feet to another spot within 30 feet of you. As part of the same Bonus Action, you can cause the weapon to attack one creature within 5 feet of the weapon.
+
+After the hovering weapon attacks for the fourth time, it flies back to you and tries to return to your hand. If you have no hand free, the weapon falls to the ground in your space. If the weapon has no unobstructed path to you, it moves as close to you as it can and then falls to the ground. It also ceases to hover if you grasp it or are more than 30 feet away from it.",Longsword,,true,,,,,true,,,,very rare
+dancing_sword_rapier,Dancing Sword (Rapier),martial,1,8,,piercing,true,,,,,,,,,,,,Vex,2,40025,"You can take a Bonus Action to toss this magic weapon into the air. When you do so, the weapon begins to hover, flies up to 30 feet, and attacks one creature of your choice within 5 feet of itself. The weapon uses your attack roll and adds your ability modifier to damage rolls.
+
+While the weapon hovers, you can take a Bonus Action to cause it to fly up to 30 feet to another spot within 30 feet of you. As part of the same Bonus Action, you can cause the weapon to attack one creature within 5 feet of the weapon.
+
+After the hovering weapon attacks for the fourth time, it flies back to you and tries to return to your hand. If you have no hand free, the weapon falls to the ground in your space. If the weapon has no unobstructed path to you, it moves as close to you as it can and then falls to the ground. It also ceases to hover if you grasp it or are more than 30 feet away from it.",Rapier,,true,,,,,true,,,,very rare
+dancing_sword_scimitar,Dancing Sword (Scimitar),martial,1,6,,slashing,true,true,,,,,,,,,,,Nick,3,40025,"You can take a Bonus Action to toss this magic weapon into the air. When you do so, the weapon begins to hover, flies up to 30 feet, and attacks one creature of your choice within 5 feet of itself. The weapon uses your attack roll and adds your ability modifier to damage rolls.
+
+While the weapon hovers, you can take a Bonus Action to cause it to fly up to 30 feet to another spot within 30 feet of you. As part of the same Bonus Action, you can cause the weapon to attack one creature within 5 feet of the weapon.
+
+After the hovering weapon attacks for the fourth time, it flies back to you and tries to return to your hand. If you have no hand free, the weapon falls to the ground in your space. If the weapon has no unobstructed path to you, it moves as close to you as it can and then falls to the ground. It also ceases to hover if you grasp it or are more than 30 feet away from it.",Scimitar,,true,,,,,true,,,,very rare
+dancing_sword_shortsword,Dancing Sword (Shortsword),martial,1,6,,piercing,true,true,,,,,,,,,,,Vex,2,40010,"You can take a Bonus Action to toss this magic weapon into the air. When you do so, the weapon begins to hover, flies up to 30 feet, and attacks one creature of your choice within 5 feet of itself. The weapon uses your attack roll and adds your ability modifier to damage rolls.
+
+While the weapon hovers, you can take a Bonus Action to cause it to fly up to 30 feet to another spot within 30 feet of you. As part of the same Bonus Action, you can cause the weapon to attack one creature within 5 feet of the weapon.
+
+After the hovering weapon attacks for the fourth time, it flies back to you and tries to return to your hand. If you have no hand free, the weapon falls to the ground in your space. If the weapon has no unobstructed path to you, it moves as close to you as it can and then falls to the ground. It also ceases to hover if you grasp it or are more than 30 feet away from it.",Shortsword,,true,,,,,true,,,,very rare
+defender_club,Defender (Club),simple,1,4,,bludgeoning,,true,,,,,,,,,,,Slow,2,200000.1,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Club,3,true,,,,,true,,,,legendary
+defender_dagger,Defender (Dagger),simple,1,4,,piercing,true,true,,,,true,,,20,60,,,Nick,1,200002,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Dagger,3,true,,,,,true,,,,legendary
+defender_greatclub,Defender (Greatclub),simple,1,8,,bludgeoning,,,,true,,,,,,,,,Push,10,200000.2,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Greatclub,3,true,,,,,true,,,,legendary
+defender_handaxe,Defender (Handaxe),simple,1,6,,slashing,,true,,,,true,,,20,60,,,Vex,2,200005,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Handaxe,3,true,,,,,true,,,,legendary
+defender_javelin,Defender (Javelin),simple,1,6,,piercing,,,,,,true,,,30,120,,,Slow,2,200000.5,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Javelin,3,true,,,,,true,,,,legendary
+defender_light_hammer,Defender (Light hammer),simple,1,4,,bludgeoning,,true,,,,true,,,20,60,,,Nick,2,200002,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Light hammer,3,true,,,,,true,,,,legendary
+defender_mace,Defender (Mace),simple,1,6,,bludgeoning,,,,,,,,,,,,,Sap,4,200005,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Mace,3,true,,,,,true,,,,legendary
+defender_quarterstaff,Defender (Quarterstaff),simple,1,6,,bludgeoning,,,,,8,,,,,,,,Topple,4,200000.2,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Quarterstaff,3,true,,,,,true,,,,legendary
+defender_sickle,Defender (Sickle),simple,1,4,,slashing,,true,,,,,,,,,,,Nick,2,200001,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Sickle,3,true,,,,,true,,,,legendary
+defender_spear,Defender (Spear),simple,1,6,,piercing,,,,,8,true,,,20,60,,,Sap,3,200001,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Spear,3,true,,,,,true,,,,legendary
+defender_battleaxe,Defender (Battleaxe),martial,1,8,,slashing,,,,,10,,,,,,,,Topple,4,200010,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Battleaxe,3,true,,,,,true,,,,legendary
+defender_flail,Defender (Flail),martial,1,8,,bludgeoning,,,,,,,,,,,,,Sap,2,200010,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Flail,3,true,,,,,true,,,,legendary
+defender_glaive,Defender (Glaive),martial,1,10,,slashing,,,true,true,,,,10,,,,,Graze,6,200020,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Glaive,3,true,,,,,true,,,,legendary
+defender_greataxe,Defender (Greataxe),martial,1,12,,slashing,,,true,true,,,,,,,,,Cleave,7,200030,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Greataxe,3,true,,,,,true,,,,legendary
+defender_greatsword,Defender (Greatsword),martial,2,6,,slashing,,,true,true,,,,,,,,,Graze,6,200050,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Greatsword,3,true,,,,,true,,,,legendary
+defender_halberd,Defender (Halberd),martial,1,10,,slashing,,,true,true,,,,10,,,,,Cleave,6,200020,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Halberd,3,true,,,,,true,,,,legendary
+defender_lance,Defender (Lance),martial,1,10,,piercing,,,true,true,,,,10,,,,,Topple,6,200010,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Lance,3,true,,,,,true,,,,legendary
+defender_longsword,Defender (Longsword),martial,1,8,,slashing,,,,,10,,,,,,,,Sap,3,200015,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Longsword,3,true,,,,,true,,,,legendary
+defender_maul,Defender (Maul),martial,2,6,,bludgeoning,,,true,true,,,,,,,,,Topple,10,200010,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Maul,3,true,,,,,true,,,,legendary
+defender_morningstar,Defender (Morningstar),martial,1,8,,piercing,,,,,,,,,,,,,Sap,4,200015,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Morningstar,3,true,,,,,true,,,,legendary
+defender_pike,Defender (Pike),martial,1,10,,piercing,,,true,true,,,,10,,,,,Push,18,200005,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Pike,3,true,,,,,true,,,,legendary
+defender_rapier,Defender (Rapier),martial,1,8,,piercing,true,,,,,,,,,,,,Vex,2,200025,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Rapier,3,true,,,,,true,,,,legendary
+defender_scimitar,Defender (Scimitar),martial,1,6,,slashing,true,true,,,,,,,,,,,Nick,3,200025,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Scimitar,3,true,,,,,true,,,,legendary
+defender_shortsword,Defender (Shortsword),martial,1,6,,piercing,true,true,,,,,,,,,,,Vex,2,200010,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Shortsword,3,true,,,,,true,,,,legendary
+defender_trident,Defender (Trident),martial,1,8,,piercing,,,,,10,true,,,20,60,,,Topple,4,200005,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Trident,3,true,,,,,true,,,,legendary
+defender_warhammer,Defender (Warhammer),martial,1,8,,bludgeoning,,,,,10,,,,,,,,Push,5,200015,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Warhammer,3,true,,,,,true,,,,legendary
+defender_war_pick,Defender (War pick),martial,1,8,,piercing,,,,,10,,,,,,,,Sap,2,200005,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",War pick,3,true,,,,,true,,,,legendary
+defender_whip,Defender (Whip),martial,1,4,,slashing,true,,,,,,,10,,,,,Slow,3,200002,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon’s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.",Whip,3,true,,,,,true,,,,legendary
+dragon_slayer_club,Dragon Slayer (Club),simple,1,4,,bludgeoning,,true,,,,,,,,,,,Slow,2,4000.1,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Club,1,,,,,,true,,,,rare
+dragon_slayer_dagger,Dragon Slayer (Dagger),simple,1,4,,piercing,true,true,,,,true,,,20,60,,,Nick,1,4002,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Dagger,1,,,,,,true,,,,rare
+dragon_slayer_greatclub,Dragon Slayer (Greatclub),simple,1,8,,bludgeoning,,,,true,,,,,,,,,Push,10,4000.2,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Greatclub,1,,,,,,true,,,,rare
+dragon_slayer_handaxe,Dragon Slayer (Handaxe),simple,1,6,,slashing,,true,,,,true,,,20,60,,,Vex,2,4005,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Handaxe,1,,,,,,true,,,,rare
+dragon_slayer_javelin,Dragon Slayer (Javelin),simple,1,6,,piercing,,,,,,true,,,30,120,,,Slow,2,4000.5,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Javelin,1,,,,,,true,,,,rare
+dragon_slayer_light_hammer,Dragon Slayer (Light hammer),simple,1,4,,bludgeoning,,true,,,,true,,,20,60,,,Nick,2,4002,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Light hammer,1,,,,,,true,,,,rare
+dragon_slayer_mace,Dragon Slayer (Mace),simple,1,6,,bludgeoning,,,,,,,,,,,,,Sap,4,4005,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Mace,1,,,,,,true,,,,rare
+dragon_slayer_quarterstaff,Dragon Slayer (Quarterstaff),simple,1,6,,bludgeoning,,,,,8,,,,,,,,Topple,4,4000.2,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Quarterstaff,1,,,,,,true,,,,rare
+dragon_slayer_sickle,Dragon Slayer (Sickle),simple,1,4,,slashing,,true,,,,,,,,,,,Nick,2,4001,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Sickle,1,,,,,,true,,,,rare
+dragon_slayer_spear,Dragon Slayer (Spear),simple,1,6,,piercing,,,,,8,true,,,20,60,,,Sap,3,4001,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Spear,1,,,,,,true,,,,rare
+dragon_slayer_dart,Dragon Slayer (Dart),simple,1,4,,piercing,true,,,,,true,true,,20,60,,,Vex,0.25,4000.05,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Dart,1,,,,,,true,,,,rare
+dragon_slayer_light_crossbow,Dragon Slayer (Light crossbow),simple,1,8,,piercing,,,,true,,,true,,80,320,Bolt,true,Slow,5,4025,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Light crossbow,1,,,,,,true,,,,rare
+dragon_slayer_shortbow,Dragon Slayer (Shortbow),simple,1,6,,piercing,,,,true,,,true,,80,320,Arrow,,Vex,2,4025,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Shortbow,1,,,,,,true,,,,rare
+dragon_slayer_sling,Dragon Slayer (Sling),simple,1,4,,bludgeoning,,,,,,,true,,30,120,Bullet,,Slow,0,4000.1,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Sling,1,,,,,,true,,,,rare
+dragon_slayer_battleaxe,Dragon Slayer (Battleaxe),martial,1,8,,slashing,,,,,10,,,,,,,,Topple,4,4010,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Battleaxe,1,,,,,,true,,,,rare
+dragon_slayer_flail,Dragon Slayer (Flail),martial,1,8,,bludgeoning,,,,,,,,,,,,,Sap,2,4010,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Flail,1,,,,,,true,,,,rare
+dragon_slayer_glaive,Dragon Slayer (Glaive),martial,1,10,,slashing,,,true,true,,,,10,,,,,Graze,6,4020,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Glaive,1,,,,,,true,,,,rare
+dragon_slayer_greataxe,Dragon Slayer (Greataxe),martial,1,12,,slashing,,,true,true,,,,,,,,,Cleave,7,4030,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Greataxe,1,,,,,,true,,,,rare
+dragon_slayer_greatsword,Dragon Slayer (Greatsword),martial,2,6,,slashing,,,true,true,,,,,,,,,Graze,6,4050,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Greatsword,1,,,,,,true,,,,rare
+dragon_slayer_halberd,Dragon Slayer (Halberd),martial,1,10,,slashing,,,true,true,,,,10,,,,,Cleave,6,4020,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Halberd,1,,,,,,true,,,,rare
+dragon_slayer_lance,Dragon Slayer (Lance),martial,1,10,,piercing,,,true,true,,,,10,,,,,Topple,6,4010,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Lance,1,,,,,,true,,,,rare
+dragon_slayer_longsword,Dragon Slayer (Longsword),martial,1,8,,slashing,,,,,10,,,,,,,,Sap,3,4015,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Longsword,1,,,,,,true,,,,rare
+dragon_slayer_maul,Dragon Slayer (Maul),martial,2,6,,bludgeoning,,,true,true,,,,,,,,,Topple,10,4010,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Maul,1,,,,,,true,,,,rare
+dragon_slayer_morningstar,Dragon Slayer (Morningstar),martial,1,8,,piercing,,,,,,,,,,,,,Sap,4,4015,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Morningstar,1,,,,,,true,,,,rare
+dragon_slayer_pike,Dragon Slayer (Pike),martial,1,10,,piercing,,,true,true,,,,10,,,,,Push,18,4005,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Pike,1,,,,,,true,,,,rare
+dragon_slayer_rapier,Dragon Slayer (Rapier),martial,1,8,,piercing,true,,,,,,,,,,,,Vex,2,4025,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Rapier,1,,,,,,true,,,,rare
+dragon_slayer_scimitar,Dragon Slayer (Scimitar),martial,1,6,,slashing,true,true,,,,,,,,,,,Nick,3,4025,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Scimitar,1,,,,,,true,,,,rare
+dragon_slayer_shortsword,Dragon Slayer (Shortsword),martial,1,6,,piercing,true,true,,,,,,,,,,,Vex,2,4010,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Shortsword,1,,,,,,true,,,,rare
+dragon_slayer_trident,Dragon Slayer (Trident),martial,1,8,,piercing,,,,,10,true,,,20,60,,,Topple,4,4005,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Trident,1,,,,,,true,,,,rare
+dragon_slayer_warhammer,Dragon Slayer (Warhammer),martial,1,8,,bludgeoning,,,,,10,,,,,,,,Push,5,4015,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Warhammer,1,,,,,,true,,,,rare
+dragon_slayer_war_pick,Dragon Slayer (War pick),martial,1,8,,piercing,,,,,10,,,,,,,,Sap,2,4005,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",War pick,1,,,,,,true,,,,rare
+dragon_slayer_whip,Dragon Slayer (Whip),martial,1,4,,slashing,true,,,,,,,10,,,,,Slow,3,4002,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Whip,1,,,,,,true,,,,rare
+dragon_slayer_blowgun,Dragon Slayer (Blowgun),martial,0,,1,piercing,,,,,,,true,,25,100,Needle,true,Vex,1,4010,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Blowgun,1,,,,,,true,,,,rare
+dragon_slayer_hand_crossbow,Dragon Slayer (Hand crossbow),martial,1,6,,piercing,,true,,,,,true,,30,120,Bolt,true,Vex,3,4075,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Hand crossbow,1,,,,,,true,,,,rare
+dragon_slayer_heavy_crossbow,Dragon Slayer (Heavy crossbow),martial,1,10,,piercing,,,true,true,,,true,,100,400,Bolt,true,Push,18,4050,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Heavy crossbow,1,,,,,,true,,,,rare
+dragon_slayer_longbow,Dragon Slayer (Longbow),martial,1,8,,piercing,,,true,true,,,true,,150,600,Arrow,,Slow,2,4050,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Longbow,1,,,,,,true,,,,rare
+dragon_slayer_musket,Dragon Slayer (Musket),martial,1,12,,piercing,,,,true,,,true,,40,120,Bullet,true,Slow,10,4500,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Musket,1,,,,,,true,,,,rare
+dragon_slayer_pistol,Dragon Slayer (Pistol),martial,1,10,,piercing,,,,,,,true,,30,90,Bullet,true,Vex,3,4250,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Pistol,1,,,,,,true,,,,rare
+dwarven_thrower,Dwarven Thrower,martial,1,8,,bludgeoning,,,,,10,,,,,,,,Push,5,40015,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. It has the Thrown property with a normal range of 20 feet and a long range of 60 feet. When you hit with a ranged attack using this weapon, it deals an extra 1d8 Force damage, or an extra 2d8 Force damage if the target is a Giant. Immediately after hitting or missing, the weapon flies back to your hand.",Warhammer,3,true,dwarf;creature attuned to a Belt of Dwarvenkind,,,,true,,,,very rare
+energy_bow_longbow,Energy Bow (Longbow),martial,1,8,,piercing,,,true,true,,,true,,150,600,Arrow,,Slow,2,40050,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon, which has no string. Each time you pull your arm back in a firing motion, a magical arrow made of golden energy appears nocked and ready to fire. An arrow produced by this weapon deals Force damage instead of Piercing damage on a hit, and it disappears after it hits or misses its target. Until it disappears, the arrow emits Bright Light in a 20-foot radius and Dim Light for an additional 20 feet.
+
+This weapon has the following additional properties.
+
+**Arrow of Restraint.** Whenever you use this weapon to make a ranged attack against a creature, you can try to restrain the target instead of dealing damage to it. If the arrow hits, the target must succeed on a DC 15 Strength saving throw or have the Restrained condition for 1 minute. As an action, a creature Restrained by an arrow can make a DC 20 Strength (Athletics) check to try to break the restraint, ending the effect on itself on a successful check.
+
+**Arrow of Transport.** As a Magic action, you can fire one energy arrow from this weapon at a target you can see within 60 feet of yourself. The target can be either a willing Medium or smaller creature or an object that isn’t being worn or carried, provided the object is small enough to fit inside a 5-foot Cube. The arrow teleports the target to an unoccupied space you can see within 10 feet of you.
+
+**Energy Ladder.** As a Magic action, you can loose a flurry of energy arrows from this weapon at a wall up to 60 feet away from yourself. The arrows become glowing rungs that stick out of the wall, forming a magical ladder up to 60 feet long on the wall. This ladder lasts for 1 minute before disappearing.",Longbow,1,true,,,,,true,,,,very rare
+energy_bow_shortbow,Energy Bow (Shortbow),simple,1,6,,piercing,,,,true,,,true,,80,320,Arrow,,Vex,2,40025,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon, which has no string. Each time you pull your arm back in a firing motion, a magical arrow made of golden energy appears nocked and ready to fire. An arrow produced by this weapon deals Force damage instead of Piercing damage on a hit, and it disappears after it hits or misses its target. Until it disappears, the arrow emits Bright Light in a 20-foot radius and Dim Light for an additional 20 feet.
+
+This weapon has the following additional properties.
+
+**Arrow of Restraint.** Whenever you use this weapon to make a ranged attack against a creature, you can try to restrain the target instead of dealing damage to it. If the arrow hits, the target must succeed on a DC 15 Strength saving throw or have the Restrained condition for 1 minute. As an action, a creature Restrained by an arrow can make a DC 20 Strength (Athletics) check to try to break the restraint, ending the effect on itself on a successful check.
+
+**Arrow of Transport.** As a Magic action, you can fire one energy arrow from this weapon at a target you can see within 60 feet of yourself. The target can be either a willing Medium or smaller creature or an object that isn’t being worn or carried, provided the object is small enough to fit inside a 5-foot Cube. The arrow teleports the target to an unoccupied space you can see within 10 feet of you.
+
+**Energy Ladder.** As a Magic action, you can loose a flurry of energy arrows from this weapon at a wall up to 60 feet away from yourself. The arrows become glowing rungs that stick out of the wall, forming a magical ladder up to 60 feet long on the wall. This ladder lasts for 1 minute before disappearing.",Shortbow,1,true,,,,,true,,,,very rare
+flame_tongue_club,Flame Tongue (Club),simple,1,4,,bludgeoning,,true,,,,,,,,,,,Slow,2,4000.1,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Club,,true,,,,,true,,,,rare
+flame_tongue_dagger,Flame Tongue (Dagger),simple,1,4,,piercing,true,true,,,,true,,,20,60,,,Nick,1,4002,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Dagger,,true,,,,,true,,,,rare
+flame_tongue_greatclub,Flame Tongue (Greatclub),simple,1,8,,bludgeoning,,,,true,,,,,,,,,Push,10,4000.2,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Greatclub,,true,,,,,true,,,,rare
+flame_tongue_handaxe,Flame Tongue (Handaxe),simple,1,6,,slashing,,true,,,,true,,,20,60,,,Vex,2,4005,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Handaxe,,true,,,,,true,,,,rare
+flame_tongue_javelin,Flame Tongue (Javelin),simple,1,6,,piercing,,,,,,true,,,30,120,,,Slow,2,4000.5,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Javelin,,true,,,,,true,,,,rare
+flame_tongue_light_hammer,Flame Tongue (Light hammer),simple,1,4,,bludgeoning,,true,,,,true,,,20,60,,,Nick,2,4002,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Light hammer,,true,,,,,true,,,,rare
+flame_tongue_mace,Flame Tongue (Mace),simple,1,6,,bludgeoning,,,,,,,,,,,,,Sap,4,4005,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Mace,,true,,,,,true,,,,rare
+flame_tongue_quarterstaff,Flame Tongue (Quarterstaff),simple,1,6,,bludgeoning,,,,,8,,,,,,,,Topple,4,4000.2,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Quarterstaff,,true,,,,,true,,,,rare
+flame_tongue_sickle,Flame Tongue (Sickle),simple,1,4,,slashing,,true,,,,,,,,,,,Nick,2,4001,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Sickle,,true,,,,,true,,,,rare
+flame_tongue_spear,Flame Tongue (Spear),simple,1,6,,piercing,,,,,8,true,,,20,60,,,Sap,3,4001,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Spear,,true,,,,,true,,,,rare
+flame_tongue_battleaxe,Flame Tongue (Battleaxe),martial,1,8,,slashing,,,,,10,,,,,,,,Topple,4,4010,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Battleaxe,,true,,,,,true,,,,rare
+flame_tongue_flail,Flame Tongue (Flail),martial,1,8,,bludgeoning,,,,,,,,,,,,,Sap,2,4010,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Flail,,true,,,,,true,,,,rare
+flame_tongue_glaive,Flame Tongue (Glaive),martial,1,10,,slashing,,,true,true,,,,10,,,,,Graze,6,4020,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Glaive,,true,,,,,true,,,,rare
+flame_tongue_greataxe,Flame Tongue (Greataxe),martial,1,12,,slashing,,,true,true,,,,,,,,,Cleave,7,4030,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Greataxe,,true,,,,,true,,,,rare
+flame_tongue_greatsword,Flame Tongue (Greatsword),martial,2,6,,slashing,,,true,true,,,,,,,,,Graze,6,4050,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Greatsword,,true,,,,,true,,,,rare
+flame_tongue_halberd,Flame Tongue (Halberd),martial,1,10,,slashing,,,true,true,,,,10,,,,,Cleave,6,4020,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Halberd,,true,,,,,true,,,,rare
+flame_tongue_lance,Flame Tongue (Lance),martial,1,10,,piercing,,,true,true,,,,10,,,,,Topple,6,4010,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Lance,,true,,,,,true,,,,rare
+flame_tongue_longsword,Flame Tongue (Longsword),martial,1,8,,slashing,,,,,10,,,,,,,,Sap,3,4015,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Longsword,,true,,,,,true,,,,rare
+flame_tongue_maul,Flame Tongue (Maul),martial,2,6,,bludgeoning,,,true,true,,,,,,,,,Topple,10,4010,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Maul,,true,,,,,true,,,,rare
+flame_tongue_morningstar,Flame Tongue (Morningstar),martial,1,8,,piercing,,,,,,,,,,,,,Sap,4,4015,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Morningstar,,true,,,,,true,,,,rare
+flame_tongue_pike,Flame Tongue (Pike),martial,1,10,,piercing,,,true,true,,,,10,,,,,Push,18,4005,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Pike,,true,,,,,true,,,,rare
+flame_tongue_rapier,Flame Tongue (Rapier),martial,1,8,,piercing,true,,,,,,,,,,,,Vex,2,4025,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Rapier,,true,,,,,true,,,,rare
+flame_tongue_scimitar,Flame Tongue (Scimitar),martial,1,6,,slashing,true,true,,,,,,,,,,,Nick,3,4025,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Scimitar,,true,,,,,true,,,,rare
+flame_tongue_shortsword,Flame Tongue (Shortsword),martial,1,6,,piercing,true,true,,,,,,,,,,,Vex,2,4010,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Shortsword,,true,,,,,true,,,,rare
+flame_tongue_trident,Flame Tongue (Trident),martial,1,8,,piercing,,,,,10,true,,,20,60,,,Topple,4,4005,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Trident,,true,,,,,true,,,,rare
+flame_tongue_warhammer,Flame Tongue (Warhammer),martial,1,8,,bludgeoning,,,,,10,,,,,,,,Push,5,4015,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Warhammer,,true,,,,,true,,,,rare
+flame_tongue_war_pick,Flame Tongue (War pick),martial,1,8,,piercing,,,,,10,,,,,,,,Sap,2,4005,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",War pick,,true,,,,,true,,,,rare
+flame_tongue_whip,Flame Tongue (Whip),martial,1,4,,slashing,true,,,,,,,10,,,,,Slow,3,4002,"While holding this magic weapon, you can take a Bonus Action and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a Bonus Action to issue the command again or until you drop, stow, or sheathe the weapon.",Whip,,true,,,,,true,,,,rare
+frost_brand_glaive,Frost Brand (Glaive),martial,1,10,,slashing,,,true,true,,,,10,,,,,Graze,6,40020,"When you hit with an attack roll using this magic weapon, the target takes an extra 1d6 Cold damage. In addition, while you hold the weapon, you have Resistance to Fire damage.
+
+In freezing temperatures, the weapon sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.
+
+When you draw this weapon, you can extinguish all nonmagical flames within 30 feet of yourself. Once used, this property can’t be used again for 1 hour.",Glaive,,true,,,fire,,true,,,,very rare
+frost_brand_greatsword,Frost Brand (Greatsword),martial,2,6,,slashing,,,true,true,,,,,,,,,Graze,6,40050,"When you hit with an attack roll using this magic weapon, the target takes an extra 1d6 Cold damage. In addition, while you hold the weapon, you have Resistance to Fire damage.
+
+In freezing temperatures, the weapon sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.
+
+When you draw this weapon, you can extinguish all nonmagical flames within 30 feet of yourself. Once used, this property can’t be used again for 1 hour.",Greatsword,,true,,,fire,,true,,,,very rare
+frost_brand_longsword,Frost Brand (Longsword),martial,1,8,,slashing,,,,,10,,,,,,,,Sap,3,40015,"When you hit with an attack roll using this magic weapon, the target takes an extra 1d6 Cold damage. In addition, while you hold the weapon, you have Resistance to Fire damage.
+
+In freezing temperatures, the weapon sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.
+
+When you draw this weapon, you can extinguish all nonmagical flames within 30 feet of yourself. Once used, this property can’t be used again for 1 hour.",Longsword,,true,,,fire,,true,,,,very rare
+frost_brand_rapier,Frost Brand (Rapier),martial,1,8,,piercing,true,,,,,,,,,,,,Vex,2,40025,"When you hit with an attack roll using this magic weapon, the target takes an extra 1d6 Cold damage. In addition, while you hold the weapon, you have Resistance to Fire damage.
+
+In freezing temperatures, the weapon sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.
+
+When you draw this weapon, you can extinguish all nonmagical flames within 30 feet of yourself. Once used, this property can’t be used again for 1 hour.",Rapier,,true,,,fire,,true,,,,very rare
+frost_brand_scimitar,Frost Brand (Scimitar),martial,1,6,,slashing,true,true,,,,,,,,,,,Nick,3,40025,"When you hit with an attack roll using this magic weapon, the target takes an extra 1d6 Cold damage. In addition, while you hold the weapon, you have Resistance to Fire damage.
+
+In freezing temperatures, the weapon sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.
+
+When you draw this weapon, you can extinguish all nonmagical flames within 30 feet of yourself. Once used, this property can’t be used again for 1 hour.",Scimitar,,true,,,fire,,true,,,,very rare
+frost_brand_shortsword,Frost Brand (Shortsword),martial,1,6,,piercing,true,true,,,,,,,,,,,Vex,2,40010,"When you hit with an attack roll using this magic weapon, the target takes an extra 1d6 Cold damage. In addition, while you hold the weapon, you have Resistance to Fire damage.
+
+In freezing temperatures, the weapon sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.
+
+When you draw this weapon, you can extinguish all nonmagical flames within 30 feet of yourself. Once used, this property can’t be used again for 1 hour.",Shortsword,,true,,,fire,,true,,,,very rare
+giant_slayer_club,Giant Slayer (Club),simple,1,4,,bludgeoning,,true,,,,,,,,,,,Slow,2,4000.1,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Club,1,,,,,,true,,,,rare
+giant_slayer_dagger,Giant Slayer (Dagger),simple,1,4,,piercing,true,true,,,,true,,,20,60,,,Nick,1,4002,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Dagger,1,,,,,,true,,,,rare
+giant_slayer_greatclub,Giant Slayer (Greatclub),simple,1,8,,bludgeoning,,,,true,,,,,,,,,Push,10,4000.2,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Greatclub,1,,,,,,true,,,,rare
+giant_slayer_handaxe,Giant Slayer (Handaxe),simple,1,6,,slashing,,true,,,,true,,,20,60,,,Vex,2,4005,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Handaxe,1,,,,,,true,,,,rare
+giant_slayer_javelin,Giant Slayer (Javelin),simple,1,6,,piercing,,,,,,true,,,30,120,,,Slow,2,4000.5,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Javelin,1,,,,,,true,,,,rare
+giant_slayer_light_hammer,Giant Slayer (Light hammer),simple,1,4,,bludgeoning,,true,,,,true,,,20,60,,,Nick,2,4002,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Light hammer,1,,,,,,true,,,,rare
+giant_slayer_mace,Giant Slayer (Mace),simple,1,6,,bludgeoning,,,,,,,,,,,,,Sap,4,4005,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Mace,1,,,,,,true,,,,rare
+giant_slayer_quarterstaff,Giant Slayer (Quarterstaff),simple,1,6,,bludgeoning,,,,,8,,,,,,,,Topple,4,4000.2,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Quarterstaff,1,,,,,,true,,,,rare
+giant_slayer_sickle,Giant Slayer (Sickle),simple,1,4,,slashing,,true,,,,,,,,,,,Nick,2,4001,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Sickle,1,,,,,,true,,,,rare
+giant_slayer_spear,Giant Slayer (Spear),simple,1,6,,piercing,,,,,8,true,,,20,60,,,Sap,3,4001,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Spear,1,,,,,,true,,,,rare
+giant_slayer_dart,Giant Slayer (Dart),simple,1,4,,piercing,true,,,,,true,true,,20,60,,,Vex,0.25,4000.05,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Dart,1,,,,,,true,,,,rare
+giant_slayer_light_crossbow,Giant Slayer (Light crossbow),simple,1,8,,piercing,,,,true,,,true,,80,320,Bolt,true,Slow,5,4025,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Light crossbow,1,,,,,,true,,,,rare
+giant_slayer_shortbow,Giant Slayer (Shortbow),simple,1,6,,piercing,,,,true,,,true,,80,320,Arrow,,Vex,2,4025,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Shortbow,1,,,,,,true,,,,rare
+giant_slayer_sling,Giant Slayer (Sling),simple,1,4,,bludgeoning,,,,,,,true,,30,120,Bullet,,Slow,0,4000.1,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Sling,1,,,,,,true,,,,rare
+giant_slayer_battleaxe,Giant Slayer (Battleaxe),martial,1,8,,slashing,,,,,10,,,,,,,,Topple,4,4010,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Battleaxe,1,,,,,,true,,,,rare
+giant_slayer_flail,Giant Slayer (Flail),martial,1,8,,bludgeoning,,,,,,,,,,,,,Sap,2,4010,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Flail,1,,,,,,true,,,,rare
+giant_slayer_glaive,Giant Slayer (Glaive),martial,1,10,,slashing,,,true,true,,,,10,,,,,Graze,6,4020,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Glaive,1,,,,,,true,,,,rare
+giant_slayer_greataxe,Giant Slayer (Greataxe),martial,1,12,,slashing,,,true,true,,,,,,,,,Cleave,7,4030,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Greataxe,1,,,,,,true,,,,rare
+giant_slayer_greatsword,Giant Slayer (Greatsword),martial,2,6,,slashing,,,true,true,,,,,,,,,Graze,6,4050,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Greatsword,1,,,,,,true,,,,rare
+giant_slayer_halberd,Giant Slayer (Halberd),martial,1,10,,slashing,,,true,true,,,,10,,,,,Cleave,6,4020,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Halberd,1,,,,,,true,,,,rare
+giant_slayer_lance,Giant Slayer (Lance),martial,1,10,,piercing,,,true,true,,,,10,,,,,Topple,6,4010,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Lance,1,,,,,,true,,,,rare
+giant_slayer_longsword,Giant Slayer (Longsword),martial,1,8,,slashing,,,,,10,,,,,,,,Sap,3,4015,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Longsword,1,,,,,,true,,,,rare
+giant_slayer_maul,Giant Slayer (Maul),martial,2,6,,bludgeoning,,,true,true,,,,,,,,,Topple,10,4010,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Maul,1,,,,,,true,,,,rare
+giant_slayer_morningstar,Giant Slayer (Morningstar),martial,1,8,,piercing,,,,,,,,,,,,,Sap,4,4015,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Morningstar,1,,,,,,true,,,,rare
+giant_slayer_pike,Giant Slayer (Pike),martial,1,10,,piercing,,,true,true,,,,10,,,,,Push,18,4005,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Pike,1,,,,,,true,,,,rare
+giant_slayer_rapier,Giant Slayer (Rapier),martial,1,8,,piercing,true,,,,,,,,,,,,Vex,2,4025,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Rapier,1,,,,,,true,,,,rare
+giant_slayer_scimitar,Giant Slayer (Scimitar),martial,1,6,,slashing,true,true,,,,,,,,,,,Nick,3,4025,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Scimitar,1,,,,,,true,,,,rare
+giant_slayer_shortsword,Giant Slayer (Shortsword),martial,1,6,,piercing,true,true,,,,,,,,,,,Vex,2,4010,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Shortsword,1,,,,,,true,,,,rare
+giant_slayer_trident,Giant Slayer (Trident),martial,1,8,,piercing,,,,,10,true,,,20,60,,,Topple,4,4005,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Trident,1,,,,,,true,,,,rare
+giant_slayer_warhammer,Giant Slayer (Warhammer),martial,1,8,,bludgeoning,,,,,10,,,,,,,,Push,5,4015,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Warhammer,1,,,,,,true,,,,rare
+giant_slayer_war_pick,Giant Slayer (War pick),martial,1,8,,piercing,,,,,10,,,,,,,,Sap,2,4005,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",War pick,1,,,,,,true,,,,rare
+giant_slayer_whip,Giant Slayer (Whip),martial,1,4,,slashing,true,,,,,,,10,,,,,Slow,3,4002,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Whip,1,,,,,,true,,,,rare
+giant_slayer_blowgun,Giant Slayer (Blowgun),martial,0,,1,piercing,,,,,,,true,,25,100,Needle,true,Vex,1,4010,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Blowgun,1,,,,,,true,,,,rare
+giant_slayer_hand_crossbow,Giant Slayer (Hand crossbow),martial,1,6,,piercing,,true,,,,,true,,30,120,Bolt,true,Vex,3,4075,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Hand crossbow,1,,,,,,true,,,,rare
+giant_slayer_heavy_crossbow,Giant Slayer (Heavy crossbow),martial,1,10,,piercing,,,true,true,,,true,,100,400,Bolt,true,Push,18,4050,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Heavy crossbow,1,,,,,,true,,,,rare
+giant_slayer_longbow,Giant Slayer (Longbow),martial,1,8,,piercing,,,true,true,,,true,,150,600,Arrow,,Slow,2,4050,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Longbow,1,,,,,,true,,,,rare
+giant_slayer_musket,Giant Slayer (Musket),martial,1,12,,piercing,,,,true,,,true,,40,120,Bullet,true,Slow,10,4500,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Musket,1,,,,,,true,,,,rare
+giant_slayer_pistol,Giant Slayer (Pistol),martial,1,10,,piercing,,,,,,,true,,30,90,Bullet,true,Vex,3,4250,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+When you hit a Giant with this weapon, the Giant takes an extra 2d6 damage of the weapon’s type and must succeed on a DC 15 Strength saving throw or have the Prone condition.",Pistol,1,,,,,,true,,,,rare
+hammer_of_thunderbolts_maul,Hammer of Thunderbolts (Maul),martial,2,6,,bludgeoning,,,true,true,,,,,,,,,Topple,10,200010,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon has 5 charges. You can expend 1 charge and make a ranged attack with the weapon, hurling it as if it had the Thrown property with a normal range of 20 feet and a long range of 60 feet. If the attack hits, the weapon unleashes a thunderclap audible out to 300 feet. The target and every creature within 30 feet of it other than you must succeed on a DC 17 Constitution saving throw or have the Stunned condition until the end of your next turn. Immediately after hitting or missing, the weapon flies back to your hand. The weapon regains 1d4 + 1 expended charges daily at dawn.
+
+**Giant’s Bane.** While you are attuned to the weapon and wearing either a Belt of Giant Strength or Gauntlets of Ogre Power to which you are also attuned, you gain the following benefits: Giants’ Bane. When you roll a 20 on the d20 for an attack roll made with this weapon against a Giant, the creature must succeed on a DC 17 Constitution saving throw or die. Might of Giants. The Strength score bestowed by your Belt of Giant Strength or Gauntlets of Ogre Power increases by 4, to a maximum of 30.",Maul,1,true,,,,,true,5,1d4 + 1 expended charges daily at dawn,,legendary
+hammer_of_thunderbolts_warhammer,Hammer of Thunderbolts (Warhammer),martial,1,8,,bludgeoning,,,,,10,,,,,,,,Push,5,200015,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+
+The weapon has 5 charges. You can expend 1 charge and make a ranged attack with the weapon, hurling it as if it had the Thrown property with a normal range of 20 feet and a long range of 60 feet. If the attack hits, the weapon unleashes a thunderclap audible out to 300 feet. The target and every creature within 30 feet of it other than you must succeed on a DC 17 Constitution saving throw or have the Stunned condition until the end of your next turn. Immediately after hitting or missing, the weapon flies back to your hand. The weapon regains 1d4 + 1 expended charges daily at dawn.
+
+**Giant’s Bane.** While you are attuned to the weapon and wearing either a Belt of Giant Strength or Gauntlets of Ogre Power to which you are also attuned, you gain the following benefits: Giants’ Bane. When you roll a 20 on the d20 for an attack roll made with this weapon against a Giant, the creature must succeed on a DC 17 Constitution saving throw or die. Might of Giants. The Strength score bestowed by your Belt of Giant Strength or Gauntlets of Ogre Power increases by 4, to a maximum of 30.",Warhammer,1,true,,,,,true,5,1d4 + 1 expended charges daily at dawn,,legendary
+holy_avenger_club,Holy Avenger (Club),simple,1,4,,bludgeoning,,true,,,,,,,,,,,Slow,2,200000.1,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Club,3,true,paladin,,,,true,,,,legendary
+holy_avenger_dagger,Holy Avenger (Dagger),simple,1,4,,piercing,true,true,,,,true,,,20,60,,,Nick,1,200002,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Dagger,3,true,paladin,,,,true,,,,legendary
+holy_avenger_greatclub,Holy Avenger (Greatclub),simple,1,8,,bludgeoning,,,,true,,,,,,,,,Push,10,200000.2,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Greatclub,3,true,paladin,,,,true,,,,legendary
+holy_avenger_handaxe,Holy Avenger (Handaxe),simple,1,6,,slashing,,true,,,,true,,,20,60,,,Vex,2,200005,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Handaxe,3,true,paladin,,,,true,,,,legendary
+holy_avenger_javelin,Holy Avenger (Javelin),simple,1,6,,piercing,,,,,,true,,,30,120,,,Slow,2,200000.5,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Javelin,3,true,paladin,,,,true,,,,legendary
+holy_avenger_light_hammer,Holy Avenger (Light hammer),simple,1,4,,bludgeoning,,true,,,,true,,,20,60,,,Nick,2,200002,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Light hammer,3,true,paladin,,,,true,,,,legendary
+holy_avenger_mace,Holy Avenger (Mace),simple,1,6,,bludgeoning,,,,,,,,,,,,,Sap,4,200005,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Mace,3,true,paladin,,,,true,,,,legendary
+holy_avenger_quarterstaff,Holy Avenger (Quarterstaff),simple,1,6,,bludgeoning,,,,,8,,,,,,,,Topple,4,200000.2,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Quarterstaff,3,true,paladin,,,,true,,,,legendary
+holy_avenger_sickle,Holy Avenger (Sickle),simple,1,4,,slashing,,true,,,,,,,,,,,Nick,2,200001,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Sickle,3,true,paladin,,,,true,,,,legendary
+holy_avenger_spear,Holy Avenger (Spear),simple,1,6,,piercing,,,,,8,true,,,20,60,,,Sap,3,200001,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Spear,3,true,paladin,,,,true,,,,legendary
+holy_avenger_dart,Holy Avenger (Dart),simple,1,4,,piercing,true,,,,,true,true,,20,60,,,Vex,0.25,200000.05,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Dart,3,true,paladin,,,,true,,,,legendary
+holy_avenger_light_crossbow,Holy Avenger (Light crossbow),simple,1,8,,piercing,,,,true,,,true,,80,320,Bolt,true,Slow,5,200025,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Light crossbow,3,true,paladin,,,,true,,,,legendary
+holy_avenger_shortbow,Holy Avenger (Shortbow),simple,1,6,,piercing,,,,true,,,true,,80,320,Arrow,,Vex,2,200025,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Shortbow,3,true,paladin,,,,true,,,,legendary
+holy_avenger_sling,Holy Avenger (Sling),simple,1,4,,bludgeoning,,,,,,,true,,30,120,Bullet,,Slow,0,200000.1,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Sling,3,true,paladin,,,,true,,,,legendary
+holy_avenger_battleaxe,Holy Avenger (Battleaxe),martial,1,8,,slashing,,,,,10,,,,,,,,Topple,4,200010,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Battleaxe,3,true,paladin,,,,true,,,,legendary
+holy_avenger_flail,Holy Avenger (Flail),martial,1,8,,bludgeoning,,,,,,,,,,,,,Sap,2,200010,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Flail,3,true,paladin,,,,true,,,,legendary
+holy_avenger_glaive,Holy Avenger (Glaive),martial,1,10,,slashing,,,true,true,,,,10,,,,,Graze,6,200020,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Glaive,3,true,paladin,,,,true,,,,legendary
+holy_avenger_greataxe,Holy Avenger (Greataxe),martial,1,12,,slashing,,,true,true,,,,,,,,,Cleave,7,200030,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Greataxe,3,true,paladin,,,,true,,,,legendary
+holy_avenger_greatsword,Holy Avenger (Greatsword),martial,2,6,,slashing,,,true,true,,,,,,,,,Graze,6,200050,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Greatsword,3,true,paladin,,,,true,,,,legendary
+holy_avenger_halberd,Holy Avenger (Halberd),martial,1,10,,slashing,,,true,true,,,,10,,,,,Cleave,6,200020,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Halberd,3,true,paladin,,,,true,,,,legendary
+holy_avenger_lance,Holy Avenger (Lance),martial,1,10,,piercing,,,true,true,,,,10,,,,,Topple,6,200010,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Lance,3,true,paladin,,,,true,,,,legendary
+holy_avenger_longsword,Holy Avenger (Longsword),martial,1,8,,slashing,,,,,10,,,,,,,,Sap,3,200015,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Longsword,3,true,paladin,,,,true,,,,legendary
+holy_avenger_maul,Holy Avenger (Maul),martial,2,6,,bludgeoning,,,true,true,,,,,,,,,Topple,10,200010,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Maul,3,true,paladin,,,,true,,,,legendary
+holy_avenger_morningstar,Holy Avenger (Morningstar),martial,1,8,,piercing,,,,,,,,,,,,,Sap,4,200015,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Morningstar,3,true,paladin,,,,true,,,,legendary
+holy_avenger_pike,Holy Avenger (Pike),martial,1,10,,piercing,,,true,true,,,,10,,,,,Push,18,200005,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Pike,3,true,paladin,,,,true,,,,legendary
+holy_avenger_rapier,Holy Avenger (Rapier),martial,1,8,,piercing,true,,,,,,,,,,,,Vex,2,200025,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Rapier,3,true,paladin,,,,true,,,,legendary
+holy_avenger_scimitar,Holy Avenger (Scimitar),martial,1,6,,slashing,true,true,,,,,,,,,,,Nick,3,200025,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Scimitar,3,true,paladin,,,,true,,,,legendary
+holy_avenger_shortsword,Holy Avenger (Shortsword),martial,1,6,,piercing,true,true,,,,,,,,,,,Vex,2,200010,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Shortsword,3,true,paladin,,,,true,,,,legendary
+holy_avenger_trident,Holy Avenger (Trident),martial,1,8,,piercing,,,,,10,true,,,20,60,,,Topple,4,200005,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Trident,3,true,paladin,,,,true,,,,legendary
+holy_avenger_warhammer,Holy Avenger (Warhammer),martial,1,8,,bludgeoning,,,,,10,,,,,,,,Push,5,200015,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Warhammer,3,true,paladin,,,,true,,,,legendary
+holy_avenger_war_pick,Holy Avenger (War pick),martial,1,8,,piercing,,,,,10,,,,,,,,Sap,2,200005,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",War pick,3,true,paladin,,,,true,,,,legendary
+holy_avenger_whip,Holy Avenger (Whip),martial,1,4,,slashing,true,,,,,,,10,,,,,Slow,3,200002,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Whip,3,true,paladin,,,,true,,,,legendary
+holy_avenger_blowgun,Holy Avenger (Blowgun),martial,0,,1,piercing,,,,,,,true,,25,100,Needle,true,Vex,1,200010,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Blowgun,3,true,paladin,,,,true,,,,legendary
+holy_avenger_hand_crossbow,Holy Avenger (Hand crossbow),martial,1,6,,piercing,,true,,,,,true,,30,120,Bolt,true,Vex,3,200075,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Hand crossbow,3,true,paladin,,,,true,,,,legendary
+holy_avenger_heavy_crossbow,Holy Avenger (Heavy crossbow),martial,1,10,,piercing,,,true,true,,,true,,100,400,Bolt,true,Push,18,200050,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Heavy crossbow,3,true,paladin,,,,true,,,,legendary
+holy_avenger_longbow,Holy Avenger (Longbow),martial,1,8,,piercing,,,true,true,,,true,,150,600,Arrow,,Slow,2,200050,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Longbow,3,true,paladin,,,,true,,,,legendary
+holy_avenger_musket,Holy Avenger (Musket),martial,1,12,,piercing,,,,true,,,true,,40,120,Bullet,true,Slow,10,200500,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Musket,3,true,paladin,,,,true,,,,legendary
+holy_avenger_pistol,Holy Avenger (Pistol),martial,1,10,,piercing,,,,,,,true,,30,90,Bullet,true,Vex,3,200250,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
+
+While you hold the drawn weapon, it creates a 10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",Pistol,3,true,paladin,,,,true,,,,legendary
+javelin_of_lightning,Javelin of Lightning,simple,1,6,,piercing,,,,,,true,,,30,120,,,Slow,2,400.5,"Each time you make an attack roll with this magic weapon and hit, you can have it deal Lightning damage instead of Piercing damage.
+
+**Lightning Bolt.** When you throw this weapon at a target no farther than 120 feet from you, you can forgo making a ranged attack roll and instead turn the weapon into a bolt of lightning. This bolt forms a 5-foot-wide Line between you and the target. The target and each other creature in the Line (excluding you) makes a DC 13 Dexterity saving throw, taking 4d6 Lightning damage on a failed save or half as much damage on a successful one. Immediately after dealing this damage, the weapon reappears in your hand. This property can’t be used again until the next dawn.",Javelin,,,,,,,true,,,,uncommon
+luck_blade_glaive,Luck Blade (Glaive),martial,1,10,,slashing,,,true,true,,,,10,,,,,Graze,6,200020,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. While the weapon is on your person, you also gain a +1 bonus to saving throws.
+
+**Luck.** If the weapon is on your person, you can call on its luck (no action required) to reroll one failed D20 Test if you don’t have the Incapacitated condition. You must use the second roll. Once used, this property can’t be used again until the next dawn.
+
+**Wish.** The weapon has 1d3 charges. While holding it, you can expend 1 charge and cast Wish from it. Once used, this property can’t be used again until the next dawn. The weapon loses this property if it has no charges.",Glaive,1,true,,carried,,luck_blade,true,,,,legendary
+luck_blade_greatsword,Luck Blade (Greatsword),martial,2,6,,slashing,,,true,true,,,,,,,,,Graze,6,200050,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. While the weapon is on your person, you also gain a +1 bonus to saving throws.
+
+**Luck.** If the weapon is on your person, you can call on its luck (no action required) to reroll one failed D20 Test if you don’t have the Incapacitated condition. You must use the second roll. Once used, this property can’t be used again until the next dawn.
+
+**Wish.** The weapon has 1d3 charges. While holding it, you can expend 1 charge and cast Wish from it. Once used, this property can’t be used again until the next dawn. The weapon loses this property if it has no charges.",Greatsword,1,true,,carried,,luck_blade,true,,,,legendary
+luck_blade_longsword,Luck Blade (Longsword),martial,1,8,,slashing,,,,,10,,,,,,,,Sap,3,200015,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. While the weapon is on your person, you also gain a +1 bonus to saving throws.
+
+**Luck.** If the weapon is on your person, you can call on its luck (no action required) to reroll one failed D20 Test if you don’t have the Incapacitated condition. You must use the second roll. Once used, this property can’t be used again until the next dawn.
+
+**Wish.** The weapon has 1d3 charges. While holding it, you can expend 1 charge and cast Wish from it. Once used, this property can’t be used again until the next dawn. The weapon loses this property if it has no charges.",Longsword,1,true,,carried,,luck_blade,true,,,,legendary
+luck_blade_rapier,Luck Blade (Rapier),martial,1,8,,piercing,true,,,,,,,,,,,,Vex,2,200025,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. While the weapon is on your person, you also gain a +1 bonus to saving throws.
+
+**Luck.** If the weapon is on your person, you can call on its luck (no action required) to reroll one failed D20 Test if you don’t have the Incapacitated condition. You must use the second roll. Once used, this property can’t be used again until the next dawn.
+
+**Wish.** The weapon has 1d3 charges. While holding it, you can expend 1 charge and cast Wish from it. Once used, this property can’t be used again until the next dawn. The weapon loses this property if it has no charges.",Rapier,1,true,,carried,,luck_blade,true,,,,legendary
+luck_blade_scimitar,Luck Blade (Scimitar),martial,1,6,,slashing,true,true,,,,,,,,,,,Nick,3,200025,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. While the weapon is on your person, you also gain a +1 bonus to saving throws.
+
+**Luck.** If the weapon is on your person, you can call on its luck (no action required) to reroll one failed D20 Test if you don’t have the Incapacitated condition. You must use the second roll. Once used, this property can’t be used again until the next dawn.
+
+**Wish.** The weapon has 1d3 charges. While holding it, you can expend 1 charge and cast Wish from it. Once used, this property can’t be used again until the next dawn. The weapon loses this property if it has no charges.",Scimitar,1,true,,carried,,luck_blade,true,,,,legendary
+luck_blade_sickle,Luck Blade (Sickle),simple,1,4,,slashing,,true,,,,,,,,,,,Nick,2,200001,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. While the weapon is on your person, you also gain a +1 bonus to saving throws.
+
+**Luck.** If the weapon is on your person, you can call on its luck (no action required) to reroll one failed D20 Test if you don’t have the Incapacitated condition. You must use the second roll. Once used, this property can’t be used again until the next dawn.
+
+**Wish.** The weapon has 1d3 charges. While holding it, you can expend 1 charge and cast Wish from it. Once used, this property can’t be used again until the next dawn. The weapon loses this property if it has no charges.",Sickle,1,true,,carried,,luck_blade,true,,,,legendary
+luck_blade_shortsword,Luck Blade (Shortsword),martial,1,6,,piercing,true,true,,,,,,,,,,,Vex,2,200010,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. While the weapon is on your person, you also gain a +1 bonus to saving throws.
+
+**Luck.** If the weapon is on your person, you can call on its luck (no action required) to reroll one failed D20 Test if you don’t have the Incapacitated condition. You must use the second roll. Once used, this property can’t be used again until the next dawn.
+
+**Wish.** The weapon has 1d3 charges. While holding it, you can expend 1 charge and cast Wish from it. Once used, this property can’t be used again until the next dawn. The weapon loses this property if it has no charges.",Shortsword,1,true,,carried,,luck_blade,true,,,,legendary
+mace_of_disruption,Mace of Disruption,simple,1,6,,bludgeoning,,,,,,,,,,,,,Sap,4,4005,"When you hit a Fiend or an Undead with this magic weapon, that creature takes an extra 2d6 Radiant damage. If the target has 25 Hit Points or fewer after taking this damage, it must succeed on a DC 15 Wisdom saving throw or be destroyed. On a successful save, the creature has the Frightened condition until the end of your next turn.
+
+**Light.** While you hold this weapon, it sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet.",Mace,,true,,,,,true,,,,rare
+mace_of_smiting,Mace of Smiting,simple,1,6,,bludgeoning,,,,,,,,,,,,,Sap,4,4005,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. The bonus increases to +3 when you use the weapon to attack a Construct.
+
+When you roll a 20 on an attack roll made with this weapon, the target takes an extra 7 Bludgeoning damage, or 14 Bludgeoning damage if it’s a Construct. If a Construct has 25 Hit Points or fewer after taking this damage, it is destroyed.",Mace,1,,,,,,true,,,,rare
+mace_of_terror,Mace of Terror,simple,1,6,,bludgeoning,,,,,,,,,,,,,Sap,4,4005,"This magic weapon has 3 charges and regains 1d3 expended charges daily at dawn. While holding the weapon, you can take a Magic action and expend 1 charge to release a wave of terror from it. Each creature of your choice within 30 feet of you must succeed on a DC 15 Wisdom saving throw or have the Frightened condition for 1 minute. While Frightened in this way, a creature must spend its turns trying to move as far away from you as it can, and it can’t make Opportunity Attacks. For its action, it can use only the Dash action or try to escape from an effect that prevents it from moving. If it has nowhere it can move, the creature can take the Dodge action. At the end of each of its turns, a creature repeats the save, ending the effect on itself on a success.",Mace,,true,,,,,true,3,1d3 expended charges daily at dawn,,rare
+nine_lives_stealer_club,Nine Lives Stealer (Club),simple,1,4,,bludgeoning,,true,,,,,,,,,,,Slow,2,40000.1,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Club,2,true,,,,,true,,,,very rare
+nine_lives_stealer_dagger,Nine Lives Stealer (Dagger),simple,1,4,,piercing,true,true,,,,true,,,20,60,,,Nick,1,40002,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Dagger,2,true,,,,,true,,,,very rare
+nine_lives_stealer_greatclub,Nine Lives Stealer (Greatclub),simple,1,8,,bludgeoning,,,,true,,,,,,,,,Push,10,40000.2,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Greatclub,2,true,,,,,true,,,,very rare
+nine_lives_stealer_handaxe,Nine Lives Stealer (Handaxe),simple,1,6,,slashing,,true,,,,true,,,20,60,,,Vex,2,40005,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Handaxe,2,true,,,,,true,,,,very rare
+nine_lives_stealer_javelin,Nine Lives Stealer (Javelin),simple,1,6,,piercing,,,,,,true,,,30,120,,,Slow,2,40000.5,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Javelin,2,true,,,,,true,,,,very rare
+nine_lives_stealer_light_hammer,Nine Lives Stealer (Light hammer),simple,1,4,,bludgeoning,,true,,,,true,,,20,60,,,Nick,2,40002,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Light hammer,2,true,,,,,true,,,,very rare
+nine_lives_stealer_mace,Nine Lives Stealer (Mace),simple,1,6,,bludgeoning,,,,,,,,,,,,,Sap,4,40005,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Mace,2,true,,,,,true,,,,very rare
+nine_lives_stealer_quarterstaff,Nine Lives Stealer (Quarterstaff),simple,1,6,,bludgeoning,,,,,8,,,,,,,,Topple,4,40000.2,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Quarterstaff,2,true,,,,,true,,,,very rare
+nine_lives_stealer_sickle,Nine Lives Stealer (Sickle),simple,1,4,,slashing,,true,,,,,,,,,,,Nick,2,40001,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Sickle,2,true,,,,,true,,,,very rare
+nine_lives_stealer_spear,Nine Lives Stealer (Spear),simple,1,6,,piercing,,,,,8,true,,,20,60,,,Sap,3,40001,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Spear,2,true,,,,,true,,,,very rare
+nine_lives_stealer_dart,Nine Lives Stealer (Dart),simple,1,4,,piercing,true,,,,,true,true,,20,60,,,Vex,0.25,40000.05,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Dart,2,true,,,,,true,,,,very rare
+nine_lives_stealer_light_crossbow,Nine Lives Stealer (Light crossbow),simple,1,8,,piercing,,,,true,,,true,,80,320,Bolt,true,Slow,5,40025,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Light crossbow,2,true,,,,,true,,,,very rare
+nine_lives_stealer_shortbow,Nine Lives Stealer (Shortbow),simple,1,6,,piercing,,,,true,,,true,,80,320,Arrow,,Vex,2,40025,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Shortbow,2,true,,,,,true,,,,very rare
+nine_lives_stealer_sling,Nine Lives Stealer (Sling),simple,1,4,,bludgeoning,,,,,,,true,,30,120,Bullet,,Slow,0,40000.1,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Sling,2,true,,,,,true,,,,very rare
+nine_lives_stealer_battleaxe,Nine Lives Stealer (Battleaxe),martial,1,8,,slashing,,,,,10,,,,,,,,Topple,4,40010,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Battleaxe,2,true,,,,,true,,,,very rare
+nine_lives_stealer_flail,Nine Lives Stealer (Flail),martial,1,8,,bludgeoning,,,,,,,,,,,,,Sap,2,40010,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Flail,2,true,,,,,true,,,,very rare
+nine_lives_stealer_glaive,Nine Lives Stealer (Glaive),martial,1,10,,slashing,,,true,true,,,,10,,,,,Graze,6,40020,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Glaive,2,true,,,,,true,,,,very rare
+nine_lives_stealer_greataxe,Nine Lives Stealer (Greataxe),martial,1,12,,slashing,,,true,true,,,,,,,,,Cleave,7,40030,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Greataxe,2,true,,,,,true,,,,very rare
+nine_lives_stealer_greatsword,Nine Lives Stealer (Greatsword),martial,2,6,,slashing,,,true,true,,,,,,,,,Graze,6,40050,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Greatsword,2,true,,,,,true,,,,very rare
+nine_lives_stealer_halberd,Nine Lives Stealer (Halberd),martial,1,10,,slashing,,,true,true,,,,10,,,,,Cleave,6,40020,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Halberd,2,true,,,,,true,,,,very rare
+nine_lives_stealer_lance,Nine Lives Stealer (Lance),martial,1,10,,piercing,,,true,true,,,,10,,,,,Topple,6,40010,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Lance,2,true,,,,,true,,,,very rare
+nine_lives_stealer_longsword,Nine Lives Stealer (Longsword),martial,1,8,,slashing,,,,,10,,,,,,,,Sap,3,40015,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Longsword,2,true,,,,,true,,,,very rare
+nine_lives_stealer_maul,Nine Lives Stealer (Maul),martial,2,6,,bludgeoning,,,true,true,,,,,,,,,Topple,10,40010,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Maul,2,true,,,,,true,,,,very rare
+nine_lives_stealer_morningstar,Nine Lives Stealer (Morningstar),martial,1,8,,piercing,,,,,,,,,,,,,Sap,4,40015,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Morningstar,2,true,,,,,true,,,,very rare
+nine_lives_stealer_pike,Nine Lives Stealer (Pike),martial,1,10,,piercing,,,true,true,,,,10,,,,,Push,18,40005,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Pike,2,true,,,,,true,,,,very rare
+nine_lives_stealer_rapier,Nine Lives Stealer (Rapier),martial,1,8,,piercing,true,,,,,,,,,,,,Vex,2,40025,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Rapier,2,true,,,,,true,,,,very rare
+nine_lives_stealer_scimitar,Nine Lives Stealer (Scimitar),martial,1,6,,slashing,true,true,,,,,,,,,,,Nick,3,40025,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Scimitar,2,true,,,,,true,,,,very rare
+nine_lives_stealer_shortsword,Nine Lives Stealer (Shortsword),martial,1,6,,piercing,true,true,,,,,,,,,,,Vex,2,40010,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Shortsword,2,true,,,,,true,,,,very rare
+nine_lives_stealer_trident,Nine Lives Stealer (Trident),martial,1,8,,piercing,,,,,10,true,,,20,60,,,Topple,4,40005,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Trident,2,true,,,,,true,,,,very rare
+nine_lives_stealer_warhammer,Nine Lives Stealer (Warhammer),martial,1,8,,bludgeoning,,,,,10,,,,,,,,Push,5,40015,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Warhammer,2,true,,,,,true,,,,very rare
+nine_lives_stealer_war_pick,Nine Lives Stealer (War pick),martial,1,8,,piercing,,,,,10,,,,,,,,Sap,2,40005,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",War pick,2,true,,,,,true,,,,very rare
+nine_lives_stealer_whip,Nine Lives Stealer (Whip),martial,1,4,,slashing,true,,,,,,,10,,,,,Slow,3,40002,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Whip,2,true,,,,,true,,,,very rare
+nine_lives_stealer_blowgun,Nine Lives Stealer (Blowgun),martial,0,,1,piercing,,,,,,,true,,25,100,Needle,true,Vex,1,40010,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Blowgun,2,true,,,,,true,,,,very rare
+nine_lives_stealer_hand_crossbow,Nine Lives Stealer (Hand crossbow),martial,1,6,,piercing,,true,,,,,true,,30,120,Bolt,true,Vex,3,40075,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Hand crossbow,2,true,,,,,true,,,,very rare
+nine_lives_stealer_heavy_crossbow,Nine Lives Stealer (Heavy crossbow),martial,1,10,,piercing,,,true,true,,,true,,100,400,Bolt,true,Push,18,40050,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Heavy crossbow,2,true,,,,,true,,,,very rare
+nine_lives_stealer_longbow,Nine Lives Stealer (Longbow),martial,1,8,,piercing,,,true,true,,,true,,150,600,Arrow,,Slow,2,40050,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Longbow,2,true,,,,,true,,,,very rare
+nine_lives_stealer_musket,Nine Lives Stealer (Musket),martial,1,12,,piercing,,,,true,,,true,,40,120,Bullet,true,Slow,10,40500,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Musket,2,true,,,,,true,,,,very rare
+nine_lives_stealer_pistol,Nine Lives Stealer (Pistol),martial,1,10,,piercing,,,,,,,true,,30,90,Bullet,true,Vex,3,40250,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+**Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.",Pistol,2,true,,,,,true,,,,very rare
+oathbow_longbow,Oathbow (Longbow),martial,1,8,,piercing,,,true,true,,,true,,150,600,Arrow,,Slow,2,40050,"When you nock an arrow on this bow, it whispers in Elvish, “Swift defeat to my enemies.” When you use this weapon to make a ranged attack, you can utter or sign the following command words: “Swift death to you who have wronged me.” The target of your attack becomes your sworn enemy until it dies or until dawn 7 days later. You can have only one such sworn enemy at a time. When your sworn enemy dies, you can choose a new one after the next dawn.
+
+When you make a ranged attack roll with this weapon against your sworn enemy, you have Advantage on the roll. In addition, your target gains no benefit from Half Cover or Three-Quarters Cover, and you suffer no Disadvantage due to long range. If the attack hits, your sworn enemy takes an extra 3d6 Piercing damage.
+
+While your sworn enemy lives, you have Disadvantage on attack rolls with all other weapons.",Longbow,,true,,,,,true,,,,very rare
+oathbow_shortbow,Oathbow (Shortbow),simple,1,6,,piercing,,,,true,,,true,,80,320,Arrow,,Vex,2,40025,"When you nock an arrow on this bow, it whispers in Elvish, “Swift defeat to my enemies.” When you use this weapon to make a ranged attack, you can utter or sign the following command words: “Swift death to you who have wronged me.” The target of your attack becomes your sworn enemy until it dies or until dawn 7 days later. You can have only one such sworn enemy at a time. When your sworn enemy dies, you can choose a new one after the next dawn.
+
+When you make a ranged attack roll with this weapon against your sworn enemy, you have Advantage on the roll. In addition, your target gains no benefit from Half Cover or Three-Quarters Cover, and you suffer no Disadvantage due to long range. If the attack hits, your sworn enemy takes an extra 3d6 Piercing damage.
+
+While your sworn enemy lives, you have Disadvantage on attack rolls with all other weapons.",Shortbow,,true,,,,,true,,,,very rare
+quarterstaff_of_the_acrobat,Quarterstaff of the Acrobat,simple,1,6,,bludgeoning,,,,,8,,,,,,,,Topple,4,40000.2,"You have a +2 bonus to attack rolls and damage rolls made with this magic weapon.
+
+While holding this weapon, you can cause it to emit green Dim Light out to 10 feet, either as a Bonus Action or after you roll Initiative, or you can extinguish the light as a Bonus Action.
+
+While holding this weapon, you can take a Bonus Action to alter its form, turning it into a 6-inch rod (for ease of storage) or a 10-foot pole, or reverting it a Quarterstaff; the weapon will elongate only as far as the surrounding space allows.
+
+In certain forms, the weapon has the following additional properties.
+
+**Acrobatic Assist (Quarterstaff and 10-Foot Pole Forms Only).** While holding this weapon, you have Advantage on Dexterity (Acrobatics) checks.
+
+**Attack Deflection (Quarterstaff Form Only).** When you are hit by an attack while holding the weapon, you can take a Reaction to twirl the weapon around you, gaining a +5 bonus to your Armor Class against the triggering attack, potentially causing the attack to miss you. You can’t use this property again until you finish a Short or Long Rest.
+
+**Ranged Weapon (Quarterstaff Form Only).** This weapon has the Thrown property with a normal range of 30 feet and a long range of 120 feet. Immediately after you make a ranged attack with the weapon, it flies back to your hand.",Quarterstaff,2,true,,,,,true,,,,very rare
+scimitar_of_speed,Scimitar of Speed,martial,1,6,,slashing,true,true,,,,,,,,,,,Nick,3,40025,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon. In addition, you can make one attack with it as a Bonus Action on each of your turns.",Scimitar,2,true,,,,,true,,,,very rare
+sun_blade,Sun Blade,martial,1,8,,slashing,,,,,10,,,,,,,,Sap,3,4015,"This item appears to be a sword hilt.
+
+**Blade of Radiance.** While grasping the hilt, you can take a Bonus Action to cause a blade of pure radiance to spring into existence or make the blade disappear. While the blade exists, this magic weapon functions as a Longsword with the Finesse property. If you are proficient with Longswords or Shortswords, you are proficient with the Sun Blade.
+
+You gain a +2 bonus to attack rolls and damage rolls made with this weapon, which deals Radiant damage instead of Slashing damage. When you hit an Undead with it, that target takes an extra 1d8 Radiant damage.
+
+**Sunlight.** The sword’s luminous blade emits Bright Light in a 15-foot radius and Dim Light for an additional 15 feet. The light is sunlight. While the blade persists, you can take a Magic action to expand or reduce its radius of Bright Light and Dim Light by 5 feet each, to a maximum of 30 feet each or a minimum of 10 feet each.",Longsword,2,true,,,,,true,,,,rare
+sword_of_life_stealing_glaive,Sword of Life Stealing (Glaive),martial,1,10,,slashing,,,true,true,,,,10,,,,,Graze,6,4020,"When you attack a creature with this magic weapon and roll a 20 on the d20 for the attack roll, that target takes an extra 15 Necrotic damage if it isn’t a Construct or an Undead, and you gain Temporary Hit Points equal to the amount of Necrotic damage taken.",Glaive,,true,,,,,true,,,,rare
+sword_of_life_stealing_greatsword,Sword of Life Stealing (Greatsword),martial,2,6,,slashing,,,true,true,,,,,,,,,Graze,6,4050,"When you attack a creature with this magic weapon and roll a 20 on the d20 for the attack roll, that target takes an extra 15 Necrotic damage if it isn’t a Construct or an Undead, and you gain Temporary Hit Points equal to the amount of Necrotic damage taken.",Greatsword,,true,,,,,true,,,,rare
+sword_of_life_stealing_longsword,Sword of Life Stealing (Longsword),martial,1,8,,slashing,,,,,10,,,,,,,,Sap,3,4015,"When you attack a creature with this magic weapon and roll a 20 on the d20 for the attack roll, that target takes an extra 15 Necrotic damage if it isn’t a Construct or an Undead, and you gain Temporary Hit Points equal to the amount of Necrotic damage taken.",Longsword,,true,,,,,true,,,,rare
+sword_of_life_stealing_rapier,Sword of Life Stealing (Rapier),martial,1,8,,piercing,true,,,,,,,,,,,,Vex,2,4025,"When you attack a creature with this magic weapon and roll a 20 on the d20 for the attack roll, that target takes an extra 15 Necrotic damage if it isn’t a Construct or an Undead, and you gain Temporary Hit Points equal to the amount of Necrotic damage taken.",Rapier,,true,,,,,true,,,,rare
+sword_of_life_stealing_scimitar,Sword of Life Stealing (Scimitar),martial,1,6,,slashing,true,true,,,,,,,,,,,Nick,3,4025,"When you attack a creature with this magic weapon and roll a 20 on the d20 for the attack roll, that target takes an extra 15 Necrotic damage if it isn’t a Construct or an Undead, and you gain Temporary Hit Points equal to the amount of Necrotic damage taken.",Scimitar,,true,,,,,true,,,,rare
+sword_of_life_stealing_shortsword,Sword of Life Stealing (Shortsword),martial,1,6,,piercing,true,true,,,,,,,,,,,Vex,2,4010,"When you attack a creature with this magic weapon and roll a 20 on the d20 for the attack roll, that target takes an extra 15 Necrotic damage if it isn’t a Construct or an Undead, and you gain Temporary Hit Points equal to the amount of Necrotic damage taken.",Shortsword,,true,,,,,true,,,,rare
+sword_of_sharpness_glaive,Sword of Sharpness (Glaive),martial,1,10,,slashing,,,true,true,,,,10,,,,,Graze,6,40020,"When you attack an object with this magic weapon and hit, maximize your weapon damage dice against the target.
+
+When you attack a creature with this weapon and roll a 20 on the d20 for the attack roll, that target takes an extra 14 Slashing damage and gains 1 Exhaustion level.",Glaive,,true,,,,,true,,,,very rare
+sword_of_sharpness_greatsword,Sword of Sharpness (Greatsword),martial,2,6,,slashing,,,true,true,,,,,,,,,Graze,6,40050,"When you attack an object with this magic weapon and hit, maximize your weapon damage dice against the target.
+
+When you attack a creature with this weapon and roll a 20 on the d20 for the attack roll, that target takes an extra 14 Slashing damage and gains 1 Exhaustion level.",Greatsword,,true,,,,,true,,,,very rare
+sword_of_sharpness_longsword,Sword of Sharpness (Longsword),martial,1,8,,slashing,,,,,10,,,,,,,,Sap,3,40015,"When you attack an object with this magic weapon and hit, maximize your weapon damage dice against the target.
+
+When you attack a creature with this weapon and roll a 20 on the d20 for the attack roll, that target takes an extra 14 Slashing damage and gains 1 Exhaustion level.",Longsword,,true,,,,,true,,,,very rare
+sword_of_sharpness_scimitar,Sword of Sharpness (Scimitar),martial,1,6,,slashing,true,true,,,,,,,,,,,Nick,3,40025,"When you attack an object with this magic weapon and hit, maximize your weapon damage dice against the target.
+
+When you attack a creature with this weapon and roll a 20 on the d20 for the attack roll, that target takes an extra 14 Slashing damage and gains 1 Exhaustion level.",Scimitar,,true,,,,,true,,,,very rare
+sword_of_wounding_glaive,Sword of Wounding (Glaive),martial,1,10,,slashing,,,true,true,,,,10,,,,,Graze,6,4020,"When you hit a creature with an attack using this magic weapon, the target takes an extra 2d6 Necrotic damage and must succeed on a DC 15 Constitution saving throw or be unable to regain Hit Points for 1 hour. The target repeats the save at the end of each of its turns, ending the effect on itself on a success.",Glaive,,true,,,,,true,,,,rare
+sword_of_wounding_greatsword,Sword of Wounding (Greatsword),martial,2,6,,slashing,,,true,true,,,,,,,,,Graze,6,4050,"When you hit a creature with an attack using this magic weapon, the target takes an extra 2d6 Necrotic damage and must succeed on a DC 15 Constitution saving throw or be unable to regain Hit Points for 1 hour. The target repeats the save at the end of each of its turns, ending the effect on itself on a success.",Greatsword,,true,,,,,true,,,,rare
+sword_of_wounding_longsword,Sword of Wounding (Longsword),martial,1,8,,slashing,,,,,10,,,,,,,,Sap,3,4015,"When you hit a creature with an attack using this magic weapon, the target takes an extra 2d6 Necrotic damage and must succeed on a DC 15 Constitution saving throw or be unable to regain Hit Points for 1 hour. The target repeats the save at the end of each of its turns, ending the effect on itself on a success.",Longsword,,true,,,,,true,,,,rare
+sword_of_wounding_rapier,Sword of Wounding (Rapier),martial,1,8,,piercing,true,,,,,,,,,,,,Vex,2,4025,"When you hit a creature with an attack using this magic weapon, the target takes an extra 2d6 Necrotic damage and must succeed on a DC 15 Constitution saving throw or be unable to regain Hit Points for 1 hour. The target repeats the save at the end of each of its turns, ending the effect on itself on a success.",Rapier,,true,,,,,true,,,,rare
+sword_of_wounding_scimitar,Sword of Wounding (Scimitar),martial,1,6,,slashing,true,true,,,,,,,,,,,Nick,3,4025,"When you hit a creature with an attack using this magic weapon, the target takes an extra 2d6 Necrotic damage and must succeed on a DC 15 Constitution saving throw or be unable to regain Hit Points for 1 hour. The target repeats the save at the end of each of its turns, ending the effect on itself on a success.",Scimitar,,true,,,,,true,,,,rare
+sword_of_wounding_shortsword,Sword of Wounding (Shortsword),martial,1,6,,piercing,true,true,,,,,,,,,,,Vex,2,4010,"When you hit a creature with an attack using this magic weapon, the target takes an extra 2d6 Necrotic damage and must succeed on a DC 15 Constitution saving throw or be unable to regain Hit Points for 1 hour. The target repeats the save at the end of each of its turns, ending the effect on itself on a success.",Shortsword,,true,,,,,true,,,,rare
+thunderous_greatclub,Thunderous Greatclub,simple,1,8,,bludgeoning,,,,true,,,,,,,,,Push,10,40000.2,"While you are attuned to this magic weapon, your Strength is 20 unless your Strength is already equal to or greater than that score. The weapon deals an extra 1d8 Thunder damage to any creature it hits and an extra 3d8 Thunder damage to objects it hits that aren’t being worn or carried.
+
+The weapon has the following additional properties.
+
+**Clap of Thunder.** As a Magic action, you can strike the weapon against a hard surface to create a loud clap of thunder audible out to 300 feet. You also create a 30-foot Cone of thunderous energy. Each creature in the Cone must succeed on a DC 15 Strength saving throw or have the Prone condition. Nonmagical objects in the Cone that aren’t being worn or carried take 3d8 Thunder damage.
+
+**Earthquake.** As a Magic action, you can strike the weapon against the ground to create an intense seismic disturbance in a 50-foot-radius circle centered on the point of impact. Structures in contact with the ground in that area take 50 Bludgeoning damage, and each creature on the ground in that area must succeed on a DC 20 Dexterity saving throw or have the Prone condition. If that creature is also concentrating, it must succeed on a DC 20 Constitution saving throw, or its Concentration is broken. In addition, you can cause a 30-foot-deep, 10-foot-wide fissure to open up on the ground anywhere in the area. Any creature on a spot where the fissure opens must make a DC 20 Dexterity saving throw, falling into the fissure on a failed save or moving with the fissure’s edge on a successful one. Any structure on a spot where the fissure opens collapses into the fissure. Once you use this property, it can’t be used again until the next dawn.",Greatclub,,true,,carried,,thunderous_greatclub,true,,,,very rare
+trident_of_fish_command,Trident of Fish Command,martial,1,8,,piercing,,,,,10,true,,,20,60,,,Topple,4,405,"This magic weapon has 3 charges, and it regains 1d3 expended charges daily at dawn. While you carry it, you can expend 1 charge to cast Dominate Beast (save DC 15) from it on a Beast that has a Swim Speed.",Trident,,true,,carried,,,true,3,1d3 expended charges daily at dawn,,uncommon
+vicious_weapon_club,Vicious Weapon (Club),simple,1,4,,bludgeoning,,true,,,,,,,,,,,Slow,2,4000.1,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Club,,,,,,,true,,,,rare
+vicious_weapon_dagger,Vicious Weapon (Dagger),simple,1,4,,piercing,true,true,,,,true,,,20,60,,,Nick,1,4002,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Dagger,,,,,,,true,,,,rare
+vicious_weapon_greatclub,Vicious Weapon (Greatclub),simple,1,8,,bludgeoning,,,,true,,,,,,,,,Push,10,4000.2,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Greatclub,,,,,,,true,,,,rare
+vicious_weapon_handaxe,Vicious Weapon (Handaxe),simple,1,6,,slashing,,true,,,,true,,,20,60,,,Vex,2,4005,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Handaxe,,,,,,,true,,,,rare
+vicious_weapon_javelin,Vicious Weapon (Javelin),simple,1,6,,piercing,,,,,,true,,,30,120,,,Slow,2,4000.5,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Javelin,,,,,,,true,,,,rare
+vicious_weapon_light_hammer,Vicious Weapon (Light hammer),simple,1,4,,bludgeoning,,true,,,,true,,,20,60,,,Nick,2,4002,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Light hammer,,,,,,,true,,,,rare
+vicious_weapon_mace,Vicious Weapon (Mace),simple,1,6,,bludgeoning,,,,,,,,,,,,,Sap,4,4005,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Mace,,,,,,,true,,,,rare
+vicious_weapon_quarterstaff,Vicious Weapon (Quarterstaff),simple,1,6,,bludgeoning,,,,,8,,,,,,,,Topple,4,4000.2,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Quarterstaff,,,,,,,true,,,,rare
+vicious_weapon_sickle,Vicious Weapon (Sickle),simple,1,4,,slashing,,true,,,,,,,,,,,Nick,2,4001,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Sickle,,,,,,,true,,,,rare
+vicious_weapon_spear,Vicious Weapon (Spear),simple,1,6,,piercing,,,,,8,true,,,20,60,,,Sap,3,4001,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Spear,,,,,,,true,,,,rare
+vicious_weapon_dart,Vicious Weapon (Dart),simple,1,4,,piercing,true,,,,,true,true,,20,60,,,Vex,0.25,4000.05,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Dart,,,,,,,true,,,,rare
+vicious_weapon_light_crossbow,Vicious Weapon (Light crossbow),simple,1,8,,piercing,,,,true,,,true,,80,320,Bolt,true,Slow,5,4025,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Light crossbow,,,,,,,true,,,,rare
+vicious_weapon_shortbow,Vicious Weapon (Shortbow),simple,1,6,,piercing,,,,true,,,true,,80,320,Arrow,,Vex,2,4025,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Shortbow,,,,,,,true,,,,rare
+vicious_weapon_sling,Vicious Weapon (Sling),simple,1,4,,bludgeoning,,,,,,,true,,30,120,Bullet,,Slow,0,4000.1,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Sling,,,,,,,true,,,,rare
+vicious_weapon_battleaxe,Vicious Weapon (Battleaxe),martial,1,8,,slashing,,,,,10,,,,,,,,Topple,4,4010,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Battleaxe,,,,,,,true,,,,rare
+vicious_weapon_flail,Vicious Weapon (Flail),martial,1,8,,bludgeoning,,,,,,,,,,,,,Sap,2,4010,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Flail,,,,,,,true,,,,rare
+vicious_weapon_glaive,Vicious Weapon (Glaive),martial,1,10,,slashing,,,true,true,,,,10,,,,,Graze,6,4020,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Glaive,,,,,,,true,,,,rare
+vicious_weapon_greataxe,Vicious Weapon (Greataxe),martial,1,12,,slashing,,,true,true,,,,,,,,,Cleave,7,4030,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Greataxe,,,,,,,true,,,,rare
+vicious_weapon_greatsword,Vicious Weapon (Greatsword),martial,2,6,,slashing,,,true,true,,,,,,,,,Graze,6,4050,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Greatsword,,,,,,,true,,,,rare
+vicious_weapon_halberd,Vicious Weapon (Halberd),martial,1,10,,slashing,,,true,true,,,,10,,,,,Cleave,6,4020,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Halberd,,,,,,,true,,,,rare
+vicious_weapon_lance,Vicious Weapon (Lance),martial,1,10,,piercing,,,true,true,,,,10,,,,,Topple,6,4010,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Lance,,,,,,,true,,,,rare
+vicious_weapon_longsword,Vicious Weapon (Longsword),martial,1,8,,slashing,,,,,10,,,,,,,,Sap,3,4015,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Longsword,,,,,,,true,,,,rare
+vicious_weapon_maul,Vicious Weapon (Maul),martial,2,6,,bludgeoning,,,true,true,,,,,,,,,Topple,10,4010,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Maul,,,,,,,true,,,,rare
+vicious_weapon_morningstar,Vicious Weapon (Morningstar),martial,1,8,,piercing,,,,,,,,,,,,,Sap,4,4015,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Morningstar,,,,,,,true,,,,rare
+vicious_weapon_pike,Vicious Weapon (Pike),martial,1,10,,piercing,,,true,true,,,,10,,,,,Push,18,4005,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Pike,,,,,,,true,,,,rare
+vicious_weapon_rapier,Vicious Weapon (Rapier),martial,1,8,,piercing,true,,,,,,,,,,,,Vex,2,4025,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Rapier,,,,,,,true,,,,rare
+vicious_weapon_scimitar,Vicious Weapon (Scimitar),martial,1,6,,slashing,true,true,,,,,,,,,,,Nick,3,4025,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Scimitar,,,,,,,true,,,,rare
+vicious_weapon_shortsword,Vicious Weapon (Shortsword),martial,1,6,,piercing,true,true,,,,,,,,,,,Vex,2,4010,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Shortsword,,,,,,,true,,,,rare
+vicious_weapon_trident,Vicious Weapon (Trident),martial,1,8,,piercing,,,,,10,true,,,20,60,,,Topple,4,4005,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Trident,,,,,,,true,,,,rare
+vicious_weapon_warhammer,Vicious Weapon (Warhammer),martial,1,8,,bludgeoning,,,,,10,,,,,,,,Push,5,4015,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Warhammer,,,,,,,true,,,,rare
+vicious_weapon_war_pick,Vicious Weapon (War pick),martial,1,8,,piercing,,,,,10,,,,,,,,Sap,2,4005,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,War pick,,,,,,,true,,,,rare
+vicious_weapon_whip,Vicious Weapon (Whip),martial,1,4,,slashing,true,,,,,,,10,,,,,Slow,3,4002,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Whip,,,,,,,true,,,,rare
+vicious_weapon_blowgun,Vicious Weapon (Blowgun),martial,0,,1,piercing,,,,,,,true,,25,100,Needle,true,Vex,1,4010,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Blowgun,,,,,,,true,,,,rare
+vicious_weapon_hand_crossbow,Vicious Weapon (Hand crossbow),martial,1,6,,piercing,,true,,,,,true,,30,120,Bolt,true,Vex,3,4075,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Hand crossbow,,,,,,,true,,,,rare
+vicious_weapon_heavy_crossbow,Vicious Weapon (Heavy crossbow),martial,1,10,,piercing,,,true,true,,,true,,100,400,Bolt,true,Push,18,4050,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Heavy crossbow,,,,,,,true,,,,rare
+vicious_weapon_longbow,Vicious Weapon (Longbow),martial,1,8,,piercing,,,true,true,,,true,,150,600,Arrow,,Slow,2,4050,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Longbow,,,,,,,true,,,,rare
+vicious_weapon_musket,Vicious Weapon (Musket),martial,1,12,,piercing,,,,true,,,true,,40,120,Bullet,true,Slow,10,4500,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Musket,,,,,,,true,,,,rare
+vicious_weapon_pistol,Vicious Weapon (Pistol),martial,1,10,,piercing,,,,,,,true,,30,90,Bullet,true,Vex,3,4250,This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.,Pistol,,,,,,,true,,,,rare
+vorpal_sword_glaive,Vorpal Sword (Glaive),martial,1,10,,slashing,,,true,true,,,,10,,,,,Graze,6,200020,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. In addition, the weapon ignores Resistance to Slashing damage.
+
+When you use this weapon to attack a creature that has at least one head and roll a 20 on the d20 for the attack roll, you cut off one of the creature’s heads. The creature dies if it can’t survive without the lost head. A creature is immune to this effect if it has Immunity to Slashing damage, if it doesn’t have or need a head, or if the GM decides that the creature is too big for its head to be cut off with this weapon. Such a creature instead takes an extra 30 Slashing damage from the hit. If the creature has Legendary Resistance, it can expend one daily use of that trait to avoid losing its head, taking the extra damage instead.",Glaive,3,true,,,,,true,,,,legendary
+vorpal_sword_greatsword,Vorpal Sword (Greatsword),martial,2,6,,slashing,,,true,true,,,,,,,,,Graze,6,200050,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. In addition, the weapon ignores Resistance to Slashing damage.
+
+When you use this weapon to attack a creature that has at least one head and roll a 20 on the d20 for the attack roll, you cut off one of the creature’s heads. The creature dies if it can’t survive without the lost head. A creature is immune to this effect if it has Immunity to Slashing damage, if it doesn’t have or need a head, or if the GM decides that the creature is too big for its head to be cut off with this weapon. Such a creature instead takes an extra 30 Slashing damage from the hit. If the creature has Legendary Resistance, it can expend one daily use of that trait to avoid losing its head, taking the extra damage instead.",Greatsword,3,true,,,,,true,,,,legendary
+vorpal_sword_longsword,Vorpal Sword (Longsword),martial,1,8,,slashing,,,,,10,,,,,,,,Sap,3,200015,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. In addition, the weapon ignores Resistance to Slashing damage.
+
+When you use this weapon to attack a creature that has at least one head and roll a 20 on the d20 for the attack roll, you cut off one of the creature’s heads. The creature dies if it can’t survive without the lost head. A creature is immune to this effect if it has Immunity to Slashing damage, if it doesn’t have or need a head, or if the GM decides that the creature is too big for its head to be cut off with this weapon. Such a creature instead takes an extra 30 Slashing damage from the hit. If the creature has Legendary Resistance, it can expend one daily use of that trait to avoid losing its head, taking the extra damage instead.",Longsword,3,true,,,,,true,,,,legendary
+vorpal_sword_scimitar,Vorpal Sword (Scimitar),martial,1,6,,slashing,true,true,,,,,,,,,,,Nick,3,200025,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. In addition, the weapon ignores Resistance to Slashing damage.
+
+When you use this weapon to attack a creature that has at least one head and roll a 20 on the d20 for the attack roll, you cut off one of the creature’s heads. The creature dies if it can’t survive without the lost head. A creature is immune to this effect if it has Immunity to Slashing damage, if it doesn’t have or need a head, or if the GM decides that the creature is too big for its head to be cut off with this weapon. Such a creature instead takes an extra 30 Slashing damage from the hit. If the creature has Legendary Resistance, it can expend one daily use of that trait to avoid losing its head, taking the extra damage instead.",Scimitar,3,true,,,,,true,,,,legendary
+weapon_of_warning_club,Weapon of Warning (Club),simple,1,4,,bludgeoning,,true,,,,,,,,,,,Slow,2,400.1,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Club,,true,,,,,true,,,,uncommon
+weapon_of_warning_dagger,Weapon of Warning (Dagger),simple,1,4,,piercing,true,true,,,,true,,,20,60,,,Nick,1,402,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Dagger,,true,,,,,true,,,,uncommon
+weapon_of_warning_greatclub,Weapon of Warning (Greatclub),simple,1,8,,bludgeoning,,,,true,,,,,,,,,Push,10,400.2,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Greatclub,,true,,,,,true,,,,uncommon
+weapon_of_warning_handaxe,Weapon of Warning (Handaxe),simple,1,6,,slashing,,true,,,,true,,,20,60,,,Vex,2,405,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Handaxe,,true,,,,,true,,,,uncommon
+weapon_of_warning_javelin,Weapon of Warning (Javelin),simple,1,6,,piercing,,,,,,true,,,30,120,,,Slow,2,400.5,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Javelin,,true,,,,,true,,,,uncommon
+weapon_of_warning_light_hammer,Weapon of Warning (Light hammer),simple,1,4,,bludgeoning,,true,,,,true,,,20,60,,,Nick,2,402,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Light hammer,,true,,,,,true,,,,uncommon
+weapon_of_warning_mace,Weapon of Warning (Mace),simple,1,6,,bludgeoning,,,,,,,,,,,,,Sap,4,405,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Mace,,true,,,,,true,,,,uncommon
+weapon_of_warning_quarterstaff,Weapon of Warning (Quarterstaff),simple,1,6,,bludgeoning,,,,,8,,,,,,,,Topple,4,400.2,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Quarterstaff,,true,,,,,true,,,,uncommon
+weapon_of_warning_sickle,Weapon of Warning (Sickle),simple,1,4,,slashing,,true,,,,,,,,,,,Nick,2,401,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Sickle,,true,,,,,true,,,,uncommon
+weapon_of_warning_spear,Weapon of Warning (Spear),simple,1,6,,piercing,,,,,8,true,,,20,60,,,Sap,3,401,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Spear,,true,,,,,true,,,,uncommon
+weapon_of_warning_dart,Weapon of Warning (Dart),simple,1,4,,piercing,true,,,,,true,true,,20,60,,,Vex,0.25,400.05,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Dart,,true,,,,,true,,,,uncommon
+weapon_of_warning_light_crossbow,Weapon of Warning (Light crossbow),simple,1,8,,piercing,,,,true,,,true,,80,320,Bolt,true,Slow,5,425,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Light crossbow,,true,,,,,true,,,,uncommon
+weapon_of_warning_shortbow,Weapon of Warning (Shortbow),simple,1,6,,piercing,,,,true,,,true,,80,320,Arrow,,Vex,2,425,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Shortbow,,true,,,,,true,,,,uncommon
+weapon_of_warning_sling,Weapon of Warning (Sling),simple,1,4,,bludgeoning,,,,,,,true,,30,120,Bullet,,Slow,0,400.1,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Sling,,true,,,,,true,,,,uncommon
+weapon_of_warning_battleaxe,Weapon of Warning (Battleaxe),martial,1,8,,slashing,,,,,10,,,,,,,,Topple,4,410,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Battleaxe,,true,,,,,true,,,,uncommon
+weapon_of_warning_flail,Weapon of Warning (Flail),martial,1,8,,bludgeoning,,,,,,,,,,,,,Sap,2,410,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Flail,,true,,,,,true,,,,uncommon
+weapon_of_warning_glaive,Weapon of Warning (Glaive),martial,1,10,,slashing,,,true,true,,,,10,,,,,Graze,6,420,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Glaive,,true,,,,,true,,,,uncommon
+weapon_of_warning_greataxe,Weapon of Warning (Greataxe),martial,1,12,,slashing,,,true,true,,,,,,,,,Cleave,7,430,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Greataxe,,true,,,,,true,,,,uncommon
+weapon_of_warning_greatsword,Weapon of Warning (Greatsword),martial,2,6,,slashing,,,true,true,,,,,,,,,Graze,6,450,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Greatsword,,true,,,,,true,,,,uncommon
+weapon_of_warning_halberd,Weapon of Warning (Halberd),martial,1,10,,slashing,,,true,true,,,,10,,,,,Cleave,6,420,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Halberd,,true,,,,,true,,,,uncommon
+weapon_of_warning_lance,Weapon of Warning (Lance),martial,1,10,,piercing,,,true,true,,,,10,,,,,Topple,6,410,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Lance,,true,,,,,true,,,,uncommon
+weapon_of_warning_longsword,Weapon of Warning (Longsword),martial,1,8,,slashing,,,,,10,,,,,,,,Sap,3,415,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Longsword,,true,,,,,true,,,,uncommon
+weapon_of_warning_maul,Weapon of Warning (Maul),martial,2,6,,bludgeoning,,,true,true,,,,,,,,,Topple,10,410,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Maul,,true,,,,,true,,,,uncommon
+weapon_of_warning_morningstar,Weapon of Warning (Morningstar),martial,1,8,,piercing,,,,,,,,,,,,,Sap,4,415,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Morningstar,,true,,,,,true,,,,uncommon
+weapon_of_warning_pike,Weapon of Warning (Pike),martial,1,10,,piercing,,,true,true,,,,10,,,,,Push,18,405,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Pike,,true,,,,,true,,,,uncommon
+weapon_of_warning_rapier,Weapon of Warning (Rapier),martial,1,8,,piercing,true,,,,,,,,,,,,Vex,2,425,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Rapier,,true,,,,,true,,,,uncommon
+weapon_of_warning_scimitar,Weapon of Warning (Scimitar),martial,1,6,,slashing,true,true,,,,,,,,,,,Nick,3,425,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Scimitar,,true,,,,,true,,,,uncommon
+weapon_of_warning_shortsword,Weapon of Warning (Shortsword),martial,1,6,,piercing,true,true,,,,,,,,,,,Vex,2,410,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Shortsword,,true,,,,,true,,,,uncommon
+weapon_of_warning_trident,Weapon of Warning (Trident),martial,1,8,,piercing,,,,,10,true,,,20,60,,,Topple,4,405,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Trident,,true,,,,,true,,,,uncommon
+weapon_of_warning_warhammer,Weapon of Warning (Warhammer),martial,1,8,,bludgeoning,,,,,10,,,,,,,,Push,5,415,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Warhammer,,true,,,,,true,,,,uncommon
+weapon_of_warning_war_pick,Weapon of Warning (War pick),martial,1,8,,piercing,,,,,10,,,,,,,,Sap,2,405,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",War pick,,true,,,,,true,,,,uncommon
+weapon_of_warning_whip,Weapon of Warning (Whip),martial,1,4,,slashing,true,,,,,,,10,,,,,Slow,3,402,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Whip,,true,,,,,true,,,,uncommon
+weapon_of_warning_blowgun,Weapon of Warning (Blowgun),martial,0,,1,piercing,,,,,,,true,,25,100,Needle,true,Vex,1,410,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Blowgun,,true,,,,,true,,,,uncommon
+weapon_of_warning_hand_crossbow,Weapon of Warning (Hand crossbow),martial,1,6,,piercing,,true,,,,,true,,30,120,Bolt,true,Vex,3,475,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Hand crossbow,,true,,,,,true,,,,uncommon
+weapon_of_warning_heavy_crossbow,Weapon of Warning (Heavy crossbow),martial,1,10,,piercing,,,true,true,,,true,,100,400,Bolt,true,Push,18,450,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Heavy crossbow,,true,,,,,true,,,,uncommon
+weapon_of_warning_longbow,Weapon of Warning (Longbow),martial,1,8,,piercing,,,true,true,,,true,,150,600,Arrow,,Slow,2,450,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Longbow,,true,,,,,true,,,,uncommon
+weapon_of_warning_musket,Weapon of Warning (Musket),martial,1,12,,piercing,,,,true,,,true,,40,120,Bullet,true,Slow,10,900,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Musket,,true,,,,,true,,,,uncommon
+weapon_of_warning_pistol,Weapon of Warning (Pistol),martial,1,10,,piercing,,,,,,,true,,30,90,Bullet,true,Vex,3,650,"As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
+
+**Alarm.** The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep.
+
+**Supernatural Readiness.** Each subject has Advantage on its Initiative rolls.",Pistol,,true,,,,,true,,,,uncommon

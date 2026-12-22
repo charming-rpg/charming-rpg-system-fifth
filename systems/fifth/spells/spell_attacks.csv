@@ -1,0 +1,6 @@
+id,SPELL,SPELL_LEVEL,CONCENTRATION,BONUS,TARGETS,CONDITION,LASTS
+cast_acid_arrow,acid_arrow,2,,,1,,
+cast_ray_of_sickness,ray_of_sickness,1,,,1,poisoned,1
+cast_shocking_grasp,shocking_grasp,0,,,1,,
+cast_starry_wisp,starry_wisp,0,,,1,,
+cast_vampiric_touch,vampiric_touch,3,true,,1,,

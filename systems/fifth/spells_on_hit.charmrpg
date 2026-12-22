@@ -1,0 +1,713 @@
+# Spells which act on a hit, played (SRD 5.2.1): Divine Smite and Hunter's
+# Mark, and the smites and strikes cast as a weapon hits. Their text is the
+# SRD's, in spells.csv.
+
+# The lowest level of spell slot a character has left, or 0
+function "lowest_slot" {
+  param "who" {}
+
+  value = default(one_of([for r in table.spell_slots : r.LEVEL if param.who.SLOTS[r.LEVEL - 1] > 0]), 0)
+}
+
+# Whether a character has a spell ready, by its definition
+function "spell_ready" {
+  param "who" {}
+  param "spell" {}
+
+  value = is_ready(param.who, param.spell)
+}
+
+# Divine Smite: straight after a melee hit, a bonus action and a slot, of
+# the paladin's choice: 2d8 radiant damage, 1d8 more for each slot level
+# above 1st and 1d8 more against a fiend or undead, the dice doubled on a
+# critical hit
+function "smite_dice" {
+  param "who" {}
+  param "target" {}
+  param "level" {
+    type = number
+  }
+  param "crit" {
+    type = bool
+  }
+
+  value = (1 + param.level + (contains(param.target.KIND, "fiend") || contains(param.target.KIND, "undead") ? 1 : 0)) * (param.crit ? 2 : 1)
+}
+
+reaction "divine_smite" {
+  actor    = character
+  actor_is = "rolling"
+  on       = engine.roll_made
+  rolls    = [melee_damage]
+  when     = (spell_ready(self, definition.divine_smite)
+    && lowest_slot(self) > 0 && self.BONUS_ACTIONS > 0 && (self.SMITE_USED || !has_feature(self, definition.paladins_smite)))
+
+  costs {
+    BONUS_ACTIONS   = 1
+    SLOT_SPELL_LEFT = 1
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, 1, null)
+    option_label = "Level ${each}: ${smite_dice(self, trigger.roll.against, each, contains(trigger.roll.tags, roll_tag.critical))}d8"
+  }
+
+  label   = "Divine Smite on ${trigger.roll.against.name}?"
+  message = "${self.name} smites ${trigger.roll.against.name} with radiant power."
+
+  # A part of the hit's damage, after its dice: the spell is cast
+  # immediately after the hit (SRD 5.2.1)
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = "${smite_dice(self, trigger.roll.against, input.level, contains(trigger.roll.tags, roll_tag.critical))}d8"
+    tags   = [radiant]
+    source = own_ability(self, definition.divine_smite)
+  }
+  effect "set" {
+    attribute = self.SLOTS
+    value     = [for r in table.spell_slots : self.SLOTS[r.LEVEL - 1] - (r.LEVEL == input.level ? 1 : 0)]
+  }
+}
+
+# Hunter's Mark: a bonus action and a slot, a creature within 90 feet is
+# marked while the ranger concentrates. Moving the mark, and the advantage
+# on Perception and Survival checks to find it, are the GM's
+action "hunters_mark" {
+  label   = "Hunter's Mark on ${input.target.name}${slot_text(input.level, 1)}"
+  actor   = character
+  ability = hunters_mark
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = 90
+  }
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+  # 0 is Favored Enemy's cast without a slot
+  input "level" {
+    label        = "Which slot?"
+    options      = concat(favored_left(self) > 0 ? [0] : [], cast_levels(self, 1, source))
+    option_label = each == 0 ? "Favored Enemy, no slot (${favored_left(self)} left)" : "Level ${each}"
+  }
+
+  costs {
+    BONUS_ACTIONS   = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} marks ${input.target.name} as their quarry."
+
+  effect "change" {
+    when      = input.level == 0
+    attribute = self.FAVORED_USED
+    by        = 1
+  }
+  effect "status" {
+    status  = hunters_marked
+    target  = input.target
+    source  = self
+    sustain = concentration
+    params {
+      level = cast_at(input.level, 1)
+    }
+  }
+}
+
+status "hunters_marked" {
+  applies_to  = creature
+  label       = "Hunter's Mark"
+  description = "${source.name}'s quarry: 1d6 force damage more from each of their attack hits."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+}
+
+# Each hit by the marker on its quarry deals 1d6 force damage more, 2d6 on a
+# critical hit, a part of the attack's damage (see A roll's parts in docs/dsl/rolls.md)
+rule "hunters_mark_damage" {
+  applies_to = creature
+  on         = engine.roll_made
+  rolls      = [attack_damage]
+  when       = has_status(trigger.roll.against, status.hunters_marked, self)
+
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = crit_dice(trigger.roll, 1, has_feature(self, definition.foe_slayer) ? 10 : 6)
+    tags   = [force]
+    source = status_from(trigger.roll.against, status.hunters_marked, self)
+  }
+}
+
+# Eldritch Blast: a beam of 1d10 force for each spell attack, one at 1st
+# character level, two at 5th, three at 11th and four at 17th. Beams go at
+# the targets chosen in turn, and any left over at the last of them
+function "eldritch_beams" {
+  param "level" {
+    type = number
+  }
+
+  value = threshold(param.level, 1, [5, 2], [11, 3], [17, 4])
+}
+
+action "eldritch_blast" {
+  label   = "Eldritch Blast at ${join([for t in input.targets : t.name], ", ")} (+${spell_attack(self, casting(self, source))}${ability_note(self, source)})"
+  actor   = character
+  ability = eldritch_blast
+  when    = can_cast(self) && !slot_yielded(self, source)
+  settings {
+    kind  = "attack"
+    range = source.RANGE
+  }
+
+  input "targets" {
+    label       = "At whom?"
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+    min         = 1
+    max         = eldritch_beams(self.LEVEL)
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} casts Eldritch Blast: ${eldritch_beams(self.LEVEL)} ${eldritch_beams(self.LEVEL) == 1 ? "beam" : "beams"}."
+
+  effect "eldritch_beam" {
+    target  = input.targets[0]
+    ability = casting(self, source)
+    die     = source.DICE_SIDES
+    kind    = source.DAMAGE_TYPE
+  }
+  effect "eldritch_beam" {
+    when    = eldritch_beams(self.LEVEL) >= 2
+    target  = input.targets[min(1, length(input.targets) - 1)]
+    ability = casting(self, source)
+    die     = source.DICE_SIDES
+    kind    = source.DAMAGE_TYPE
+  }
+  effect "eldritch_beam" {
+    when    = eldritch_beams(self.LEVEL) >= 3
+    target  = input.targets[min(2, length(input.targets) - 1)]
+    ability = casting(self, source)
+    die     = source.DICE_SIDES
+    kind    = source.DAMAGE_TYPE
+  }
+  effect "eldritch_beam" {
+    when    = eldritch_beams(self.LEVEL) >= 4
+    target  = input.targets[min(3, length(input.targets) - 1)]
+    ability = casting(self, source)
+    die     = source.DICE_SIDES
+    kind    = source.DAMAGE_TYPE
+  }
+}
+
+# One beam: a ranged spell attack, and the spell's die (1d10 force) on a
+# hit, two on a critical hit, with the caster's Charisma modifier from Agonizing Blast
+# (see invocations.charmrpg)
+procedure "eldritch_beam" {
+  param "target" {}
+  param "ability" {
+    type = string
+  }
+  param "die" {
+    type = number
+  }
+  param "kind" {
+    type = string
+  }
+
+  effect "spell_attack" "beam" {
+    target  = param.target
+    ability = param.ability
+  }
+  effect "deal" {
+    when   = call.beam.hit
+    target = param.target
+    dice   = "${call.beam.crit ? 2 : 1}d${param.die}"
+    attack = true
+    crit   = call.beam.crit
+    plus   = agonizing(self, definition.eldritch_blast)
+    kind   = param.kind
+  }
+}
+
+# Relentless Hunter: damage cannot break the ranger's concentration on
+# Hunter's Mark. A caster concentrates on one thing at once, so a creature
+# it has marked says the mark is what it concentrates on
+function "relentless_hunting" {
+  param "who" {}
+
+  value = (has_feature(param.who, definition.relentless_hunter)
+    && any(contents(param.who.location), has_status(each, status.hunters_marked, param.who)))
+}
+
+# Precise Hunter: advantage on attacks against the ranger's quarry
+roll_modifier "precise_hunter" {
+  applies_to = character
+  rolls      = [attack]
+  when       = has_feature(self, definition.precise_hunter) && target != null && has_status(target, status.hunters_marked, self)
+  flag       = advantage
+}
+
+# Divine Favor (SRD 5.2.1): a bonus action and a slot, for a minute the
+# caster's weapon hits deal 1d4 radiant more, a part of their damage
+action "divine_favor" {
+  label   = "Divine Favor${slot_text(input.level, 1)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = divine_favor
+  when    = can_cast(self) && cast_offered(self, source) && !has_status(self, status.divinely_favored)
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, 1, source)
+    option_label = "Level ${each}"
+  }
+
+  costs {
+    BONUS_ACTIONS   = 1
+    SLOTS           = { at = input.level - 1, by = 1 }
+    SLOT_SPELL_LEFT = 1
+  }
+
+  message = "${self.name}'s weapon shines with divine favor."
+
+  effect "status" {
+    status = divinely_favored
+    target = self
+    source = self
+    lasts  = 10
+    params {
+      level = cast_at(input.level, 1)
+    }
+  }
+}
+
+status "divinely_favored" {
+  applies_to  = creature
+  label       = "Divine Favor"
+  description = "Weapon hits deal 1d4 radiant damage more."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+}
+
+rule "divine_favor_damage" {
+  applies_to = creature
+  on         = engine.roll_made
+  rolls      = [weapon_hit]
+  when       = has_status(self, status.divinely_favored)
+
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = crit_dice(trigger.roll, 1, 4)
+    tags   = [radiant]
+    source = status_from(self, status.divinely_favored, self)
+  }
+}
+
+# Hex (SRD 5.2.1): a bonus action and a slot, a creature within 90 feet is
+# cursed while the caster concentrates, taking 1d6 necrotic more from each
+# of the caster's attack hits. The disadvantage on checks with an ability
+# chosen as it is cast, its longer duration from a higher slot, and moving
+# the curse to a new creature, are the GM's
+action "hex" {
+  label   = "Hex on ${input.target.name}${slot_text(input.level, 1)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = hex
+  when    = can_cast(self) && cast_offered(self, source)
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, 90) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, 1, source)
+    option_label = "Level ${each}"
+  }
+
+  costs {
+    BONUS_ACTIONS   = 1
+    SLOTS           = { at = input.level - 1, by = 1 }
+    SLOT_SPELL_LEFT = 1
+  }
+
+  message = "${self.name} hexes ${input.target.name}."
+
+  effect "status" {
+    status  = hexed
+    target  = input.target
+    source  = self
+    sustain = concentration
+    params {
+      level = cast_at(input.level, 1)
+    }
+  }
+}
+
+status "hexed" {
+  applies_to  = creature
+  label       = "Hex"
+  description = "Cursed by ${source.name}: 1d6 necrotic damage more from each of their attack hits."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+}
+
+rule "hex_damage" {
+  applies_to = creature
+  on         = engine.roll_made
+  rolls      = [attack_damage]
+  when       = has_status(trigger.roll.against, status.hexed, self)
+
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = crit_dice(trigger.roll, 1, 6)
+    tags   = [necrotic]
+    source = status_from(trigger.roll.against, status.hexed, self)
+  }
+}
+
+# Searing Smite (SRD 5.2.1): a bonus action and a slot as a melee weapon
+# hits, 1d6 fire more for each slot level, a part of the hit's damage. For
+# a minute, at the start of each of its turns, the target burns for the
+# same and makes a Constitution save, which ends it on a success
+reaction "searing_smite" {
+  actor    = character
+  actor_is = "rolling"
+  on       = engine.roll_made
+  rolls    = [melee_damage]
+  when     = (spell_ready(self, definition.searing_smite) && lowest_slot(self) > 0
+    && self.BONUS_ACTIONS > 0 && !has_status(trigger.roll.against, status.seared))
+
+  costs {
+    BONUS_ACTIONS   = 1
+    SLOT_SPELL_LEFT = 1
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, 1, null)
+    option_label = "Level ${each}: ${crit_dice(trigger.roll, each, 6)} fire"
+  }
+
+  label   = "Searing Smite on ${trigger.roll.against.name}?"
+  message = "${self.name}'s blow sets ${trigger.roll.against.name} alight."
+
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = crit_dice(trigger.roll, input.level, 6)
+    tags   = [fire]
+    source = own_ability(self, definition.searing_smite)
+  }
+  effect "set" {
+    values {
+      SLOTS     = [for r in table.spell_slots : self.SLOTS[r.LEVEL - 1] - (r.LEVEL == input.level ? 1 : 0)]
+      SEAR_DICE = input.level
+    }
+  }
+  effect "status" {
+    status = seared
+    target = trigger.roll.against
+    source = self
+    lasts  = 10
+    params {
+      level = cast_at(input.level, 1)
+    }
+  }
+}
+
+status "seared" {
+  applies_to  = creature
+  label       = "Searing Smite"
+  description = "Burning: fire damage at the start of each turn, then a Constitution save to put it out."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+}
+
+# Whoever seared a creature, if anyone
+function "seared_by" {
+  param "who" {}
+
+  value = first([for i in statuses(param.who) : i.source if i.status == status.seared])
+}
+
+rule "searing_burn" {
+  applies_to = creature
+  on         = engine.turn_started
+  when       = has_status(self, status.seared) && seared_by(self) != null
+
+  effect "deal" "burn" {
+    target = self
+    dice   = "${max(1, seared_by(self).SEAR_DICE)}d6"
+    kind   = "fire"
+  }
+  effect "save" "douse" {
+    ability = "CON"
+    dc      = best_dc(seared_by(self))
+    spell   = true
+  }
+
+  message = "${self.name} burns: ${call.burn.total} fire. %{ if call.douse.held }The flames go out.%{ else }It still burns.%{ endif }"
+
+  effect "end_status" {
+    when   = call.douse.held
+    status = seared
+    target = self
+  }
+}
+
+# Shining Smite (SRD 5.2.1): a Bonus Action and a slot of the 2nd level or
+# higher, "which you take immediately after hitting a creature with a Melee
+# weapon or an Unarmed Strike": 2d6 radiant more, and 1d6 more for each slot
+# level above the 2nd, a part of the hit's damage, doubled on a critical hit.
+# "Until the spell ends, the target sheds Bright Light in a 5-foot radius,
+# attack rolls against it have Advantage, and it can't benefit from the
+# Invisible condition", a minute of concentration (`shining`)
+reaction "shining_smite" {
+  actor    = character
+  actor_is = "rolling"
+  on       = engine.roll_made
+  rolls    = [melee_damage]
+  when     = (spell_ready(self, definition.shining_smite) && length(cast_levels(self, 2, null)) > 0
+    && self.BONUS_ACTIONS > 0)
+
+  costs {
+    BONUS_ACTIONS   = 1
+    SLOT_SPELL_LEFT = 1
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, 2, null)
+    option_label = "Level ${each}: ${crit_dice(trigger.roll, each, 6)} radiant"
+  }
+
+  label   = "Shining Smite on ${trigger.roll.against.name}?"
+  message = "${self.name}'s blow makes ${trigger.roll.against.name} shine with light."
+
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = crit_dice(trigger.roll, input.level, 6)
+    tags   = [radiant]
+    source = own_ability(self, definition.shining_smite)
+  }
+  effect "set" {
+    attribute = self.SLOTS
+    value     = [for r in table.spell_slots : self.SLOTS[r.LEVEL - 1] - (r.LEVEL == input.level ? 1 : 0)]
+  }
+  effect "status" {
+    status  = shining
+    target  = trigger.roll.against
+    source  = self
+    lasts   = 10
+    sustain = concentration
+    params {
+      level = cast_at(input.level, 2)
+    }
+  }
+}
+
+status "shining" {
+  applies_to  = creature
+  label       = "Shining Smite"
+  description = "Shining from ${source.name}'s Shining Smite: Bright Light 5 feet around it, attacks against it have Advantage, and it cannot be Invisible."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [attack]
+    flag   = advantage
+  }
+}
+
+# Ensnaring Strike (SRD 5.2.1): a Bonus Action and a slot, "which you take
+# immediately after hitting a creature with a weapon": the target makes a
+# Strength save, with Advantage if it is Large or larger, against the spell
+# save DC, and on a failure it is Restrained while the caster concentrates,
+# up to a minute (`ensnared`). "While Restrained, the target takes 1d6
+# Piercing damage at the start of each of its turns", and 1d6 more for each
+# slot level above the 1st. "The target or a creature within reach of it can
+# take an action to make a Strength (Athletics) check against your spell
+# save DC. On a success, the spell ends" (`tear_vines`)
+reaction "ensnaring_strike" {
+  actor    = character
+  actor_is = "rolling"
+  on       = engine.roll_made
+  rolls    = [weapon_hit]
+  when     = (trigger.roll.against != null && spell_ready(self, definition.ensnaring_strike) && length(cast_levels(self, 1, null)) > 0
+    && self.BONUS_ACTIONS > 0)
+
+  costs {
+    BONUS_ACTIONS   = 1
+    SLOT_SPELL_LEFT = 1
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, 1, null)
+    option_label = "Level ${each}: ${each}d6 piercing each turn"
+  }
+
+  label   = "Ensnaring Strike on ${trigger.roll.against.name}?"
+  message = "Grasping vines appear on ${trigger.roll.against.name}."
+
+  effect "set" {
+    attribute = self.SLOTS
+    value     = [for r in table.spell_slots : self.SLOTS[r.LEVEL - 1] - (r.LEVEL == input.level ? 1 : 0)]
+  }
+  effect "emit" {
+    event  = ensnaring
+    target = trigger.roll.against
+    args {
+      dc   = best_dc(self)
+      dice = input.level
+    }
+  }
+}
+
+event "ensnaring" {
+  param "dc" {
+    type = number
+  }
+  param "dice" {
+    type = number
+  }
+}
+
+rule "ensnaring" {
+  applies_to = creature
+  on         = ensnaring
+  when       = !has_status(self, status.dead)
+
+  effect "save" "save" {
+    ability = "STR"
+    dc      = trigger.dc
+    spell   = true
+    edge    = contains(["Large", "Huge", "Gargantuan"], self.SIZE) ? "Advantage" : "Normal"
+  }
+
+  message = "${self.name} ${call.save.held ? "tears free as the vines shrivel away" : "is caught in the vines"}: ${call.save.said} against ${trigger.dc}."
+
+  effect "status" {
+    when    = !call.save.held
+    status  = ensnared
+    target  = self
+    source  = default(actor_of(trigger.origin), self)
+    lasts   = 10
+    sustain = concentration
+    params {
+      level = trigger.dice
+    }
+  }
+  effect "set" {
+    when = !call.save.held
+    values {
+      ENSNARE_DC   = trigger.dc
+      ENSNARE_DICE = trigger.dice
+    }
+  }
+}
+
+# Restrained by the vines, which pierce it as each of its turns starts
+status "ensnared" {
+  applies_to  = creature
+  label       = "Ensnaring Strike"
+  description = "Restrained by ${source.name}'s vines: ${instance.ENSNARE_DICE}d6 piercing at the start of each turn. It, or a creature within reach, can take an action for a Strength (Athletics) check against ${instance.ENSNARE_DC} to tear it free."
+  until       = !has_status(self, status.restrained)
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  stores {
+    ENSNARE_DC   = 0
+    ENSNARE_DICE = 1
+  }
+
+  on_start {
+    effect "status" {
+      status = restrained
+      target = self
+      source = source
+    }
+  }
+  on_end {
+    effect "end_status" {
+      status = restrained
+      target = self
+      source = source
+    }
+  }
+
+  rule "pierces" {
+    on = engine.turn_started
+
+    effect "deal" {
+      target = self
+      dice   = "${max(1, instance.ENSNARE_DICE)}d6"
+      kind   = "piercing"
+    }
+
+    message = "The vines pierce ${self.name}."
+  }
+}
+
+# The vines' captive, the creature acting or one within its reach
+function "ensnared_near" {
+  param "who" {}
+
+  value = filter(contents(param.who.location), is_a(each, entity_type.creature) && has_status(each, status.ensnared) && (each == param.who || in_range(param.who, each, 5)))
+}
+
+action "tear_vines" {
+  label = input.target == self ? "Tear free of the vines" : "Tear ${input.target.name} free of the vines"
+  actor = creature
+  when  = self.position != null && length(ensnared_near(self)) > 0
+
+  input "target" {
+    options = ensnared_near(self)
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  effect "check" "pull" {
+    ability = "STR"
+    skill   = "Athletics"
+    dc      = input.target.ENSNARE_DC
+  }
+
+  message = "${self.name} pulls at the vines${input.target == self ? "" : " on ${input.target.name}"}: ${call.pull.said} against ${input.target.ENSNARE_DC}. ${call.pull.success ? "They give way." : "They hold."}"
+
+  effect "end_status" {
+    when   = call.pull.success
+    status = ensnared
+    target = input.target
+  }
+}

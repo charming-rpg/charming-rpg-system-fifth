@@ -1,0 +1,41 @@
+id,name,CATEGORY,DICE_COUNT,DICE_SIDES,FLAT_DAMAGE,DAMAGE_TYPE,FINESSE,LIGHT,HEAVY,TWO_HANDED,VERSATILE,THROWN,RANGED,REACH,RANGE,LONG_RANGE,AMMUNITION,LOADING,MASTERY,WEIGHT,COST,description
+club,Club,simple,1,4,,bludgeoning,,true,,,,,,,,,,,Slow,2,0.1,1d4 bludgeoning. Light. Mastery: Slow.
+dagger,Dagger,simple,1,4,,piercing,true,true,,,,true,,,20,60,,,Nick,1,2,"1d4 piercing. Finesse, light, thrown (20/60). Mastery: Nick."
+greatclub,Greatclub,simple,1,8,,bludgeoning,,,,true,,,,,,,,,Push,10,0.2,1d8 bludgeoning. Two-handed. Mastery: Push.
+handaxe,Handaxe,simple,1,6,,slashing,,true,,,,true,,,20,60,,,Vex,2,5,"1d6 slashing. Light, thrown (20/60). Mastery: Vex."
+javelin,Javelin,simple,1,6,,piercing,,,,,,true,,,30,120,,,Slow,2,0.5,1d6 piercing. Thrown (30/120). Mastery: Slow.
+light_hammer,Light hammer,simple,1,4,,bludgeoning,,true,,,,true,,,20,60,,,Nick,2,2,"1d4 bludgeoning. Light, thrown (20/60). Mastery: Nick."
+mace,Mace,simple,1,6,,bludgeoning,,,,,,,,,,,,,Sap,4,5,1d6 bludgeoning. Mastery: Sap.
+quarterstaff,Quarterstaff,simple,1,6,,bludgeoning,,,,,8,,,,,,,,Topple,4,0.2,1d6 bludgeoning. Versatile (1d8). Mastery: Topple.
+sickle,Sickle,simple,1,4,,slashing,,true,,,,,,,,,,,Nick,2,1,1d4 slashing. Light. Mastery: Nick.
+spear,Spear,simple,1,6,,piercing,,,,,8,true,,,20,60,,,Sap,3,1,"1d6 piercing. Thrown (20/60), versatile (1d8). Mastery: Sap."
+dart,Dart,simple,1,4,,piercing,true,,,,,true,true,,20,60,,,Vex,0.25,0.05,"1d4 piercing. Finesse, thrown (20/60). Mastery: Vex."
+light_crossbow,Light crossbow,simple,1,8,,piercing,,,,true,,,true,,80,320,Bolt,true,Slow,5,25,"1d8 piercing. Ammunition (bolts, 80/320), loading, two-handed. Mastery: Slow."
+shortbow,Shortbow,simple,1,6,,piercing,,,,true,,,true,,80,320,Arrow,,Vex,2,25,"1d6 piercing. Ammunition (arrows, 80/320), two-handed. Mastery: Vex."
+sling,Sling,simple,1,4,,bludgeoning,,,,,,,true,,30,120,Bullet,,Slow,0,0.1,"1d4 bludgeoning. Ammunition (bullets, 30/120). Mastery: Slow."
+battleaxe,Battleaxe,martial,1,8,,slashing,,,,,10,,,,,,,,Topple,4,10,1d8 slashing. Versatile (1d10). Mastery: Topple.
+flail,Flail,martial,1,8,,bludgeoning,,,,,,,,,,,,,Sap,2,10,1d8 bludgeoning. Mastery: Sap.
+glaive,Glaive,martial,1,10,,slashing,,,true,true,,,,10,,,,,Graze,6,20,"1d10 slashing. Heavy, reach, two-handed. Mastery: Graze."
+greataxe,Greataxe,martial,1,12,,slashing,,,true,true,,,,,,,,,Cleave,7,30,"1d12 slashing. Heavy, two-handed. Mastery: Cleave."
+greatsword,Greatsword,martial,2,6,,slashing,,,true,true,,,,,,,,,Graze,6,50,"2d6 slashing. Heavy, two-handed. Mastery: Graze."
+halberd,Halberd,martial,1,10,,slashing,,,true,true,,,,10,,,,,Cleave,6,20,"1d10 slashing. Heavy, reach, two-handed. Mastery: Cleave."
+lance,Lance,martial,1,10,,piercing,,,true,true,,,,10,,,,,Topple,6,10,"1d10 piercing. Heavy, reach, two-handed. Mastery: Topple."
+longsword,Longsword,martial,1,8,,slashing,,,,,10,,,,,,,,Sap,3,15,1d8 slashing. Versatile (1d10). Mastery: Sap.
+maul,Maul,martial,2,6,,bludgeoning,,,true,true,,,,,,,,,Topple,10,10,"2d6 bludgeoning. Heavy, two-handed. Mastery: Topple."
+morningstar,Morningstar,martial,1,8,,piercing,,,,,,,,,,,,,Sap,4,15,1d8 piercing. Mastery: Sap.
+pike,Pike,martial,1,10,,piercing,,,true,true,,,,10,,,,,Push,18,5,"1d10 piercing. Heavy, reach, two-handed. Mastery: Push."
+rapier,Rapier,martial,1,8,,piercing,true,,,,,,,,,,,,Vex,2,25,1d8 piercing. Finesse. Mastery: Vex.
+scimitar,Scimitar,martial,1,6,,slashing,true,true,,,,,,,,,,,Nick,3,25,"1d6 slashing. Finesse, light. Mastery: Nick."
+shortsword,Shortsword,martial,1,6,,piercing,true,true,,,,,,,,,,,Vex,2,10,"1d6 piercing. Finesse, light. Mastery: Vex."
+trident,Trident,martial,1,8,,piercing,,,,,10,true,,,20,60,,,Topple,4,5,"1d8 piercing. Thrown (20/60), versatile (1d10). Mastery: Topple."
+warhammer,Warhammer,martial,1,8,,bludgeoning,,,,,10,,,,,,,,Push,5,15,1d8 bludgeoning. Versatile (1d10). Mastery: Push.
+war_pick,War pick,martial,1,8,,piercing,,,,,10,,,,,,,,Sap,2,5,1d8 piercing. Versatile (1d10). Mastery: Sap.
+whip,Whip,martial,1,4,,slashing,true,,,,,,,10,,,,,Slow,3,2,"1d4 slashing. Finesse, reach. Mastery: Slow."
+blowgun,Blowgun,martial,0,,1,piercing,,,,,,,true,,25,100,Needle,true,Vex,1,10,"1 piercing. Ammunition (needles, 25/100), loading. Mastery: Vex."
+hand_crossbow,Hand crossbow,martial,1,6,,piercing,,true,,,,,true,,30,120,Bolt,true,Vex,3,75,"1d6 piercing. Ammunition (bolts, 30/120), light, loading. Mastery: Vex."
+heavy_crossbow,Heavy crossbow,martial,1,10,,piercing,,,true,true,,,true,,100,400,Bolt,true,Push,18,50,"1d10 piercing. Ammunition (bolts, 100/400), heavy, loading, two-handed. Mastery: Push."
+longbow,Longbow,martial,1,8,,piercing,,,true,true,,,true,,150,600,Arrow,,Slow,2,50,"1d8 piercing. Ammunition (arrows, 150/600), heavy, two-handed. Mastery: Slow."
+musket,Musket,martial,1,12,,piercing,,,,true,,,true,,40,120,Bullet,true,Slow,10,500,"1d12 piercing. Ammunition (bullets, 40/120), loading, two-handed. Mastery: Slow."
+pistol,Pistol,martial,1,10,,piercing,,,,,,,true,,30,90,Bullet,true,Vex,3,250,"1d10 piercing. Ammunition (bullets, 30/90), loading. Mastery: Vex."
+slam,Slam,natural,1,8,,bludgeoning,,,,,,,,,,,,,,,,1d8 bludgeoning.
+bite,Bite,natural,2,4,,piercing,,,,,,,,,,,,,,,,2d4 piercing.

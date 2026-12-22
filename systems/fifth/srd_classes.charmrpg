@@ -1,0 +1,936 @@
+# The eight classes Fifth took from SRD 5.2.1 after its first four, each
+# with its one subclass, written from a transcription of each class by a
+# script: a definition, its table of levels (barbarian.csv and so on), and
+# its features (class_features.csv), which say what they do and the GM
+# applies, except where the rules read them (see What is not yet built in PLAN.md)
+
+table "barbarian" {
+  source = "classes/barbarian.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type    = list(definition)
+    default = []
+  }
+  column "RAGES" {
+    type    = number
+    default = 0
+  }
+  column "RAGE_DAMAGE" {
+    type    = number
+    default = 0
+  }
+  column "MASTERIES" {
+    type    = number
+    default = 0
+  }
+}
+
+table "path_of_the_berserker" {
+  source = "classes/path_of_the_berserker.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type    = list(definition)
+    default = []
+  }
+}
+
+# At 1st level: two weapon masteries, and two skills; a third skill at 3rd level. The GM records the Brutal Strike effects chosen and applies any choice Fifth does not ask for.
+definition "barbarian" {
+  type          = class
+  name          = "Barbarian"
+  image         = "class_barbarian.webp"
+  image_focus   = 45
+  description   = "A fury in battle, hard to bring down. Rage, Unarmored Defense and weapon mastery."
+  help          = "Put your best score in Strength, and the next in Constitution."
+  KEY           = "barbarian"
+  PRIME         = ["STR"]
+  HIT_DIE       = 12
+  GOLD          = 75
+  ARRAY         = [15, 13, 14, 10, 12, 8]
+  SAVES         = ["STR", "CON"]
+  SKILL_FROM    = ["Animal Handling", "Athletics", "Intimidation", "Nature", "Perception", "Survival"]
+  SKILL_COUNT   = 2
+  ARMOUR        = ["light", "medium"]
+  SHIELDS       = true
+  WEAPONS       = ["simple", "martial"]
+  TOOLS         = []
+  FEAT_LEVELS   = [4, 8, 12, 16, 19]
+  MULTI_ARMOUR  = []
+  MULTI_SHIELDS = true
+  MULTI_WEAPONS = ["martial"]
+  MULTI_TOOL    = ""
+
+  progression {
+    table  = table.barbarian
+    level  = max(1, self.location.BARBARIAN_LEVEL)
+    grants = row.FEATURES
+  }
+}
+
+definition "path_of_the_berserker" {
+  type        = subclass
+  name        = "Path of the Berserker"
+  description = "Barbarians who walk the Path of the Berserker direct their Rage primarily toward violence. Their path is one of untrammeled fury, and they thrill in the chaos of battle as they allow their Rage to seize and empower them."
+  KEY         = "Berserker"
+  CLASS       = "barbarian"
+
+  progression {
+    table  = table.path_of_the_berserker
+    level  = self.location.BARBARIAN_LEVEL
+    grants = row.FEATURES
+  }
+}
+
+table "bard" {
+  source = "classes/bard.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type    = list(definition)
+    default = []
+  }
+  column "CANTRIPS" {
+    type    = number
+    default = 0
+  }
+  column "PREPARED" {
+    type    = number
+    default = 0
+  }
+  column "BARDIC_DIE" {
+    type    = number
+    default = 0
+  }
+}
+
+table "lore" {
+  source = "classes/lore.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type    = list(definition)
+    default = []
+  }
+}
+
+# At 1st level: three skills, three musical instruments, two cantrips and four prepared spells. Later: expertise, feats, spell swaps and Magical Secrets, which the GM records.
+definition "bard" {
+  type               = class
+  name               = "Bard"
+  image              = "class_bard.webp"
+  image_focus        = 12
+  description        = "A performer who inspires allies and casts spells. Bardic Inspiration and Charisma spellcasting; Expertise and Jack of All Trades at 2nd level."
+  help               = "Put your best score in Charisma, and the next in Dexterity."
+  KEY                = "bard"
+  PRIME              = ["CHA"]
+  HIT_DIE            = 8
+  GOLD               = 90
+  ARRAY              = [8, 14, 12, 13, 10, 15]
+  SAVES              = ["DEX", "CHA"]
+  SKILL_FROM         = ["Acrobatics", "Animal Handling", "Arcana", "Athletics", "Deception", "History", "Insight", "Intimidation", "Investigation", "Medicine", "Nature", "Perception", "Performance", "Persuasion", "Religion", "Sleight of Hand", "Stealth", "Survival"]
+  SKILL_COUNT        = 3
+  ARMOUR             = ["light"]
+  SHIELDS            = false
+  WEAPONS            = ["simple"]
+  TOOLS              = []
+  TOOL_CHOICES       = 3
+  TOOL_KINDS         = ["Musical instruments"]
+  FEAT_LEVELS        = [4, 8, 12, 16, 19]
+  CASTING            = "CHA"
+  SLOTS              = 2
+  MULTI_ARMOUR       = ["light"]
+  MULTI_SHIELDS      = false
+  MULTI_WEAPONS      = []
+  MULTI_TOOL         = ""
+  MULTI_SKILLS       = 1
+  MULTI_TOOL_CHOICES = 1
+
+  progression {
+    table  = table.bard
+    level  = max(1, self.location.BARD_LEVEL)
+    grants = row.FEATURES
+  }
+}
+
+definition "lore" {
+  type        = subclass
+  name        = "College of Lore"
+  description = "Bards of the College of Lore collect spells and secrets from diverse sources, such as scholarly tomes, mystical rites, and peasant tales. The college’s members gather in libraries and universities to share their lore with one another. They also meet at festivals or affairs of state, where they can expose corruption, unravel lies, and poke fun at self-important figures of authority."
+  KEY         = "Lore"
+  CLASS       = "bard"
+
+  progression {
+    table  = table.lore
+    level  = self.location.BARD_LEVEL
+    grants = row.FEATURES
+  }
+}
+
+table "druid" {
+  source = "classes/druid.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type    = list(definition)
+    default = []
+  }
+  column "CANTRIPS" {
+    type    = number
+    default = 0
+  }
+  column "PREPARED" {
+    type    = number
+    default = 0
+  }
+  column "WILD_SHAPE" {
+    type    = number
+    default = 0
+  }
+}
+
+table "circle_of_the_land" {
+  source = "classes/circle_of_the_land.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type    = list(definition)
+    default = []
+  }
+}
+
+# At 1st level: two cantrips, four prepared spells, two skills, and a Primal Order (Magician or Warden), each a step of creation. Later: four known beast forms for Wild Shape, and Elemental Fury at 7th level, which the GM records. A Circle of the Land druid chooses a land as they take the circle, and again after each Long Rest.
+definition "druid" {
+  type          = class
+  name          = "Druid"
+  image         = "class_druid.webp"
+  image_focus   = 30
+  description   = "A shapeshifting caster of nature. Full Wisdom caster with Druidic, a Primal Order, and Wild Shape from 2nd level."
+  help          = "Put your best score in Wisdom, the next in Constitution. Choose Magician for cantrips and lore, or Warden to fight in medium armour."
+  KEY           = "druid"
+  PRIME         = ["WIS"]
+  HIT_DIE       = 8
+  GOLD          = 50
+  ARRAY         = [8, 12, 14, 13, 15, 10]
+  SAVES         = ["INT", "WIS"]
+  SKILL_FROM    = ["Animal Handling", "Arcana", "Insight", "Medicine", "Nature", "Perception", "Religion", "Survival"]
+  SKILL_COUNT   = 2
+  ARMOUR        = ["light"]
+  SHIELDS       = true
+  WEAPONS       = ["simple"]
+  TOOLS         = ["Herbalism kit"]
+  FEAT_LEVELS   = [4, 8, 12, 16, 19]
+  CASTING       = "WIS"
+  SLOTS         = 2
+  MULTI_ARMOUR  = ["light"]
+  MULTI_SHIELDS = true
+  MULTI_WEAPONS = []
+  MULTI_TOOL    = ""
+
+  progression {
+    table  = table.druid
+    level  = max(1, self.location.DRUID_LEVEL)
+    grants = row.FEATURES
+  }
+}
+
+# Circle of the Land's spells by the land chosen (SRD 5.2.1, Circle of the
+# Land, Circle Spells): each land's spells, from the druid level they come
+table "circle_spells" {
+  source = "classes/circle_spells.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "LAND" {
+    type = string
+  }
+  column "LEVEL" {
+    type = number
+  }
+  column "SPELLS" {
+    type    = list(definition)
+    default = []
+  }
+}
+
+# The four types of land a Circle of the Land druid chooses among (SRD
+# 5.2.1, Circle of the Land Spells), the first as they take the circle, in
+# the level which gives it (the `land` step in levels.charmrpg), held in
+# their `land` slot; later ones by Choose a land, after a Long Rest
+# (see choose_land and land_of)
+entity_type "land_type" {
+  attribute "KEY" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+}
+
+definition "arid_land" {
+  type        = land_type
+  name        = "Arid land"
+  description = "Blur, Burning Hands and Fire Bolt always prepared; Fireball at druid level 5, Blight at 7 and Wall of Stone at 9."
+  KEY         = "arid"
+}
+
+definition "polar_land" {
+  type        = land_type
+  name        = "Polar land"
+  description = "Fog Cloud, Hold Person and Ray of Frost always prepared; Sleet Storm at druid level 5, Ice Storm at 7 and Cone of Cold at 9."
+  KEY         = "polar"
+}
+
+definition "temperate_land" {
+  type        = land_type
+  name        = "Temperate land"
+  description = "Misty Step, Shocking Grasp and Sleep always prepared; Lightning Bolt at druid level 5, Freedom of Movement at 7 and Tree Stride at 9."
+  KEY         = "temperate"
+}
+
+definition "tropical_land" {
+  type        = land_type
+  name        = "Tropical land"
+  description = "Acid Splash, Ray of Sickness and Web always prepared; Stinking Cloud at druid level 5, Polymorph at 7 and Insect Plague at 9."
+  KEY         = "tropical"
+}
+
+definition "circle_of_the_land" {
+  type        = subclass
+  name        = "Circle of the Land"
+  description = "The Circle of the Land comprises mystics and sages who safeguard ancient knowledge and rites. These Druids meet within sacred circles of trees or standing stones to whisper primal secrets in Druidic. The circle’s wisest members preside as the chief priests of their communities."
+  KEY         = "Land"
+  CLASS       = "druid"
+
+  progression {
+    table  = table.circle_of_the_land
+    level  = self.location.DRUID_LEVEL
+    grants = row.FEATURES
+  }
+
+  grant "arid_blur" {
+    ability = blur
+    label   = "Arid land, druid level 3"
+    when    = circle_has(bearer, definition.blur, bearer.DRUID_LEVEL)
+  }
+
+  grant "arid_burning_hands" {
+    ability = burning_hands
+    label   = "Arid land, druid level 3"
+    when    = circle_has(bearer, definition.burning_hands, bearer.DRUID_LEVEL)
+  }
+
+  grant "arid_fire_bolt" {
+    ability = fire_bolt
+    label   = "Arid land, druid level 3"
+    when    = circle_has(bearer, definition.fire_bolt, bearer.DRUID_LEVEL)
+  }
+
+  grant "arid_fireball" {
+    ability = fireball
+    label   = "Arid land, druid level 5"
+    when    = circle_has(bearer, definition.fireball, bearer.DRUID_LEVEL)
+  }
+
+  grant "arid_blight" {
+    ability = blight
+    label   = "Arid land, druid level 7"
+    when    = circle_has(bearer, definition.blight, bearer.DRUID_LEVEL)
+  }
+
+  grant "arid_wall_of_stone" {
+    ability = wall_of_stone
+    label   = "Arid land, druid level 9"
+    when    = circle_has(bearer, definition.wall_of_stone, bearer.DRUID_LEVEL)
+  }
+
+  grant "polar_fog_cloud" {
+    ability = fog_cloud
+    label   = "Polar land, druid level 3"
+    when    = circle_has(bearer, definition.fog_cloud, bearer.DRUID_LEVEL)
+  }
+
+  grant "polar_hold_person" {
+    ability = hold_person
+    label   = "Polar land, druid level 3"
+    when    = circle_has(bearer, definition.hold_person, bearer.DRUID_LEVEL)
+  }
+
+  grant "polar_ray_of_frost" {
+    ability = ray_of_frost
+    label   = "Polar land, druid level 3"
+    when    = circle_has(bearer, definition.ray_of_frost, bearer.DRUID_LEVEL)
+  }
+
+  grant "polar_sleet_storm" {
+    ability = sleet_storm
+    label   = "Polar land, druid level 5"
+    when    = circle_has(bearer, definition.sleet_storm, bearer.DRUID_LEVEL)
+  }
+
+  grant "polar_ice_storm" {
+    ability = ice_storm
+    label   = "Polar land, druid level 7"
+    when    = circle_has(bearer, definition.ice_storm, bearer.DRUID_LEVEL)
+  }
+
+  grant "polar_cone_of_cold" {
+    ability = cone_of_cold
+    label   = "Polar land, druid level 9"
+    when    = circle_has(bearer, definition.cone_of_cold, bearer.DRUID_LEVEL)
+  }
+
+  grant "temperate_misty_step" {
+    ability = misty_step
+    label   = "Temperate land, druid level 3"
+    when    = circle_has(bearer, definition.misty_step, bearer.DRUID_LEVEL)
+  }
+
+  grant "temperate_shocking_grasp" {
+    ability = shocking_grasp
+    label   = "Temperate land, druid level 3"
+    when    = circle_has(bearer, definition.shocking_grasp, bearer.DRUID_LEVEL)
+  }
+
+  grant "temperate_sleep" {
+    ability = sleep
+    label   = "Temperate land, druid level 3"
+    when    = circle_has(bearer, definition.sleep, bearer.DRUID_LEVEL)
+  }
+
+  grant "temperate_lightning_bolt" {
+    ability = lightning_bolt
+    label   = "Temperate land, druid level 5"
+    when    = circle_has(bearer, definition.lightning_bolt, bearer.DRUID_LEVEL)
+  }
+
+  grant "temperate_freedom_of_movement" {
+    ability = freedom_of_movement
+    label   = "Temperate land, druid level 7"
+    when    = circle_has(bearer, definition.freedom_of_movement, bearer.DRUID_LEVEL)
+  }
+
+  grant "temperate_tree_stride" {
+    ability = tree_stride
+    label   = "Temperate land, druid level 9"
+    when    = circle_has(bearer, definition.tree_stride, bearer.DRUID_LEVEL)
+  }
+
+  grant "tropical_acid_splash" {
+    ability = acid_splash
+    label   = "Tropical land, druid level 3"
+    when    = circle_has(bearer, definition.acid_splash, bearer.DRUID_LEVEL)
+  }
+
+  grant "tropical_ray_of_sickness" {
+    ability = ray_of_sickness
+    label   = "Tropical land, druid level 3"
+    when    = circle_has(bearer, definition.ray_of_sickness, bearer.DRUID_LEVEL)
+  }
+
+  grant "tropical_web" {
+    ability = web
+    label   = "Tropical land, druid level 3"
+    when    = circle_has(bearer, definition.web, bearer.DRUID_LEVEL)
+  }
+
+  grant "tropical_stinking_cloud" {
+    ability = stinking_cloud
+    label   = "Tropical land, druid level 5"
+    when    = circle_has(bearer, definition.stinking_cloud, bearer.DRUID_LEVEL)
+  }
+
+  grant "tropical_polymorph" {
+    ability = polymorph
+    label   = "Tropical land, druid level 7"
+    when    = circle_has(bearer, definition.polymorph, bearer.DRUID_LEVEL)
+  }
+
+  grant "tropical_insect_plague" {
+    ability = insect_plague
+    label   = "Tropical land, druid level 9"
+    when    = circle_has(bearer, definition.insect_plague, bearer.DRUID_LEVEL)
+  }
+}
+
+table "monk" {
+  source = "classes/monk.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type    = list(definition)
+    default = []
+  }
+  column "MARTIAL_ARTS" {
+    type    = number
+    default = 0
+  }
+  column "FOCUS_POINTS" {
+    type    = number
+    default = 0
+  }
+  column "UNARMORED_MOVEMENT" {
+    type    = number
+    default = 0
+  }
+}
+
+table "open_hand" {
+  source = "classes/open_hand.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type    = list(definition)
+    default = []
+  }
+}
+
+# At 1st level: two skills, and one type of artisan's tools or a musical instrument for the tool proficiency. The GM records the tool and applies any choice Fifth does not ask for.
+definition "monk" {
+  type          = class
+  name          = "Monk"
+  image         = "class_monk.webp"
+  image_focus   = 36
+  description   = "A swift unarmed fighter. Martial Arts, Unarmored Defense, then Focus Points, Deflect Attacks and Stunning Strike."
+  help          = "Put your best score in Dexterity, and the next in Wisdom."
+  KEY           = "monk"
+  PRIME         = ["DEX", "WIS"]
+  PRIME_ALL     = true
+  HIT_DIE       = 8
+  GOLD          = 50
+  ARRAY         = [12, 15, 13, 10, 14, 8]
+  SAVES         = ["STR", "DEX"]
+  SKILL_FROM    = ["Acrobatics", "Athletics", "History", "Insight", "Religion", "Stealth"]
+  SKILL_COUNT   = 2
+  ARMOUR        = []
+  SHIELDS       = false
+  WEAPONS       = ["simple", "martial light"]
+  TOOLS         = []
+  TOOL_CHOICES  = 1
+  TOOL_KINDS    = ["Artisan's tools", "Musical instruments"]
+  FEAT_LEVELS   = [4, 8, 12, 16, 19]
+  MULTI_ARMOUR  = []
+  MULTI_SHIELDS = false
+  MULTI_WEAPONS = []
+  MULTI_TOOL    = ""
+
+  progression {
+    table  = table.monk
+    level  = max(1, self.location.MONK_LEVEL)
+    grants = row.FEATURES
+  }
+}
+
+definition "open_hand" {
+  type        = subclass
+  name        = "Warrior of the Open Hand"
+  description = "Warriors of the Open Hand are masters of unarmed combat. They learn techniques to push and trip their opponents and manipulate their own energy to protect themselves from harm."
+  KEY         = "Open Hand"
+  CLASS       = "monk"
+
+  progression {
+    table  = table.open_hand
+    level  = self.location.MONK_LEVEL
+    grants = row.FEATURES
+  }
+}
+
+table "paladin" {
+  source = "classes/paladin.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type    = list(definition)
+    default = []
+  }
+  column "CANTRIPS" {
+    type    = number
+    default = 0
+  }
+  column "PREPARED" {
+    type    = number
+    default = 0
+  }
+  column "CHANNEL_DIVINITY" {
+    type    = number
+    default = 0
+  }
+}
+
+table "devotion" {
+  source = "classes/devotion.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type    = list(definition)
+    default = []
+  }
+}
+
+# At 1st level: two weapon masteries and two level 1 spells to prepare. At 2nd level: a Fighting Style, or Blessed Warrior with two Cleric cantrips; at 3rd, the oath. The level asks for each.
+definition "paladin" {
+  type          = class
+  name          = "Paladin"
+  image         = "class_paladin.webp"
+  image_focus   = 5
+  description   = "A holy warrior in heavy armour. Lay On Hands, Charisma spellcasting and weapon mastery."
+  help          = "Put your best score in Strength, and the next in Charisma, which powers your spells and auras."
+  KEY           = "paladin"
+  PRIME         = ["STR", "CHA"]
+  PRIME_ALL     = true
+  HIT_DIE       = 10
+  GOLD          = 150
+  ARRAY         = [15, 10, 13, 8, 12, 14]
+  SAVES         = ["WIS", "CHA"]
+  SKILL_FROM    = ["Athletics", "Insight", "Intimidation", "Medicine", "Persuasion", "Religion"]
+  SKILL_COUNT   = 2
+  ARMOUR        = ["light", "medium", "heavy"]
+  SHIELDS       = true
+  WEAPONS       = ["simple", "martial"]
+  TOOLS         = []
+  FEAT_LEVELS   = [4, 8, 12, 16, 19]
+  CASTING       = "CHA"
+  SLOTS         = 2
+  MULTI_ARMOUR  = ["light", "medium"]
+  MULTI_SHIELDS = true
+  MULTI_WEAPONS = ["martial"]
+  MULTI_TOOL    = ""
+
+  progression {
+    table  = table.paladin
+    level  = max(1, self.location.PALADIN_LEVEL)
+    grants = row.FEATURES
+  }
+}
+
+definition "devotion" {
+  type        = subclass
+  name        = "Oath of Devotion"
+  description = "The Oath of Devotion binds Paladins to the ideals of justice and order. These Paladins meet the archetype of the knight in shining armor. They hold themselves to the highest standards of conduct, and some—for better or worse—hold the rest of the world to the same standards."
+  KEY         = "Devotion"
+  CLASS       = "paladin"
+
+  progression {
+    table  = table.devotion
+    level  = self.location.PALADIN_LEVEL
+    grants = row.FEATURES
+  }
+}
+
+table "ranger" {
+  source = "classes/ranger.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type    = list(definition)
+    default = []
+  }
+  column "CANTRIPS" {
+    type    = number
+    default = 0
+  }
+  column "PREPARED" {
+    type    = number
+    default = 0
+  }
+  column "FAVORED_ENEMY" {
+    type    = number
+    default = 0
+  }
+  column "MASTERIES" {
+    type    = number
+    default = 0
+  }
+}
+
+table "hunter" {
+  source = "classes/hunter.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type    = list(definition)
+    default = []
+  }
+}
+
+# At 1st level: skills, two weapon masteries and two prepared spells. At 2nd: Expertise, languages and a Fighting Style (or Druidic Warrior and its two cantrips). Later: Expertise, Hunter's Prey and Defensive Tactics options. The GM applies any choice Fifth does not ask for.
+definition "ranger" {
+  type          = class
+  name          = "Ranger"
+  image         = "class_ranger.webp"
+  image_focus   = 0
+  description   = "A wilderness hunter and tracker. Wisdom spellcasting, Favored Enemy (Hunter's Mark) and weapon mastery."
+  help          = "Put your best score in Dexterity, and the next in Wisdom."
+  KEY           = "ranger"
+  PRIME         = ["DEX", "WIS"]
+  PRIME_ALL     = true
+  HIT_DIE       = 10
+  GOLD          = 150
+  ARRAY         = [12, 15, 13, 8, 14, 10]
+  SAVES         = ["STR", "DEX"]
+  SKILL_FROM    = ["Animal Handling", "Athletics", "Insight", "Investigation", "Nature", "Perception", "Stealth", "Survival"]
+  SKILL_COUNT   = 3
+  ARMOUR        = ["light", "medium"]
+  SHIELDS       = true
+  WEAPONS       = ["simple", "martial"]
+  TOOLS         = []
+  FEAT_LEVELS   = [4, 8, 12, 16, 19]
+  CASTING       = "WIS"
+  SLOTS         = 2
+  MULTI_ARMOUR  = ["light", "medium"]
+  MULTI_SHIELDS = true
+  MULTI_WEAPONS = ["martial"]
+  MULTI_TOOL    = ""
+  MULTI_SKILLS  = 1
+
+  progression {
+    table  = table.ranger
+    level  = max(1, self.location.RANGER_LEVEL)
+    grants = row.FEATURES
+  }
+}
+
+definition "hunter" {
+  type        = subclass
+  name        = "Hunter"
+  description = "You stalk prey in the wilds and elsewhere, using your abilities as a Hunter to protect nature and people everywhere from forces that would destroy them."
+  KEY         = "Hunter"
+  CLASS       = "ranger"
+
+  progression {
+    table  = table.hunter
+    level  = self.location.RANGER_LEVEL
+    grants = row.FEATURES
+  }
+}
+
+table "sorcerer" {
+  source = "classes/sorcerer.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type    = list(definition)
+    default = []
+  }
+  column "CANTRIPS" {
+    type    = number
+    default = 0
+  }
+  column "PREPARED" {
+    type    = number
+    default = 0
+  }
+  column "SORCERY_POINTS" {
+    type    = number
+    default = 0
+  }
+}
+
+table "draconic_sorcery" {
+  source = "classes/draconic_sorcery.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type    = list(definition)
+    default = []
+  }
+}
+
+# At 1st level: four cantrips and two level 1 spells. At 2nd level: two Metamagic options, with more at 10th and 17th. At 6th level the Draconic damage type is chosen. The GM applies any choice Fifth does not ask for.
+definition "sorcerer" {
+  type          = class
+  name          = "Sorcerer"
+  image         = "class_sorcerer.webp"
+  image_focus   = 0
+  description   = "Magic in the blood: fragile, but flexible. Charisma spellcasting with four cantrips, Innate Sorcery, then Sorcery Points and Metamagic at 2nd level."
+  help          = "Put your best score in Charisma, then Constitution for hit points."
+  KEY           = "sorcerer"
+  PRIME         = ["CHA"]
+  HIT_DIE       = 6
+  GOLD          = 50
+  ARRAY         = [10, 13, 14, 8, 12, 15]
+  SAVES         = ["CON", "CHA"]
+  SKILL_FROM    = ["Arcana", "Deception", "Insight", "Intimidation", "Persuasion", "Religion"]
+  SKILL_COUNT   = 2
+  ARMOUR        = []
+  SHIELDS       = false
+  WEAPONS       = ["simple"]
+  TOOLS         = []
+  FEAT_LEVELS   = [4, 8, 12, 16, 19]
+  CASTING       = "CHA"
+  SLOTS         = 2
+  MULTI_ARMOUR  = []
+  MULTI_SHIELDS = false
+  MULTI_WEAPONS = []
+  MULTI_TOOL    = ""
+
+  progression {
+    table  = table.sorcerer
+    level  = max(1, self.location.SORCERER_LEVEL)
+    grants = row.FEATURES
+  }
+}
+
+definition "draconic_sorcery" {
+  type        = subclass
+  name        = "Draconic Sorcery"
+  description = "Your innate magic comes from the gift of a dragon. Perhaps an ancient dragon facing death bequeathed some of its magical power to you or your ancestor. You might have absorbed magic from a site infused with dragons’ power. Or perhaps you handled a treasure taken from a dragon’s hoard that was steeped in draconic power. Or you might have a dragon for an ancestor."
+  KEY         = "Draconic"
+  CLASS       = "sorcerer"
+
+  progression {
+    table  = table.draconic_sorcery
+    level  = self.location.SORCERER_LEVEL
+    grants = row.FEATURES
+  }
+}
+
+table "warlock" {
+  source = "classes/warlock.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type    = list(definition)
+    default = []
+  }
+  column "CANTRIPS" {
+    type    = number
+    default = 0
+  }
+  column "PREPARED" {
+    type    = number
+    default = 0
+  }
+  column "INVOCATIONS" {
+    type    = number
+    default = 0
+  }
+  column "PACT_SLOTS" {
+    type    = number
+    default = 0
+  }
+  column "PACT_LEVEL" {
+    type    = number
+    default = 0
+  }
+}
+
+table "fiend" {
+  source = "classes/fiend.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type    = list(definition)
+    default = []
+  }
+}
+
+# At 1st level: two skills, one invocation, two cantrips and two level 1 spells. Later: more invocations, cantrips, spells, Mystic Arcanum spells, and a patron at 3rd level. The GM applies any choice Fifth does not ask for.
+definition "warlock" {
+  type          = class
+  name          = "Warlock"
+  image         = "class_warlock.webp"
+  image_focus   = 28
+  description   = "A caster bound by a pact with a power. Eldritch Invocations and Pact Magic, with a few spell slots that all share one level and return on a short rest."
+  help          = "Put your best score in Charisma, the next in Dexterity, then Constitution. Choose invocations with care."
+  KEY           = "warlock"
+  PRIME         = ["CHA"]
+  HIT_DIE       = 8
+  GOLD          = 100
+  ARRAY         = [8, 14, 13, 12, 10, 15]
+  SAVES         = ["WIS", "CHA"]
+  SKILL_FROM    = ["Arcana", "Deception", "History", "Intimidation", "Investigation", "Nature", "Religion"]
+  SKILL_COUNT   = 2
+  ARMOUR        = ["light"]
+  SHIELDS       = false
+  WEAPONS       = ["simple"]
+  TOOLS         = []
+  FEAT_LEVELS   = [4, 8, 12, 16, 19]
+  CASTING       = "CHA"
+  MULTI_ARMOUR  = ["light"]
+  MULTI_SHIELDS = false
+  MULTI_WEAPONS = []
+  MULTI_TOOL    = ""
+
+  progression {
+    table  = table.warlock
+    level  = max(1, self.location.WARLOCK_LEVEL)
+    grants = row.FEATURES
+  }
+}
+
+definition "fiend" {
+  type        = subclass
+  name        = "Fiend Patron"
+  description = "Your pact draws on the Lower Planes, the realms of perdition. You might forge a bargain with a demon lord, an archdevil, or another fiend that is especially mighty. That patron’s aims are evil—the corruption or destruction of all things, ultimately including you—and your path is defined by the extent to which you strive against those aims."
+  KEY         = "Fiend"
+  CLASS       = "warlock"
+
+  progression {
+    table  = table.fiend
+    level  = self.location.WARLOCK_LEVEL
+    grants = row.FEATURES
+  }
+}
+
+table "class_features" {
+  source = "classes/class_features.csv"
+  key    = "id"
+  type   = feature
+}
+
+definition "class_feature" {
+  for_each   = table.class_features
+  type       = feature
+  attributes = row
+}

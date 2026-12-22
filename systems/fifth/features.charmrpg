@@ -1,0 +1,1594 @@
+# Class features, as abilities. Which rest gives uses back is said by the
+# kind, not the feature, so there is one kind for each.
+entity_type "feature" {
+  ability {
+    holder = character
+    label  = "Features"
+  }
+}
+
+entity_type "short_rest_feature" {
+  ability {
+    holder   = character
+    label    = "Features (short rest)"
+    uses     = feature_uses(self, holder)
+    recovers = [short_rest, long_rest]
+  }
+
+  attribute "USES" {
+    type    = number
+    default = 1
+    label   = "Uses"
+  }
+}
+
+entity_type "long_rest_feature" {
+  ability {
+    holder   = character
+    label    = "Features (long rest)"
+    uses     = self.USES
+    recovers = [long_rest]
+  }
+
+  attribute "USES" {
+    type    = number
+    default = 1
+    label   = "Uses"
+  }
+}
+
+# A feature's uses, which grow with its class's level for some: Second
+# Wind, Action Surge, and Channel Divinity, from the cleric's levels or the
+# paladin's table, whichever gives more, as a second class gives no more
+# uses of it
+function "feature_uses" {
+  param "feature" {}
+  param "who" {}
+
+  value = (param.feature.definition == definition.second_wind
+    ? threshold(param.who.FIGHTER_LEVEL, 2, [4, 3], [10, 4])
+    : (param.feature.definition == definition.action_surge
+      ? (param.who.FIGHTER_LEVEL >= 17 ? 2 : 1)
+      : (param.feature.definition == definition.channel_divinity
+        ? max(
+          threshold(param.who.CLERIC_LEVEL, 0, [2, 2], [6, 3], [18, 4]),
+          param.who.PALADIN_LEVEL >= 1 ? table.paladin[param.who.PALADIN_LEVEL].CHANNEL_DIVINITY : 0)
+        : param.feature.USES)))
+}
+
+# A short rest gives a warlock's Pact Magic slots back. Most counters which
+# come back with a rest say so by their own `refill`, in `creatures.charmrpg`;
+# here are those which come back in part, or by what the character has
+recovery "short_rest" {
+  label      = "Short rest"
+  applies_to = character
+
+  refill {
+    SLOTS         = [for r in table.spell_slots : max(self.SLOTS[r.LEVEL - 1], pact_slots(self.WARLOCK_LEVEL, r.LEVEL))]
+    SORCERY_SPENT = has_feature(self, definition.sorcerous_restoration) && !self.RESTORED ? max(0, self.SORCERY_SPENT - floor(self.SORCERER_LEVEL / 2)) : self.SORCERY_SPENT
+    RESTORED      = self.RESTORED || has_feature(self, definition.sorcerous_restoration)
+    BARDIC_USED   = has_feature(self, definition.font_of_inspiration) ? 0 : self.BARDIC_USED
+  }
+}
+
+# A long rest (SRD 5.2.1): all hit points, all hit dice and every spell
+# slot. The command takes away a level of exhaustion
+recovery "long_rest" {
+  label      = "Long rest"
+  applies_to = character
+
+  refill {
+    # The maximum first, so Hit Points fill to it
+    HP_LOST = keeps_loss(self) ? self.HP_LOST : 0
+    HP      = self.HP_MAX - (keeps_loss(self) ? self.HP_LOST : 0)
+    # A short rest gives one back (their `refill` says so, by 1); a long rest all
+    RAGES_USED      = 0
+    WILD_SHAPE_USED = 0
+    HIT_D6          = hit_dice_max(self, 6)
+    HIT_D8          = hit_dice_max(self, 8)
+    HIT_D10         = hit_dice_max(self, 10)
+    HIT_D12         = hit_dice_max(self, 12)
+    SLOTS           = [for r in table.spell_slots : slots_full(self, r.LEVEL)]
+  }
+}
+
+# A rest is its hours, then its benefits (SRD 5.2.1, Short Rest and Long
+# Rest: "When you finish the rest, you gain the following benefits"). The
+# command, or a player's own action, asks the GM for the hours and schedules
+# the benefits for the last of them, so a rest the GM holds gives nothing, the
+# effects with durations run out over the hours first, and a quiet rest passes
+# in one step. The hours are asked for at length on purpose, so an automatic GM
+# passes them whole
+#
+# A rest is stopped as SRD 5.2.1 says (see resting_short and resting_long):
+# what ends it cancels its end and the hours asked for, with `unschedule`,
+# so the same hours passing some other way end in nothing
+event "short_rest_ends" {}
+event "long_rest_ends" {}
+
+# A Short Rest under way, or an hour spent attuning to an item, which is a
+# Short Rest focused on it. "A Short Rest is stopped by the following
+# interruptions: Rolling Initiative; Casting a spell other than a cantrip;
+# Taking any damage. An interrupted Short Rest confers no benefits", and
+# "If the Short Rest is interrupted, the Attunement attempt fails" (SRD
+# 5.2.1, Short Rest, and Attunement). A fight starting, a spell which spends
+# a slot and damage interrupt it, as they do a Long Rest. However it ends,
+# its end and its hour are cancelled. The GM breaks one off, for something
+# else which interrupts it, with `interrupt_short_rest`
+status "resting_short" {
+  applies_to  = character
+  label       = "Short Rest"
+  description = "Resting for an hour: a fight, a spell with a slot or any damage interrupts it, and it gives nothing."
+
+  on_end {
+    effect "unschedule" {
+      key = ["short rest", self]
+    }
+  }
+}
+
+# Whether `who` is in the hour of a Short Rest, or of attuning, now
+function "resting_short" {
+  param "who" {}
+
+  value = has_status(param.who, status.resting_short)
+}
+
+event "short_rest_interrupted" {
+  param "by" {
+    type = string
+  }
+}
+
+rule "short_rest_hurt" {
+  applies_to = character
+  on         = hurt
+  when       = resting_short(self) && trigger.amount > 0
+
+  effect "emit" {
+    event  = short_rest_interrupted
+    target = self
+    args {
+      by = "damage"
+    }
+  }
+}
+
+rule "short_rest_fight" {
+  applies_to = character
+  becomes    = in_encounter(self)
+  when       = resting_short(self)
+
+  effect "emit" {
+    event  = short_rest_interrupted
+    target = self
+    args {
+      by = "a fight"
+    }
+  }
+}
+
+rule "short_rest_spell" {
+  applies_to = character
+  becomes    = resting_short(self) && sum(self.SLOTS) < self.REST_SLOTS
+
+  effect "emit" {
+    event  = short_rest_interrupted
+    target = self
+    args {
+      by = "a spell"
+    }
+  }
+}
+
+# Its end and its hour go with the status, which ends here
+rule "short_rest_interrupted" {
+  applies_to = character
+  on         = short_rest_interrupted
+  when       = resting_short(self)
+
+  message = "${self.name}'s hour of rest is interrupted by ${trigger.by}: it gives no benefits, and no attunement."
+
+  effect "end_status" {
+    status = resting_short
+    target = self
+  }
+}
+
+# The GM's: something else interrupts the hour
+command "interrupt_short_rest" {
+  label = "Interrupt the Short Rest"
+  for   = character
+  party = true
+  when  = resting_short(self)
+
+  param "by" {
+    type    = string
+    label   = "Interrupted by"
+    default = "something else"
+  }
+
+  require {
+    condition = resting_short(self)
+    reason    = "${self.name} is not resting for an hour."
+  }
+
+  effect "emit" {
+    event  = short_rest_interrupted
+    target = self
+    args {
+      by = param.by
+    }
+  }
+}
+
+# "A Short Rest takes 1 hour": 600 rounds of 6 seconds. A rest started in
+# the hour of another takes its place
+procedure "start_short_rest" {
+  effect "status" {
+    status = resting_short
+    target = self
+  }
+  effect "set" {
+    attribute = self.REST_SLOTS
+    value     = sum(self.SLOTS)
+  }
+  effect "schedule" {
+    event  = short_rest_ends
+    target = self
+    after  = 600
+    key    = ["short rest", self]
+  }
+  effect "request_time" {
+    amount = 600
+    reason = "a short rest"
+    long   = true
+    key    = ["short rest", self]
+  }
+}
+
+# "A Long Rest takes at least 8 hours": 4,800 rounds
+procedure "start_long_rest" {
+  effect "set" {
+    attribute = self.REST_DONE
+    value     = 0
+  }
+  effect "set" {
+    attribute = self.REST_INTERRUPTIONS
+    value     = 0
+  }
+  effect "continue_long_rest" {
+    rounds = 4800
+  }
+}
+
+# The rest of a Long Rest from now: `rounds` more, its end scheduled and the
+# hours asked for. A rest broken off and resumed ends at the later end, and
+# the end scheduled before finds the rest not yet due (see long_rest_ends)
+procedure "continue_long_rest" {
+  param "rounds" {
+    type = number
+  }
+
+  effect "set" {
+    attribute = self.REST_STARTED
+    value     = time.now
+  }
+  effect "set" {
+    attribute = self.REST_ENDS
+    value     = time.now + param.rounds
+  }
+  effect "set" {
+    attribute = self.REST_SLOTS
+    value     = sum(self.SLOTS)
+  }
+  effect "status" {
+    status = resting_long
+    target = self
+  }
+  effect "schedule" {
+    event  = long_rest_ends
+    target = self
+    after  = param.rounds
+    key    = ["long rest", self]
+  }
+  effect "request_time" {
+    amount = param.rounds
+    reason = "a long rest"
+    long   = true
+    key    = ["long rest", self]
+  }
+}
+
+# A Long Rest under way. "A Long Rest is stopped by the following
+# interruptions: Rolling Initiative; Casting a spell other than a cantrip;
+# Taking any damage; 1 hour of walking or other physical exertion. If you
+# rested at least 1 hour before the interruption, you gain the benefits of a
+# Short Rest. ... You can resume a Long Rest immediately after an
+# interruption. If you do so, the rest requires 1 additional hour per
+# interruption to finish" (SRD 5.2.1, Long Rest). Rolling Initiative is a
+# fight starting, a spell is one which spends a slot, and damage is any hurt;
+# an hour of walking, a ritual and a spell cast without a slot are the GM's
+# Interrupt the rest. The GM can resume a rest, with the hour or without
+# it, or finish it at once, each a command on the Timeline
+status "resting_long" {
+  applies_to  = character
+  label       = "Long Rest"
+  description = "Resting: a fight, a spell with a slot or any damage interrupts it."
+
+  # However it ends, its end and its 8 hours are cancelled with it: a rest
+  # interrupted, finished by the GM, or ended by hand leaves no request for
+  # time waiting, nor an end to come
+  on_end {
+    effect "unschedule" {
+      key = ["long rest", self]
+    }
+  }
+}
+
+# Whether `who` is resting long now
+function "resting_long" {
+  param "who" {}
+
+  value = has_status(param.who, status.resting_long)
+}
+
+event "long_rest_interrupted" {
+  param "by" {
+    type = string
+  }
+}
+
+rule "long_rest_hurt" {
+  applies_to = character
+  on         = hurt
+  when       = resting_long(self) && trigger.amount > 0
+
+  effect "emit" {
+    event  = long_rest_interrupted
+    target = self
+    args {
+      by = "damage"
+    }
+  }
+}
+
+# A fight starting: a rest the GM starts in one goes on
+rule "long_rest_fight" {
+  applies_to = character
+  becomes    = in_encounter(self)
+  when       = resting_long(self)
+
+  effect "emit" {
+    event  = long_rest_interrupted
+    target = self
+    args {
+      by = "a fight"
+    }
+  }
+}
+
+rule "long_rest_spell" {
+  applies_to = character
+  becomes    = resting_long(self) && sum(self.SLOTS) < self.REST_SLOTS
+
+  effect "emit" {
+    event  = long_rest_interrupted
+    target = self
+    args {
+      by = "a spell"
+    }
+  }
+}
+
+# The rest stops. An hour rested since it started, or was resumed, gives a
+# Short Rest's benefits, as short_rest_ends does
+rule "long_rest_interrupted" {
+  applies_to = character
+  on         = long_rest_interrupted
+  when       = resting_long(self)
+
+  message = "${self.name}'s Long Rest is interrupted by ${trigger.by}%{ if time.now - self.REST_STARTED >= 600 }, after an hour or more: a Short Rest's benefits%{ endif }. The GM may resume it, an hour longer."
+
+  effect "set" {
+    attribute = self.REST_DONE
+    value     = self.REST_DONE + time.now - self.REST_STARTED
+  }
+  effect "set" {
+    attribute = self.REST_INTERRUPTIONS
+    value     = self.REST_INTERRUPTIONS + 1
+  }
+  effect "end_status" {
+    status = resting_long
+    target = self
+  }
+  effect "recover" {
+    when     = time.now - self.REST_STARTED >= 600 && !rest_cursed(self, false)
+    recovery = short_rest
+  }
+  effect "status" {
+    when   = time.now - self.REST_STARTED >= 600 && !rest_cursed(self, false)
+    status = short_rested
+    target = self
+    lasts  = 100
+  }
+}
+
+# The GM's: something else interrupts the rest, such as an hour of walking
+command "interrupt_long_rest" {
+  label = "Interrupt the Long Rest"
+  for   = character
+  party = true
+  when  = resting_long(self)
+
+  param "by" {
+    type    = string
+    label   = "Interrupted by"
+    default = "walking or other exertion"
+  }
+
+  require {
+    condition = resting_long(self)
+    reason    = "${self.name} is not resting."
+  }
+
+  effect "emit" {
+    event  = long_rest_interrupted
+    target = self
+    args {
+      by = param.by
+    }
+  }
+}
+
+# The GM's: the rest goes on, with an hour more for each interruption, or
+# without the last one's hour, when it was no interruption after all
+command "resume_long_rest" {
+  label   = "Resume the Long Rest"
+  for     = character
+  party   = true
+  when    = !resting_long(self) && self.REST_INTERRUPTIONS > 0
+  message = "${self.name} resumes a Long Rest: ${ceil(rest_left(self, param.hour) / 600)} more ${ceil(rest_left(self, param.hour) / 600) == 1 ? "hour" : "hours"}."
+
+  param "hour" {
+    type    = bool
+    label   = "An hour more for the interruption"
+    default = true
+  }
+
+  require {
+    condition = !resting_long(self) && self.REST_INTERRUPTIONS > 0
+    reason    = "${self.name} has no Long Rest broken off to resume."
+  }
+
+  effect "set" {
+    when      = !param.hour
+    attribute = self.REST_INTERRUPTIONS
+    value     = self.REST_INTERRUPTIONS - 1
+  }
+  effect "continue_long_rest" {
+    rounds = rest_left(self, param.hour)
+  }
+}
+
+# The rounds left of a Long Rest broken off: 8 hours, and 1 more for each
+# interruption, less those rested, or less one hour when the last is waived
+function "rest_left" {
+  param "who" {}
+  param "hour" {
+    type = bool
+  }
+
+  value = max(1, 4800 + 600 * (param.who.REST_INTERRUPTIONS - (param.hour ? 0 : 1)) - param.who.REST_DONE)
+}
+
+# The GM's: the rest is finished now, whatever is left of it, broken off or
+# not
+command "finish_long_rest" {
+  label   = "Finish the Long Rest now"
+  for     = character
+  party   = true
+  when    = resting_long(self) || self.REST_INTERRUPTIONS > 0
+  message = "The GM finishes ${self.name}'s Long Rest."
+
+  effect "status" {
+    when   = !resting_long(self)
+    status = resting_long
+    target = self
+  }
+  effect "set" {
+    attribute = self.REST_ENDS
+    value     = time.now
+  }
+  effect "emit" {
+    event  = long_rest_ends
+    target = self
+  }
+}
+
+command "short_rest" {
+  label    = "Short rest"
+  for      = character
+  party    = true
+  party_at = ["party", "time"]
+  help     = "A Short Rest takes 1 hour. At its end each can spend Hit Point Dice to regain Hit Points (the die and the Constitution modifier for each), and features which a Short Rest recharges are recharged. Damage, a spell other than a cantrip or rolling Initiative breaks it off, and gives nothing."
+  note     = "${hit_dice_text(self) == "" ? "no Hit Point Dice" : "${hit_dice_text(self)} Hit Point Dice to spend"}"
+  message  = "${self.name} starts a Short Rest: 1 hour."
+
+  effect "start_short_rest" {}
+}
+
+command "long_rest" {
+  label    = "Long rest"
+  for      = character
+  party    = true
+  party_at = ["party", "time"]
+  help     = "A Long Rest takes 8 hours, and 1 more for each interruption. At its end each regains all Hit Points and all Hit Point Dice, spell slots and features which a Long Rest recharges come back, and exhaustion is reduced by 1. It must be 16 hours since the last one."
+  note     = "${long_rest_wait(self, time.now) > 0 ? "must wait ${ceil(long_rest_wait(self, time.now) / 600)} more ${ceil(long_rest_wait(self, time.now) / 600) == 1 ? "hour" : "hours"}" : ""}"
+  message  = "${self.name} starts a Long Rest: 8 hours.%{ if long_rest_wait(self, time.now) > 0 } That is sooner than the rules allow, which ask 16 hours after the last Long Rest.%{ endif }"
+
+  # "After you finish a Long Rest, you must wait at least 16 hours before
+  # starting another one" (SRD 5.2.1, Long Rest): a player's ask is not
+  # offered until then, but the GM can override anything, so the command starts
+  # one, its message saying it is sooner than the rules allow, and its dialog
+  # says how long is left (`note`) before it is pressed
+
+  effect "start_long_rest" {}
+}
+
+# Most gaps between sessions end with a rest, so the GM is asked as the second
+# session and each after starts, with the party ticked, and the command of the
+# answer runs for those ticked. The commands ask the GM for the hours, as on the
+# Party tab, and the benefits come as the last of them ends (SRD 5.2.1, Short
+# Rest: an hour; Long Rest: at least 8 hours, 16 hours after the last). Nothing
+# runs unasked: the GM may answer none
+session_question "rested" {
+  question     = "Did the party rest since last time?"
+  from_session = 2
+
+  answer "long" {
+    label   = "Long Rest"
+    command = long_rest
+  }
+  answer "short" {
+    label   = "Short Rest"
+    command = short_rest
+  }
+}
+
+# The rounds left before a character may start another Long Rest: 16 hours,
+# 9,600 rounds, after the last finished (a function cannot read the time, so
+# it is given). A character who has had none has it 16 hours before the start
+function "long_rest_wait" {
+  param "who" {}
+  param "now" {
+    type = number
+  }
+
+  value = max(0, param.who.LONG_REST_ENDED + 9600 - param.now)
+}
+
+# A player asks the GM for a rest, as for any time: it is the GM who passes
+# the hour or the night. In a fight there is no rest
+action "ask_short_rest" {
+  label        = "Take a Short Rest"
+  actor        = character
+  housekeeping = true
+  when         = !in_encounter(self) && self.HP > 0
+  free         = true
+  takes        = 0
+
+  message = "${self.name} starts a Short Rest: 1 hour."
+
+  effect "start_short_rest" {}
+}
+
+action "ask_long_rest" {
+  label        = "Take a Long Rest"
+  actor        = character
+  housekeeping = true
+  when         = !in_encounter(self) && self.HP > 0
+  free         = true
+  takes        = 0
+
+  # "After you finish a Long Rest, you must wait at least 16 hours before
+  # starting another one"; the GM's command may still start one
+  require {
+    condition = long_rest_wait(self, time.now) <= 0
+    reason    = "${self.name} must wait ${ceil(long_rest_wait(self, time.now) / 600)} more ${ceil(long_rest_wait(self, time.now) / 600) == 1 ? "hour" : "hours"} before another Long Rest: the rules ask 16 hours after the last one."
+  }
+
+  message = "${self.name} starts a Long Rest: 8 hours."
+
+  effect "start_long_rest" {}
+}
+
+# What finishing a Short Rest gives: a window in which Hit Dice may be spent
+# ("Spend Hit Point Dice. You can spend one or more of your Hit Point Dice to
+# regain Hit Points. ... You can decide to spend an additional Hit Point Die
+# after each roll"). It lasts 10 minutes, or until the character takes damage
+# or a fight begins
+status "short_rested" {
+  applies_to  = character
+  label       = "Hit Point Dice to spend"
+  description = "May spend Hit Point Dice to regain Hit Points, as the end of a Short Rest allows."
+}
+
+rule "short_rest_ends" {
+  applies_to = character
+  on         = short_rest_ends
+  when       = !has_status(self, status.dead) && resting_short(self)
+
+  message = "${self.name} finishes a short rest.%{ if rest_cursed(self, false) } The curse gives no rest.%{ endif }"
+
+  effect "recover" {
+    when     = !rest_cursed(self, false)
+    recovery = short_rest
+  }
+  effect "status" {
+    when   = !rest_cursed(self, false)
+    status = short_rested
+    target = self
+    lasts  = 100
+  }
+  effect "end_status" {
+    status = resting_short
+    target = self
+  }
+}
+
+# Only for a rest under way and due: one interrupted, or resumed to end
+# later, lets the end scheduled before pass
+rule "long_rest_ends" {
+  applies_to = character
+  on         = long_rest_ends
+  when       = !has_status(self, status.dead) && resting_long(self) && time.now >= self.REST_ENDS
+
+  message = "${self.name} finishes a long rest.%{ if rest_cursed(self, true) } The curse gives no rest.%{ endif }"
+
+  effect "recover" {
+    when     = !rest_cursed(self, true)
+    recovery = long_rest
+  }
+
+  # The 16 hours before the next begin here
+  effect "set" {
+    attribute = self.LONG_REST_ENDED
+    value     = time.now
+  }
+  effect "end_status" {
+    status = resting_long
+    target = self
+  }
+  effect "set" {
+    attribute = self.REST_INTERRUPTIONS
+    value     = 0
+  }
+
+  # Prepared spells may change, as the class allows (see rest_changes)
+  effect "set" {
+    when      = !rest_cursed(self, true) && prepares_by_rest(self)
+    attribute = self.SPELL_CHANGES
+    value     = rest_changes(self)
+  }
+
+  # A Circle of the Land druid may choose their land again (see choose_land)
+  effect "set" {
+    when      = !rest_cursed(self, true) && self.DRUID_LEVEL >= 3 && contains(self.SUBCLASS, "Land")
+    attribute = self.LAND_CHANGES
+    value     = 1
+  }
+  # and has the druid's own copy of each spell of the list again, to
+  # prepare if the land chosen does not give it (see druid_spells_missing)
+  effect "learn" {
+    for_each = rest_cursed(self, true) ? [] : druid_spells_missing(self)
+    ability  = each
+    source   = druid_class(self)
+  }
+
+  # A wizard's cantrips and a high elf's may be replaced (see
+  # replace_wizard_cantrip)
+  effect "set" {
+    when      = !rest_cursed(self, true) && self.WIZARD_LEVEL > 0
+    attribute = self.WIZARD_CANTRIP_CHANGE
+    value     = 1
+  }
+  effect "set" {
+    when      = !rest_cursed(self, true) && is_a(self.lineage, definition.high_elf)
+    attribute = self.LINEAGE_CANTRIP_CHANGE
+    value     = 1
+  }
+
+  # A human's Resourceful
+  effect "set" {
+    when      = !rest_cursed(self, true) && has_feature(self, definition.resourceful)
+    attribute = self.HEROIC_INSPIRATION
+    value     = 1
+  }
+
+  # One level of exhaustion fewer
+  effect "end_status" {
+    when   = !rest_cursed(self, true)
+    status = exhaustion
+    target = self
+    stacks = 1
+  }
+}
+
+# A fight ends the chance to change prepared spells, and to replace a
+# cantrip, until the next Long Rest
+rule "spells_set_after_the_fight" {
+  applies_to = character
+  on         = engine.encounter_ended
+  when       = self.SPELL_CHANGES > 0 || self.WIZARD_CANTRIP_CHANGE > 0 || self.LINEAGE_CANTRIP_CHANGE > 0 || self.LAND_CHANGES > 0
+
+  effect "set" {
+    when      = self.LAND_CHANGES > 0
+    attribute = self.LAND_CHANGES
+    value     = 0
+  }
+  effect "set" {
+    when      = self.SPELL_CHANGES > 0
+    attribute = self.SPELL_CHANGES
+    value     = 0
+  }
+  effect "set" {
+    when      = self.WIZARD_CANTRIP_CHANGE > 0
+    attribute = self.WIZARD_CANTRIP_CHANGE
+    value     = 0
+  }
+  effect "set" {
+    when      = self.LINEAGE_CANTRIP_CHANGE > 0
+    attribute = self.LINEAGE_CANTRIP_CHANGE
+    value     = 0
+  }
+}
+
+# Damage ends the window for spending Hit Dice
+rule "short_rested_hurt" {
+  applies_to = character
+  on         = hurt
+  when       = has_status(self, status.short_rested)
+
+  effect "end_status" {
+    status = short_rested
+    target = self
+  }
+}
+
+# Whether a curse on `who` takes the benefit of a rest, a long one or a
+# short one
+function "rest_cursed" {
+  param "who" {}
+  param "long" {
+    type = bool
+  }
+
+  value = param.long ? has_any_status(param.who, [status.mummy_lord_rot, status.rakshasa_curse]) : has_any_status(param.who, [status.incubus_curse, status.rakshasa_curse])
+}
+
+# Whether what its Hit Point maximum has lost stays after a Long Rest, as a
+# curse or a disease keeps it
+function "keeps_loss" {
+  param "who" {}
+
+  value = has_any_status(param.who, [status.death_dog_sickness, status.otyugh_disease, status.mummy_rot, status.mummy_lord_rot])
+}
+
+# Hit dice (SRD 5.2.1): one of its class's die for each level of a class,
+# spent on a short rest, one at a time, each of a size the character has
+# left. A long rest gives every one back.
+#
+# The hit dice of a size a character has in all: the levels of each class
+# with that die
+function "hit_dice_max" {
+  param "who" {}
+  param "size" {
+    type = number
+  }
+
+  value = sum([for c in param.who.classes : class_level(param.who, c.KEY) if c.HIT_DIE == param.size])
+}
+
+# The hit dice of a size a character has left. A chain, as it picks an
+# attribute (see mod_of)
+function "hit_dice_left" {
+  param "who" {}
+  param "size" {
+    type = number
+  }
+
+  value = (param.size == 6 ? param.who.HIT_D6 : (
+    param.size == 8 ? param.who.HIT_D8 : (
+    param.size == 10 ? param.who.HIT_D10 : param.who.HIT_D12)))
+}
+
+# The hit dice a character has left, as "2d8, 1d10"
+function "hit_dice_text" {
+  param "who" {}
+
+  value = join([for r in table.hit_dice : "${hit_dice_left(param.who, r.SIZE)}d${r.SIZE}" if hit_dice_max(param.who, r.SIZE) > 0], ", ")
+}
+
+action "spend_hit_die" {
+  label        = "Spend a hit die (d${input.die} + ${self.CON_MOD})"
+  actor        = character
+  housekeeping = true
+  # "When you finish the rest, you gain ... Spend Hit Point Dice" (SRD
+  # 5.2.1, Short Rest): part of the rest, so it takes no time and the GM is
+  # not asked for a round for each die, and it is kept in sight, not folded
+  # under Other, as the rest ends
+  takes    = 0
+  in_sight = true
+  # At the end of a Short Rest, out of a fight
+  when = self.HP < self.HP_MAX && self.HP > 0 && !in_encounter(self) && has_status(self, status.short_rested)
+
+  input "die" {
+    label        = "Which die?"
+    options      = [for r in table.hit_dice : r.SIZE if hit_dice_left(self, r.SIZE) > 0]
+    option_label = "d${each}"
+  }
+
+  costs {
+    HIT_D6  = input.die == 6 ? 1 : 0
+    HIT_D8  = input.die == 8 ? 1 : 0
+    HIT_D10 = input.die == 10 ? 1 : 0
+    HIT_D12 = input.die == 12 ? 1 : 0
+  }
+
+  message = "${self.name} catches their breath."
+
+  effect "heal_dice" {
+    target = self
+    dice   = "1d${input.die}"
+    plus   = self.CON_MOD
+  }
+}
+
+# Class features, one row each of features.csv. What each does is in the
+# rules and commands which read it
+table "features" {
+  source = "classes/features.csv"
+  key    = "id"
+  type   = feature
+}
+
+definition "feature" {
+  for_each   = table.features
+  type       = feature
+  attributes = row
+}
+
+# Twice: one use back on a short rest, and both on a long one (see
+# Abilities in docs/dsl/abilities.md)
+definition "second_wind" {
+  type        = short_rest_feature
+  name        = "Second Wind"
+  description = <<-EOT
+    You have a limited well of physical and mental stamina that you can draw on. As a Bonus Action, you can use it to regain Hit Points equal to 1d10 plus your Fighter level.
+
+    You can use this feature twice. You regain one expended use when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest.
+
+    When you reach certain Fighter levels, you gain more uses of this feature, as shown in the Second Wind column of the Fighter Features table.
+  EOT
+
+  recharge {
+    recovery = short_rest
+    gives    = 1
+  }
+  recharge {
+    recovery = long_rest
+  }
+}
+
+definition "action_surge" {
+  type        = short_rest_feature
+  name        = "Action Surge"
+  description = <<-EOT
+    You can push yourself beyond your normal limits for a moment. On your turn, you can take one additional action, except the Magic action.
+
+    Once you use this feature, you can’t do so again until you finish a Short or Long Rest. Starting at level 17, you can use it twice before a rest but only once on a turn.
+  EOT
+}
+
+# Wizard
+definition "arcane_recovery" {
+  type        = long_rest_feature
+  name        = "Arcane Recovery"
+  description = <<-EOT
+    You can regain some of your magical energy by studying your spellbook. When you finish a Short Rest, you can choose expended spell slots to recover. The spell slots can have a combined level equal to no more than half your Wizard level (round up), and none of the slots can be level 6 or higher. For example, if you’re a level 4 Wizard, you can recover up to two levels’ worth of spell slots, regaining either one level 2 spell slot or two level 1 spell slots.
+
+    Once you use this feature, you can’t do so again until you finish a Long Rest.
+  EOT
+}
+
+# Circle of the Land Druid. The free cast of a Circle spell is not built (the
+# circle's spells are, see choose_land); its slots are, offered after a Short
+# Rest as Arcane Recovery is
+definition "natural_recovery" {
+  type        = long_rest_feature
+  name        = "Natural Recovery"
+  description = <<-EOT
+    You can cast one of the level 1+ spells that you have prepared from your Circle Spells feature without expending a spell slot, and you must finish a Long Rest before you do so again.
+
+    In addition, when you finish a Short Rest, you can choose expended spell slots to recover. The spell slots can have a combined level that is equal to or less than half your Druid level (round up), and none of them can be level 6+. For example, if you’re a level 6 Druid, you can recover up to three levels’ worth of spell slots. You can recover a level 3 spell slot, a level 2 and a level 1 spell slot, or three level 1 spell slots. Once you recover spell slots with this feature, you can’t do so again until you finish a Long Rest.
+  EOT
+}
+
+definition "channel_divinity" {
+  type        = short_rest_feature
+  name        = "Channel Divinity"
+  description = <<-EOT
+    You can channel divine energy directly from the Outer Planes to fuel magical effects. You start with two such effects: Divine Spark and Turn Undead, each of which is described below. Each time you use this class’s Channel Divinity, choose which Channel Divinity effect from this class to create. You gain additional effect options at higher Cleric levels.
+
+    You can use this class’s Channel Divinity twice. You regain one of its expended uses when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest. You gain additional uses when you reach certain Cleric levels, as shown in the Channel Divinity column of the Cleric Features table.
+
+    If a Channel Divinity effect requires a saving throw, the DC equals the spell save DC from this class’s Spellcasting feature.
+
+    **Divine Spark.** As a Magic action, you point your Holy Symbol at another creature you can see within 30 feet of yourself and focus divine energy at it. Roll 1d8 and add your Wisdom modifier. You either restore Hit Points to the creature equal to that total or force the creature to make a Constitution saving throw. On a failed save, the creature takes Necrotic or Radiant damage (your choice) equal to that total. On a successful save, the creature takes half as much damage (round down).
+
+    You roll an additional d8 when you reach Cleric levels 7 (2d8), 13 (3d8), and 18 (4d8).
+
+    **Turn Undead.** As a Magic action, you present your Holy Symbol and censure Undead creatures. Each Undead of your choice within 30 feet of you must make a Wisdom saving throw. If the creature fails its save, it has the Frightened and Incapacitated conditions for 1 minute. For that duration, it tries to move as far from you as it can on its turns. This effect ends early on the creature if it takes any damage, if you have the Incapacitated condition, or if you die.
+  EOT
+
+  recharge {
+    recovery = short_rest
+    gives    = 1
+  }
+  recharge {
+    recovery = long_rest
+  }
+}
+
+action "second_wind" {
+  label   = "Second Wind (1d10 + ${self.FIGHTER_LEVEL})"
+  actor   = character
+  ability = second_wind
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} gets a second wind."
+
+  effect "heal_dice" {
+    target = self
+    dice   = "1d10"
+    plus   = self.FIGHTER_LEVEL
+  }
+}
+
+action "action_surge" {
+  label   = "Action Surge"
+  actor   = character
+  ability = action_surge
+  free    = true
+
+  message = "${self.name} surges, and has one more action this turn, but for the Magic action."
+
+  # Counted given first, so a slowed fighter's spent action stays spent
+  effect "change" {
+    attribute = self.ACTIONS_GIVEN
+    by        = 1
+  }
+  # A slowed creature which took its Bonus Action first has no action, this
+  # one too (Slow: "either an action or a Bonus Action, not both")
+  effect "change" {
+    attribute = self.ACTIONS
+    by        = has_status(self, status.slowed) && self.SLOW_BONUS_FIRST ? 0 : 1
+  }
+}
+
+# Sneak Attack: once a turn, its dice a part of an attack's damage with a
+# finesse or ranged weapon, of the weapon's type (see A roll's parts in docs/dsl/rolls.md),
+# with Advantage, or with an ally beside the target and no Disadvantage
+# (SRD 5.2.1)
+rule "sneak_attack" {
+  applies_to = character
+  on         = engine.roll_made
+  rolls      = [weapon_hit]
+  when       = (has_feature(self, definition.sneak_attack) && !self.SNEAK_USED
+    && (contains(trigger.roll.tags, roll_tag.finesse) || !contains(trigger.roll.tags, roll_tag.melee_damage))
+    && (contains(trigger.roll.tags, roll_tag.advantage)
+      || (!contains(trigger.roll.tags, roll_tag.disadvantage) && ally_beside(self, trigger.roll.against))))
+
+  message = "${self.name} strikes where it hurts."
+
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = crit_dice(trigger.roll, max(1, sneak_dice(self.ROGUE_LEVEL) - (self.CUNNING_STRIKE != "" ? 1 : 0)), 6)
+    source = own_ability(self, definition.sneak_attack)
+  }
+  # Cunning Strike, chosen before (see subclass_features.charmrpg)
+  effect "save_or_status" {
+    when    = self.CUNNING_STRIKE == "Trip" && size_rank(trigger.roll.against) <= 3
+    targets = [trigger.roll.against]
+    ability = "DEX"
+    dc      = 8 + self.DEX_MOD + self.PROF
+    status  = status.prone
+    lasts   = null
+  }
+  effect "save_or_status" {
+    when    = self.CUNNING_STRIKE == "Poison"
+    targets = [trigger.roll.against]
+    ability = "CON"
+    dc      = 8 + self.DEX_MOD + self.PROF
+    status  = status.poisoned
+    lasts   = 10
+  }
+  effect "status" {
+    when   = self.CUNNING_STRIKE == "Withdraw"
+    status = withdrawing
+    target = self
+  }
+  effect "set" {
+    values {
+      SNEAK_USED     = true
+      CUNNING_STRIKE = ""
+    }
+  }
+}
+
+action "cunning_dash" {
+  label = "Dash (Cunning Action)"
+  actor = character
+  when  = has_feature(self, definition.cunning_action)
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} darts away."
+
+  effect "change" {
+    attribute = self.MOVE_LEFT
+    by        = dash_feet(self)
+  }
+}
+
+action "cunning_disengage" {
+  label = "Disengage (Cunning Action)"
+  actor = character
+  when  = has_feature(self, definition.cunning_action)
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} slips free."
+
+  effect "status" {
+    status = disengaged
+    target = self
+  }
+}
+
+# Cunning Action (SRD 5.2.1): "you can take the Dash, Disengage, or Hide
+# action" as a Bonus Action. It is the Hide action, with its DC 15
+action "cunning_hide" {
+  label = "Hide (Cunning Action)"
+  actor = character
+  when  = has_feature(self, definition.cunning_action) && !has_status(self, status.hidden)
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} melts into the shadows: ${call.hide.said} against 15. ${call.hide.success ? "Unseen." : "Not hidden."}"
+
+  effect "hide_attempt" "hide" {}
+}
+
+# Arcane Recovery (SRD 5.2.1): "When you finish a Short Rest, you can choose
+# expended spell slots to recover. The spell slots can have a combined level
+# equal to no more than half your Wizard level (round up), and none of the
+# slots can be level 6 or higher." The wizard chooses the slots, each level
+# as often as one is spent. It is part of the rest, so it takes no time, and
+# is offered only once a Short Rest has finished, while the status "Short
+# Rest finished" lasts, and not in a fight
+action "arcane_recovery" {
+  label        = "Arcane Recovery"
+  actor        = character
+  housekeeping = true
+  ability      = arcane_recovery
+  when         = self.SLOTS[0] < slots_max(caster_level(self), 1) && !in_encounter(self) && has_status(self, status.short_rested)
+  takes        = 0
+  in_sight     = true
+
+  input "slots" {
+    label        = "Which slots do you recover? Together up to level ${ceil(self.WIZARD_LEVEL / 2)}"
+    options      = filter([1, 2, 3, 4, 5], each <= ceil(self.WIZARD_LEVEL / 2) && self.SLOTS[each - 1] < slots_max(caster_level(self), each))
+    option_label = "Level ${each}"
+    max          = ceil(self.WIZARD_LEVEL / 2)
+    repeat       = true
+  }
+
+  require {
+    condition = sum(input.slots) <= ceil(self.WIZARD_LEVEL / 2)
+    reason    = "${self.name} can recover slots of up to level ${ceil(self.WIZARD_LEVEL / 2)} together."
+  }
+  require {
+    condition = all(input.slots, length([for s in input.slots : s if s == each]) <= slots_max(caster_level(self), each) - self.SLOTS[each - 1])
+    reason    = "${self.name} has not spent so many slots of one level."
+  }
+
+  message = "${self.name} studies, and recalls ${length(input.slots)} ${length(input.slots) == 1 ? "spell" : "spells"}."
+
+  effect "set" {
+    attribute = self.SLOTS
+    value     = [for l in [1, 2, 3, 4, 5, 6, 7, 8, 9] : self.SLOTS[l - 1] + count(input.slots, each == l)]
+  }
+}
+
+# Natural Recovery (SRD 5.2.1): "when you finish a Short Rest, you can choose
+# expended spell slots to recover", of a combined level no more than half the
+# Druid level (round up), none of level 6 or higher, once until a Long Rest.
+# Offered as Arcane Recovery is: after a Short Rest, and not in a fight
+action "natural_recovery" {
+  label        = "Natural Recovery"
+  actor        = character
+  housekeeping = true
+  ability      = natural_recovery
+  when         = has_feature(self, definition.natural_recovery) && self.SLOTS[0] < slots_max(caster_level(self), 1) && !in_encounter(self) && has_status(self, status.short_rested)
+  takes        = 0
+  in_sight     = true
+
+  input "slots" {
+    label        = "Which slots do you recover? Together up to level ${ceil(self.DRUID_LEVEL / 2)}"
+    options      = filter([1, 2, 3, 4, 5], each <= ceil(self.DRUID_LEVEL / 2) && self.SLOTS[each - 1] < slots_max(caster_level(self), each))
+    option_label = "Level ${each}"
+    max          = ceil(self.DRUID_LEVEL / 2)
+    repeat       = true
+  }
+
+  require {
+    condition = sum(input.slots) <= ceil(self.DRUID_LEVEL / 2)
+    reason    = "${self.name} can recover slots of up to level ${ceil(self.DRUID_LEVEL / 2)} together."
+  }
+  require {
+    condition = all(input.slots, length([for s in input.slots : s if s == each]) <= slots_max(caster_level(self), each) - self.SLOTS[each - 1])
+    reason    = "${self.name} has not spent so many slots of one level."
+  }
+
+  message = "${self.name} draws on the land, and recalls ${length(input.slots)} ${length(input.slots) == 1 ? "spell" : "spells"}."
+
+  effect "set" {
+    attribute = self.SLOTS
+    value     = [for l in [1, 2, 3, 4, 5, 6, 7, 8, 9] : self.SLOTS[l - 1] + count(input.slots, each == l)]
+  }
+}
+
+# Memorize Spell (SRD 5.2.1, Wizard level 5): "Whenever you finish a Short
+# Rest, you can study your spellbook and replace one of the level 1+ Wizard
+# spells you have prepared for your Spellcasting feature with another
+# level 1+ spell from the book." Offered as Arcane Recovery is: after a Short
+# Rest, and not in a fight, and once for each rest, which the status below
+# keeps. It is part of the rest, so it takes no time
+status "memorized" {
+  applies_to  = character
+  label       = "Spell memorized"
+  description = "Has replaced a prepared spell since the last Short Rest."
+}
+
+action "memorize_spell" {
+  label        = "Memorize Spell: put away ${input.old.name}"
+  actor        = character
+  housekeeping = true
+  when         = has_feature(self, definition.memorize_spell) && !in_encounter(self) && has_status(self, status.short_rested) && !has_status(self, status.memorized)
+  takes        = 0
+  in_sight     = true
+
+  input "old" {
+    label   = "Which prepared spell do you put away?"
+    options = filter(ready_abilities(self, entity_type.spell), on_list(each, "wizard") && !always_prepared(self, each))
+  }
+  input "new" {
+    label   = "Which spell from your spellbook do you prepare?"
+    options = filter(abilities(self, entity_type.spell), on_list(each, "wizard") && !contains(ready_abilities(self, entity_type.spell), each))
+  }
+
+  message = "${self.name} studies their spellbook, and prepares ${input.new.name} for ${input.old.name}."
+
+  effect "prepare" {
+    ability = input.old
+    ready   = false
+  }
+  effect "prepare" {
+    ability = input.new
+  }
+  effect "status" {
+    status = memorized
+    target = self
+    lasts  = 100
+  }
+}
+
+# Wizard's Cantrips (SRD 5.2.1, Wizard): "Whenever you finish a Long Rest, you
+# can replace one of your cantrips from this feature with another Wizard
+# cantrip of your choice." Those the character took as a wizard are the ones
+# whose source is the wizard class (not a feat's, or a species'), and the
+# other is any cantrip of the wizard's list not known from that source. Offered
+# as a prepared spell is changed: after a Long Rest, out of a fight, once for
+# each rest, which WIZARD_CANTRIP_CHANGE keeps
+action "replace_wizard_cantrip" {
+  label        = "Wizard's Cantrips: replace ${input.old.name}"
+  actor        = character
+  housekeeping = true
+  takes        = 0
+  when         = self.WIZARD_LEVEL > 0 && !in_encounter(self)
+
+  input "old" {
+    label   = "Which of your wizard cantrips do you replace?"
+    options = filter(abilities(self, entity_type.cantrip), is_a(ability_source(each), definition.wizard))
+  }
+  input "new" {
+    label   = "Which cantrip of the wizard's list do you learn in its place?"
+    options = cantrips_to_learn(self, "wizard", class_named(self, "wizard"))
+  }
+
+  require {
+    condition = self.WIZARD_CANTRIP_CHANGE > 0
+    reason    = "${self.name} replaces a wizard cantrip on finishing a Long Rest, and has not finished one since they last did."
+  }
+
+  message = "${self.name} replaces the cantrip ${input.old.name} with ${input.new.name}, from the wizard's list."
+
+  effect "forget" {
+    ability = input.old
+  }
+  effect "learn" {
+    ability = input.new
+    source  = class_named(self, "wizard")
+  }
+  effect "change" {
+    attribute = self.WIZARD_CANTRIP_CHANGE
+    by        = -1
+  }
+}
+
+# A High Elf's cantrip (SRD 5.2.1, Elf): "You know the Prestidigitation
+# cantrip. Whenever you finish a Long Rest, you can replace that cantrip with
+# a different cantrip from the Wizard spell list." It is the lineage's
+# Prestidigitation at first, which the lineage stops giving, and a cantrip
+# the lineage is the source of after: so what is replaced is the one cantrip
+# of the lineage, and the cantrips of the wizard class are not
+action "replace_lineage_cantrip" {
+  label        = "High Elf: replace ${input.old.name}"
+  actor        = character
+  housekeeping = true
+  takes        = 0
+  when         = is_a(self.lineage, definition.high_elf) && !in_encounter(self)
+
+  input "old" {
+    label   = "Which cantrip does your lineage give you?"
+    options = filter(abilities(self, entity_type.cantrip), ability_source(each) == self.lineage)
+  }
+  input "new" {
+    label   = "Which cantrip of the wizard's list do you learn in its place?"
+    options = cantrips_to_learn(self, "wizard", self.lineage)
+  }
+
+  require {
+    condition = self.LINEAGE_CANTRIP_CHANGE > 0
+    reason    = "${self.name} replaces a High Elf cantrip on finishing a Long Rest, and has not finished one since they last did."
+  }
+
+  message = "${self.name} replaces the cantrip ${input.old.name} with ${input.new.name}, from the wizard's list."
+
+  # The lineage's own is given by it, and goes when it stops giving it; a
+  # cantrip learnt in its place is forgotten
+  effect "forget" {
+    when    = self.LINEAGE_CANTRIP_REPLACED
+    ability = input.old
+  }
+  effect "set" {
+    attribute = self.LINEAGE_CANTRIP_REPLACED
+    value     = true
+  }
+  effect "learn" {
+    ability = input.new
+    source  = self.lineage
+  }
+  effect "change" {
+    attribute = self.LINEAGE_CANTRIP_CHANGE
+    by        = -1
+  }
+}
+
+# Turn Undead (SRD 5.2.1): each undead within 30 feet makes a Wisdom save,
+# or is frightened and incapacitated for a minute, fleeing; until it takes
+# damage, other than Sear Undead's (see `turned_hurt`). A monster flees on
+# its turn (see `turned_flees`)
+status "turned" {
+  applies_to  = creature
+  label       = "Turned"
+  description = "Frightened of ${source.name} and incapacitated, and flees. Ends if it takes damage."
+
+  roll_modifier {
+    rolls = [attack, check]
+    flag  = disadvantage
+  }
+}
+
+action "turn_undead" {
+  label   = "Turn Undead (DC ${spell_dc(self, "WIS")}, ${uses_left(source)} left)"
+  actor   = character
+  ability = channel_divinity
+  when    = self.CLERIC_LEVEL >= 2
+
+  # "Each Undead of your choice within 30 feet" (SRD 5.2.1): the cleric picks
+  # which, none or all, and is asked only when an Undead is within reach
+  input "undead" {
+    label   = "Which Undead?"
+    options = filter(foes_of(self), contains(each.KIND, "undead") && in_range(self, each, 30))
+    min     = 0
+    max     = 100
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  # The use is spent either way: the SRD asks for Undead only to make a save,
+  # and does not refuse the Channel Divinity when none is in range
+  message = "${self.name} presents a holy symbol${any(foes_of(self), contains(each.KIND, "undead") && in_range(self, each, 30)) ? "." : ", but no Undead is within 30 feet."}"
+
+  effect "emit" {
+    event   = turn_undead
+    targets = input.undead
+    args {
+      dc   = spell_dc(self, "WIS")
+      sear = sear_dice(self)
+    }
+  }
+}
+
+# Each undead saves; one which fails is turned, and takes Sear Undead's
+# radiant damage, which does not end the turning (see turned_hurt)
+event "turn_undead" {
+  param "dc" {
+    type = number
+  }
+  param "sear" {
+    type = number
+  }
+}
+
+rule "turn_undead" {
+  applies_to = creature
+  on         = turn_undead
+  when       = !has_status(self, status.dead)
+
+  effect "save" "save" {
+    ability = "WIS"
+    dc      = trigger.dc
+    against = "turned"
+  }
+
+  message = "${self.name} ${call.save.held ? "resists" : "is turned"}: ${call.save.said} against ${trigger.dc}."
+
+  effect "deal" {
+    when   = !call.save.held && trigger.sear > 0
+    target = self
+    dice   = "${max(1, trigger.sear)}d8"
+    kind   = "radiant"
+  }
+  effect "status" {
+    when   = !call.save.held
+    status = turned
+    target = self
+    source = default(actor_of(trigger.origin), self)
+    lasts  = 10
+  }
+}
+
+# Damage ends a turning, but Sear Undead's, done by the act which turned it
+rule "turned_hurt" {
+  applies_to = creature
+  on         = hurt
+  let {
+    turning = first(statuses(self, status.turned))
+  }
+  when = let.turning != null && (trigger.origin == null || let.turning.origin == null || trigger.origin.id != let.turning.origin.id)
+
+  effect "end_status" {
+    status = turned
+    target = self
+  }
+}
+
+# A turned monster takes the Dash on its turn, and goes as far from the one
+# who turned it as twice its Speed takes it. Leaving a foe's reach provokes
+# opportunity attacks, as any walk does
+rule "turned_flees" {
+  applies_to = monster
+  on         = take_turn
+  let {
+    turning = first(statuses(self, status.turned))
+  }
+  when = let.turning != null && let.turning.source != null && self.position != null
+
+  message = "${self.name} flees from ${let.turning.source.name}."
+
+  effect "walk" {
+    entity = self
+    path   = route_away(self, let.turning.source, 2 * floor(self.SPEED / 5))
+  }
+}
+
+# Divine Spark: 1d8 + Wisdom, a d8 more at Cleric levels 7, 13 and 18,
+# healing or harming a creature within 30 feet which the cleric can see
+# ("another creature you can see within 30 feet of yourself", SRD 5.2.1),
+# which saves with Constitution for half
+action "divine_spark_heal" {
+  label   = "Divine Spark: heal ${input.target.name} (${divine_spark_dice(self.CLERIC_LEVEL)}d8 + ${self.WIS_MOD})"
+  actor   = character
+  ability = channel_divinity
+  when    = self.CLERIC_LEVEL >= 2
+
+  input "target" {
+    options = filter(allies_of(self), each != self && in_range(self, each, 30) && can_see(self, each) && !has_status(each, status.dead))
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} sends a spark of life to ${input.target.name}."
+
+  effect "heal_dice" {
+    target = input.target
+    dice   = "${divine_spark_dice(self.CLERIC_LEVEL)}d8"
+    plus   = self.WIS_MOD
+  }
+}
+
+action "divine_spark_harm" {
+  label   = "Divine Spark: harm ${input.target.name} (${divine_spark_dice(self.CLERIC_LEVEL)}d8 + ${self.WIS_MOD}, DC ${spell_dc(self, "WIS")})"
+  actor   = character
+  ability = channel_divinity
+  when    = self.CLERIC_LEVEL >= 2
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, 30) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+  # "Necrotic or Radiant damage (your choice)" (SRD 5.2.1, Divine Spark)
+  input "kind" {
+    label   = "Which damage?"
+    options = ["radiant", "necrotic"]
+  }
+
+  roll "spark" {
+    dice = "${divine_spark_dice(self.CLERIC_LEVEL)}d8"
+    tags = [damage]
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} hurls a spark of divine light."
+
+  effect "save_or_damage" {
+    targets = [input.target]
+    ability = "CON"
+    dc      = spell_dc(self, "WIS")
+    amount  = roll.spark.total + self.WIS_MOD
+    kind    = input.kind
+  }
+}
+
+# Preserve Life (a Life cleric's, from 3rd level): hit points equal to five
+# times cleric level, shared among the bloodied within 30 feet, none above
+# half its maximum. Shared out in order, as the cleric cannot choose with
+# one input. Offered only when there is someone to heal, as a
+# use of Channel Divinity is not spent on nobody
+function "preserve_life_targets" {
+  param "who" {}
+
+  value = filter(allies_of(param.who), in_range(param.who, each, 30) && each.HP < floor(each.HP_MAX / 2))
+}
+
+action "preserve_life" {
+  label   = "Preserve Life (${5 * self.CLERIC_LEVEL} hit points)"
+  actor   = character
+  ability = channel_divinity
+  when    = contains(self.SUBCLASS, "Life") && length(preserve_life_targets(self)) > 0
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} calls on the power of life."
+
+  effect "emit" {
+    event   = preserve_life
+    targets = preserve_life_targets(self)
+    args {
+      pool = 5 * self.CLERIC_LEVEL
+    }
+  }
+}
+
+event "preserve_life" {
+  param "pool" {
+    type = number
+  }
+}
+
+# Each heals up to half its maximum. The pool is not counted down as it
+# goes, as rules on one event cannot see each other's changes
+rule "preserve_life" {
+  applies_to = creature
+  on         = preserve_life
+  message    = "${self.name} regains ${min(trigger.pool, floor(self.HP_MAX / 2) - self.HP)} hit points from Preserve Life."
+
+  effect "heal" {
+    target = self
+    amount = min(trigger.pool, floor(self.HP_MAX / 2) - self.HP)
+  }
+}
+
+# Remarkable Athlete: advantage on Athletics checks and on Initiative
+roll_modifier "remarkable_athlete" {
+  applies_to = feature
+  rolls      = [athletics, initiative]
+  when       = self.definition == definition.remarkable_athlete
+  flag       = advantage
+}
+
+# Steady Aim: a bonus action, before moving; the next attack this turn has
+# advantage, used up by it, and the rogue's Speed is 0 to the end of the
+# turn, whether or not it attacks, so the two are statuses of their own
+status "steadied" {
+  applies_to  = creature
+  label       = "Steady aim"
+  description = "Advantage on its next attack this turn."
+  charges     = 1
+
+  ends_on {
+    turn_end = target
+  }
+  roll_modifier {
+    rolls = [attack]
+    flag  = advantage
+  }
+}
+
+status "aimed" {
+  applies_to  = creature
+  label       = "Holding still"
+  description = "Speed 0 to the end of the turn, from Steady Aim."
+
+  ends_on {
+    turn_end = target
+  }
+  final {
+    SPEED     = 0
+    MOVE_LEFT = 0
+  }
+}
+
+action "steady_aim" {
+  label = "Steady Aim"
+  actor = character
+  when  = has_feature(self, definition.steady_aim) && self.MOVE_LEFT >= self.SPEED
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} takes careful aim."
+
+  effect "status" {
+    status = steadied
+    target = self
+  }
+  effect "status" {
+    status = aimed
+    target = self
+  }
+}

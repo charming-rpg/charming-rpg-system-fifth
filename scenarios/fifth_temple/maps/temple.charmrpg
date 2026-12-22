@@ -1,0 +1,287 @@
+# The temple's ground floor: a porch, a pillared nave with the altar, the
+# priest's cell and the bone cage to the west, the ossuary and the stair down
+# to the east, and a store and a guardroom off the porch. 80 by 60 feet, in
+# dim light, with the steps outside the door on the last row
+
+map "temple" {
+  type        = place
+  name        = "The Drowned Temple"
+  description = "Squat green stone, older than the fen. Water seeps from every joint, and the air smells of river mud and old incense."
+  grid        = "square"
+  columns     = 16
+  rows        = 13
+  scale       = 5
+  ambient     = 1
+  fog         = "sight"
+  # How it looks: green flagstones, mossy and seeping, and the altar's dais;
+  # rushes where the priest and the marsh-kin sleep, and in the store; bones
+  # in the ossuary and the cage; and the fen's mud outside, the steps up
+  # from it cobbled. The tilting flagstone over the sump looks as the rest do
+  tilesets  = ["dungeon", "buildings", "swamp"]
+  base      = "mossy_flagstone"
+  wall_look = "stone"
+
+  ground "dais" {
+    cells = [rect(point(6, 0), point(9, 2))]
+  }
+  ground "rushes" {
+    cells = [rect(point(0, 0), point(2, 4)), rect(point(0, 9), point(4, 11)), rect(point(11, 9), point(15, 11))]
+  }
+  ground "bones" {
+    cells = [rect(point(0, 5), point(2, 8)), rect(point(13, 0), point(15, 4))]
+  }
+  ground "cobbles" {
+    cells = [point(7, 12), point(8, 12)]
+  }
+  ground "mud" {
+    cells = [rect(point(0, 12), point(6, 12)), rect(point(9, 12), point(15, 12))]
+  }
+
+  # Through the door from the fen
+  entry {
+    from = fen
+    at   = point(8, 10)
+  }
+  # Up the stair from the undercroft
+  entry {
+    from = undercroft
+    at   = point(14, 6)
+  }
+
+  # The outer walls, with the door in the south
+  wall {
+    points = [point(9, 12), point(16, 12), point(16, 0), point(0, 0), point(0, 12), point(7, 12)]
+  }
+
+  ## The porch, and the rooms off it
+
+  wall {
+    points = [point(0, 9), point(7, 9)]
+  }
+  wall {
+    points = [point(9, 9), point(16, 9)]
+  }
+  # The store, west of the porch
+  wall {
+    points = [point(5, 9), point(5, 10)]
+  }
+  wall {
+    points = [point(5, 11), point(5, 12)]
+  }
+  # The guardroom, east of the porch, where the temple's marsh-kin sleep
+  wall {
+    points = [point(11, 9), point(11, 10)]
+  }
+  wall {
+    points = [point(11, 11), point(11, 12)]
+  }
+
+  ## West of the nave: the priest's cell, and the bone cage
+
+  wall {
+    points = [point(3, 0), point(3, 2)]
+  }
+  wall {
+    points = [point(3, 3), point(3, 6)]
+  }
+  wall {
+    points = [point(3, 7), point(3, 9)]
+  }
+  wall {
+    points = [point(0, 5), point(3, 5)]
+  }
+  # The bars of the bone cage are a door of Fifth's, cage_door, below
+
+  ## East of the nave: the ossuary, and the stair down
+
+  wall {
+    points = [point(13, 0), point(13, 2)]
+  }
+  wall {
+    points = [point(13, 3), point(13, 6)]
+  }
+  wall {
+    points = [point(13, 7), point(13, 9)]
+  }
+  wall {
+    points = [point(13, 5), point(16, 5)]
+  }
+
+  ## The nave's four pillars, which hide what stands behind them
+
+  wall {
+    points = [point(5, 3), point(6, 3), point(6, 4), point(5, 4), point(5, 3)]
+  }
+  wall {
+    points = [point(10, 3), point(11, 3), point(11, 4), point(10, 4), point(10, 3)]
+  }
+  wall {
+    points = [point(5, 6), point(6, 6), point(6, 7), point(5, 7), point(5, 6)]
+  }
+  wall {
+    points = [point(10, 6), point(11, 6), point(11, 7), point(10, 7), point(10, 6)]
+  }
+
+  # The steps outside the door: the way back out to the fen
+  region "steps" {
+    label = "The steps"
+    cells = [point(7, 12), point(8, 12)]
+  }
+
+  # A flagstone over the flooded sump, just inside the nave, which the
+  # temple's own step round
+  region "sump" {
+    label   = "The tilting flagstone"
+    cells   = [point(7, 8), point(8, 8)]
+    visible = false
+  }
+
+  region "altar" {
+    label = "The altar"
+    cells = [point(7, 1), point(8, 1)]
+  }
+
+  region "stair" {
+    label = "The stair down"
+    cells = [point(14, 7), point(15, 7), point(14, 8), point(15, 8)]
+  }
+
+  # The way out, which the party can see
+  layer "marks" {
+    mark {
+      at   = point(7, 12)
+      text = "The door out, down the steps to the fen."
+      icon = "door"
+    }
+  }
+
+  # The GM's notes, which the players do not see
+  layer "notes" {
+    visible = false
+    mark {
+      at   = point(7, 1)
+      text = "The altar: a basin of black water, and the bone bell above it."
+      icon = "note"
+    }
+    mark {
+      at   = point(1, 2)
+      text = "The priest's cell: a bedroll, a chest (locked, DC 13), his letters."
+      icon = "treasure"
+    }
+    mark {
+      at   = point(1, 7)
+      text = "The bone cage, locked (DC 12 with thieves' tools, or DC 14 Athletics to force it). Sesk is inside, and Ovin has the key."
+      icon = "door"
+    }
+    mark {
+      at   = point(14, 2)
+      text = "The ossuary: skulls to the ceiling, and on the first night Sesk's eggs in a niche. From the second night, Ovin has them below, in the undercroft's egg chamber."
+      icon = "treasure"
+    }
+    mark {
+      at   = point(14, 7)
+      text = "The stair down to the undercroft, blocked by a stone slab (DC 15 Athletics, or two together)."
+      icon = "stairs"
+    }
+  }
+
+  # Ringing the bone bell wakes the graveyard
+  # Ovin is the GM's, so it says who: a trigger is for the characters in seats
+  # unless it does
+  trigger "bell" {
+    label  = "the altar"
+    where  = region.altar
+    on     = "enter"
+    who    = each == entity.ovin
+    remind = "If Ovin reaches the altar in a fight, he rings the bone bell: start The dead rise outside, and they come for the door in two rounds."
+  }
+
+  # Down the stair, into the undercroft, for whoever stops on it: the slab
+  # over it, a door below, stops anyone before it is forced open
+  trigger "down_to_the_undercroft" {
+    where  = region.stair
+    on     = "stop"
+    who    = is_a(each, entity_type.creature)
+    repeat = "each"
+
+    effect "move" {
+      entity = trigger.entity
+      to     = entity.undercroft
+    }
+  }
+
+  # Out through the door, back to the fen, as the way in is: anyone's, by
+  # stopping on it
+  trigger "out_to_the_fen" {
+    where  = region.steps
+    on     = "stop"
+    who    = is_a(each, entity_type.creature)
+    repeat = "each"
+
+    effect "move" {
+      entity = trigger.entity
+      to     = entity.fen
+    }
+  }
+}
+
+# The flagstone over the sump: a trap of Fifth's on its cells, which tips
+# whoever steps on it into the sump beneath, once, and then lies tipped,
+# DC 12 Dexterity, 2d6 and prone. A Search finds it (DC 12), and once found
+# an iron spike wedges it, so it is made safe with no check
+entity "sump_trap" {
+  type      = trap
+  name      = "The tilting flagstone"
+  location  = temple
+  at        = point(7, 8)
+  WHERE     = region.sump
+  FIND_DC   = 12
+  DISARM_DC = 0
+  DC        = 12
+  PRONE     = true
+}
+
+# The slab over the stair: a door of Fifth's across the top of the stair,
+# shut and stuck, so Open is not offered. It is forced, with a Strength (Athletics) check against DC 15, with
+# Advantage from a friend's Help, as two together, and never picked
+entity "slab" {
+  type        = door
+  name        = "The slab over the stair"
+  description = "A slab of green stone across the stair. Cold air breathes up round its edges."
+  location    = temple
+  at          = [point(13, 7), point(16, 7)]
+  LOCK_DC     = 0
+  FORCE_DC    = 15
+  STUCK       = true
+}
+
+# The bars of the bone cage: a door of Fifth's, which hides nothing, locked.
+# Picked with thieves' tools (DC 12), or forced (DC 14), or unlocked by
+# whoever carries Ovin's key, taken from him when he falls or surrenders
+# (Take something from), or given by the GM
+entity "cage_door" {
+  type        = door
+  name        = "The bone cage"
+  location    = temple
+  at          = [point(3, 6), point(3, 7)]
+  SEE_THROUGH = true
+  LOCKED      = true
+  LOCK_DC     = 12
+  FORCE_DC    = 14
+  UNLOCKED_BY = [entity.cage_key]
+}
+
+# The cage's key, in Ovin's pack
+entity "cage_key" {
+  type     = gear
+  name     = "Ovin's bone key"
+  location = ovin
+  holder   = "pack"
+}
+
+# The cage opened, by lock or by force: Sesk is still no one's, so the GM is
+# told, in the Log and under To hand, where Side is on her line
+rule "sesk_is_free" {
+  becomes = !entity.cage_door.LOCKED
+  message = "${for_gm("The bone cage is open. Sesk is still a captive: press Side on her line to bring her over to the party.")}"
+}

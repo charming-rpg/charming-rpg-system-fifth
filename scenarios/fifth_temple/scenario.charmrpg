@@ -1,0 +1,31 @@
+# The Drowned Temple: a worked example of designing a scenario, step by step
+# (see docs/SCENARIO_DESIGN.md). A party of four at 3rd level reaches a
+# marsh-kin village around an old temple in the fen, where a priest of the
+# Drowned One holds the village's elder, and wakes the dead in the
+# graveyard. Beneath the temple, the undercroft holds the drowned altar,
+# and its first priest
+scenario "fifth_temple" {
+  name               = "The Drowned Temple"
+  version            = "0.1.0"
+  system             = fifth
+  min_system_version = "0.1.0"
+  players            = [brannoc, wren, ilse, tamsin]
+  gm                 = "manual"
+  starting_level     = 3 # a party at 3rd level: a character made for a seat, or brought from a library, is asked for the same (see Characters fitting a scenario in docs/dsl/scenarios.md)
+  content_notes      = ["undead", "the dead rising from graves", "drowning and drowned dead", "a captive held in a cage and beaten", "a cult", "being grappled by a crocodile", "dim light and dark water"]
+}
+
+## The scenario's own creatures, made by Fifth's own blocks
+
+# The marsh-kin and their elder: rows added to Fifth's monsters, not in SRD
+# 5.2.1 but written for this scenario
+table "marsh_kin" {
+  adds_to = table.monsters
+  source  = "marsh_kin.csv"
+}
+
+# Their bites, bone spears, the elder's staff and bile spit
+table "marsh_kin_attacks" {
+  adds_to = table.monster_attacks
+  source  = "marsh_kin_attacks.csv"
+}

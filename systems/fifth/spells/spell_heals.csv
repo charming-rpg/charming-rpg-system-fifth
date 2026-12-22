@@ -1,0 +1,3 @@
+id,SPELL,SPELL_LEVEL,CONCENTRATION,BONUS,TARGETS,PLUS_MOD
+cast_mass_cure_wounds,mass_cure_wounds,5,,,6,true
+cast_mass_healing_word,mass_healing_word,3,,true,6,true

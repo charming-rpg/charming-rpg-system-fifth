@@ -1,0 +1,653 @@
+# Spells of several parts which last, played by the rules (SRD 5.2.1): each is
+# a spell cast once and then used again on later turns, or one which changes
+# a creature for as long as the caster concentrates.
+
+# Heat Metal: "Choose a manufactured metal object ... that you can see within
+# range. You cause the object to glow red-hot. Any creature in physical
+# contact with the object takes 2d8 Fire damage when you cast the spell.
+# Until the spell ends, you can take a Bonus Action on each of your later
+# turns to deal this damage again if the object is within range. If a
+# creature is holding or wearing the object and takes the damage from it, the
+# creature must succeed on a Constitution saving throw or drop the object if
+# it can. If it doesn't drop the object, it has Disadvantage on attack rolls
+# and ability checks until the start of your next turn." The damage is 1d8
+# more for each slot level above the 2nd. Concentration, up to a minute.
+#
+# The object is the creature's it is held or worn by, chosen as the target;
+# Fifth does not say what a creature wears is metal, so the GM says which
+# creature the object is on. The creature which fails drops the object or
+# is scorched: Charming plays the scorching, and the drop is the table's to
+# say (the object's holder may drop it, ending the status by hand)
+status "heating_metal" {
+  applies_to  = creature
+  label       = "Heat Metal"
+  description = "A metal object glows red-hot: as a Bonus Action, ${self.HEAT_DICE}d8 Fire damage again to a creature holding or wearing it within 60 feet, a Constitution save against ${self.HEAT_DC} or it drops it or has Disadvantage on attacks and checks."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  # What the casting sets. Started by the GM by hand, it is at the spell's
+  # own level, with the caster's best save DC
+  stores {
+    HEAT_DICE = 2
+    HEAT_DC   = best_dc(under)
+  }
+}
+
+# Scorched by it: until the start of the caster's next turn
+status "scorched" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Scorched"
+  description = "Holding red-hot metal from ${source.name}'s Heat Metal: Disadvantage on attack rolls and ability checks until the start of ${source.name}'s next turn."
+
+  ends_on {
+    turn_start = source
+  }
+  roll_modifier {
+    rolls = [attack, check]
+    flag  = disadvantage
+  }
+}
+
+action "heat_metal" {
+  label   = "Heat Metal on ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)} (DC ${spell_dc(self, casting(self, source))}${ability_note(self, source)})${free_note(self, source, input.level)}"
+  actor   = character
+  ability = heat_metal
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "save"
+    range = 60
+  }
+
+  input "target" {
+    label       = "Whose hand or back is the metal on?"
+    options     = filter(foes_and_friends(self), in_range(self, each, setting.range) && can_see(self, each) && each.HP > 0)
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each} (${2 + max(0, each - source.SPELL_LEVEL)}d8)"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} makes metal glow red-hot on ${input.target.name}."
+
+  effect "status" {
+    status  = heating_metal
+    target  = self
+    lasts   = 10
+    sustain = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "set" {
+    attribute = self.HEAT_DICE
+    value     = 2 + max(0, cast_at(input.level, source.SPELL_LEVEL) - source.SPELL_LEVEL)
+  }
+  effect "set" {
+    attribute = self.HEAT_DC
+    value     = spell_dc(self, casting(self, source))
+  }
+  effect "deal" {
+    target = input.target
+    dice   = dice(2 + max(0, cast_at(input.level, source.SPELL_LEVEL) - source.SPELL_LEVEL), 8)
+    kind   = "fire"
+  }
+  effect "emit" {
+    event  = spell_save
+    target = input.target
+    args {
+      source      = self
+      ability     = "CON"
+      dc          = spell_dc(self, casting(self, source))
+      parts       = []
+      half        = false
+      condition   = "scorched"
+      level       = cast_at(input.level, source.SPELL_LEVEL)
+      lasts       = null
+      concentrate = false
+      saved       = ""
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+action "heat_metal_again" {
+  label = "Heat Metal again on ${input.target.name} (DC ${self.HEAT_DC})"
+  actor = creature
+  when  = has_status(self, status.heating_metal)
+  settings {
+    kind  = "save"
+    range = 60
+  }
+
+  input "target" {
+    label       = "Whose hand or back is the metal on?"
+    options     = filter(foes_and_friends(self), in_range(self, each, setting.range) && can_see(self, each) && each.HP > 0)
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} makes the metal on ${input.target.name} burn again."
+
+  effect "deal" {
+    target = input.target
+    dice   = dice(self.HEAT_DICE, 8)
+    kind   = "fire"
+  }
+  effect "emit" {
+    event  = spell_save
+    target = input.target
+    args {
+      source      = self
+      ability     = "CON"
+      dc          = self.HEAT_DC
+      parts       = []
+      half        = false
+      condition   = "scorched"
+      level       = first(statuses(self, status.heating_metal)).level
+      lasts       = null
+      concentrate = false
+      saved       = ""
+    }
+  }
+}
+
+# Warding Bond: "You touch another creature that is willing and create a
+# mystic connection between you and the target until the spell ends. While the
+# target is within 60 feet of you, it gains a +1 bonus to AC and saving
+# throws, and it has Resistance to all damage. Also, each time it takes
+# damage, you take the same amount of damage. The spell ends if you drop to 0
+# Hit Points or if you and the target become separated by more than 60 feet.
+# It also ends if the spell is cast again on either of the connected
+# creatures." An hour, with no concentration. The Resistance is read by
+# `RESIST` while the status lasts, and the caster takes what the target took
+# after it (the amount of the `hurt` event), untyped. Casting it again by the
+# same caster ends the last (`warding_bond_cast`); a cast by another on either
+# of the two is the table's to say
+sustain "warding_bond_cast" {
+  applies_to = creature
+  label      = "Warding Bond"
+  limit      = 1
+}
+
+status "bonded" {
+  applies_to  = creature
+  label       = "Warding Bond"
+  description = "Bonded to ${source.name} by Warding Bond: +1 to AC and saving throws and Resistance to all damage while within 60 feet of ${source.name}, who takes the same amount of damage each time it is hurt."
+  until       = !in_range(self, source, 60) || source.HP <= 0
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  bonus {
+    AC = 1
+  }
+  roll_modifier {
+    rolls = [save]
+    add   = 1
+  }
+}
+
+rule "bond_shares" {
+  applies_to = creature
+  on         = hurt
+  when       = has_status(self, status.bonded) && trigger.amount > 0 && statuses(self, status.bonded)[0].source.HP > 0
+
+  effect "take_parts" {
+    target = statuses(self, status.bonded)[0].source
+    parts  = damage_parts(trigger.amount, "")
+  }
+  message = "${statuses(self, status.bonded)[0].source.name} takes ${trigger.amount} damage through the bond with ${self.name}."
+}
+
+action "warding_bond" {
+  label   = "Warding Bond on ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = warding_bond
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = 5
+  }
+
+  input "target" {
+    label   = "Whom?"
+    options = filter(allies_of(self), in_range(self, each, setting.range) && each.HP > 0)
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} bonds ${input.target.name} to themself."
+
+  effect "status" {
+    status  = bonded
+    target  = input.target
+    lasts   = 600
+    sustain = warding_bond_cast
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Call Lightning: "A storm cloud appears at a point within range that you can
+# see above yourself. It takes the shape of a Cylinder that is 10 feet tall
+# with a 60-foot radius. When you cast the spell, choose a point you can see
+# under the cloud. A lightning bolt shoots from the cloud to that point. Each
+# creature within 5 feet of that point makes a Dexterity saving throw, taking
+# 3d10 Lightning damage on a failed save or half as much damage on a
+# successful one. Until the spell ends, you can take a Magic action to call
+# down lightning in that way again, targeting the same point or a different
+# one." 1d10 more for each slot level above the 3rd; concentration, up to a
+# minute. The cloud hangs over the place the caster stood (`CLOUD_AT`), so a
+# bolt falls within 60 feet of it, wherever the caster has gone since. An
+# outdoor storm's extra 1d10 is chosen as it is cast, on the GM's word
+status "calling_lightning" {
+  applies_to  = creature
+  label       = "Call Lightning"
+  description = "A storm cloud overhead: as a Magic action, a bolt of ${self.CALL_DICE}d10 Lightning at a point within 60 feet of the cloud, a Dexterity save against ${self.CALL_DC} for half."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+}
+
+action "call_lightning" {
+  label   = "Call Lightning${slot_text(input.level, source.SPELL_LEVEL)} (DC ${spell_dc(self, casting(self, source))}${ability_note(self, source)})${free_note(self, source, input.level)}"
+  actor   = character
+  ability = call_lightning
+  when    = can_cast(self) && cast_offered(self, source)
+  settings {
+    kind = "area"
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each} (${3 + max(0, each - source.SPELL_LEVEL)}d10)"
+  }
+  # "If you're outdoors in a storm when you cast this spell, the spell gives
+  # you control over that storm instead of creating a new one. Under such
+  # conditions, the spell's damage increases by 1d10." Whether there is a storm
+  # is the GM's to say, so choosing it asks (see `option_ask`)
+  input "storm" {
+    label        = "Outdoors in a storm?"
+    options      = [0, 1]
+    option_label = each == 1 ? "Yes, in a storm outdoors (1d10 more)" : "No"
+    option_ask   = each == 1 ? "Does the GM say ${self.name} is outdoors in a storm?" : ""
+  }
+  input "area" {
+    area {
+      shape = circle(each, 5)
+      range = 60
+      ask   = area_ask(self, caught, "Strike")
+    }
+  }
+
+  roll "bolt" {
+    label = "damage"
+    tags  = [roll_tag.damage]
+
+    term "dice" {
+      dice = dice(3 + max(0, cast_at(input.level, source.SPELL_LEVEL) - source.SPELL_LEVEL) + input.storm, 10)
+      tags = kind_tags("lightning")
+    }
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "A storm cloud gathers over ${self.name}, and lightning strikes."
+
+  effect "status" {
+    status  = calling_lightning
+    target  = self
+    lasts   = 10
+    sustain = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "set" {
+    attribute = self.CLOUD_AT
+    value     = self.position
+  }
+  effect "set" {
+    attribute = self.CALL_DICE
+    value     = 3 + max(0, cast_at(input.level, source.SPELL_LEVEL) - source.SPELL_LEVEL) + input.storm
+  }
+  effect "set" {
+    attribute = self.CALL_DC
+    value     = spell_dc(self, casting(self, source))
+  }
+  effect "emit" {
+    event   = spell_save
+    targets = creatures_in(self, input.area)
+    args {
+      source      = self
+      ability     = "DEX"
+      dc          = spell_dc(self, casting(self, source))
+      parts       = roll.bolt.parts
+      half        = true
+      condition   = ""
+      lasts       = null
+      concentrate = false
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+action "call_down_lightning" {
+  label = "Call down lightning (DC ${self.CALL_DC})"
+  actor = creature
+  when  = has_status(self, status.calling_lightning)
+  settings {
+    kind = "area"
+  }
+
+  input "area" {
+    area {
+      shape = in_range(each, self.CLOUD_AT, 60) ? circle(each, 5) : null
+      range = 300
+      ask   = area_ask(self, caught, "Strike")
+    }
+  }
+
+  roll "bolt" {
+    label = "damage"
+    tags  = [roll_tag.damage]
+
+    term "dice" {
+      dice = dice(self.CALL_DICE, 10)
+      tags = kind_tags("lightning")
+    }
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} calls down lightning."
+
+  effect "emit" {
+    event   = spell_save
+    targets = creatures_in(self, input.area)
+    args {
+      source      = self
+      ability     = "DEX"
+      dc          = self.CALL_DC
+      parts       = roll.bolt.parts
+      half        = true
+      condition   = ""
+      lasts       = null
+      concentrate = false
+    }
+  }
+}
+
+# Enlarge/Reduce: "the spell enlarges or reduces a creature ... you can see
+# within range. ... If the target is an unwilling creature, it can make a
+# Constitution saving throw. On a successful save, the spell has no effect.
+# Enlarge: the target's size increases by one category. The target also has
+# Advantage on Strength checks and Strength saving throws. The target's
+# attacks with its enlarged weapons or Unarmed Strikes deal an extra 1d4
+# damage on a hit. Reduce: the target's size decreases by one category. The
+# target also has Disadvantage on Strength checks and Strength saving
+# throws. The target's attacks ... deal 1d4 less damage on a hit (this can't
+# reduce the damage below 1)." A minute of concentration. A willing ally takes
+# it with no save, a foe saves (`spell_save`). The size itself, what the
+# creature wears and carries, and the damage floor of 1 are the table's to say
+status "enlarged" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Enlarged"
+  description = "One size larger, by ${source.name}'s Enlarge/Reduce: Advantage on Strength checks and saves, and 1d4 more damage on its weapon and Unarmed Strike hits."
+
+  roll_modifier {
+    rolls = [str_check, str_save]
+    flag  = advantage
+  }
+  roll_modifier {
+    rolls = [weapon_hit]
+    add   = "1d4"
+  }
+}
+
+status "reduced" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Reduced"
+  description = "One size smaller, by ${source.name}'s Enlarge/Reduce: Disadvantage on Strength checks and saves, and 1d4 less damage on its weapon and Unarmed Strike hits."
+
+  roll_modifier {
+    rolls = [str_check, str_save]
+    flag  = disadvantage
+  }
+  roll_modifier {
+    rolls = [weapon_hit]
+    add   = "-1d4"
+  }
+}
+
+# Whether a creature is one the caster may touch with a spell as a friend, with
+# no save: itself or an ally
+function "willing" {
+  param "caster" {}
+  param "other" {}
+
+  value = param.other == param.caster || contains(allies_of(param.caster), param.other)
+}
+
+action "enlarge_reduce" {
+  label   = "Enlarge/Reduce on ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)}${!willing(self, input.target) ? " (DC ${spell_dc(self, casting(self, source))}${ability_note(self, source)})" : ""}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = enlarge_reduce
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = 30
+  }
+
+  input "target" {
+    options     = filter(foes_and_friends(self), in_range(self, each, setting.range) && can_see(self, each) && each.HP > 0)
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+  input "effect" {
+    label   = "Enlarge or Reduce?"
+    options = ["Enlarge", "Reduce"]
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} casts Enlarge/Reduce on ${input.target.name}."
+
+  effect "status" {
+    when    = willing(self, input.target)
+    status  = input.effect == "Enlarge" ? status.enlarged : status.reduced
+    target  = input.target
+    source  = self
+    lasts   = 10
+    sustain = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "emit" {
+    when   = !willing(self, input.target)
+    event  = spell_save
+    target = input.target
+    args {
+      source      = self
+      ability     = "CON"
+      dc          = spell_dc(self, casting(self, source))
+      parts       = []
+      half        = false
+      condition   = input.effect == "Enlarge" ? "enlarged" : "reduced"
+      level       = cast_at(input.level, source.SPELL_LEVEL)
+      lasts       = 10
+      concentrate = true
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Beacon of Hope: "Choose any number of creatures within range. For the
+# duration, each target has Advantage on Wisdom saving throws and Death Saving
+# Throws, and regains the maximum number of Hit Points possible from any
+# healing." Concentration, up to a minute. The healing is every roll tagged
+# `healing` against the creature (Fifth's healing rolls name who they heal as
+# their `against`), counted at its dice's highest faces (`maximise`); the
+# healing Mass Cure Wounds and Mass Healing Word roll once for all is read by
+# `spell_heal`, which heals a creature with this at the most
+status "beaconed" {
+  applies_to  = creature
+  label       = "Beacon of Hope"
+  description = "Advantage on Wisdom saving throws and Death Saving Throws, and the most Hit Points possible from any healing, by ${source.name}'s Beacon of Hope."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  roll_modifier {
+    rolls = [wis_save, death_save]
+    flag  = advantage
+  }
+  roll_modifier {
+    holder   = "rolled_against"
+    rolls    = [healing]
+    maximise = true
+  }
+}
+
+action "beacon_of_hope" {
+  label   = "Beacon of Hope${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = beacon_of_hope
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = 30
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "who" {
+    label   = "Whom?"
+    options = filter(allies_of(self), in_range(self, each, setting.range) && each.HP > 0)
+    max     = 20
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} lights a beacon of hope over ${join([for e in input.who : e.name], ", ")}."
+
+  effect "status" {
+    status  = beaconed
+    targets = input.who
+    source  = self
+    lasts   = 10
+    sustain = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}

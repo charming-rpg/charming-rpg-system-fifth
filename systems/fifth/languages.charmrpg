@@ -1,0 +1,144 @@
+# Languages (SRD 5.2.1, Character Origins): the standard, widespread in the
+# world, and the rare, secret or from other planes. Every character knows
+# Common and two standard languages; some features give rare ones. Held one
+# entity each (see creation.charmrpg)
+entity_type "language" {
+  attribute "KIND" {
+    type    = enum
+    values  = ["Standard", "Rare"]
+    default = "Standard"
+    label   = "Kind"
+  }
+}
+
+definition "common_tongue" {
+  type        = language
+  name        = "Common"
+  description = "Spoken almost everywhere."
+}
+
+definition "common_sign_tongue" {
+  type        = language
+  name        = "Common Sign Language"
+  description = "Common, in signs, for the deaf and the silent."
+}
+
+definition "draconic_tongue" {
+  type        = language
+  name        = "Draconic"
+  description = "The tongue of dragons."
+}
+
+definition "dwarvish_tongue" {
+  type        = language
+  name        = "Dwarvish"
+  description = "The tongue of dwarves."
+}
+
+definition "elvish_tongue" {
+  type        = language
+  name        = "Elvish"
+  description = "The tongue of elves."
+}
+
+definition "giant_tongue" {
+  type        = language
+  name        = "Giant"
+  description = "The tongue of giants and ogres."
+}
+
+definition "gnomish_tongue" {
+  type        = language
+  name        = "Gnomish"
+  description = "The tongue of gnomes."
+}
+
+definition "goblin_tongue" {
+  type        = language
+  name        = "Goblin"
+  description = "The tongue of goblins and their kin."
+}
+
+definition "halfling_tongue" {
+  type        = language
+  name        = "Halfling"
+  description = "The tongue of halflings."
+}
+
+definition "orc_tongue" {
+  type        = language
+  name        = "Orc"
+  description = "The tongue of orcs."
+}
+
+definition "abyssal_tongue" {
+  type        = language
+  name        = "Abyssal"
+  description = "The tongue of demons."
+  KIND        = "Rare"
+}
+
+definition "celestial_tongue" {
+  type        = language
+  name        = "Celestial"
+  description = "The tongue of celestials."
+  KIND        = "Rare"
+}
+
+definition "deep_speech_tongue" {
+  type        = language
+  name        = "Deep Speech"
+  description = "The tongue of aberrations."
+  KIND        = "Rare"
+}
+
+definition "druidic_tongue" {
+  type        = language
+  name        = "Druidic"
+  description = "The secret tongue of druids."
+  KIND        = "Rare"
+}
+
+definition "infernal_tongue" {
+  type        = language
+  name        = "Infernal"
+  description = "The tongue of devils."
+  KIND        = "Rare"
+}
+
+definition "primordial_tongue" {
+  type        = language
+  name        = "Primordial"
+  description = "The tongue of elementals, in four dialects which understand each other: Aquan, Auran, Ignan and Terran."
+  KIND        = "Rare"
+}
+
+definition "sylvan_tongue" {
+  type        = language
+  name        = "Sylvan"
+  description = "The tongue of the fey."
+  KIND        = "Rare"
+}
+
+definition "thieves_cant_tongue" {
+  type        = language
+  name        = "Thieves' Cant"
+  description = "The secret code of thieves."
+  KIND        = "Rare"
+}
+
+definition "undercommon_tongue" {
+  type        = language
+  name        = "Undercommon"
+  description = "The trade tongue of the world below."
+  KIND        = "Rare"
+}
+
+# The languages a character speaks: Common, a rogue's Thieves' Cant, and
+# those it chose. The cant once only, if it was also chosen, as a ranger's
+# Deft Explorer may before a rogue level
+function "languages_of" {
+  param "who" {}
+
+  value = concat(["Common"], has_feature(param.who, definition.thieves_cant) && !contains([for l in param.who.languages : l.name], "Thieves' Cant") ? ["Thieves' Cant"] : [], [for l in param.who.languages : l.name])
+}

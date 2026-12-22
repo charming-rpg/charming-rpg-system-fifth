@@ -1,0 +1,5 @@
+# Fifth's own look, on parchment (see Themes in docs/dsl/sheets.md)
+theme "fifth" {
+  extends = "parchment"
+  css     = "fifth.css"
+}

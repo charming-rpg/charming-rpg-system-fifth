@@ -1,0 +1,243 @@
+# Travel on a region's map (SRD 5.2.1, Travel Pace in Playing the Game,
+# and Travel Pace, Travel Terrain and Extended Travel in the Gameplay
+# Toolbox). A region is a map of a land, a hex a few miles across, with its
+# places on it as sites. The party crosses it together, each hex taking the
+# hours its terrain allows at the party's pace, and the time is asked of
+# the GM once, as a rest's is. Move is not offered on a region; Travel is
+# offered nowhere else
+
+entity_type "region" {
+  extends = place
+  label   = "Region"
+  short   = "A whole land to cross, in hexes of a few miles, with its places on it as sites."
+  help    = "The party travels overland together, at a Fast, Normal or Slow pace, and each hex takes the hours its terrain allows (SRD 5.2.1, Travel Pace)."
+
+  # How far one sees across it, in miles, which the SRD does not say: two
+  # 6-mile hexes of open country by default, less in a forest or fog, as the
+  # GM sets it. A route goes only through land the party has seen, and a
+  # hex past it, so this is also how far one Travel can go into land not yet
+  # explored. The map's own `scale` is in feet, as every distance in Fifth is
+  attribute "SIGHT_MILES" {
+    type    = number
+    label   = "Seen across (miles)"
+    default = 12
+  }
+}
+
+# The pace the party travels at: Fast, Normal or Slow, kept on each
+# traveller so the pace's effects follow them
+action "set_pace" {
+  # Each option says its own pace; listed folded, "Set a ... pace"
+  label        = "Set a ${input.pace} pace"
+  actor        = character
+  housekeeping = true
+  free         = true
+  takes        = 0
+  when         = is_a(self.map, entity_type.region)
+
+  input "pace" {
+    options = ["fast", "normal", "slow"]
+  }
+
+  message = "${self.name} sets a ${input.pace} pace."
+
+  effect "set" {
+    for_each  = concat([self], travelling_with(self))
+    attribute = each.TRAVEL_PACE
+    value     = input.pace
+  }
+}
+
+action "travel" {
+  label        = "Travel (${self.TRAVEL_PACE})"
+  actor        = character
+  housekeeping = true
+  free         = true
+  takes        = 0
+  when         = self.position != null && is_a(self.map, entity_type.region) && !in_encounter(self) && self.SPEED > 0
+
+  # A hex costs the rounds it takes to cross, at most 16 hours in one go,
+  # as more than 10,000 rounds is never asked at once
+  input "route" {
+    path {
+      limit  = 9600
+      cost   = hex_rounds(each.distance, each.terrain, self.TRAVEL_PACE)
+      counts = "time"
+    }
+  }
+
+  message = "${self.name} travels at a ${self.TRAVEL_PACE} pace%{ if length(travelling_with(self)) > 0 }, with ${join([for e in travelling_with(self) : e.name], ", ")}%{ endif }."
+
+  effect "status" {
+    for_each = concat([self], travelling_with(self))
+    status   = travelling
+    target   = each
+  }
+  effect "walk" {
+    entity = self
+    path   = input.route
+    cost   = hex_rounds(each.distance, each.terrain, self.TRAVEL_PACE)
+    with   = travelling_with(self)
+    then   = travelled
+  }
+}
+
+# Each hex walked while travelling adds the rounds it took to the
+# traveller's journey, the walker's and each companion's alike
+rule "travel_hours" {
+  applies_to = character
+  on         = engine.moved
+  when       = trigger.how == "walk" && trigger.from != null && has_status(self, status.travelling)
+
+  effect "change" {
+    attribute = self.TRAVEL_DONE
+    by        = hex_rounds(distance(trigger.from, trigger.to), terrain_at(trigger.to), self.TRAVEL_PACE)
+  }
+}
+
+event "travelled" {}
+
+# As each traveller stops, the time the journey took is asked of the GM,
+# once for the party, as requests in one tick are one, and each hour past
+# the 8th of the day's travel is a Constitution save at its end (Extended
+# Travel), as the time passes. A day's travel ends with a Long Rest
+rule "journey_done" {
+  applies_to = character
+  on         = travelled
+
+  effect "request_time" {
+    when   = self.TRAVEL_DONE > 0
+    amount = self.TRAVEL_DONE
+    long   = true
+    reason = "travelling"
+  }
+  # Each save at the end of its hour, so the GM's holding the time holds
+  # them too, as a rest's benefits wait for its hours
+  effect "schedule" {
+    for_each = range(max(9, floor(self.TRAVEL_TODAY / 600) + 1), floor((self.TRAVEL_TODAY + self.TRAVEL_DONE) / 600) + 1)
+    event    = forced_march
+    target   = self
+    after    = each * 600 - self.TRAVEL_TODAY
+    args {
+      hour = each
+    }
+  }
+  effect "change" {
+    attribute = self.TRAVEL_TODAY
+    by        = self.TRAVEL_DONE
+  }
+  effect "set" {
+    attribute = self.TRAVEL_DONE
+    value     = 0
+  }
+}
+
+event "forced_march" {
+  param "hour" {
+    type = number
+  }
+}
+
+# Extended Travel: at the end of each hour past 8, a Constitution save, DC
+# 10 and 1 more for each hour past 8, or a level of Exhaustion
+rule "forced_march" {
+  applies_to = character
+  on         = forced_march
+
+  message = "${self.name} pushes on into hour ${trigger.hour}: ${call.march.said} against ${10 + trigger.hour - 8}, ${call.march.held ? "a success" : "a level of exhaustion"}."
+
+  effect "save" "march" {
+    ability = "CON"
+    dc      = 10 + trigger.hour - 8
+  }
+  effect "status" {
+    when   = !call.march.held
+    status = exhaustion
+    target = self
+  }
+}
+
+rule "travel_day_ends" {
+  applies_to = character
+  on         = engine.recovered
+  when       = trigger.recovery == recovery.long_rest
+
+  effect "set" {
+    attribute = self.TRAVEL_TODAY
+    value     = 0
+  }
+}
+
+# Travelling at a pace (Travel Pace): Fast gives Disadvantage on Wisdom
+# (Perception or Survival) and Dexterity (Stealth) checks, Normal on
+# Stealth, and Slow Advantage on Perception and Survival. It lasts while
+# the party is on the region, until a fight or a rest
+status "travelling" {
+  applies_to  = character
+  label       = "Travelling"
+  description = <<-EOT
+    Travelling at a Fast pace imposes Disadvantage on Wisdom (Perception or Survival) and Dexterity (Stealth) checks; at a Normal pace, on Dexterity (Stealth) checks. A Slow pace grants Advantage on Wisdom (Perception or Survival) checks.
+  EOT
+
+  until = self.map == null || !is_a(self.map, entity_type.region) || in_encounter(self)
+  ends_on {
+    event = engine.recovered
+  }
+
+  roll_modifier "fast" {
+    rolls = [perception, survival, stealth]
+    when  = self.TRAVEL_PACE == "fast"
+    flag  = disadvantage
+  }
+  roll_modifier "normal" {
+    rolls = [stealth]
+    when  = self.TRAVEL_PACE == "normal"
+    flag  = disadvantage
+  }
+  roll_modifier "slow" {
+    rolls = [perception, survival]
+    when  = self.TRAVEL_PACE == "slow"
+    flag  = advantage
+  }
+}
+
+# Those who travel with a character: the other characters on its hex
+function "travelling_with" {
+  param "who" {}
+
+  value = filter(contents(param.who.location), each != param.who && each.position == param.who.position && is_a(each, entity_type.character))
+}
+
+# The rounds a hex takes to cross: its miles at the pace its terrain allows
+function "hex_rounds" {
+  param "feet" {
+    type = number
+  }
+  param "terrain" {}
+  param "pace" {
+    type = string
+  }
+
+  value = ceil(param.feet * 600 / (5280 * (min(pace_rank(param.pace), terrain_pace(param.terrain)) + 1)))
+}
+
+# Slow, Normal and Fast as 1, 2 and 3, which miles an hour are one more than
+function "pace_rank" {
+  param "pace" {
+    type = string
+  }
+
+  value = param.pace == "fast" ? 3 : (param.pace == "slow" ? 1 : 2)
+}
+
+# The fastest pace a hex's terrain allows (Travel Terrain): Slow in
+# mountains and swamps, Normal in forests, hills, deserts, on coasts, in
+# towns and the Underdark, and Fast on grassland, arctic ground and open
+# country of no terrain named. A good road raises it a step
+function "terrain_pace" {
+  param "terrain" {}
+
+  value = min(3, (contains(param.terrain, "mountain") || contains(param.terrain, "swamp") ? 1 : (
+      contains(param.terrain, "forest") || contains(param.terrain, "hill") || contains(param.terrain, "desert") || contains(param.terrain, "coastal") || contains(param.terrain, "urban") || contains(param.terrain, "underdark") ? 2 : 3))
+    + (contains(param.terrain, "road") ? 1 : 0))
+}

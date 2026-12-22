@@ -1,0 +1,17 @@
+id,LAND,LEVEL,SPELLS
+arid_3,arid,3,blur;burning_hands;fire_bolt
+arid_5,arid,5,fireball
+arid_7,arid,7,blight
+arid_9,arid,9,wall_of_stone
+polar_3,polar,3,fog_cloud;hold_person;ray_of_frost
+polar_5,polar,5,sleet_storm
+polar_7,polar,7,ice_storm
+polar_9,polar,9,cone_of_cold
+temperate_3,temperate,3,misty_step;shocking_grasp;sleep
+temperate_5,temperate,5,lightning_bolt
+temperate_7,temperate,7,freedom_of_movement
+temperate_9,temperate,9,tree_stride
+tropical_3,tropical,3,acid_splash;ray_of_sickness;web
+tropical_5,tropical,5,stinking_cloud
+tropical_7,tropical,7,polymorph
+tropical_9,tropical,9,insect_plague

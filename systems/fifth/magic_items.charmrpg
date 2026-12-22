@@ -1,0 +1,1429 @@
+# Magic items (SRD 5.2.1, Magic Items). +N weapons and armour are
+# a BONUS on a definition, and so are the special ones, such as a Holy
+# Avenger or Dwarven Plate, one for each weapon or armour it may be, so
+# each is wielded, donned or strapped on as its kind is; wondrous items
+# are worn, held or carried as each says (WORN_ON); those which need
+# attunement count only once attuned, at most three. The rules play +N
+# weapons, armour and shields, and those written here; every other item
+# says what it does, and the GM applies it.
+entity_type "item_power" {
+  ability {
+    holder   = character
+    label    = "Item powers"
+    uses     = self.USES
+    recovers = [dawn]
+  }
+
+  attribute "USES" {
+    type    = number
+    default = 1
+    label   = "Charges"
+  }
+}
+
+# Dawn gives every charge back. The wand's own rule is 1d6 + 1,
+# and a recovery cannot roll
+recovery "dawn" {
+  label      = "Dawn"
+  applies_to = character
+}
+
+command "dawn" {
+  label   = "Dawn"
+  for     = character
+  message = "Dawn: ${self.name}'s items recharge."
+
+  effect "recover" {
+    recovery = dawn
+  }
+}
+
+# +1, +2 and +3 weapons and armour, one of each for every row of
+# weapons.csv and armour.csv (made by a script, as a block cannot be made
+# twice from one table)
+table "magic_weapons" {
+  source = "items/magic_weapons.csv"
+  key    = "id"
+  type   = weapon
+}
+
+definition "magic_weapon" {
+  for_each   = table.magic_weapons
+  type       = weapon
+  attributes = row
+}
+
+table "magic_armour" {
+  source = "items/magic_armour.csv"
+  key    = "id"
+  type   = armour
+}
+
+definition "magic_armour" {
+  for_each   = table.magic_armour
+  type       = armour
+  attributes = row
+}
+
+# The special magic weapons, armour and shields, from a Berserker Axe to a
+# Weapon of Warning: one row for each weapon or armour SRD 5.2.1's header
+# allows, e.g. "Weapon (Any Simple or Martial)", named for it, "Vicious
+# Weapon (Longsword)", with its magic bonus, Resistance and status
+table "special_weapons" {
+  source = "items/special_weapons.csv"
+  key    = "id"
+  type   = weapon
+
+  column "GIVES" {
+    type    = status
+    default = null
+    label   = "Its status"
+  }
+}
+
+definition "special_weapon" {
+  for_each   = table.special_weapons
+  type       = weapon
+  attributes = row
+  ignore     = ["GIVES"]
+
+  grant "magic" {
+    status = row.GIVES
+    when   = while_worn(self, bearer) && while_attuned(self, bearer)
+  }
+}
+
+table "special_armour" {
+  source = "items/special_armour.csv"
+  key    = "id"
+  type   = armour
+
+  column "GIVES" {
+    type    = status
+    default = null
+    label   = "Its status"
+  }
+}
+
+definition "special_armour" {
+  for_each   = table.special_armour
+  type       = armour
+  attributes = row
+  ignore     = ["GIVES"]
+
+  grant "magic" {
+    status = row.GIVES
+    when   = while_worn(self, bearer) && while_attuned(self, bearer)
+  }
+}
+
+table "special_shields" {
+  source = "items/special_shields.csv"
+  key    = "id"
+  type   = shield
+
+  column "GIVES" {
+    type    = status
+    default = null
+    label   = "Its status"
+  }
+}
+
+definition "special_shield" {
+  for_each   = table.special_shields
+  type       = shield
+  attributes = row
+  ignore     = ["GIVES"]
+
+  grant "magic" {
+    status = row.GIVES
+    when   = while_worn(self, bearer) && while_attuned(self, bearer)
+  }
+}
+
+# A magic item's bonus to attack and damage, or to Armor Class, while its
+# bearer can have it: "Without becoming attuned to an item that requires
+# Attunement, you gain only its nonmagical benefits" (SRD 5.2.1,
+# Attunement)
+function "magic_bonus" {
+  param "item" {}
+  param "bearer" {}
+
+  value = while_attuned(param.item, param.bearer) ? param.item.BONUS : 0
+}
+
+definition "shield_plus_1" {
+  type        = shield
+  name        = "Shield +1"
+  description = "Rare (+3) While holding this Shield, you have a bonus to Armor Class determined by the Shield’s rarity, in addition to the Shield’s normal bonus to AC."
+  BONUS       = 1
+  COST        = 410
+}
+
+definition "shield_plus_2" {
+  type        = shield
+  name        = "Shield +2"
+  description = "Rare (+3) While holding this Shield, you have a bonus to Armor Class determined by the Shield’s rarity, in addition to the Shield’s normal bonus to AC."
+  BONUS       = 2
+  COST        = 4010
+}
+
+definition "shield_plus_3" {
+  type        = shield
+  name        = "Shield +3"
+  description = "Rare (+3) While holding this Shield, you have a bonus to Armor Class determined by the Shield’s rarity, in addition to the Shield’s normal bonus to AC."
+  BONUS       = 3
+  COST        = 40010
+}
+
+# Every other magic item of SRD 5.2.1, one row each of magic_items.csv:
+# carried, and said, and the GM applies it
+entity_type "magic_item" {
+  extends = wondrous
+}
+
+# What a creature wears and holds: its hands, armour and shield, and what
+# it wears of each kind, its rings and whatever else it wears (see
+# creatures.charmrpg)
+function "worn_items" {
+  param "who" {}
+
+  value = concat(compact([param.who.main_hand, off_weapon(param.who), param.who.shield, param.who.armour, param.who.cloak, param.who.boots,
+        param.who.gloves, param.who.bracers, param.who.headwear, param.who.focus]), param.who.rings, param.who.worn)
+}
+
+# Whether an item is one a creature is attuned to: attuned, and not to
+# another creature, which attuned to it and was given it since. One who no
+# longer meets its prerequisite is not, at once, as where the GM takes a
+# class's level away, which as an edit sets off no rule. One the GM or a
+# scenario made attuned, which names no creature, is as they say
+function "attuned_to" {
+  param "who" {}
+  param "item" {}
+
+  value = param.item.ATTUNED && (param.item.ATTUNED_TO == null || (param.item.ATTUNED_TO == param.who && may_attune(param.who, param.item)))
+}
+
+# Whether a creature meets an item's prerequisite for attunement, if it has
+# one: "If a magic item has a class prerequisite, a creature must be a member
+# of that class to attune to the item. If a creature must be a spellcaster to
+# attune to an item, the creature qualifies if it can cast at least one spell
+# using its traits or features, not by using a magic item or the like" (SRD
+# 5.2.1, Attunement Prerequisites). A cantrip is a spell. A monster, which
+# has no class, is the GM's
+function "may_attune" {
+  param "who" {}
+  param "item" {}
+
+  value = (length(param.item.ATTUNE_BY) == 0 || !is_a(param.who, entity_type.character)
+    || any(param.who.classes, contains(param.item.ATTUNE_BY, each.KEY) && class_level(param.who, each.KEY) > 0)
+    || (contains(param.item.ATTUNE_BY, "spellcaster") && any(concat(abilities(param.who, entity_type.spell), abilities(param.who, entity_type.cantrip)), !is_a(ability_source(each), entity_type.item)))
+    || (contains(param.item.ATTUNE_BY, "dwarf") && param.who.species != null && param.who.species.KEY == "dwarf")
+    || (contains(param.item.ATTUNE_BY, "creature attuned to a Belt of Dwarvenkind")
+      && any(concat(worn_items(param.who), param.who.pack), is_a(each, definition.belt_of_dwarvenkind) && each.ATTUNED && (each.ATTUNED_TO == null || each.ATTUNED_TO == param.who))))
+}
+
+# Who may attune to an item, in words: "a cleric, druid or paladin"
+function "attuners_text" {
+  param "item" {}
+
+  value = (length(param.item.ATTUNE_BY) == 1 ? "a ${param.item.ATTUNE_BY[0]}"
+    : "a ${join(slice(param.item.ATTUNE_BY, 0, length(param.item.ATTUNE_BY) - 1), ", ")} or ${param.item.ATTUNE_BY[length(param.item.ATTUNE_BY) - 1]}")
+}
+
+# The magic items a creature has the use of: those it wears or holds, or
+# carries where they work so, which need no attunement, or to which it is
+# attuned
+function "worn_magic" {
+  param "who" {}
+
+  value = concat(filter(worn_items(param.who), is_a(each, entity_type.item) && (!each.ATTUNEMENT || attuned_to(param.who, each))),
+    filter(param.who.pack, each.WORN_ON == "carried" && (!each.ATTUNEMENT || attuned_to(param.who, each))))
+}
+
+# The damage types a creature resists by what it wears, attuned where it
+# must be, in the order of damage types. What it wears is worked out once,
+# and handed to the function which reads it, as a damage roll reads these
+# for each of its parts
+function "item_resists" {
+  param "who" {}
+
+  value = resists_of(worn_magic(param.who))
+}
+
+function "resists_of" {
+  param "items" {}
+
+  value = filter(["acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"], any([for i in param.items : contains(i.RESISTS, each)]))
+}
+
+# The damage types, and the conditions, a creature has Immunity to by what
+# it wears, attuned where it must be
+function "item_immunities" {
+  param "who" {}
+
+  value = immunities_of(worn_magic(param.who))
+}
+
+function "immunities_of" {
+  param "items" {}
+
+  value = filter(["acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"], any([for i in param.items : contains(i.IMMUNE, each)]))
+}
+
+function "item_condition_immunities" {
+  param "who" {}
+
+  value = condition_immunities_of(worn_magic(param.who))
+}
+
+function "condition_immunities_of" {
+  param "items" {}
+
+  value = [for c in [status.blinded, status.charmed, status.deafened, status.exhaustion, status.frightened, status.grappled, status.incapacitated,
+      status.invisible, status.paralyzed, status.petrified, status.poisoned, status.prone, status.restrained, status.stunned, status.unconscious] :
+    c if any(param.items, contains(each.IMMUNE_CONDITIONS, c))]
+}
+
+# When a magic item gives what it gives, offered by the workshop by their
+# labels (see What a definition gives in docs/dsl/abilities.md)
+function "while_attuned" {
+  label = "While attuned"
+  param "item" {}
+  param "bearer" {}
+
+  value = !param.item.ATTUNEMENT || attuned_to(param.bearer, param.item)
+}
+
+# Worn or held, or carried by one whose text says it works on one's person,
+# as a Stone of Good Luck does: "A magic item meant to be worn must be
+# donned in the intended fashion" (SRD 5.2.1, Wearing and Wielding Items)
+function "while_worn" {
+  label = "While worn or held, or carried if it works so"
+  param "item" {}
+  param "bearer" {}
+
+  value = contains(worn_items(param.bearer), param.item) || (is_a(param.item, entity_type.item) && param.item.WORN_ON == "carried" && contains(param.bearer.pack, param.item))
+}
+
+function "with_no_armour" {
+  label = "With no armour or shield"
+  param "item" {}
+  param "bearer" {}
+
+  value = param.bearer.armour == null && param.bearer.shield == null
+}
+
+function "from_level" {
+  label = "From the bearer's level"
+  param "item" {}
+  param "bearer" {}
+  param "level" {
+    type  = number
+    label = "Level"
+  }
+
+  value = param.bearer.LEVEL >= param.level
+}
+
+# What the magic items which change a number give, each its own status, so
+# two of them add, as a Cloak and a Ring of Protection do, and Explain says
+# which item gave it. A score set is a final value, so it is the item's
+# score unless the creature's own is higher (SRD 5.2.1, Magic Items)
+status "cloak_of_protection" {
+  applies_to  = creature
+  label       = "Cloak of Protection"
+  description = "+1 to Armor Class and saving throws."
+
+  bonus {
+    AC       = 1
+    STR_SAVE = 1
+    DEX_SAVE = 1
+    CON_SAVE = 1
+    INT_SAVE = 1
+    WIS_SAVE = 1
+    CHA_SAVE = 1
+  }
+}
+
+status "ring_of_protection" {
+  applies_to  = creature
+  label       = "Ring of Protection"
+  description = "+1 to Armor Class and saving throws."
+
+  bonus {
+    AC       = 1
+    STR_SAVE = 1
+    DEX_SAVE = 1
+    CON_SAVE = 1
+    INT_SAVE = 1
+    WIS_SAVE = 1
+    CHA_SAVE = 1
+  }
+}
+
+# Adamantine Armor: "While you're wearing it, any Critical Hit against you
+# becomes a normal hit" (see `is_crit`)
+status "adamantine_armour" {
+  applies_to  = creature
+  label       = "Adamantine Armor"
+  description = "Any Critical Hit against you becomes a normal hit."
+}
+
+# Elven Chain: "You are considered trained with this armor even if you lack
+# training with Medium or Heavy armor" (see `armour_untrained`)
+status "elven_chain" {
+  applies_to  = creature
+  label       = "Elven Chain"
+  description = "You are trained with this armour, even if you lack training with Medium or Heavy armour."
+}
+
+status "amulet_of_health" {
+  applies_to  = creature
+  label       = "Amulet of Health"
+  description = "Constitution 19."
+
+  final {
+    CON = max(under.CON, 19)
+  }
+}
+
+status "gauntlets_of_ogre_power" {
+  applies_to  = creature
+  label       = "Gauntlets of Ogre Power"
+  description = "Strength 19."
+
+  final {
+    STR = max(under.STR, 19)
+  }
+}
+
+status "headband_of_intellect" {
+  applies_to  = creature
+  label       = "Headband of Intellect"
+  description = "Intelligence 19."
+
+  final {
+    INT = max(under.INT, 19)
+  }
+}
+
+status "thunderous_greatclub" {
+  applies_to  = creature
+  label       = "Thunderous Greatclub"
+  description = "Strength 20."
+
+  final {
+    STR = max(under.STR, 20)
+  }
+}
+
+status "bracers_of_defense" {
+  applies_to  = creature
+  label       = "Bracers of Defense"
+  description = "+2 to Armor Class, with no armour or shield."
+
+  bonus {
+    AC = 2
+  }
+}
+
+status "scarab_of_protection" {
+  applies_to  = creature
+  label       = "Scarab of Protection"
+  description = "+1 to Armor Class."
+
+  bonus {
+    AC = 1
+  }
+}
+
+status "shield_of_the_cavalier" {
+  applies_to  = creature
+  label       = "Shield of the Cavalier"
+  description = "+2 to Armor Class."
+
+  bonus {
+    AC = 2
+  }
+}
+
+status "luck_blade" {
+  applies_to  = creature
+  label       = "Luck Blade"
+  description = "+1 to saving throws."
+
+  bonus {
+    STR_SAVE = 1
+    DEX_SAVE = 1
+    CON_SAVE = 1
+    INT_SAVE = 1
+    WIS_SAVE = 1
+    CHA_SAVE = 1
+  }
+}
+
+status "robe_of_stars" {
+  applies_to  = creature
+  label       = "Robe of Stars"
+  description = "+1 to saving throws."
+
+  bonus {
+    STR_SAVE = 1
+    DEX_SAVE = 1
+    CON_SAVE = 1
+    INT_SAVE = 1
+    WIS_SAVE = 1
+    CHA_SAVE = 1
+  }
+}
+
+# A check's bonus is added to its roll, as an ability check has no value of
+# its own to add to
+status "stone_of_good_luck" {
+  applies_to  = creature
+  label       = "Stone of Good Luck"
+  description = "+1 to ability checks and saving throws."
+
+  bonus {
+    STR_SAVE = 1
+    DEX_SAVE = 1
+    CON_SAVE = 1
+    INT_SAVE = 1
+    WIS_SAVE = 1
+    CHA_SAVE = 1
+  }
+
+  roll_modifier {
+    rolls = [check]
+    add   = 1
+  }
+}
+
+table "magic_items" {
+  source = "items/magic_items.csv"
+  key    = "id"
+  type   = magic_item
+
+  # The status it gives, if it changes a number (see above)
+  column "GIVES" {
+    type    = status
+    default = null
+    label   = "Its status, as the game's items give one"
+    help    = "One status, while attuned where it needs attunement, as the game's own items give. What it gives, at the foot of the form, gives anything, and when"
+  }
+}
+
+definition "magic_item" {
+  for_each   = table.magic_items
+  type       = magic_item
+  attributes = row
+  ignore     = ["GIVES"]
+
+  grant "magic" {
+    status = row.GIVES
+    when   = while_worn(self, bearer) && while_attuned(self, bearer) && (!self.UNARMOURED || with_no_armour(self, bearer))
+  }
+}
+
+# A potion weighs half a pound, as SRD 5.2.1's Adventuring Gear says of a
+# Potion of Healing; the stronger ones are bottled the same
+definition "potion_of_healing" {
+  type        = potion
+  RARITY      = "common"
+  name        = "Potion of Healing"
+  description = <<-EOT
+    You regain Hit Points when you drink this potion. The number of Hit Points depends on the potion’s rarity, as shown in the table below.
+
+    Whatever its potency, the potion’s red liquid glimmers when agitated.
+
+    | Potion | HP Regained | Rarity |
+    |---|---|---|
+    | Potion of Healing | 2d4 + 2 | Common |
+    | Potion of Healing (greater) | 4d4 + 4 | Uncommon |
+    | Potion of Healing (superior) | 8d4 + 8 | Rare |
+    | Potion of Healing (supreme) | 10d4 + 20 | Very Rare |
+  EOT
+  COST   = 50
+  WEIGHT = 0.5
+}
+
+definition "potion_of_healing_greater" {
+  type        = potion
+  RARITY      = "uncommon"
+  COST        = 200
+  MAGIC       = true
+  name        = "Potion of Healing (greater)"
+  description = <<-EOT
+    You regain Hit Points when you drink this potion. The number of Hit Points depends on the potion’s rarity, as shown in the table below.
+
+    Whatever its potency, the potion’s red liquid glimmers when agitated.
+
+    | Potion | HP Regained | Rarity |
+    |---|---|---|
+    | Potion of Healing | 2d4 + 2 | Common |
+    | Potion of Healing (greater) | 4d4 + 4 | Uncommon |
+    | Potion of Healing (superior) | 8d4 + 8 | Rare |
+    | Potion of Healing (supreme) | 10d4 + 20 | Very Rare |
+  EOT
+  HEAL_DICE = "4d4"
+  HEAL_PLUS = 4
+  WEIGHT    = 0.5
+}
+
+definition "potion_of_healing_superior" {
+  type        = potion
+  RARITY      = "rare"
+  COST        = 2000
+  MAGIC       = true
+  name        = "Potion of Healing (superior)"
+  description = <<-EOT
+    You regain Hit Points when you drink this potion. The number of Hit Points depends on the potion’s rarity, as shown in the table below.
+
+    Whatever its potency, the potion’s red liquid glimmers when agitated.
+
+    | Potion | HP Regained | Rarity |
+    |---|---|---|
+    | Potion of Healing | 2d4 + 2 | Common |
+    | Potion of Healing (greater) | 4d4 + 4 | Uncommon |
+    | Potion of Healing (superior) | 8d4 + 8 | Rare |
+    | Potion of Healing (supreme) | 10d4 + 20 | Very Rare |
+  EOT
+  HEAL_DICE = "8d4"
+  HEAL_PLUS = 8
+  WEIGHT    = 0.5
+}
+
+definition "potion_of_healing_supreme" {
+  type        = potion
+  RARITY      = "very rare"
+  COST        = 20000
+  MAGIC       = true
+  name        = "Potion of Healing (supreme)"
+  description = <<-EOT
+    You regain Hit Points when you drink this potion. The number of Hit Points depends on the potion’s rarity, as shown in the table below.
+
+    Whatever its potency, the potion’s red liquid glimmers when agitated.
+
+    | Potion | HP Regained | Rarity |
+    |---|---|---|
+    | Potion of Healing | 2d4 + 2 | Common |
+    | Potion of Healing (greater) | 4d4 + 4 | Uncommon |
+    | Potion of Healing (superior) | 8d4 + 8 | Rare |
+    | Potion of Healing (supreme) | 10d4 + 20 | Very Rare |
+  EOT
+  HEAL_DICE = "10d4"
+  HEAL_PLUS = 20
+  WEIGHT    = 0.5
+}
+
+entity_type "wearable" {
+  extends = wondrous
+}
+
+definition "cloak_of_protection" {
+  type        = wearable
+  RARITY      = "uncommon"
+  COST        = 400
+  name        = "Cloak of protection"
+  description = "You gain a +1 bonus to Armor Class and saving throws while you wear this cloak."
+  ATTUNEMENT  = true
+  WORN_ON     = "shoulders"
+
+  grant "protection" {
+    status = cloak_of_protection
+    label  = "While attuned: +1 AC and saving throws"
+    when   = while_attuned(self, bearer) && while_worn(self, bearer)
+  }
+}
+
+definition "boots_of_elvenkind" {
+  type        = wearable
+  RARITY      = "uncommon"
+  COST        = 400
+  name        = "Boots of elvenkind"
+  description = "While you wear these boots, your steps make no sound, regardless of the surface you are moving across. You also have Advantage on Dexterity (Stealth) checks."
+  WORN_ON     = "feet"
+}
+
+roll_modifier "boots_of_elvenkind" {
+  applies_to = wearable
+  rolls      = [stealth]
+  when       = self.definition == definition.boots_of_elvenkind && while_worn(self, roller)
+  flag       = advantage
+}
+
+definition "wand_of_magic_missiles" {
+  type        = wearable
+  RARITY      = "uncommon"
+  COST        = 400
+  name        = "Wand of magic missiles"
+  CATEGORY    = "wand"
+  description = <<-EOT
+    This wand has 7 charges. While holding it, you can expend no more than 3 charges to cast Magic Missile from it. For 1 charge, you cast the level 1 version of the spell. You can increase the spell’s level by 1 for each additional charge you expend.
+
+    **Regaining Charges.** The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand’s last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed.
+  EOT
+  WORN_ON = "held"
+
+  grant "missiles" {
+    ability = wand_missiles
+    label   = "While held: Magic Missile"
+    when    = while_worn(self, bearer)
+  }
+}
+
+definition "wand_missiles" {
+  type        = item_power
+  name        = "Wand: Magic Missile"
+  description = <<-EOT
+    This wand has 7 charges. While holding it, you can expend no more than 3 charges to cast Magic Missile from it. For 1 charge, you cast the level 1 version of the spell. You can increase the spell’s level by 1 for each additional charge you expend.
+
+    **Regaining Charges.** The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand’s last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed.
+  EOT
+  USES = 7
+}
+
+action "wand_missiles" {
+  label   = "Wand: Magic Missile at ${input.target.name} (${uses_left(source)} charges)"
+  actor   = character
+  ability = wand_missiles
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, 120) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "The wand spits three darts at ${input.target.name}."
+
+  effect "deal" {
+    target = input.target
+    dice   = "3d4"
+    plus   = 3
+    kind   = "force"
+  }
+}
+
+# Attuning takes a short rest, so not in an Encounter, "while being in
+# physical contact with it", so worn, held or carried; at most three at once.
+# SRD 5.2.1's Attunement: "a creature must spend a Short Rest focused on only
+# that item", so the creature is attuned as the hour ends, as a ritual's spell
+# takes effect as the ritual ends (see "detect_magic_ritual"). "If the Short
+# Rest is interrupted, the Attunement attempt fails": the hour is the status
+# `resting_short`, which a fight, a spell with a slot or damage ends, and with
+# it the end of the hour, so the same time passing some other way ends in
+# nothing (see features.charmrpg)
+action "attune" {
+  label        = "Attune to ${input.item.name}"
+  actor        = character
+  housekeeping = true
+  takes        = 0
+  when         = !in_encounter(self)
+
+  input "item" {
+    options = filter(concat(worn_items(self), self.pack), each.ATTUNEMENT && !attuned_to(self, each))
+  }
+
+  require {
+    condition = may_attune(self, input.item)
+    reason    = "Only ${attuners_text(input.item)} can attune to ${input.item.name}."
+  }
+  require {
+    condition = count(concat(worn_items(self), self.pack), attuned_to(self, each)) < 3
+    reason    = "${self.name} is attuned to three items already."
+  }
+  # "you can't attune to more than one copy of an item" (SRD 5.2.1,
+  # Attunement)
+  require {
+    condition = count(concat(worn_items(self), self.pack), attuned_to(self, each) && each.definition == input.item.definition) == 0
+    reason    = "${self.name} is attuned to another ${input.item.name} already."
+  }
+
+  message = "${self.name} spends an hour with ${input.item.name}."
+
+  # An hour, as a Short Rest is: 600 rounds of 6 seconds, asked for at
+  # length on purpose, so an automatic GM passes it
+  effect "status" {
+    status = resting_short
+    target = self
+  }
+  effect "set" {
+    attribute = self.REST_SLOTS
+    value     = sum(self.SLOTS)
+  }
+  effect "request_time" {
+    amount = 600
+    reason = "an hour with ${input.item.name}"
+    long   = true
+    key    = ["short rest", self]
+  }
+  effect "schedule" {
+    event  = attunement_hour_ends
+    target = self
+    after  = 600
+    key    = ["short rest", self]
+    args {
+      item = input.item
+    }
+  }
+}
+
+event "attunement_hour_ends" {
+  param "item" {}
+}
+
+# The hour's end: attuned, unless the creature has died, or the item is no
+# longer with it, or the prerequisite, the places or the copy rule, which the
+# action checked as the hour began, no longer allow it (another hour may have
+# ended first)
+rule "attunement_hour_ends" {
+  applies_to = character
+  on         = attunement_hour_ends
+  let {
+    carried = concat(worn_items(self), self.pack)
+  }
+  when = (!has_status(self, status.dead) && resting_short(self) && !attuned_to(self, trigger.item)
+    && contains(let.carried, trigger.item) && may_attune(self, trigger.item)
+    && count(let.carried, attuned_to(self, each)) < 3
+    && count(let.carried, attuned_to(self, each) && each.definition == trigger.item.definition) == 0)
+
+  message = "${self.name} is attuned to ${trigger.item.name}%{ if trigger.item.ATTUNED && trigger.item.ATTUNED_TO != null }, which ${trigger.item.ATTUNED_TO.name} is no longer attuned to%{ endif }."
+
+  effect "set" {
+    attribute = trigger.item.ATTUNED
+    value     = true
+  }
+  effect "set" {
+    attribute = trigger.item.ATTUNED_TO
+    value     = self
+  }
+}
+
+# The hour is over, whether or not it attuned
+rule "attunement_hour_over" {
+  applies_to = character
+  on         = attunement_hour_ends
+  priority   = "last"
+  when       = resting_short(self)
+
+  effect "end_status" {
+    status = resting_short
+    target = self
+  }
+}
+
+# Whether an item is far from the creature attuned to it: not in its pack or
+# worn or held, nor within 100 feet of it on the map, nor in the pack of one
+# within 100 feet, so an item left on another map is far (`in_range` is false
+# for what is not on the same map)
+function "item_far_from" {
+  param "item" {}
+  param "who" {}
+
+  value = !contains(concat(worn_items(param.who), param.who.pack), param.item) && !in_range(param.item, param.who, 100) && !(param.item.location != null && in_range(param.item.location, param.who, 100))
+}
+
+# Whether an item is attuned to a creature, and far from it
+function "attuned_and_far" {
+  param "item" {}
+
+  value = param.item.ATTUNED && param.item.ATTUNED_TO != null && item_far_from(param.item, param.item.ATTUNED_TO)
+}
+
+# Ending Attunement (SRD 5.2.1): "Your Attunement to an item ends ... if the
+# item has been more than 100 feet away for at least 24 hours". The 24 hours
+# are 14,400 rounds of 6 seconds, scheduled as the item goes far and cancelled
+# if it is near again before they pass, or is no longer attuned to the same
+# creature
+event "attunement_far_ends" {
+  param "who" {}
+}
+
+rule "attunement_far_starts" {
+  applies_to = item
+  becomes    = attuned_and_far(self)
+
+  message = "${self.name} is more than 100 feet from ${self.ATTUNED_TO.name}: in 24 hours ${self.ATTUNED_TO.name} is no longer attuned to it."
+
+  effect "schedule" {
+    event  = attunement_far_ends
+    target = self
+    after  = 14400
+    key    = ["far", self]
+    args {
+      who = self.ATTUNED_TO
+    }
+  }
+}
+
+rule "attunement_far_stops" {
+  applies_to = item
+  becomes    = !attuned_and_far(self)
+
+  effect "unschedule" {
+    key = ["far", self]
+  }
+}
+
+rule "attunement_far_ends" {
+  applies_to = item
+  on         = attunement_far_ends
+  when       = self.ATTUNED && self.ATTUNED_TO == trigger.who && item_far_from(self, trigger.who)
+
+  message = "${self.name} has been more than 100 feet from ${trigger.who.name} for 24 hours: ${trigger.who.name} is no longer attuned to it."
+
+  effect "set" {
+    attribute = self.ATTUNED
+    value     = false
+  }
+  effect "set" {
+    attribute = self.ATTUNED_TO
+    value     = null
+  }
+}
+
+# Ending Attunement (SRD 5.2.1): "Your Attunement to an item ends if you no
+# longer satisfy the prerequisites for Attunement", as where a belt of
+# dwarvenkind is no longer attuned. It is of no use from then on however it
+# was lost (see "attuned_to"); this says so, and frees it, where it was lost
+# in play
+rule "attunement_prerequisite_ends" {
+  applies_to = item
+  becomes    = self.ATTUNED && self.ATTUNED_TO != null && !may_attune(self.ATTUNED_TO, self)
+
+  message = "${self.ATTUNED_TO.name} is no longer attuned to ${self.name}, which only ${attuners_text(self)} can be."
+
+  effect "set" {
+    attribute = self.ATTUNED
+    value     = false
+  }
+  effect "set" {
+    attribute = self.ATTUNED_TO
+    value     = null
+  }
+}
+
+# Ending Attunement (SRD 5.2.1): "You can also voluntarily end Attunement by
+# spending another Short Rest focused on the item unless the item is
+# cursed", which frees one of the three places. It also ends at death (the
+# Dead condition: "If the creature had Attunement to one or more magic items,
+# it is no longer attuned to them", see "death_ends_attunement" below), and
+# if the item is more than 100 feet away for 24 hours, or its prerequisite is
+# no longer met (see "attunement_far_ends" and "attunement_prerequisite_ends"
+# above). It ends too when another creature attunes to the item,
+# which that creature may once it has it: the item says
+# who it is attuned to (`ATTUNED_TO`), and is not counted among another's
+# three. What an item gives while it is attuned (`while_attuned`, and
+# `worn_magic`) holds only for the creature it is attuned to: its bearer is
+# the condition's second parameter, so a creature given an item attuned to
+# another has what it gives only once it attunes. A cursed item is not offered: "unless the item is cursed"
+action "end_attunement" {
+  label        = "End attunement to ${input.item.name}"
+  actor        = character
+  housekeeping = true
+  takes        = 0
+  when         = !in_encounter(self)
+
+  input "item" {
+    options = filter(concat(worn_items(self), self.pack), attuned_to(self, each) && !each.CURSED)
+  }
+
+  message = "${self.name} spends an hour with ${input.item.name}, and is no longer attuned to it."
+
+  effect "set" {
+    attribute = input.item.ATTUNED
+    value     = false
+  }
+  effect "set" {
+    attribute = input.item.ATTUNED_TO
+    value     = null
+  }
+
+  # An hour, as a Short Rest is: 600 rounds of 6 seconds, asked for at
+  # length on purpose, so an automatic GM passes it
+  effect "request_time" {
+    amount = 600
+    reason = "an hour with ${input.item.name}"
+    long   = true
+  }
+}
+
+# The dead are no longer attuned to their items (SRD 5.2.1, the Dead
+# condition), however they died
+rule "death_ends_attunement" {
+  applies_to = character
+  becomes    = has_status(self, status.dead) && any(concat(worn_items(self), self.pack), each.ATTUNED)
+  message    = "${self.name} is no longer attuned to anything."
+
+  effect "set" {
+    for_each  = filter(concat(worn_items(self), self.pack), each.ATTUNED)
+    attribute = each.ATTUNED
+    value     = false
+  }
+}
+
+# Putting on what is worn, in its place (SRD 5.2.1, Wearing and Wielding
+# Items): one of each kind, so the one worn there before goes in the pack
+# (Multiple Items of the Same Kind), and rings and the rest as many as
+# there are. An object interaction (see doors.charmrpg): SRD 5.2.1 gives no
+# time to don a cloak or a ring, so in a fight it is the turn's free
+# interaction, and a second takes the Utilize action. Out of a fight, free
+action "put_on" {
+  label = "Put on ${input.item.name}${utilize_text(self)}"
+  actor = creature
+  free  = true
+  takes = 0
+
+  costs {
+    INTERACTIONS = free_interaction(self) ? 1 : 0
+    ACTIONS      = utilize(self) ? 1 : 0
+  }
+  # Haste's action may be a Utilize action (see `hasted`)
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+
+  input "item" {
+    options = filter(self.pack, is_a(each, entity_type.wondrous) && contains(["finger", "shoulders", "feet", "hands", "arms", "head", "worn", ""], each.WORN_ON))
+  }
+
+  message = "${self.name} puts on ${input.item.name}."
+
+  effect "move" {
+    when   = input.item.WORN_ON == "shoulders" && self.cloak != null
+    entity = self.cloak
+    to     = self.pack
+  }
+  effect "move" {
+    when   = input.item.WORN_ON == "shoulders"
+    entity = input.item
+    to     = self.cloak
+  }
+  effect "move" {
+    when   = input.item.WORN_ON == "feet" && self.boots != null
+    entity = self.boots
+    to     = self.pack
+  }
+  effect "move" {
+    when   = input.item.WORN_ON == "feet"
+    entity = input.item
+    to     = self.boots
+  }
+  effect "move" {
+    when   = input.item.WORN_ON == "hands" && self.gloves != null
+    entity = self.gloves
+    to     = self.pack
+  }
+  effect "move" {
+    when   = input.item.WORN_ON == "hands"
+    entity = input.item
+    to     = self.gloves
+  }
+  effect "move" {
+    when   = input.item.WORN_ON == "arms" && self.bracers != null
+    entity = self.bracers
+    to     = self.pack
+  }
+  effect "move" {
+    when   = input.item.WORN_ON == "arms"
+    entity = input.item
+    to     = self.bracers
+  }
+  effect "move" {
+    when   = input.item.WORN_ON == "head" && self.headwear != null
+    entity = self.headwear
+    to     = self.pack
+  }
+  effect "move" {
+    when   = input.item.WORN_ON == "head"
+    entity = input.item
+    to     = self.headwear
+  }
+  effect "move" {
+    when   = input.item.WORN_ON == "finger"
+    entity = input.item
+    to     = self.rings
+  }
+  effect "move" {
+    when   = input.item.WORN_ON == "worn" || input.item.WORN_ON == ""
+    entity = input.item
+    to     = self.worn
+  }
+}
+
+# Holding a magic item, as a wand, a staff or a rod, in place of the one
+# held before, which goes in the pack. An object interaction, as Put on is
+action "hold_item" {
+  label = "Hold ${input.item.name}${utilize_text(self)}"
+  actor = creature
+  free  = true
+  takes = 0
+
+  costs {
+    INTERACTIONS = free_interaction(self) ? 1 : 0
+    ACTIONS      = utilize(self) ? 1 : 0
+  }
+  # Haste's action may be a Utilize action (see `hasted`)
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+
+  input "item" {
+    options = filter(self.pack, is_a(each, entity_type.wondrous) && each.WORN_ON == "held")
+  }
+
+  # One hand, in place of what is held already
+  require {
+    condition = hands_used(self) - (self.focus == null ? 0 : 1) < 2
+    reason    = "${self.name} has no hand free for ${input.item.name}."
+  }
+
+  message = "${self.name} holds ${input.item.name}."
+
+  effect "move" {
+    when   = self.focus != null
+    entity = self.focus
+    to     = self.pack
+  }
+  effect "move" {
+    entity = input.item
+    to     = self.focus
+  }
+}
+
+# Taking off what is worn, or putting away what is held, into the pack: an
+# object interaction, as Put on is
+action "take_off" {
+  label = "${input.item.WORN_ON == "held" ? "Put away" : "Take off"} ${input.item.name}${utilize_text(self)}"
+  actor = creature
+  free  = true
+  takes = 0
+
+  costs {
+    INTERACTIONS = free_interaction(self) ? 1 : 0
+    ACTIONS      = utilize(self) ? 1 : 0
+  }
+  # Haste's action may be a Utilize action (see `hasted`)
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+
+  input "item" {
+    options = concat(compact([self.cloak, self.boots, self.gloves, self.bracers, self.headwear, self.focus]), self.rings, self.worn)
+  }
+
+  message = "${self.name} ${input.item.WORN_ON == "held" ? "puts away" : "takes off"} ${input.item.name}."
+
+  effect "move" {
+    entity = input.item
+    to     = self.pack
+  }
+}
+
+# Resistance rolled: SRD 5.2.1's Ring of Resistance, "The gemstone in the
+# ring indicates the type, which the GM chooses or determines randomly by
+# rolling on the following table", and Armor of Resistance likewise. It is
+# rolled as the item is given, and the GM may roll it again or choose it
+table "resistance_types" {
+  dice  = "1d10"
+  key   = "ROLL"
+  label = "Damage type for Resistance"
+  said  = "${row.TYPE} (${row.GEMSTONE})"
+
+  rows = [
+    { ROLL = "1", TYPE = "Acid", GEMSTONE = "Pearl" },
+    { ROLL = "2", TYPE = "Cold", GEMSTONE = "Tourmaline" },
+    { ROLL = "3", TYPE = "Fire", GEMSTONE = "Garnet" },
+    { ROLL = "4", TYPE = "Force", GEMSTONE = "Sapphire" },
+    { ROLL = "5", TYPE = "Lightning", GEMSTONE = "Citrine" },
+    { ROLL = "6", TYPE = "Necrotic", GEMSTONE = "Jet" },
+    { ROLL = "7", TYPE = "Poison", GEMSTONE = "Amethyst" },
+    { ROLL = "8", TYPE = "Psychic", GEMSTONE = "Jade" },
+    { ROLL = "9", TYPE = "Radiant", GEMSTONE = "Topaz" },
+    { ROLL = "10", TYPE = "Thunder", GEMSTONE = "Spinel" },
+  ]
+
+  column "ROLL" {
+    type = range
+  }
+  column "TYPE" {
+    type = string
+  }
+  column "GEMSTONE" {
+    type = string
+  }
+}
+
+# What an item rolled for says: a ring by its gemstone
+function "resistance_said" {
+  param "item" {}
+  param "type" {
+    type = string
+  }
+  param "gemstone" {
+    type = string
+  }
+  value = default(param.item.WORN_ON, "") == "finger" ? "${param.item.name}'s gemstone is ${lower(param.gemstone)}: Resistance to ${param.type} damage." : "${param.item.name} gives Resistance to ${param.type} damage."
+}
+
+# A damage type rolled for an item, once for each, by the rule below
+procedure "roll_resistance" {
+  param "item" {
+    type = item
+  }
+
+  roll "type" {
+    table = table.resistance_types
+  }
+
+  result {
+    type     = roll.type.row.TYPE
+    gemstone = roll.type.row.GEMSTONE
+  }
+
+  effect "set" {
+    attribute = param.item.RESISTS
+    value     = [lower(roll.type.row.TYPE)]
+  }
+}
+
+event "resistance_wanted" {}
+
+rule "resistance_rolled" {
+  applies_to = item
+  on         = resistance_wanted
+
+  effect "roll_resistance" "rolled" {
+    item = self
+  }
+
+  message = resistance_said(self, call.rolled.type, call.rolled.gemstone)
+}
+
+# Rolled as it is given, by the GM's Give an item or an ending's reward, for
+# each given which has none yet
+rule "resistance_given" {
+  applies_to = holder
+  on         = item_given
+
+  effect "emit" {
+    for_each = filter(self.pack, each.ROLLS_RESISTANCE && length(each.RESISTS) == 0)
+    event    = resistance_wanted
+    target   = each
+  }
+}
+
+# Dragon Scale Mail: SRD 5.2.1 gives "Resistance to one damage type determined
+# by the kind of dragon that provided the scales (see the accompanying
+# table)". The kind of dragon is for the GM to choose, or to roll, as the
+# gemstone of a Ring of Resistance is, as the mail is given
+table "dragon_scale_kinds" {
+  dice  = "1d10"
+  key   = "ROLL"
+  label = "Dragon of the scales"
+  said  = "${row.DRAGON} (${row.TYPE})"
+
+  rows = [
+    { ROLL = "1", DRAGON = "Black", TYPE = "Acid" },
+    { ROLL = "2", DRAGON = "Blue", TYPE = "Lightning" },
+    { ROLL = "3", DRAGON = "Brass", TYPE = "Fire" },
+    { ROLL = "4", DRAGON = "Bronze", TYPE = "Lightning" },
+    { ROLL = "5", DRAGON = "Copper", TYPE = "Acid" },
+    { ROLL = "6", DRAGON = "Gold", TYPE = "Fire" },
+    { ROLL = "7", DRAGON = "Green", TYPE = "Poison" },
+    { ROLL = "8", DRAGON = "Red", TYPE = "Fire" },
+    { ROLL = "9", DRAGON = "Silver", TYPE = "Cold" },
+    { ROLL = "10", DRAGON = "White", TYPE = "Cold" },
+  ]
+
+  column "ROLL" {
+    type = range
+  }
+  column "DRAGON" {
+    type = string
+  }
+  column "TYPE" {
+    type = string
+  }
+}
+
+procedure "roll_dragon_scales" {
+  param "item" {
+    type = item
+  }
+
+  roll "kind" {
+    table = table.dragon_scale_kinds
+  }
+
+  result {
+    dragon = roll.kind.row.DRAGON
+    type   = roll.kind.row.TYPE
+  }
+
+  effect "set" {
+    attribute = param.item.RESISTS
+    value     = [lower(roll.kind.row.TYPE)]
+  }
+}
+
+event "dragon_scales_wanted" {}
+
+rule "dragon_scales_rolled" {
+  applies_to = item
+  on         = dragon_scales_wanted
+
+  effect "roll_dragon_scales" "rolled" {
+    item = self
+  }
+
+  message = "${self.name} is of ${call.rolled.dragon} dragon scales: Resistance to ${call.rolled.type} damage."
+}
+
+rule "dragon_scales_given" {
+  applies_to = holder
+  on         = item_given
+
+  effect "emit" {
+    for_each = filter(self.pack, each.definition == definition.dragon_scale_mail && length(each.RESISTS) == 0)
+    event    = dragon_scales_wanted
+    target   = each
+  }
+}
+
+command "roll_dragon_scales" {
+  label = "Roll its dragon"
+  for   = item
+
+  require {
+    condition = self.definition == definition.dragon_scale_mail
+    reason    = "${self.name} is not Dragon Scale Mail."
+  }
+
+  effect "emit" {
+    event  = dragon_scales_wanted
+    target = self
+  }
+}
+
+command "choose_dragon_scales" {
+  label = "Choose its dragon"
+  for   = item
+
+  param "dragon" {
+    type    = string
+    label   = "Dragon"
+    options = [for r in table.dragon_scale_kinds : r.DRAGON]
+  }
+
+  require {
+    condition = self.definition == definition.dragon_scale_mail
+    reason    = "${self.name} is not Dragon Scale Mail."
+  }
+
+  message = "${self.name} is of ${param.dragon} dragon scales: Resistance to ${[for r in table.dragon_scale_kinds : r.TYPE if r.DRAGON == param.dragon][0]} damage."
+
+  effect "set" {
+    attribute = self.RESISTS
+    value     = [lower([for r in table.dragon_scale_kinds : r.TYPE if r.DRAGON == param.dragon][0])]
+  }
+}
+
+# A Potion of Resistance (SRD 5.2.1: "When you drink this potion, you have
+# Resistance to one type of damage for 1 hour. The GM chooses the type or
+# determines it randomly"). Its type is rolled as it is given, as a Ring's
+# is, and the GM may roll it again or choose it. Drinking is a Bonus Action
+# (Potions: "Drinking a potion or administering it to another creature
+# requires a Bonus Action"), for oneself or an ally within 5 feet
+status "resistant" {
+  applies_to  = creature
+  label       = "Resistant (potion)"
+  description = "Resistance to one type of damage, from a Potion of Resistance, for 1 hour."
+
+  on_end {
+    effect "set" {
+      attribute = self.POTION_RESIST
+      value     = []
+    }
+  }
+}
+
+action "drink_resistance_potion" {
+  label = "Use ${input.potion.name}"
+  actor = creature
+
+  input "potion" {
+    options = filter(self.pack, each.definition == definition.potion_of_resistance)
+  }
+  input "drinker" {
+    label   = "Who drinks it?"
+    options = filter(allies_of(self), in_range(self, each, 5) && !has_status(each, status.dead))
+  }
+
+  require {
+    condition = length(input.potion.RESISTS) > 0
+    reason    = "${input.potion.name}'s damage type is not chosen or rolled: the GM rolls or chooses it."
+  }
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${input.drinker.name} drinks ${input.potion.name}: Resistance to ${join(input.potion.RESISTS, ", ")} damage for 1 hour."
+
+  # An hour is 600 rounds of 6 seconds. A second potion replaces the first
+  effect "status" {
+    status = resistant
+    target = input.drinker
+    lasts  = 600
+  }
+  effect "set" {
+    attribute = input.drinker.POTION_RESIST
+    value     = input.potion.RESISTS
+  }
+  effect "remove" {
+    entity = input.potion
+  }
+}
+
+command "roll_resistance" {
+  label = "Roll its damage type"
+  for   = item
+
+  require {
+    condition = self.ROLLS_RESISTANCE
+    reason    = "${self.name}'s damage type is not chosen or rolled."
+  }
+
+  effect "emit" {
+    event  = resistance_wanted
+    target = self
+  }
+}
+
+command "choose_resistance" {
+  label = "Choose its damage type"
+  for   = item
+
+  param "type" {
+    type    = string
+    label   = "Damage type"
+    options = [for r in table.resistance_types : r.TYPE]
+  }
+
+  require {
+    condition = self.ROLLS_RESISTANCE
+    reason    = "${self.name}'s damage type is not chosen or rolled."
+  }
+
+  message = "${self.name} gives Resistance to ${param.type} damage."
+
+  effect "set" {
+    attribute = self.RESISTS
+    value     = [lower(param.type)]
+  }
+}

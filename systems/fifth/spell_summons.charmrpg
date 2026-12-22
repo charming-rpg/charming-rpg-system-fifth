@@ -1,0 +1,517 @@
+# Spells which summon a creature its caster commands: its actions, turns and
+# Prompts are its caster's seat's (see Commanded entities in docs/dsl/maps.md). A
+# summon is on its caster's side, and joins a fight going on: straight
+# after its caster where the spell says it shares its caster's Initiative,
+# and by its own roll otherwise
+
+event "summoned" {
+  # Whether it takes its turn straight after its caster's
+  param "after" {
+    type = bool
+  }
+}
+
+rule "summoned_joins" {
+  applies_to = creature
+  on         = summoned
+  when       = in_encounter(self.COMMANDER)
+
+  effect "join_encounter" {
+    when   = trigger.after
+    entity = self
+    after  = self.COMMANDER
+  }
+  effect "join_encounter" {
+    when   = !trigger.after
+    entity = self
+  }
+}
+
+# Otherworldly Steed (Find Steed): its Armor Class and Hit Points by the
+# slot level, and its creature type the caster's choice, and its Fly Speed
+# of 60 feet at 4th level and up. Its Otherworldly Slam, by the caster's
+# spell attack, and Life Bond, Fell Glare, Fey Step and Healing Touch, are
+# the GM's
+definition "otherworldly_steed" {
+  type        = monster
+  name        = "Otherworldly Steed"
+  description = "A loyal steed from beyond, which shares its summoner's Initiative and obeys them."
+  SIZE_BASE   = "Large"
+  SPEED_BASE  = 60
+  STR_BASE    = 18
+  DEX_BASE    = 12
+  CON_BASE    = 14
+  INT_BASE    = 6
+  WIS_BASE    = 12
+  CHA_BASE    = 8
+  CR          = "0"
+  XP_VALUE    = 0
+}
+
+# Giant Insect: a giant centipede, spider or wasp, its Armor Class and Hit
+# Points by the slot level. Its Poison Jab and Web Bolt, by the caster's
+# spell attack, Venomous Spew, and a wasp's Fly Speed, are the GM's
+definition "giant_insect_summon" {
+  type            = monster
+  name            = "Giant Insect"
+  description     = "A summoned giant centipede, spider or wasp, which shares its summoner's Initiative and obeys them."
+  KIND            = ["beast"]
+  SIZE_BASE       = "Large"
+  SPEED_BASE      = 40
+  STR_BASE        = 17
+  DEX_BASE        = 13
+  CON_BASE        = 15
+  INT_BASE        = 4
+  WIS_BASE        = 14
+  CHA_BASE        = 3
+  DARKVISION_BASE = 60
+  CR              = "0"
+  XP_VALUE        = 0
+}
+
+# Draconic Spirit (Summon Dragon): its Armor Class and Hit Points by the
+# slot level, with its Resistances and Immunities. Its Rend and Breath
+# Weapon, by the caster's spell attack and DC, and the Resistance it shares
+# with its caster, are the GM's. Its Fly Speed is 60 feet
+definition "draconic_spirit" {
+  type                   = monster
+  name                   = "Draconic Spirit"
+  description            = "A summoned dragon spirit, which shares its summoner's Initiative and obeys them."
+  KIND                   = ["dragon"]
+  SIZE_BASE              = "Large"
+  SPEED_BASE             = 30
+  FLY_BASE               = 60
+  STR_BASE               = 19
+  DEX_BASE               = 14
+  CON_BASE               = 17
+  INT_BASE               = 10
+  WIS_BASE               = 14
+  CHA_BASE               = 14
+  RESIST_BASE            = ["acid", "cold", "fire", "lightning", "poison"]
+  IMMUNE_CONDITIONS_BASE = [status.charmed, status.frightened, status.poisoned]
+  DARKVISION_BASE        = 60
+  CR                     = "0"
+  XP_VALUE               = 0
+}
+
+# Animate Dead: a Skeleton from bones, or a Zombie from a corpse, which its
+# caster commands. Finding the bones or corpse, the 24 hours of control and
+# reasserting it, and two more undead for each slot level above 3rd, are
+# the GM's
+action "animate_dead" {
+  label   = "Animate Dead${slot_text(input.level, 3)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = animate_dead
+  when    = self.position != null && can_cast(self) && cast_offered(self, source)
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, 3, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "form" {
+    label        = "From bones or a corpse?"
+    options      = [definition.skeleton, definition.zombie]
+    option_label = "A ${each.name}"
+  }
+  input "there" {
+    point {
+      range = 10
+    }
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} raises the dead."
+
+  effect "create" {
+    definition = input.form
+    to         = self.location
+    at         = input.there
+    then       = summoned
+    values {
+      COMMANDER = self
+      SIDE      = self.SIDE
+    }
+    args {
+      after = false
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Find Familiar: a spirit in one of these forms, which acts on its own turn,
+# by its own roll, and obeys its caster. Its creature type, its telepathy and
+# senses, delivering touch spells, dismissing it, and that it cannot attack,
+# are the GM's
+action "find_familiar" {
+  label   = "Find Familiar${free_note(self, source, input.level)}"
+  actor   = character
+  ability = find_familiar
+  when    = self.position != null && can_cast(self) && cast_offered(self, source) && length(familiars_of(self)) == 0
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, 1, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "form" {
+    label   = "Which form?"
+    options = [definition.bat, definition.cat, definition.frog, definition.hawk, definition.lizard, definition.octopus,
+      definition.owl, definition.rat, definition.raven, definition.spider, definition.weasel]
+    option_label = "${each.name}"
+  }
+  input "there" {
+    point {
+      range = 10
+    }
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name}'s familiar appears."
+
+  effect "create" {
+    definition = input.form
+    to         = self.location
+    at         = input.there
+    then       = summoned
+    values {
+      COMMANDER = self
+      SIDE      = self.SIDE
+      FAMILIAR  = true
+    }
+    args {
+      after = false
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Find Familiar as a Ritual (SRD 5.2.1, Spellcasting: "The Ritual version of a
+# spell takes 10 minutes longer to cast than normal" and spends no slot): the
+# spell's hour and the ten minutes, 700 rounds, kept up by concentration
+# (Longer Casting Times), and the familiar appears as the ritual ends, in the
+# form and at the point chosen as it began. A spell prepared is cast so by
+# whoever has it prepared; a wizard's Ritual Adept adds it from the spellbook
+# unprepared, as `cast_ritual_from_book` does for the spells the GM runs
+action "find_familiar_ritual" {
+  label   = "Find Familiar (ritual, 1 hour 10 minutes)"
+  actor   = character
+  ability = find_familiar
+  takes   = 0
+  when    = self.position != null && can_cast(self) && !slot_yielded(self, source) && length(familiars_of(self)) == 0 && !has_status(self, status.performing_ritual)
+
+  # The point first: an action is listed once for each option of its first
+  # input, unless that is a point
+  input "there" {
+    point {
+      range = 10
+    }
+  }
+  input "form" {
+    label   = "Which form?"
+    options = [definition.bat, definition.cat, definition.frog, definition.hawk, definition.lizard, definition.octopus,
+      definition.owl, definition.rat, definition.raven, definition.spider, definition.weasel]
+    option_label = "${each.name}"
+  }
+
+  message = "${self.name} performs the ritual of Find Familiar."
+
+  effect "status" {
+    status  = performing_ritual
+    target  = self
+    sustain = concentration
+  }
+  effect "request_time" {
+    amount = 700
+    reason = "the ritual of Find Familiar"
+    long   = true
+    key    = ["ritual", self]
+  }
+  effect "schedule" {
+    event  = find_familiar_ritual_ends
+    target = self
+    after  = 700
+    key    = ["ritual", self]
+    args {
+      form  = input.form
+      there = input.there
+    }
+  }
+}
+
+action "find_familiar_ritual_from_book" {
+  label = "Find Familiar (ritual, 1 hour 10 minutes, from the spellbook)"
+  actor = character
+  takes = 0
+  when  = self.position != null && can_cast(self) && has_feature(self, definition.ritual_adept) && !has_status(self, status.performing_ritual) && length(familiars_of(self)) == 0 && count(abilities(self, entity_type.spell), is_a(each, definition.find_familiar)) > 0 && count(ready_abilities(self, entity_type.spell), is_a(each, definition.find_familiar)) == 0
+
+  # The point first: an action is listed once for each option of its first
+  # input, unless that is a point
+  input "there" {
+    point {
+      range = 10
+    }
+  }
+  input "form" {
+    label   = "Which form?"
+    options = [definition.bat, definition.cat, definition.frog, definition.hawk, definition.lizard, definition.octopus,
+      definition.owl, definition.rat, definition.raven, definition.spider, definition.weasel]
+    option_label = "${each.name}"
+  }
+
+  message = "${self.name} reads the ritual of Find Familiar from their spellbook."
+
+  effect "status" {
+    status  = performing_ritual
+    target  = self
+    sustain = concentration
+  }
+  effect "request_time" {
+    amount = 700
+    reason = "the ritual of Find Familiar"
+    long   = true
+    key    = ["ritual", self]
+  }
+  effect "schedule" {
+    event  = find_familiar_ritual_ends
+    target = self
+    after  = 700
+    key    = ["ritual", self]
+    args {
+      form  = input.form
+      there = input.there
+    }
+  }
+}
+
+event "find_familiar_ritual_ends" {
+  param "form" {}
+  param "there" {}
+}
+
+rule "find_familiar_ritual_ends" {
+  applies_to = character
+  on         = find_familiar_ritual_ends
+  when       = !has_status(self, status.dead) && has_status(self, status.performing_ritual) && self.position != null && length(familiars_of(self)) == 0
+
+  message = "${self.name} finishes the ritual, and a familiar appears."
+
+  effect "end_status" {
+    status = performing_ritual
+    target = self
+  }
+  effect "create" {
+    definition = trigger.form
+    to         = self.location
+    at         = trigger.there
+    then       = summoned
+    values {
+      COMMANDER = self
+      SIDE      = self.SIDE
+      FAMILIAR  = true
+    }
+    args {
+      after = false
+    }
+  }
+}
+
+# A caster's familiar, if it has one
+function "familiars_of" {
+  param "who" {}
+
+  value = filter(commanding(param.who), each.FAMILIAR)
+}
+
+# Find Steed: an Otherworldly Steed, which shares its caster's Initiative,
+# going straight after it, and obeys it. Replacing a steed already summoned,
+# and mounted combat, are the GM's
+action "find_steed" {
+  label   = "Find Steed${slot_text(input.level, 2)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = find_steed
+  when    = self.position != null && can_cast(self) && cast_offered(self, source)
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, 2, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "kind" {
+    label   = "Which kind of being?"
+    options = ["celestial", "fey", "fiend"]
+  }
+  input "there" {
+    point {
+      range = 30
+    }
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "A loyal steed answers ${self.name}'s call."
+
+  effect "create" {
+    definition = definition.otherworldly_steed
+    to         = self.location
+    at         = input.there
+    then       = summoned
+    values {
+      COMMANDER  = self
+      SIDE       = self.SIDE
+      KIND       = [input.kind]
+      FLY_BASE   = cast_at(input.level, source.SPELL_LEVEL) >= 4 ? 60 : 0
+      NATURAL_AC = 10 + cast_at(input.level, source.SPELL_LEVEL)
+      HP_MAX     = 5 + 10 * cast_at(input.level, source.SPELL_LEVEL)
+      HP         = 5 + 10 * cast_at(input.level, source.SPELL_LEVEL)
+    }
+    args {
+      after = true
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Giant Insect: a giant centipede, spider or wasp, kept up by concentration
+# for up to 10 minutes, which shares its caster's Initiative, going straight
+# after it
+action "giant_insect" {
+  label   = "Giant Insect${slot_text(input.level, 4)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = giant_insect
+  when    = self.position != null && can_cast(self) && cast_offered(self, source)
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, 4, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "there" {
+    point {
+      range = 60
+    }
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "A giant insect answers ${self.name}'s call."
+
+  effect "create" {
+    definition = definition.giant_insect_summon
+    to         = self.location
+    at         = input.there
+    sustain    = concentration
+    lasts      = 100
+    then       = summoned
+    values {
+      COMMANDER  = self
+      SIDE       = self.SIDE
+      NATURAL_AC = 11 + cast_at(input.level, source.SPELL_LEVEL)
+      HP_MAX     = 30 + 10 * (cast_at(input.level, source.SPELL_LEVEL) - 4)
+      HP         = 30 + 10 * (cast_at(input.level, source.SPELL_LEVEL) - 4)
+    }
+    args {
+      after = true
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Summon Dragon: a Draconic Spirit, kept up by concentration for up to an
+# hour, which shares its caster's Initiative, going straight after it
+action "summon_dragon" {
+  label   = "Summon Dragon${slot_text(input.level, 5)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = summon_dragon
+  when    = self.position != null && can_cast(self) && cast_offered(self, source)
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, 5, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "there" {
+    point {
+      range = 60
+    }
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "A dragon spirit answers ${self.name}'s call."
+
+  effect "create" {
+    definition = definition.draconic_spirit
+    to         = self.location
+    at         = input.there
+    sustain    = concentration
+    lasts      = 600
+    then       = summoned
+    values {
+      COMMANDER  = self
+      SIDE       = self.SIDE
+      NATURAL_AC = 14 + cast_at(input.level, source.SPELL_LEVEL)
+      HP_MAX     = 50 + 10 * (cast_at(input.level, source.SPELL_LEVEL) - 5)
+      HP         = 50 + 10 * (cast_at(input.level, source.SPELL_LEVEL) - 5)
+    }
+    args {
+      after = true
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}

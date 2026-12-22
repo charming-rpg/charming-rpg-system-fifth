@@ -1,0 +1,15 @@
+id,SPELL,CASTING,CONCENTRATION
+cast_elementalism,elementalism,action,
+cast_message,message,action,
+cast_produce_flame,produce_flame,bonus action,
+cast_shillelagh,shillelagh,bonus action,
+cast_sorcerous_burst,sorcerous_burst,action,
+cast_true_strike,true_strike,action,
+cast_mage_hand,mage_hand,action,
+cast_minor_illusion,minor_illusion,action,
+cast_thaumaturgy,thaumaturgy,action,
+cast_dancing_lights,dancing_lights,action,true
+cast_prestidigitation,prestidigitation,action,
+cast_mending,mending,action,
+cast_druidcraft,druidcraft,action,
+cast_resistance,resistance,action,true

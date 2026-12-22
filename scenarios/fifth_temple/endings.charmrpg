@@ -1,0 +1,47 @@
+# How The Drowned Temple can end (see Endings in docs/dsl/scenarios.md, and step 8 of
+# docs/SCENARIO_DESIGN.md). Each fight's experience is the GM's to award as
+# it ends; these are for the story
+
+# Sesk freed, and Ovin taken or dead: the village's friend
+ending "sesk_freed" {
+  label      = "Sesk freed, the village's friends"
+  read_aloud = "The village gathers at the fire. Sesk lays a cold hand on each of your shoulders in turn, and Hssik walks you to the edge of the reeds, where the fen's ways begin."
+  notes      = "Ovin, if alive, is the village's to judge. Hssik will guide the party through the fen, and show them the culvert into the undercroft."
+  rewards    = "100 XP each, 50 gold in river pearls for the party's treasure, and a guide through the fen"
+  likely     = entity.sesk.SIDE == "party" && !has_status(entity.sesk, status.dead)
+
+  effect "gain_xp" {
+    for_each = seated()
+    who      = each
+    amount   = 100
+  }
+  effect "give_gold" {
+    to     = entity.treasure
+    amount = 50
+  }
+}
+
+# Sesk dead, or the eggs broken on the altar below: the village is afraid
+# of the party too
+ending "eggs_lost" {
+  label      = "The eggs lost"
+  read_aloud = "Nobody comes to the fire. The longhouse door is barred, and the marsh-kin watch you go from behind their spears, all the way down the causeway."
+  notes      = "The village will not help again. Ovin's letters still say who sent him. If Ovin broke the eggs on the drowned altar on the third night, choose this ending yourself: the rules see only Sesk dead."
+  rewards    = "50 XP each"
+  likely     = has_status(entity.sesk, status.dead) || entity.sesk.HP <= 0
+
+  effect "gain_xp" {
+    for_each = seated()
+    who      = each
+    amount   = 50
+  }
+}
+
+# The party driven off, and the new moon comes
+ending "driven_off" {
+  label      = "Driven off"
+  read_aloud = "On the third night the bone bell rings across the fen, and does not stop. Something in the black water below the temple opens its eyes."
+  notes      = "Ovin has his god's ear now. The undercroft is worse if the party comes back."
+  rewards    = "Nothing"
+  likely     = all(seated(), each.HP <= 0)
+}

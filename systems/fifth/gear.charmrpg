@@ -1,0 +1,750 @@
+# Adventuring gear (SRD 5.2.1, Equipment): packs, ammunition, tools
+# and foci to buy as a character is made, and the kit a class or background
+# gives, carried in the pack. Ammunition is counted off as it is shot: each
+# attack expends one piece (SRD 5.2.1, Ammunition property).
+entity_type "gear" {
+  extends = item
+
+  # What a class's or background's KIT names it by
+  attribute "KEY" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+  # Its group in the list to buy from
+  attribute "KIND" {
+    type    = string
+    default = "Other"
+    label   = "Kind"
+  }
+  # What ammunition is, e.g. "Arrow", as a weapon's AMMUNITION names it, and
+  # how many pieces are left in the bundle; "" and 0 for what is not
+  attribute "AMMO_TYPE" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+  attribute "PIECES" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # The pieces shot in the fight now going on, and, once it has ended, the
+  # half (rounded down) a minute's search recovers (SRD 5.2.1, Ammunition:
+  # "After a fight, you can spend 1 minute to recover half the ammunition
+  # (round down) you used in the fight; the rest is lost")
+  attribute "USED" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "RECOVERABLE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+}
+
+# The bundle of ammunition a character shoots a weapon with: the first in
+# the pack of its kind with a piece left, or `null`
+function "ammunition_of" {
+  param "who" {}
+  param "weapon" {
+    type = weapon
+  }
+
+  value = first(filter(param.who.pack, is_a(each, entity_type.gear) && each.AMMO_TYPE == param.weapon.AMMUNITION && each.PIECES > 0))
+}
+
+# Whether a character must count the weapon's ammunition off: the weapon has
+# the Ammunition property, and the creature is a character. A monster's
+# weapon is part of its stat block, and has all it needs
+function "counts_ammunition" {
+  param "who" {}
+  param "weapon" {
+    type = weapon
+  }
+
+  value = param.weapon != null && param.weapon.AMMUNITION != "" && is_a(param.who, entity_type.character)
+}
+
+# Whether the weapon can be shot: it needs no counting, or a piece is left
+function "can_shoot" {
+  param "who" {}
+  param "weapon" {
+    type = weapon
+  }
+
+  value = !counts_ammunition(param.who, param.weapon) || ammunition_of(param.who, param.weapon) != null
+}
+
+# Whether an item can be bought as a character is made: not a magic one,
+# which has a price now (SRD 5.2.1, Magic Item Rarities and Values), nor one
+# with no price, as a monster's own weapons have none
+function "for_sale" {
+  param "item" {}
+
+  value = param.item.BONUS == 0 && !param.item.MAGIC && param.item.COST > 0
+}
+
+# An amount of gold as a player writes a price: "15 gp", "5 sp", "1 cp",
+# or "2 gp 5 sp"
+function "coins" {
+  param "gp" {
+    type = number
+  }
+
+  value = (param.gp < 0 ? "−${coins_of(0 - param.gp)}" : (param.gp == 0 ? "0 gp" : coins_of(param.gp)))
+}
+
+function "coins_of" {
+  param "gp" {
+    type = number
+  }
+
+  value = join(compact([
+        floor(param.gp) > 0 ? "${floor(param.gp)} gp" : null,
+        last_digit(floor(param.gp * 10)) > 0 ? "${last_digit(floor(param.gp * 10))} sp" : null,
+        last_digit(floor(param.gp * 100)) > 0 ? "${last_digit(floor(param.gp * 100))} cp" : null,
+      ]), " ")
+}
+
+function "last_digit" {
+  param "n" {
+    type = number
+  }
+
+  value = param.n % 10
+}
+
+# Packs
+definition "burglars_pack" {
+  type        = gear
+  name        = "Burglar's pack"
+  description = "A Burglar’s Pack contains the following items: Backpack, Ball Bearings, Bell, 10 Candles, Crowbar, Hooded Lantern, 7 flasks of Oil, 5 days of Rations, Rope, Tinderbox, and Waterskin."
+  KEY         = "burglars_pack"
+  KIND        = "Packs"
+  COST        = 16
+  WEIGHT      = 42
+}
+
+definition "diplomats_pack" {
+  type        = gear
+  name        = "Diplomat's pack"
+  description = "A Diplomat’s Pack contains the following items: Chest, Fine Clothes, Ink, 5 Ink Pens, Lamp, 2 Map or Scroll Cases, 4 flasks of Oil, 5 sheets of Paper, 5 sheets of Parchment, Perfume, and Tinderbox."
+  KEY         = "diplomats_pack"
+  KIND        = "Packs"
+  COST        = 39
+  WEIGHT      = 39
+}
+
+definition "dungeoneers_pack" {
+  type        = gear
+  name        = "Dungeoneer's pack"
+  description = "A Dungeoneer’s Pack contains the following items: Backpack, Caltrops, Crowbar, 2 flasks of Oil, 10 days of Rations, Rope, Tinderbox, 10 Torches, and Waterskin."
+  KEY         = "dungeoneers_pack"
+  KIND        = "Packs"
+  COST        = 12
+  WEIGHT      = 55
+}
+
+definition "entertainers_pack" {
+  type        = gear
+  name        = "Entertainer's pack"
+  description = "An Entertainer’s Pack contains the following items: Backpack, Bedroll, Bell, Bullseye Lantern, 3 Costumes, Mirror, 8 flasks of Oil, 9 days of Rations, Tinderbox, and Waterskin."
+  KEY         = "entertainers_pack"
+  KIND        = "Packs"
+  COST        = 40
+  WEIGHT      = 58.5
+}
+
+definition "explorers_pack" {
+  type        = gear
+  name        = "Explorer's pack"
+  description = "An Explorer’s Pack contains the following items: Backpack, Bedroll, 2 flasks of Oil, 10 days of Rations, Rope, Tinderbox, 10 Torches, and Waterskin."
+  KEY         = "explorers_pack"
+  KIND        = "Packs"
+  COST        = 10
+  WEIGHT      = 55
+}
+
+definition "priests_pack" {
+  type        = gear
+  name        = "Priest's pack"
+  description = "A Priest’s Pack contains the following items: Backpack, Blanket, Holy Water, Lamp, 7 days of Rations, Robe, and Tinderbox."
+  KEY         = "priests_pack"
+  KIND        = "Packs"
+  COST        = 33
+  WEIGHT      = 29
+}
+
+definition "scholars_pack" {
+  type        = gear
+  name        = "Scholar's pack"
+  description = "A Scholar’s Pack contains the following items: Backpack, Book, Ink, Ink Pen, Lamp, 10 flasks of Oil, 10 sheets of Parchment, and Tinderbox."
+  KEY         = "scholars_pack"
+  KIND        = "Packs"
+  COST        = 40
+  WEIGHT      = 22
+}
+
+# Ammunition
+definition "arrows" {
+  type        = gear
+  name        = "Arrows (${self.PIECES})"
+  description = "Ammunition is required by a weapon that has the Ammunition property. A weapon’s description specifies the type of ammunition used by the weapon. The Ammunition table lists the different types and the amount you get when you buy them. The table also lists the item that is typically used to store each type; storage must be bought separately."
+  KEY         = "arrows"
+  KIND        = "Ammunition"
+  AMMO_TYPE   = "Arrow"
+  PIECES      = 20
+  COST        = 1
+  WEIGHT      = 1
+}
+
+definition "bolts" {
+  type        = gear
+  name        = "Crossbow bolts (${self.PIECES})"
+  description = "Ammunition is required by a weapon that has the Ammunition property. A weapon’s description specifies the type of ammunition used by the weapon. The Ammunition table lists the different types and the amount you get when you buy them. The table also lists the item that is typically used to store each type; storage must be bought separately."
+  KEY         = "bolts"
+  KIND        = "Ammunition"
+  AMMO_TYPE   = "Bolt"
+  PIECES      = 20
+  COST        = 1
+  WEIGHT      = 1.5
+}
+
+# Tools and foci
+definition "thieves_tools" {
+  type        = gear
+  name        = "Thieves' tools"
+  description = "**Ability:** Dexterity.\n\n**Utilize:** Pick a lock (DC 15), or disarm a trap (DC 15)"
+  KEY         = "thieves_tools"
+  KIND        = "Tools and foci"
+  COST        = 25
+  WEIGHT      = 1
+}
+
+definition "healers_kit" {
+  type        = gear
+  name        = "Healer's kit"
+  description = "A Healer’s Kit has ten uses. As a Utilize action, you can expend one of its uses to stabilize an Unconscious creature that has 0 Hit Points without needing to make a Wisdom (Medicine) check."
+  KEY         = "healers_kit"
+  KIND        = "Tools and foci"
+  COST        = 5
+  WEIGHT      = 3
+}
+
+definition "component_pouch" {
+  type        = gear
+  name        = "Component pouch"
+  description = "A Component Pouch is watertight and filled with compartments that hold all the free Material components of your spells."
+  KEY         = "component_pouch"
+  KIND        = "Tools and foci"
+  COST        = 25
+  WEIGHT      = 2
+}
+
+definition "arcane_focus" {
+  type        = gear
+  name        = "Crystal"
+  description = "An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus."
+  KEY         = "arcane_focus"
+  KIND        = "Tools and foci"
+  COST        = 10
+  WEIGHT      = 1
+}
+
+definition "holy_symbol" {
+  type        = gear
+  name        = "Holy symbol"
+  description = <<-EOT
+    A Holy Symbol takes one of the forms in the Holy Symbol table and is bejeweled or painted to channel divine magic. A Cleric or Paladin can use a Holy Symbol as a Spellcasting Focus.
+
+    The table indicates whether a Holy Symbol needs to be held, worn, or borne on fabric (such as a tabard or banner) or a Shield.
+  EOT
+  KEY    = "holy_symbol"
+  KIND   = "Tools and foci"
+  COST   = 5
+  WEIGHT = 1
+}
+
+definition "orb" {
+  type        = gear
+  name        = "Orb"
+  description = "An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus."
+  KEY         = "orb"
+  KIND        = "Tools and foci"
+  COST        = 20
+  WEIGHT      = 3
+}
+
+definition "mistletoe" {
+  type        = gear
+  name        = "Sprig of mistletoe"
+  description = "A Druidic Focus takes one of the forms in the Druidic Focuses table and is carved, tied with ribbon, or painted to channel primal magic. A Druid or Ranger can use such an object as a Spellcasting Focus."
+  KEY         = "mistletoe"
+  KIND        = "Tools and foci"
+  COST        = 1
+}
+
+definition "spellbook" {
+  type        = gear
+  name        = "Spellbook"
+  description = "**Spellbook.** Your wizardly apprenticeship culminated in the creation of a unique book: your spellbook. It is a Tiny object that weighs 3 pounds, contains 100 pages, and can be read only by you or someone casting Identify. You determine the book’s appearance and materials, such as a gilt-edged tome or a collection of vellum bound with twine."
+  KEY         = "spellbook"
+  KIND        = "Tools and foci"
+  COST        = 50
+  WEIGHT      = 3
+}
+
+# Other
+definition "rope" {
+  type        = gear
+  name        = "Hempen rope (50 feet)"
+  description = <<-EOT
+    As a Utilize action, you can tie a knot with Rope if you succeed on a DC 10 Dexterity (Sleight of Hand) check. The Rope can be burst with a successful DC 20 Strength (Athletics) check.
+
+    You can bind an unwilling creature with the Rope only if the creature has the Grappled, Incapacitated, or Restrained condition. If the creature’s legs are bound, the creature has the Restrained condition until it escapes. Escaping the Rope requires the creature to make a successful DC 15 Dexterity (Acrobatics) check as an action.
+  EOT
+  KEY    = "rope"
+  COST   = 1
+  WEIGHT = 10
+}
+
+definition "torch" {
+  type        = gear
+  name        = "Torch"
+  description = "A Torch burns for 1 hour, casting Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. When you take the Attack action, you can attack with the Torch, using it as a Simple Melee weapon. On a hit, the target takes 1 Fire damage."
+  KEY         = "torch"
+  COST        = 0.01
+  WEIGHT      = 1
+}
+
+definition "rations" {
+  type        = gear
+  name        = "Rations (1 day)"
+  description = "Rations consist of travel-ready food, including jerky, dried fruit, hardtack, and nuts. A creature which eats less than half the food it needs in a day must succeed on a DC 10 Constitution saving throw or gain 1 Exhaustion level at the day’s end, and one which eats nothing for 5 days gains 1 Exhaustion level, and another for each day after."
+  KEY         = "rations"
+  COST        = 0.5
+  WEIGHT      = 2
+}
+
+definition "crowbar" {
+  type        = gear
+  name        = "Crowbar"
+  description = "Using a Crowbar gives you Advantage on Strength checks where the Crowbar’s leverage can be applied."
+  KEY         = "crowbar"
+  COST        = 2
+  WEIGHT      = 5
+}
+
+# What a background's kit holds besides, for sale too
+definition "calligraphers_supplies" {
+  type        = gear
+  name        = "Calligrapher's supplies"
+  description = "**Ability:** Dexterity.\n\n**Utilize:** Write text with impressive flourishes that guard against forgery (DC 15)\n\n**Craft:** Ink, Spell Scroll"
+  KEY         = "calligraphers_supplies"
+  KIND        = "Tools and foci"
+  COST        = 10
+  WEIGHT      = 5
+}
+
+# A druid's kit's herbalism kit, as an item: the tool of the same name is
+# what a character is trained with
+definition "herbalism_gear" {
+  type        = gear
+  name        = "Herbalism kit"
+  description = "**Ability:** Intelligence.\n\n**Utilize:** Identify a plant (DC 10)\n\n**Craft:** Antitoxin, Candle, Healer’s Kit, Potion of Healing"
+  KEY         = "herbalism_kit"
+  KIND        = "Tools and foci"
+  COST        = 5
+  WEIGHT      = 3
+}
+
+definition "book" {
+  type        = gear
+  name        = "Book"
+  description = "A Book contains fiction or nonfiction. If you consult an accurate nonfiction Book about its topic, you gain a +5 bonus to Intelligence (Arcana, History, Nature, or Religion) checks you make about that topic."
+  KEY         = "book"
+  COST        = 25
+  WEIGHT      = 5
+}
+
+definition "parchment" {
+  type        = gear
+  name        = "Parchment (10 sheets)"
+  description = "One sheet of Parchment can hold about 250 handwritten words."
+  KEY         = "parchment"
+  COST        = 1
+}
+
+# The Sage's own, 8 sheets (SRD 5.2.1, Backgrounds, Sage): the kit's, with no
+# price, so it is not offered to buy
+definition "parchment_8" {
+  type        = gear
+  name        = "Parchment (8 sheets)"
+  description = "One sheet of Parchment can hold about 250 handwritten words."
+  KEY         = "parchment_8"
+}
+
+definition "robe" {
+  type        = gear
+  name        = "Robe"
+  description = "A Robe has vocational or ceremonial significance. Some events and locations admit only people wearing a Robe bearing certain colors or symbols."
+  KEY         = "robe"
+  COST        = 1
+  WEIGHT      = 4
+}
+
+definition "travelers_clothes" {
+  type        = gear
+  name        = "Traveler's clothes"
+  description = "Traveler’s Clothes are resilient garments designed for travel in various environments."
+  KEY         = "travelers_clothes"
+  COST        = 2
+  WEIGHT      = 4
+}
+
+definition "quiver" {
+  type        = gear
+  name        = "Quiver"
+  description = "A Quiver holds up to 20 Arrows."
+  KEY         = "quiver"
+  COST        = 1
+  WEIGHT      = 1
+}
+
+definition "pouch" {
+  type        = gear
+  name        = "Pouch"
+  description = "A Pouch holds up to 6 pounds within one-fifth of a cubic foot."
+  KEY         = "pouch"
+  COST        = 0.5
+  WEIGHT      = 1
+}
+
+# Tools a character is trained with, beside its class's and background's,
+# chosen as it is made: a bard's instruments, a monk's tool, a soldier's
+# gaming set, or another in place of one its class and background both
+# give
+entity_type "tool" {
+  attribute "KIND" {
+    type    = string
+    default = "Artisan's tools"
+    label   = "Kind"
+  }
+}
+
+definition "smiths_tools" {
+  type        = tool
+  name        = "Smith's tools"
+  description = "**Ability:** Strength. **Weight:** 8 lb.\n\n**Utilize:** Pry open a door or container (DC 20)\n\n**Craft:** Any Melee weapon (except Club, Greatclub, Quarterstaff, and Whip), Medium armor (except Hide), Heavy armor, Ball Bearings, Bucket, Caltrops, Chain, Crowbar, Firearm Bullets, Grappling Hook, Iron Pot, Iron Spikes, Sling Bullets"
+}
+
+definition "brewers_supplies" {
+  type        = tool
+  name        = "Brewer's supplies"
+  description = "**Ability:** Intelligence. **Weight:** 9 lb.\n\n**Utilize:** Detect poisoned drink (DC 15), or identify alcohol (DC 10)\n\n**Craft:** Antitoxin"
+}
+
+definition "masons_tools" {
+  type        = tool
+  name        = "Mason's tools"
+  description = "**Ability:** Strength. **Weight:** 8 lb.\n\n**Utilize:** Chisel a symbol or hole in stone (DC 10)\n\n**Craft:** Block and Tackle"
+}
+
+definition "alchemists_supplies" {
+  type        = tool
+  name        = "Alchemist's supplies"
+  description = "**Ability:** Intelligence. **Weight:** 8 lb.\n\n**Utilize:** Identify a substance (DC 15), or start a fire (DC 15)\n\n**Craft:** Acid, Alchemist’s Fire, Component Pouch, Oil, Paper, Perfume"
+}
+
+definition "carpenters_tools" {
+  type        = tool
+  name        = "Carpenter's tools"
+  description = "**Ability:** Strength. **Weight:** 6 lb.\n\n**Utilize:** Seal or pry open a door or container (DC 20)\n\n**Craft:** Club, Greatclub, Quarterstaff, Barrel, Chest, Ladder, Pole, Portable Ram, Torch"
+}
+
+definition "cartographers_tools" {
+  type        = tool
+  name        = "Cartographer's tools"
+  description = "**Ability:** Wisdom. **Weight:** 6 lb.\n\n**Utilize:** Draft a map of a small area (DC 15)\n\n**Craft:** Map"
+}
+
+definition "cobblers_tools" {
+  type        = tool
+  name        = "Cobbler's tools"
+  description = "**Ability:** Dexterity. **Weight:** 5 lb.\n\n**Utilize:** Modify footwear to give Advantage on the wearer’s next Dexterity (Acrobatics) check (DC 10)\n\n**Craft:** Climber’s Kit"
+}
+
+definition "cooks_utensils" {
+  type        = tool
+  name        = "Cook's utensils"
+  description = "**Ability:** Wisdom. **Weight:** 8 lb.\n\n**Utilize:** Improve food’s flavor (DC 10), or detect spoiled or poisoned food (DC 15)\n\n**Craft:** Rations"
+}
+
+definition "glassblowers_tools" {
+  type        = tool
+  name        = "Glassblower's tools"
+  description = "**Ability:** Intelligence. **Weight:** 5 lb.\n\n**Utilize:** Discern what a glass object held in the past 24 hours (DC 15)\n\n**Craft:** Glass Bottle, Magnifying Glass, Spyglass, Vial"
+}
+
+definition "jewelers_tools" {
+  type        = tool
+  name        = "Jeweler's tools"
+  description = "**Ability:** Intelligence. **Weight:** 2 lb.\n\n**Utilize:** Discern a gem’s value (DC 15)\n\n**Craft:** Arcane Focus, Holy Symbol"
+}
+
+definition "leatherworkers_tools" {
+  type        = tool
+  name        = "Leatherworker's tools"
+  description = "**Ability:** Dexterity. **Weight:** 5 lb.\n\n**Utilize:** Add a design to a leather item (DC 10)\n\n**Craft:** Sling, Whip, Hide Armor, Leather Armor, Studded Leather Armor, Backpack, Crossbow Bolt Case, Map or Scroll Case, Parchment, Pouch, Quiver, Waterskin"
+}
+
+definition "painters_supplies" {
+  type        = tool
+  name        = "Painter's supplies"
+  description = "**Ability:** Wisdom. **Weight:** 5 lb.\n\n**Utilize:** Paint a recognizable image of something you’ve seen (DC 10)\n\n**Craft:** Druidic Focus, Holy Symbol"
+}
+
+definition "potters_tools" {
+  type        = tool
+  name        = "Potter's tools"
+  description = "**Ability:** Intelligence. **Weight:** 3 lb.\n\n**Utilize:** Discern what a ceramic object held in the past 24 hours (DC 15)\n\n**Craft:** Jug, Lamp"
+}
+
+definition "tinkers_tools" {
+  type        = tool
+  name        = "Tinker's tools"
+  description = "**Ability:** Dexterity. **Weight:** 10 lb.\n\n**Utilize:** Assemble a Tiny item composed of scrap, which falls apart in 1 minute (DC 20)\n\n**Craft:** Musket, Pistol, Bell, Bullseye Lantern, Flask, Hooded Lantern, Hunting Trap, Lock, Manacles, Mirror, Shovel, Signal Whistle, Tinderbox"
+}
+
+definition "weavers_tools" {
+  type        = tool
+  name        = "Weaver's tools"
+  description = "**Ability:** Dexterity. **Weight:** 5 lb.\n\n**Utilize:** Mend a tear in clothing (DC 10), or sew a Tiny design (DC 10)\n\n**Craft:** Padded Armor, Basket, Bedroll, Blanket, Fine Clothes, Net, Robe, Rope, Sack, String, Tent, Traveler’s Clothes"
+}
+
+definition "woodcarvers_tools" {
+  type        = tool
+  name        = "Woodcarver's tools"
+  description = "**Ability:** Dexterity. **Weight:** 5 lb.\n\n**Utilize:** Carve a pattern in wood (DC 10)\n\n**Craft:** Club, Greatclub, Quarterstaff, Ranged weapons (except Pistol, Musket, and Sling), Arcane Focus, Arrows, Bolts, Druidic Focus, Ink Pen, Needles"
+}
+
+definition "disguise_kit" {
+  type        = tool
+  name        = "Disguise kit"
+  description = "**Ability:** Charisma. **Weight:** 3 lb.\n\n**Utilize:** Apply makeup (DC 10)\n\n**Craft:** Costume"
+  KIND        = "Kits"
+}
+
+definition "forgery_kit" {
+  type        = tool
+  name        = "Forgery kit"
+  description = "**Ability:** Dexterity. **Weight:** 5 lb.\n\n**Utilize:** Mimic 10 or fewer words of someone else’s handwriting (DC 15), or duplicate a wax seal (DC 20)"
+  KIND        = "Kits"
+}
+
+definition "herbalism_kit" {
+  type        = tool
+  name        = "Herbalism kit"
+  description = "**Ability:** Intelligence. **Weight:** 3 lb.\n\n**Utilize:** Identify a plant (DC 10)\n\n**Craft:** Antitoxin, Candle, Healer’s Kit, Potion of Healing"
+  KIND        = "Kits"
+}
+
+definition "poisoners_kit" {
+  type        = tool
+  name        = "Poisoner's kit"
+  description = "**Ability:** Intelligence. **Weight:** 2 lb.\n\n**Utilize:** Detect a poisoned object (DC 10)\n\n**Craft:** Basic Poison"
+  KIND        = "Kits"
+}
+
+definition "navigators_tools" {
+  type        = tool
+  name        = "Navigator's tools"
+  description = "**Ability:** Wisdom. **Weight:** 2 lb.\n\n**Utilize:** Plot a course (DC 10), or determine position by stargazing (DC 15)"
+  KIND        = "Other"
+}
+
+definition "playing_cards" {
+  type        = tool
+  name        = "Playing cards"
+  description = "**Ability:** Wisdom. **Weight:** —\n\n**Utilize:** Discern whether someone is cheating (DC 10), or win the game (DC 20)\n\n**Variants:** Dice (1 SP), dragonchess (1 GP), playing cards (5 SP), three-dragon ante (1 GP)"
+  KIND        = "Gaming sets"
+}
+
+definition "dice_set" {
+  type        = tool
+  name        = "Dice"
+  description = "**Ability:** Wisdom. **Weight:** —\n\n**Utilize:** Discern whether someone is cheating (DC 10), or win the game (DC 20)\n\n**Variants:** Dice (1 SP), dragonchess (1 GP), playing cards (5 SP), three-dragon ante (1 GP)"
+  KIND        = "Gaming sets"
+}
+
+definition "three_dragon_ante" {
+  type        = tool
+  name        = "Three-dragon ante set"
+  description = "**Ability:** Wisdom. **Weight:** —\n\n**Utilize:** Discern whether someone is cheating (DC 10), or win the game (DC 20)\n\n**Variants:** Dice (1 SP), dragonchess (1 GP), playing cards (5 SP), three-dragon ante (1 GP)"
+  KIND        = "Gaming sets"
+}
+
+definition "calligraphy" {
+  type        = tool
+  name        = "Calligrapher's supplies"
+  description = "**Ability:** Dexterity. **Weight:** 5 lb.\n\n**Utilize:** Write text with impressive flourishes that guard against forgery (DC 15)\n\n**Craft:** Ink, Spell Scroll"
+}
+
+definition "dragonchess" {
+  type        = tool
+  name        = "Dragonchess set"
+  description = "**Ability:** Wisdom. **Weight:** —\n\n**Utilize:** Discern whether someone is cheating (DC 10), or win the game (DC 20)\n\n**Variants:** Dice (1 SP), dragonchess (1 GP), playing cards (5 SP), three-dragon ante (1 GP)"
+  KIND        = "Gaming sets"
+}
+
+# Musical instruments: one tool with variants in SRD 5.2.1, each variant
+# a tool of its own here, as gaming sets are
+definition "bagpipes" {
+  type        = tool
+  name        = "Bagpipes"
+  description = "**Ability:** Charisma. **Weight:** Varies.\n\n**Utilize:** Play a known tune (DC 10), or improvise a song (DC 15)\n\n**Variants:** Bagpipes (30 GP, 6 lb.), drum (6 GP, 3 lb.), dulcimer (25 GP, 10 lb.), flute (2 GP, 1 lb.), horn (3 GP, 2 lb.), lute (35 GP, 2 lb.), lyre (30 GP, 2 lb.), pan flute (12 GP, 2 lb.), shawm (2 GP, 1 lb.), viol (30 GP, 1 lb.)"
+  KIND        = "Musical instruments"
+}
+
+definition "drum" {
+  type        = tool
+  name        = "Drum"
+  description = "**Ability:** Charisma. **Weight:** Varies.\n\n**Utilize:** Play a known tune (DC 10), or improvise a song (DC 15)\n\n**Variants:** Bagpipes (30 GP, 6 lb.), drum (6 GP, 3 lb.), dulcimer (25 GP, 10 lb.), flute (2 GP, 1 lb.), horn (3 GP, 2 lb.), lute (35 GP, 2 lb.), lyre (30 GP, 2 lb.), pan flute (12 GP, 2 lb.), shawm (2 GP, 1 lb.), viol (30 GP, 1 lb.)"
+  KIND        = "Musical instruments"
+}
+
+definition "dulcimer" {
+  type        = tool
+  name        = "Dulcimer"
+  description = "**Ability:** Charisma. **Weight:** Varies.\n\n**Utilize:** Play a known tune (DC 10), or improvise a song (DC 15)\n\n**Variants:** Bagpipes (30 GP, 6 lb.), drum (6 GP, 3 lb.), dulcimer (25 GP, 10 lb.), flute (2 GP, 1 lb.), horn (3 GP, 2 lb.), lute (35 GP, 2 lb.), lyre (30 GP, 2 lb.), pan flute (12 GP, 2 lb.), shawm (2 GP, 1 lb.), viol (30 GP, 1 lb.)"
+  KIND        = "Musical instruments"
+}
+
+definition "flute" {
+  type        = tool
+  name        = "Flute"
+  description = "**Ability:** Charisma. **Weight:** Varies.\n\n**Utilize:** Play a known tune (DC 10), or improvise a song (DC 15)\n\n**Variants:** Bagpipes (30 GP, 6 lb.), drum (6 GP, 3 lb.), dulcimer (25 GP, 10 lb.), flute (2 GP, 1 lb.), horn (3 GP, 2 lb.), lute (35 GP, 2 lb.), lyre (30 GP, 2 lb.), pan flute (12 GP, 2 lb.), shawm (2 GP, 1 lb.), viol (30 GP, 1 lb.)"
+  KIND        = "Musical instruments"
+}
+
+definition "horn" {
+  type        = tool
+  name        = "Horn"
+  description = "**Ability:** Charisma. **Weight:** Varies.\n\n**Utilize:** Play a known tune (DC 10), or improvise a song (DC 15)\n\n**Variants:** Bagpipes (30 GP, 6 lb.), drum (6 GP, 3 lb.), dulcimer (25 GP, 10 lb.), flute (2 GP, 1 lb.), horn (3 GP, 2 lb.), lute (35 GP, 2 lb.), lyre (30 GP, 2 lb.), pan flute (12 GP, 2 lb.), shawm (2 GP, 1 lb.), viol (30 GP, 1 lb.)"
+  KIND        = "Musical instruments"
+}
+
+definition "lute" {
+  type        = tool
+  name        = "Lute"
+  description = "**Ability:** Charisma. **Weight:** Varies.\n\n**Utilize:** Play a known tune (DC 10), or improvise a song (DC 15)\n\n**Variants:** Bagpipes (30 GP, 6 lb.), drum (6 GP, 3 lb.), dulcimer (25 GP, 10 lb.), flute (2 GP, 1 lb.), horn (3 GP, 2 lb.), lute (35 GP, 2 lb.), lyre (30 GP, 2 lb.), pan flute (12 GP, 2 lb.), shawm (2 GP, 1 lb.), viol (30 GP, 1 lb.)"
+  KIND        = "Musical instruments"
+}
+
+definition "lyre" {
+  type        = tool
+  name        = "Lyre"
+  description = "**Ability:** Charisma. **Weight:** Varies.\n\n**Utilize:** Play a known tune (DC 10), or improvise a song (DC 15)\n\n**Variants:** Bagpipes (30 GP, 6 lb.), drum (6 GP, 3 lb.), dulcimer (25 GP, 10 lb.), flute (2 GP, 1 lb.), horn (3 GP, 2 lb.), lute (35 GP, 2 lb.), lyre (30 GP, 2 lb.), pan flute (12 GP, 2 lb.), shawm (2 GP, 1 lb.), viol (30 GP, 1 lb.)"
+  KIND        = "Musical instruments"
+}
+
+definition "pan_flute" {
+  type        = tool
+  name        = "Pan flute"
+  description = "**Ability:** Charisma. **Weight:** Varies.\n\n**Utilize:** Play a known tune (DC 10), or improvise a song (DC 15)\n\n**Variants:** Bagpipes (30 GP, 6 lb.), drum (6 GP, 3 lb.), dulcimer (25 GP, 10 lb.), flute (2 GP, 1 lb.), horn (3 GP, 2 lb.), lute (35 GP, 2 lb.), lyre (30 GP, 2 lb.), pan flute (12 GP, 2 lb.), shawm (2 GP, 1 lb.), viol (30 GP, 1 lb.)"
+  KIND        = "Musical instruments"
+}
+
+definition "shawm" {
+  type        = tool
+  name        = "Shawm"
+  description = "**Ability:** Charisma. **Weight:** Varies.\n\n**Utilize:** Play a known tune (DC 10), or improvise a song (DC 15)\n\n**Variants:** Bagpipes (30 GP, 6 lb.), drum (6 GP, 3 lb.), dulcimer (25 GP, 10 lb.), flute (2 GP, 1 lb.), horn (3 GP, 2 lb.), lute (35 GP, 2 lb.), lyre (30 GP, 2 lb.), pan flute (12 GP, 2 lb.), shawm (2 GP, 1 lb.), viol (30 GP, 1 lb.)"
+  KIND        = "Musical instruments"
+}
+
+definition "viol" {
+  type        = tool
+  name        = "Viol"
+  description = "**Ability:** Charisma. **Weight:** Varies.\n\n**Utilize:** Play a known tune (DC 10), or improvise a song (DC 15)\n\n**Variants:** Bagpipes (30 GP, 6 lb.), drum (6 GP, 3 lb.), dulcimer (25 GP, 10 lb.), flute (2 GP, 1 lb.), horn (3 GP, 2 lb.), lute (35 GP, 2 lb.), lyre (30 GP, 2 lb.), pan flute (12 GP, 2 lb.), shawm (2 GP, 1 lb.), viol (30 GP, 1 lb.)"
+  KIND        = "Musical instruments"
+}
+
+# The tools a class and a background both give: for each, the character
+# chooses another
+function "doubled_tools" {
+  param "who" {}
+
+  value = filter(default(param.who.background.TOOLS, []), contains(default(class_of(param.who).TOOLS, []), each))
+}
+
+# Whether a character is trained with a tool already, other than by
+# choosing it here: by its classes, its background, or another choice
+function "has_tool" {
+  param "who" {}
+  param "tool" {}
+
+  value = (contains(default(class_of(param.who).TOOLS, []), param.tool.name)
+    || contains(default(param.who.background.TOOLS, []), param.tool.name)
+    || contains([for c in param.who.classes : c.MULTI_TOOL], param.tool.name)
+    || contains([for t in param.who.tools : t.name if t != param.tool], param.tool.name))
+}
+
+# What a character is trained with: its first class's and background's
+# tools, the tool a class taken later gives, and those it chose, each once
+function "tools_of" {
+  param "who" {}
+
+  value = concat(
+    default(class_of(param.who).TOOLS, []),
+    without(default(param.who.background.TOOLS, []), default(class_of(param.who).TOOLS, [])),
+    [for c in param.who.classes : c.MULTI_TOOL if c != class_of(param.who) && c.MULTI_TOOL != "" && !contains(default(class_of(param.who).TOOLS, []), c.MULTI_TOOL) && !contains(default(param.who.background.TOOLS, []), c.MULTI_TOOL)],
+    [for t in param.who.tools : t.name],
+    )
+}
+
+# A fight's end counts what was shot in it: half the pieces, rounded down, may
+# be recovered, and the rest, and what an earlier fight left unrecovered, is lost
+rule "ammunition_after_the_fight" {
+  applies_to = character
+  on         = engine.encounter_ended
+
+  effect "set" {
+    for_each = filter(self.pack, is_a(each, entity_type.gear) && (each.USED > 0 || each.RECOVERABLE > 0))
+    entity   = each
+
+    values {
+      RECOVERABLE = floor(each.USED / 2)
+      USED        = 0
+    }
+  }
+}
+
+# After a fight, a minute's search for the ammunition which can be had again
+action "recover_ammunition" {
+  label = "Recover ${lower(input.bundle.AMMO_TYPE)}s (${input.bundle.RECOVERABLE}), 1 minute"
+  actor = character
+  when  = !in_encounter(self) && self.HP > 0
+  free  = true
+
+  input "bundle" {
+    options = filter(self.pack, is_a(each, entity_type.gear) && each.RECOVERABLE > 0)
+  }
+
+  message = "${self.name} spends a minute recovering ${input.bundle.RECOVERABLE} of the ${lower(input.bundle.AMMO_TYPE)}s shot in the fight."
+
+  effect "request_time" {
+    amount = 10
+    reason = "Recovering ammunition"
+  }
+  effect "change" {
+    attribute = input.bundle.PIECES
+    by        = input.bundle.RECOVERABLE
+  }
+  effect "set" {
+    attribute = input.bundle.RECOVERABLE
+    value     = 0
+  }
+}

@@ -1,0 +1,380 @@
+# Recipes: what a GM adds to a scenario in one step, each a few questions
+# and the blocks they make (see Recipes in docs/dsl/recipes.md). A trap, a door, a locked door,
+# a locked door and its key, lying or carried, someone to meet and a way on, each in Fifth's own terms: the trap is the
+# toolbox's `trap_sprung`, the door is a `door` (see doors.charmrpg), the person
+# is one of the monsters, and the way on moves whoever stops there. The page
+# asks the questions and writes the blocks, and knows nothing of any of it.
+
+# A trap, on a hidden area of a map, sprung on whoever enters it: a save
+# against damage, found by a search or a study against its DC, and disarmed
+# with thieves' tools, or made safe (see `trap` in toolbox.charmrpg). It
+# stands on the area's first cell
+recipe "trap" {
+  label = "A trap"
+  help  = "Hidden flagstones, a tripwire or a pit: a save against harm, on whoever steps there, until it is found and disarmed."
+
+  ask "name" {
+    type  = string
+    label = "What it is"
+  }
+  ask "where" {
+    type  = area
+    label = "Where it is"
+  }
+  ask "ability" {
+    type    = string
+    label   = "Save"
+    options = ["STR", "DEX", "CON"]
+    default = "DEX"
+  }
+  ask "dc" {
+    type    = number
+    label   = "Save DC"
+    default = 15
+  }
+  ask "dice" {
+    type    = string
+    label   = "Damage"
+    default = "2d6"
+  }
+  # Asked, not chosen for the GM: a pit's fall, a dart's poison, a rune's fire
+  ask "kind" {
+    type    = string
+    label   = "Damage type"
+    options = ["acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"]
+    default = "bludgeoning"
+  }
+  # A pit's fall or a tripwire knocks them prone, as the Add a trigger form
+  # of the map asks too
+  ask "prone" {
+    type    = bool
+    label   = "Knocks them prone"
+    default = false
+  }
+  ask "find_dc" {
+    type    = number
+    label   = "DC to find"
+    default = 15
+  }
+  # A Search finds most; a Study finds a Hidden Pit's lid
+  ask "find_with" {
+    type    = string
+    label   = "Found with"
+    options = ["Perception", "Investigation"]
+    default = "Perception"
+  }
+  ask "disarm_dc" {
+    type    = number
+    label   = "DC to disarm, with thieves' tools (0: made safe with no check)"
+    default = 15
+  }
+  ask "resets" {
+    type    = bool
+    label   = "Springs again on the next, where most go off once"
+    default = false
+  }
+
+  make "entity" {
+    type       = trap
+    name       = ask.name
+    location   = ask.where.map
+    at         = ask.where.at
+    WHERE      = ask.where
+    SAVE       = ask.ability
+    DC         = ask.dc
+    DICE       = ask.dice
+    KIND       = ask.kind
+    PRONE      = ask.prone
+    FIND_DC    = ask.find_dc
+    FIND_SKILL = ask.find_with
+    DISARM_DC  = ask.disarm_dc
+    RESETS     = ask.resets
+  }
+}
+
+# A locked door, a gate or a portcullis along a wall: a door of Fifth's (see
+# doors.charmrpg), shut and locked. It is picked with thieves' tools, or forced
+recipe "locked_door" {
+  label = "A locked door"
+  help  = "A door, gate or portcullis along a wall, locked: picked with thieves' tools, or forced."
+
+  ask "name" {
+    type  = string
+    label = "What it is"
+  }
+  ask "line" {
+    type  = line
+    label = "Where it runs"
+  }
+  ask "lock_dc" {
+    type    = number
+    label   = "Lock DC"
+    default = 15
+  }
+  ask "force_dc" {
+    type    = number
+    label   = "Force DC"
+    default = 15
+  }
+  ask "see_through" {
+    type    = bool
+    label   = "Can be seen through"
+    default = false
+  }
+
+  make "entity" {
+    type        = door
+    name        = ask.name
+    location    = ask.line.map
+    at          = ask.line
+    LOCKED      = true
+    LOCK_DC     = ask.lock_dc
+    FORCE_DC    = ask.force_dc
+    SEE_THROUGH = ask.see_through
+  }
+}
+
+# A locked door and its key, lying where the GM puts it: whoever carries the
+# key unlocks the door, and it can still be picked or forced. The key is a
+# `make` of its own, named `key`, so the door names it as `make.key`
+recipe "door_and_key" {
+  label = "A locked door and its key"
+  help  = "A door, gate or portcullis along a wall, locked, and its key lying where you put it: whoever carries the key unlocks it, and it can still be picked or forced."
+
+  ask "name" {
+    type  = string
+    label = "What it is"
+  }
+  ask "line" {
+    type  = line
+    label = "Where it runs"
+  }
+  ask "key_name" {
+    type  = string
+    label = "What its key is"
+  }
+  ask "key_at" {
+    type  = point
+    label = "Where the key lies"
+  }
+  ask "lock_dc" {
+    type    = number
+    label   = "Lock DC"
+    default = 15
+  }
+  ask "force_dc" {
+    type    = number
+    label   = "Force DC"
+    default = 15
+  }
+  ask "see_through" {
+    type    = bool
+    label   = "Can be seen through"
+    default = false
+  }
+
+  make "entity" {
+    type        = door
+    name        = ask.name
+    location    = ask.line.map
+    at          = ask.line
+    LOCKED      = true
+    LOCK_DC     = ask.lock_dc
+    FORCE_DC    = ask.force_dc
+    SEE_THROUGH = ask.see_through
+    UNLOCKED_BY = [make.key]
+  }
+
+  make "entity" "key" {
+    type     = gear
+    name     = ask.key_name
+    location = ask.key_at.map
+    at       = ask.key_at
+  }
+}
+
+# A locked door and its key, carried by someone of the scenario's: a guard,
+# a warden or a jailer, from whom it is taken when they fall (Take something
+# from, in treasure.charmrpg), or given. A creature of an encounter is not
+# one until it starts, so a scenario's own entity carries it
+recipe "door_and_carried_key" {
+  label = "A locked door, its key carried"
+  help  = "A door, gate or portcullis along a wall, locked, and its key in the pack of someone in the scenario: whoever carries the key unlocks it, and it can still be picked or forced."
+
+  ask "name" {
+    type  = string
+    label = "What it is"
+  }
+  ask "line" {
+    type  = line
+    label = "Where it runs"
+  }
+  ask "key_name" {
+    type  = string
+    label = "What its key is"
+  }
+  ask "carrier" {
+    type  = creature
+    label = "Who carries the key"
+  }
+  ask "lock_dc" {
+    type    = number
+    label   = "Lock DC"
+    default = 15
+  }
+  ask "force_dc" {
+    type    = number
+    label   = "Force DC"
+    default = 15
+  }
+  ask "see_through" {
+    type    = bool
+    label   = "Can be seen through"
+    default = false
+  }
+
+  make "entity" {
+    type        = door
+    name        = ask.name
+    location    = ask.line.map
+    at          = ask.line
+    LOCKED      = true
+    LOCK_DC     = ask.lock_dc
+    FORCE_DC    = ask.force_dc
+    SEE_THROUGH = ask.see_through
+    UNLOCKED_BY = [make.key]
+  }
+
+  make "entity" "key" {
+    type     = gear
+    name     = ask.key_name
+    location = ask.carrier
+    holder   = "pack"
+  }
+}
+
+# A door, a gate or a portcullis along a wall which is not locked: a door
+# of Fifth's, shut, opened by hand. Its lock DC is 0, so that picking is not
+# offered, and its force DC is 0 unless asked for, so nor is forcing. Stuck
+# shut, it is not opened by hand, and is forced, at the force DC asked for
+recipe "door" {
+  label = "A door"
+  help  = "A door, gate or portcullis along a wall, shut and not locked: opened by hand, or, if it is stuck shut, forced."
+
+  ask "name" {
+    type  = string
+    label = "What it is"
+  }
+  ask "line" {
+    type  = line
+    label = "Where it runs"
+  }
+  ask "stuck" {
+    type    = bool
+    label   = "Stuck shut, so it is forced and not opened by hand"
+    default = false
+  }
+  ask "force_dc" {
+    type    = number
+    label   = "Force DC (0 if it cannot be forced)"
+    default = 0
+  }
+  ask "see_through" {
+    type    = bool
+    label   = "Can be seen through"
+    default = false
+  }
+
+  make "entity" {
+    type        = door
+    name        = ask.name
+    location    = ask.line.map
+    at          = ask.line
+    LOCK_DC     = 0
+    FORCE_DC    = ask.force_dc
+    STUCK       = ask.stuck
+    SEE_THROUGH = ask.see_through
+  }
+}
+
+# Someone to meet: one of the monsters, standing where they are, which side
+# they are on, and a note for the GM when the party comes near
+recipe "someone" {
+  label = "Someone to meet"
+  help  = "A person or creature, standing in a place, with a note for the GM for when the party comes up to them."
+
+  ask "name" {
+    type  = string
+    label = "Their name"
+  }
+  ask "who" {
+    type  = definition(monster)
+    label = "Who they are"
+  }
+  ask "at" {
+    type  = point
+    label = "Where they stand"
+  }
+  ask "side" {
+    type    = string
+    label   = "Which side they are on"
+    options = ["neutral", "monsters", "party"]
+    default = "neutral"
+  }
+  ask "know" {
+    type  = string
+    label = "What the GM should know of them"
+  }
+
+  make "entity" {
+    definition = ask.who
+    name       = ask.name
+    location   = ask.at.map
+    SIDE       = ask.side
+    at         = ask.at
+  }
+
+  make "trigger" {
+    in     = ask.at.map
+    label  = ask.name
+    where  = circle(ask.at, 10)
+    on     = "enter"
+    remind = ask.know
+  }
+}
+
+# A way on: an area someone stops on, and the place it leads to. It moves
+# whoever stops there, anyone, as the stair down in the temple does. The
+# place it leads to has an `entry` for it
+recipe "way_on" {
+  label = "A way on"
+  help  = "A stair, a door out or a hole in the floor: whoever stops there goes on to another place."
+
+  ask "name" {
+    type  = string
+    label = "What it is"
+  }
+  ask "where" {
+    type    = area
+    label   = "Where someone stops"
+    visible = true
+  }
+  ask "to" {
+    type  = place
+    label = "Where it leads"
+  }
+
+  make "trigger" {
+    in     = ask.where.map
+    label  = ask.name
+    where  = ask.where
+    on     = "stop"
+    who    = is_a(each, entity_type.creature)
+    repeat = "each"
+
+    effect "move" {
+      entity = trigger.entity
+      to     = ask.to
+    }
+  }
+}

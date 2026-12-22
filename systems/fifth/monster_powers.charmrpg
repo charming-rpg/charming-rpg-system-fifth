@@ -1,0 +1,2614 @@
+# What a monster does, as SRD 5.2.1's stat blocks give it: each attack and
+# each other power is an ability, made for each row of a table, which the
+# monster has by its row of monsters.csv.
+#
+# An attack roll is played, with its bonus and damage as the stat block
+# gives them, and what a hit does beside the damage is said for the GM.
+# Each description is the stat block's own text.
+# Multiattack is an action which gives its attacks; each attack spends one
+# of them, or the action if there are none. A power which is a save by
+# every creature in an area, for damage, is played as a spell's is (see
+# spell_save in spell_patterns.charmrpg): breath weapons, mostly. Every other
+# power says what it does, spends what it costs, and the GM applies it.
+# Recharge 5-6 and the like is rolled at the start of each of its turns;
+# so many a day come back on a long rest. Legendary actions are taken by
+# the GM, out of turn, from the uses left since the monster's last turn.
+
+# Held by monsters, and by a druid in Wild Shape (see wild_shape.charmrpg)
+entity_type "monster_attack" {
+  ability {
+    holder = creature
+    label  = "Attacks"
+  }
+
+  attribute "BONUS" {
+    type    = number
+    default = 0
+    label   = "To hit"
+    section = "Attack"
+  }
+  attribute "MELEE" {
+    type    = bool
+    default = false
+    hidden  = true
+    label   = "Melee attack"
+    section = "Attack"
+  }
+  attribute "RANGED" {
+    type    = bool
+    default = false
+    hidden  = true
+    label   = "Ranged attack"
+    section = "Attack"
+  }
+  attribute "REACH" {
+    type    = number
+    default = 5
+    label   = "Reach (feet)"
+    section = "Attack"
+  }
+  attribute "RANGE" {
+    type    = number
+    default = 0
+    hidden  = true
+    label   = "Range (feet)"
+    section = "Attack"
+  }
+  attribute "LONG_RANGE" {
+    type    = number
+    default = 0
+    label   = "Long range (feet)"
+    section = "Attack"
+  }
+  attribute "DAMAGE" {
+    type    = string
+    default = ""
+    label   = "Damage, as text (not read in play)"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  attribute "DICE_COUNT" {
+    type    = number
+    default = 0
+    hidden  = true
+    label   = "Number of dice"
+    section = "Damage"
+  }
+  attribute "DICE_SIDES" {
+    type    = number
+    default = 0
+    hidden  = true
+    label   = "Sides on each die"
+    section = "Damage"
+  }
+  attribute "PLUS" {
+    type    = number
+    default = 0
+    hidden  = true
+    label   = "Plus"
+    section = "Damage"
+  }
+  attribute "DAMAGE_TYPE" {
+    type    = string
+    default = ""
+    hidden  = true
+    label   = "Damage type"
+    section = "Damage"
+  }
+  # A second kind of damage, e.g. "plus 2d4 fire", or a number of it, as a
+  # cultist's sickle's "plus 1 Necrotic"
+  attribute "EXTRA_COUNT" {
+    type    = number
+    default = 0
+    hidden  = true
+    label   = "Extra damage: number of dice"
+    section = "Extra damage"
+  }
+  attribute "EXTRA_SIDES" {
+    type    = number
+    default = 0
+    hidden  = true
+    label   = "Extra damage: sides on each die"
+    section = "Extra damage"
+  }
+  attribute "EXTRA_TYPE" {
+    type    = string
+    default = ""
+    hidden  = true
+    label   = "Extra damage type"
+    section = "Extra damage"
+  }
+  attribute "EXTRA_PLUS" {
+    type    = number
+    default = 0
+    hidden  = true
+    label   = "Extra damage: plus"
+    section = "Extra damage"
+  }
+  # When the extra damage counts, as `hit_when` reads it: "" always, or
+  # e.g. "advantage", as a goblin's "plus 1d4 if the attack roll had
+  # Advantage"
+  attribute "EXTRA_WHEN" {
+    type    = string
+    default = ""
+    hidden  = true
+    label   = "Extra damage only when"
+    section = "Extra damage"
+  }
+  # Other dice in place of the attack's own, when OR_WHEN holds, as a
+  # swarm's "or 2d4 if the swarm is Bloodied"; "" never
+  attribute "OR_WHEN" {
+    type    = string
+    default = ""
+    hidden  = true
+    label   = "Other dice instead, when"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  attribute "OR_COUNT" {
+    type    = number
+    default = 0
+    hidden  = true
+    label   = "Other dice: number"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  attribute "OR_SIDES" {
+    type    = number
+    default = 0
+    hidden  = true
+    label   = "Other dice: sides"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  attribute "OR_PLUS" {
+    type    = number
+    default = 0
+    hidden  = true
+    label   = "Other dice: plus"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  # A charge: the feet the attacker must have moved straight towards the
+  # target just before the hit, which `hit_when` reads as "charge", and the
+  # extra dice of the attack's own type it then deals, as a boar's "an extra
+  # 1d6 Piercing damage" after 20 feet
+  attribute "CHARGE_FEET" {
+    type    = number
+    default = 0
+    hidden  = true
+    label   = "Charge: feet moved first"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  attribute "CHARGE_COUNT" {
+    type    = number
+    default = 0
+    hidden  = true
+    label   = "Charge: extra dice"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  attribute "CHARGE_SIDES" {
+    type    = number
+    default = 0
+    hidden  = true
+    label   = "Charge: sides"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  attribute "BONUS_ACTION" {
+    type    = bool
+    default = false
+    hidden  = true
+    label   = "Bonus action"
+    section = "Attack"
+  }
+  # What a hit does beside its damage, in the stat block's words, for the
+  # GM to apply
+  attribute "RIDER" {
+    type    = string
+    default = ""
+    hidden  = true
+    label   = "What a hit does besides damage (in words)"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  # The rider as data, where SRD 5.2.1 states it plainly, which the hit
+  # applies: a condition, and a second one with it, on a target no bigger
+  # than RIDER_MAX_SIZE, unless RIDER_SPARES names its kind or species
+  attribute "RIDER_CONDITION" {
+    type    = string
+    default = ""
+    hidden  = true
+    label   = "Condition it gives"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  attribute "RIDER_ALSO" {
+    type    = string
+    default = ""
+    hidden  = true
+    label   = "Second condition"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  # A short status the hit gives the target (see the rider statuses below),
+  # after a save if it has one, or gives the attacker itself, e.g.
+  # "rider_sapped"
+  attribute "RIDER_STATUS" {
+    type    = string
+    default = ""
+    hidden  = true
+    label   = "Short status it gives"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  attribute "RIDER_SELF_STATUS" {
+    type    = string
+    default = ""
+    hidden  = true
+    label   = "Status it gives the attacker"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  # The status given in place of RIDER_STATUS when the save fails by 5 or
+  # more, as a homunculus's "Failure by 5 or More", for RIDER_LASTS rounds
+  attribute "RIDER_DEEP" {
+    type    = string
+    default = ""
+    hidden  = true
+    label   = "Status instead when the save fails by 5 or more"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  # How long its status lasts, in rounds, if it says, e.g. 10 for "after
+  # 1 minute"; 0 until it ends
+  attribute "RIDER_LASTS" {
+    type    = number
+    default = 0
+    hidden  = true
+    label   = "Status lasts (rounds)"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  # An attack its attacker cannot make while its status is on anyone, as a
+  # stirge's Proboscis while it is attached
+  attribute "RIDER_HOLDS" {
+    type    = bool
+    default = false
+    hidden  = true
+    label   = "Stops the attacker's other attack while on"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  # Whether the hit wears down the target's nonmagical armour, 1 from the AC
+  # it gives, destroying it at 10, as a black pudding's Pseudopod does
+  attribute "RIDER_CORRODES" {
+    type    = bool
+    default = false
+    hidden  = true
+    label   = "Wears down armour"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  # A status the hit gives as well when its attack roll had Advantage, on a
+  # target no bigger than RIDER_ADV_SIZE, as a darkmantle covers one
+  attribute "RIDER_ADV_STATUS" {
+    type    = string
+    default = ""
+    hidden  = true
+    label   = "Status as well, with Advantage"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  attribute "RIDER_ADV_SIZE" {
+    type    = string
+    default = ""
+    hidden  = true
+    label   = "That status: largest size"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  # Whether its words say more than the hit plays, which the GM applies
+  attribute "RIDER_PARTLY" {
+    type    = bool
+    default = false
+    hidden  = true
+    label   = "Words say more than is played"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  # When the rider counts, as `hit_when` reads it: "" always, or "charge"
+  attribute "RIDER_WHEN" {
+    type    = string
+    default = ""
+    hidden  = true
+    label   = "Rider only when"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  attribute "RIDER_MAX_SIZE" {
+    type    = string
+    default = ""
+    hidden  = true
+    label   = "Rider: largest size"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  attribute "RIDER_SPARES" {
+    type    = set(string)
+    default = []
+    hidden  = true
+    label   = "Rider spares these kinds"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  # The one kind a rider is for, if it is for one, e.g. "humanoid" for a
+  # werewolf's curse
+  attribute "RIDER_ONLY" {
+    type    = string
+    default = ""
+    hidden  = true
+    label   = "Rider only for this kind"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  # A status a successful save gives, from the attacker, which spares the
+  # target its rider while it lasts, for RIDER_LASTS_SAVED rounds, as a
+  # werewolf's curse spares one who resisted it for 24 hours
+  attribute "RIDER_SAVED_STATUS" {
+    type    = string
+    default = ""
+    hidden  = true
+    label   = "Status a saved target gets"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  attribute "RIDER_LASTS_SAVED" {
+    type    = number
+    default = 0
+    hidden  = true
+    label   = "That status lasts (rounds)"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  # A grapple's escape DC, and whether it restrains until it ends
+  attribute "RIDER_ESCAPE" {
+    type    = number
+    default = 0
+    hidden  = true
+    label   = "Escape DC"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  attribute "RIDER_RESTRAINS" {
+    type    = bool
+    default = false
+    hidden  = true
+    label   = "Restrains until it ends"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  # A save against it, if it has one: "CON" and its DC
+  attribute "RIDER_SAVE" {
+    type    = string
+    default = ""
+    hidden  = true
+    label   = "Saving throw"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  attribute "RIDER_DC" {
+    type    = number
+    default = 0
+    hidden  = true
+    label   = "Save DC"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  # Feet the hit pushes the target straight away, or pulls it straight
+  # towards the attacker, on a target no bigger than RIDER_MAX_SIZE, as a
+  # satyr's Hooves push 10 feet. A wall or a creature stops it
+  attribute "RIDER_PUSH" {
+    type    = number
+    default = 0
+    hidden  = true
+    label   = "Pushes the target (feet)"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  attribute "RIDER_PULL" {
+    type    = number
+    default = 0
+    hidden  = true
+    label   = "Pulls the target (feet)"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  # When it ends: "source_start", "source_end" or "target_end", for the
+  # start or end of the attacker's next turn or the end of the target's;
+  # "" until it is ended
+  attribute "RIDER_UNTIL" {
+    type    = string
+    default = ""
+    hidden  = true
+    label   = "Rider ends"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+}
+
+table "monster_attacks" {
+  source = "monsters/monster_attacks.csv"
+  key    = "id"
+  type   = monster_attack
+
+  # The stat block's own words for the attack, which the stat block shows. An
+  # empty one is written from the to hit, the reach or range and the damage
+  # (see monster_attack_text), so a new attack needs none
+  column "description" {
+    type    = string
+    default = ""
+    help    = "The stat block's words for this attack. Leave it empty and the game writes it from the to hit, the reach or range and the damage."
+    # A copy writes its own, as its dice may change
+    not_copied = true
+  }
+
+  # Which attack it is: the row's own, which the action of the same row is
+  # made for (see `monster_attack` below). It is its own key, so the cell is
+  # left empty and the form does not ask it
+  column "ATTACK" {
+    type    = definition(monster_attack)
+    default = key
+  }
+}
+
+definition "monster_attack" {
+  for_each    = table.monster_attacks
+  type        = monster_attack
+  attributes  = row
+  ignore      = ["ATTACK"]
+  description = row.description != "" ? row.description : monster_attack_text(self)
+}
+
+# What the Editor shows of a monster attack: its stat block line, as a monster's
+# stat block shows it ("Bite. Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 +
+# 2) Piercing damage."), not its columns
+sheet "monster_attack" {
+  subject_type = monster_attack
+  theme        = "fifth"
+
+  card {
+    text "line" {
+      label = ""
+      value = "***${subject.name}.*** ${subject.description}"
+    }
+  }
+
+  page "attack" {
+    label = "Attack"
+
+    group "attack" {
+      label = "Attack"
+      form  = "card"
+    }
+  }
+}
+
+# The damage as the stat block writes it: "5 (1d6 + 2) Piercing", or "1
+# Necrotic" for none rolled. The average is rounded down
+function "attack_damage_text" {
+  param "count" {
+    type = number
+  }
+  param "sides" {
+    type = number
+  }
+  param "plus" {
+    type = number
+  }
+  param "kind" {
+    type = string
+  }
+
+  value = "${param.count == 0 ? "${param.plus}" : "${floor(param.count * (param.sides + 1) / 2) + param.plus} (${dice(param.count, param.sides)}${param.plus > 0 ? " + ${param.plus}" : param.plus < 0 ? " − ${0 - param.plus}" : ""})"} ${default(one_of(filter(["Acid", "Bludgeoning", "Cold", "Fire", "Force", "Lightning", "Necrotic", "Piercing", "Poison", "Psychic", "Radiant", "Slashing", "Thunder"], lower(each) == param.kind)), param.kind)}"
+}
+
+# A monster's attack in the stat block's words, from its columns, for one
+# whose row gives none: "Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2)
+# Piercing damage." Extra damage follows as "plus 7 (3d4) Poison damage", and
+# what a hit does besides, in words, after it (SRD 5.2.1, Monsters)
+function "monster_attack_text" {
+  param "attack" {}
+
+  value = "${param.attack.MELEE && param.attack.RANGED ? "Melee or Ranged" : param.attack.RANGED ? "Ranged" : "Melee"} Attack Roll: ${signed_text(param.attack.BONUS)}, ${param.attack.MELEE ? "reach ${param.attack.REACH} ft." : ""}${param.attack.MELEE && param.attack.RANGED ? " or " : ""}${param.attack.RANGED ? "range ${param.attack.RANGE > 0 && param.attack.LONG_RANGE > param.attack.RANGE ? "${param.attack.RANGE}/${param.attack.LONG_RANGE}" : "${max(param.attack.RANGE, param.attack.LONG_RANGE)}"} ft." : ""} Hit: ${param.attack.DICE_COUNT > 0 || param.attack.PLUS > 0 ? "${attack_damage_text(param.attack.DICE_COUNT, param.attack.DICE_SIDES, param.attack.PLUS, param.attack.DAMAGE_TYPE)} damage" : "no damage"}${param.attack.EXTRA_COUNT > 0 || param.attack.EXTRA_PLUS > 0 ? " plus ${attack_damage_text(param.attack.EXTRA_COUNT, param.attack.EXTRA_SIDES, param.attack.EXTRA_PLUS, param.attack.EXTRA_TYPE)} damage" : ""}.${param.attack.RIDER != "" ? " ${param.attack.RIDER}" : ""}"
+}
+
+# What a monster's Multiattack makes, as the SRD 5.2.1 stat block says it
+# (monster_multiattacks.csv and monster_multiattack_steps.csv): one row for
+# each way it can be made, in the order the stat block gives them, and a row
+# for each step of a way. A step is `attack`, some attacks counted in the
+# Multiattack's number, each of which may be any of those it names; `use`, a
+# power it uses beside them; or `replace`, a power which may stand in place of
+# that many of the attacks (see REPLACES_ATTACK). An attack may be one of the
+# monster's own attacks, which the rules make, or a power the GM plays
+table "monster_multiattacks" {
+  source = "monsters/monster_multiattacks.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "MONSTER" {
+    type = definition
+  }
+  column "OPTION" {
+    type = number
+  }
+  # The stat block's own words, on its first way
+  column "description" {
+    type    = string
+    default = ""
+  }
+}
+
+table "monster_multiattack_steps" {
+  source = "monsters/monster_multiattack_steps.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "OPTION" {
+    type = string
+  }
+  column "STEP" {
+    type = number
+  }
+  column "KIND" {
+    type = string
+  }
+  column "ATTACKS" {
+    type = list(definition)
+  }
+  column "COUNT" {
+    type = number
+  }
+}
+
+# The ways a monster's Multiattack can be made, in the order of its stat
+# block; none for a monster whose Multiattack is a count alone
+function "multiattack_options" {
+  param "who" {}
+
+  value = filter(table.monster_multiattacks, each.MONSTER == param.who.definition)
+}
+
+# The steps of one way, of one kind, in order
+function "multiattack_steps" {
+  param "option" {}
+  param "kind" {
+    type = string
+  }
+
+  value = filter(table.monster_multiattack_steps, each.OPTION == param.option && each.KIND == param.kind)
+}
+
+# How many attacks one way makes: the number a Multiattack counts
+function "multiattack_count" {
+  param "option" {}
+
+  value = sum([for s in multiattack_steps(param.option, "attack") : s.COUNT])
+}
+
+# What a way is called on an action: its attacks and what it uses, "2 Tentacle,
+# uses Consume Memories or Dominate Mind"
+function "multiattack_said" {
+  param "option" {}
+
+  value = join(concat([for s in multiattack_steps(param.option, "attack") : "${s.COUNT > 1 ? "${s.COUNT} " : ""}${join([for a in s.ATTACKS : a.name], " or ")}"],
+      [for s in multiattack_steps(param.option, "use") : "uses ${join([for a in s.ATTACKS : a.name], " or ")}"]), ", ")
+}
+
+# The attack of a monster's own which a definition names, or null if it has
+# none, or the definition is a power the GM plays, which the rules do not
+function "own_attack" {
+  param "who" {}
+  param "definition" {}
+
+  value = first(filter(abilities(param.who, entity_type.monster_attack), each.definition == param.definition))
+}
+
+# A way's attacks which the rules make, one entry for each, each entry the
+# attacks of the monster's own, any of which makes it
+function "multiattack_entries" {
+  param "who" {}
+  param "option" {}
+
+  value = filter(flatten([for s in multiattack_steps(param.option, "attack") : [for n in range(0, s.COUNT) : compact([for a in s.ATTACKS : own_attack(param.who, a)])]]), length(each) > 0)
+}
+
+# Whether an entry has an attack with a foe in reach
+function "entry_reaches" {
+  param "who" {}
+  param "entry" {}
+
+  value = any(param.entry, length(attack_reach(param.who, each)) > 0)
+}
+
+# Whether every entry of a plan has an attack with a foe in reach
+function "plan_reaches" {
+  param "who" {}
+  param "plan" {}
+
+  value = length(param.plan) > 0 && all(param.plan, entry_reaches(param.who, each))
+}
+
+# A monster's own attacks which are not a Bonus Action and have a foe in
+# reach, in the order of its stat block
+function "attacks_in_reach" {
+  param "who" {}
+
+  value = filter(abilities(param.who, entity_type.monster_attack), !each.BONUS_ACTION && length(attack_reach(param.who, each)) > 0)
+}
+
+# What a monster attacks with on its turn, an entry for each attack and each
+# entry the attacks it may be made with: its Multiattack's first way of which
+# the rules can make every attack, or none if no way can be made from where it
+# stands. A monster whose Multiattack is a count alone makes that many of its
+# attacks in reach, in the order of its stat block; one with none makes one
+function "turn_plan" {
+  param "who" {}
+
+  let {
+    options = multiattack_options(param.who)
+    reach   = attacks_in_reach(param.who)
+  }
+
+  value = (length(let.options) > 0
+    ? default(first(filter([for o in let.options : multiattack_entries(param.who, o.key)], plan_reaches(param.who, each))), [])
+    : [for n in range(0, length(let.reach) == 0 ? 0 : max(1, param.who.MULTIATTACK)) : [let.reach[n % length(let.reach)]]])
+}
+
+# Multiattack: the action, for its attacks this turn, one for each way its
+# stat block gives. The attacks it makes are those the label says
+action "multiattack" {
+  for_each = table.monster_multiattacks
+  label    = "Multiattack (${multiattack_said(row.key)})"
+  actor    = monster
+  when     = row.MONSTER == self.definition && self.ATTACKS_LEFT == 0
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} makes ${multiattack_said(row.key)}."
+
+  effect "set" {
+    attribute = self.ATTACKS_LEFT
+    value     = has_status(self, status.slowed) ? 1 : multiattack_count(row.key)
+  }
+}
+
+# Multiattack for a monster whose stat block gives no way: a count alone
+action "multiattack_count" {
+  label = "Multiattack (${self.MULTIATTACK} attacks)"
+  actor = monster
+  when  = self.MULTIATTACK > 1 && self.ATTACKS_LEFT == 0 && length(multiattack_options(self)) == 0
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} makes ${self.MULTIATTACK} attacks."
+
+  effect "set" {
+    attribute = self.ATTACKS_LEFT
+    value     = has_status(self, status.slowed) ? 1 : self.MULTIATTACK
+  }
+}
+
+# One attack: one of Multiattack's if any are left, or the action
+action "monster_attack" {
+  for_each = table.monster_attacks
+  label    = "${source.name} ${input.target.name} (+${source.BONUS}${self.ATTACKS_LEFT > 0 && !source.BONUS_ACTION ? ", ${self.ATTACKS_LEFT} ${self.ATTACKS_LEFT == 1 ? "attack" : "attacks"} left" : ""})"
+  actor    = creature
+  ability  = row.ATTACK
+
+  input "target" {
+    options     = filter(foes_of(self), (source.MELEE && in_range(self, each, source.REACH)) || (source.RANGED && in_range(self, each, source.LONG_RANGE)))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  require {
+    condition = !has_status(self, status.charmed, input.target)
+    reason    = "${self.name} is charmed by ${input.target.name}."
+  }
+  require {
+    condition = !source.RIDER_HOLDS || !holding(self, rider_status(source.RIDER_STATUS))
+    reason    = "${self.name} is already holding on to someone."
+  }
+
+  costs {
+    ACTIONS       = source.BONUS_ACTION || self.ATTACKS_LEFT > 0 ? 0 : 1
+    BONUS_ACTIONS = source.BONUS_ACTION ? 1 : 0
+    ATTACKS_LEFT  = !source.BONUS_ACTION && self.ATTACKS_LEFT > 0 ? 1 : 0
+  }
+  # A hasted creature's action is one attack, and never a Bonus Action's, so
+  # that costs more than there is (see `hasted`)
+  instead "hasted" {
+    HASTED_ACTION = source.BONUS_ACTION ? 2 : hasted_cost(self)
+  }
+
+  message = "${self.name} attacks ${input.target.name} with ${source.name}: ${call.blow.said} against AC ${input.target.AC}. %{ if call.blow.crit }A critical hit!%{ else }%{ if call.blow.hit }A hit.%{ else }A miss.%{ endif }%{ endif }%{ if call.blow.hit && source.RIDER != "" } ${source.RIDER}%{ if !rider_played(source) }${for_gm(" The GM applies it.")}%{ else }%{ if source.RIDER_PARTLY }${for_gm(" The GM applies the rest.")}%{ endif }%{ endif }%{ endif }"
+
+  effect "monster_strike" "blow" {
+    target = input.target
+    attack = source
+  }
+  effect "monster_rider" {
+    when      = call.blow.hit && rider_played(source)
+    target    = input.target
+    attack    = source
+    advantage = call.blow.advantage
+  }
+  # An attack ends a run, so one after it is no charge
+  effect "set" {
+    attribute = self.RUN_FEET
+    value     = 0
+  }
+}
+
+# Whether `who` is no bigger than a size, e.g. "Medium"; "" is any size
+function "fits_size" {
+  param "who" {}
+  param "size" {
+    type = string
+  }
+
+  value = param.size == "" || size_rank(param.who) <= default(index_of(["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"], param.size), 5)
+}
+
+# Whether the hit applies an attack's rider, which it gives as data, or the
+# GM does
+function "rider_played" {
+  param "attack" {}
+
+  value = (param.attack.RIDER_CONDITION != "" || param.attack.RIDER_STATUS != "" || param.attack.RIDER_SELF_STATUS != "" || param.attack.RIDER_DEEP != "" || param.attack.RIDER_CORRODES
+    || param.attack.RIDER_PUSH > 0 || param.attack.RIDER_PULL > 0)
+}
+
+# What a hit does beside its damage, where the attack gives it as data: a
+# push or a pull, then a grapple, a condition, and how long it lasts, after
+# a save if it has one. The target makes the save, so the hit sends it the
+# rider
+procedure "monster_rider" {
+  param "target" {}
+  param "attack" {}
+  param "advantage" {
+    type    = bool
+    default = false
+  }
+
+  let {
+    fits   = hit_when(param.attack.RIDER_WHEN, param.attack, self, param.target, param.advantage) && fits_size(param.target, param.attack.RIDER_MAX_SIZE)
+    spared = (any(param.attack.RIDER_SPARES, contains(param.target.KIND, each) || default(param.target.species.KEY, "") == each)
+      || (param.attack.RIDER_ONLY != "" && !contains(param.target.KIND, param.attack.RIDER_ONLY))
+      || (param.attack.RIDER_SAVED_STATUS != "" && has_status(param.target, rider_status(param.attack.RIDER_SAVED_STATUS), self)))
+    # Its armour, if it wears armour no magic protects
+    corrodes = param.target.armour != null && default(param.target.armour.BONUS, 1) == 0
+    ruined   = let.corrodes && default(param.target.armour.BASE_AC, 11) - default(param.target.armour.WORN, 0) - 1 <= 10
+  }
+
+  effect "walk" {
+    when   = let.fits && !let.spared && param.attack.RIDER_PUSH > 0
+    entity = param.target
+    path   = away_from(param.target, self, floor(param.attack.RIDER_PUSH / 5))
+    forced = true
+  }
+  effect "walk" {
+    when   = let.fits && !let.spared && param.attack.RIDER_PULL > 0
+    entity = param.target
+    path   = towards(param.target, self, floor(param.attack.RIDER_PULL / 5))
+    forced = true
+  }
+  effect "set" {
+    when      = let.fits && !let.spared && param.attack.RIDER_CONDITION == "grappled"
+    attribute = self.GRAPPLE_ESCAPE
+    value     = param.attack.RIDER_ESCAPE
+  }
+  # Nonmagical armour, which has no bonus, worn down, and gone at AC 10
+  effect "change" {
+    when      = param.attack.RIDER_CORRODES && let.corrodes && !let.ruined
+    attribute = param.target.armour.WORN
+    by        = 1
+  }
+  effect "remove" {
+    when   = param.attack.RIDER_CORRODES && let.corrodes && let.ruined
+    entity = param.target.armour
+  }
+  effect "emit" {
+    when = let.fits && !let.spared && (param.attack.RIDER_CONDITION != "" || param.attack.RIDER_STATUS != "" || param.attack.RIDER_DEEP != ""
+      || param.attack.RIDER_SELF_STATUS != "" || param.attack.RIDER_ADV_STATUS != "")
+    event   = monster_rider
+    targets = [param.target]
+    args {
+      source    = self
+      attack    = param.attack
+      advantage = param.advantage
+    }
+  }
+}
+
+event "monster_rider" {
+  param "source" {}
+  param "attack" {}
+  param "advantage" {
+    type    = bool
+    default = false
+  }
+}
+
+rule "monster_rider" {
+  applies_to = creature
+  on         = monster_rider
+  when       = !has_status(self, status.dead)
+
+  effect "save" "resist" {
+    when    = trigger.attack.RIDER_SAVE != ""
+    ability = trigger.attack.RIDER_SAVE
+    dc      = trigger.attack.RIDER_DC
+  }
+
+  message = "%{ if trigger.attack.RIDER_SAVE != "" }${self.name} ${call.resist.held ? "resists" : (failed_deep(trigger.attack, default(call.resist.held, true), default(call.resist.total, 0)) ? "fails by 5 or more" : "fails")}: ${call.resist.said} against ${trigger.attack.RIDER_DC}.%{ endif }"
+
+  # The attacker's own status, and one its Advantage gives, beside the
+  # target's, so each sees the other as it starts
+  effect "status" {
+    when   = !default(call.resist.held, false) && trigger.attack.RIDER_SELF_STATUS != ""
+    status = rider_status(trigger.attack.RIDER_SELF_STATUS)
+    target = trigger.source
+    source = trigger.source
+  }
+  effect "status" {
+    when   = !default(call.resist.held, false) && trigger.attack.RIDER_ADV_STATUS != "" && trigger.advantage && fits_size(self, trigger.attack.RIDER_ADV_SIZE)
+    status = rider_status(trigger.attack.RIDER_ADV_STATUS)
+    target = self
+    source = trigger.source
+  }
+  effect "status" {
+    when   = default(call.resist.held, false) && trigger.attack.RIDER_SAVED_STATUS != ""
+    status = rider_status(trigger.attack.RIDER_SAVED_STATUS)
+    target = self
+    source = trigger.source
+    lasts  = max(1, trigger.attack.RIDER_LASTS_SAVED)
+  }
+  effect "status" {
+    when   = !default(call.resist.held, false) && trigger.attack.RIDER_CONDITION != ""
+    status = condition_named(trigger.attack.RIDER_CONDITION)
+    target = self
+    source = trigger.source
+  }
+  effect "status" {
+    when   = !default(call.resist.held, false) && !failed_deep(trigger.attack, default(call.resist.held, true), default(call.resist.total, 0)) && trigger.attack.RIDER_STATUS != "" && trigger.attack.RIDER_LASTS == 0
+    status = rider_status(trigger.attack.RIDER_STATUS)
+    target = self
+    source = trigger.source
+  }
+  effect "status" {
+    when   = !default(call.resist.held, false) && !failed_deep(trigger.attack, default(call.resist.held, true), default(call.resist.total, 0)) && trigger.attack.RIDER_STATUS != "" && trigger.attack.RIDER_LASTS > 0
+    status = rider_status(trigger.attack.RIDER_STATUS)
+    target = self
+    source = trigger.source
+    lasts  = max(1, trigger.attack.RIDER_LASTS)
+  }
+  effect "status" {
+    when   = failed_deep(trigger.attack, default(call.resist.held, true), default(call.resist.total, 0))
+    status = rider_status(trigger.attack.RIDER_DEEP)
+    target = self
+    source = trigger.source
+    lasts  = max(1, trigger.attack.RIDER_LASTS)
+  }
+  effect "status" {
+    when   = !default(call.resist.held, false) && (trigger.attack.RIDER_ALSO != "" || trigger.attack.RIDER_RESTRAINS)
+    status = condition_named(trigger.attack.RIDER_RESTRAINS ? "restrained" : trigger.attack.RIDER_ALSO)
+    target = self
+    source = trigger.source
+  }
+  effect "status" {
+    when   = !default(call.resist.held, false) && trigger.attack.RIDER_UNTIL != ""
+    status = {
+      source_start = status.rider_to_source_start
+      source_end   = status.rider_to_source_end
+      target_end   = status.rider_to_target_end
+    }[trigger.attack.RIDER_UNTIL]
+    target = self
+    source = trigger.source
+  }
+}
+
+# How long a monster's rider lasts: each ends, as it ends, the conditions
+# its source gave the target
+status "rider_to_source_start" {
+  applies_to = creature
+  label      = "Until the start of its attacker's next turn"
+
+  ends_on {
+    turn_start = source
+  }
+  on_end {
+    effect "end_riders" {
+      from = source
+    }
+  }
+}
+
+status "rider_to_source_end" {
+  applies_to = creature
+  label      = "Until the end of its attacker's next turn"
+
+  ends_on {
+    turn_end = source
+    next     = true
+  }
+  on_end {
+    effect "end_riders" {
+      from = source
+    }
+  }
+}
+
+status "rider_to_target_end" {
+  applies_to = creature
+  label      = "Until the end of its next turn"
+
+  ends_on {
+    turn_end = target
+  }
+  on_end {
+    effect "end_riders" {
+      from = source
+    }
+  }
+}
+
+# Whether a rider's save failed by 5 or more, where the rider says what
+# that does (RIDER_DEEP)
+function "failed_deep" {
+  param "attack" {}
+  param "held" {
+    type = bool
+  }
+  param "total" {
+    type = number
+  }
+
+  value = param.attack.RIDER_DEEP != "" && !param.held && param.total <= param.attack.RIDER_DC - 5
+}
+
+# A rider's short status by its name in RIDER_STATUS or RIDER_SELF_STATUS
+function "rider_status" {
+  param "name" {
+    type = string
+  }
+
+  value = {
+    rider_sapped        = status.rider_sapped
+    rider_marked        = status.rider_marked
+    rider_slowed        = status.rider_slowed
+    rider_shocked       = status.rider_shocked
+    rider_pressed       = status.rider_pressed
+    rider_frozen        = status.rider_frozen
+    unhealing           = status.unhealing
+    burning             = status.burning
+    fiendish_poison     = status.fiendish_poison
+    infernal_wound      = status.infernal_wound
+    stirge_attached     = status.stirge_attached
+    petrifying          = status.petrifying
+    venom_brief         = status.venom_brief
+    venom_deep          = status.venom_deep
+    life_drained        = status.life_drained
+    acid_drained        = status.acid_drained
+    death_dog_sickness  = status.death_dog_sickness
+    otyugh_disease      = status.otyugh_disease
+    mummy_rot           = status.mummy_rot
+    mummy_lord_rot      = status.mummy_lord_rot
+    incubus_curse       = status.incubus_curse
+    rakshasa_curse      = status.rakshasa_curse
+    shadow_drain        = status.shadow_drain
+    lycanthropy         = status.lycanthropy
+    lycanthropy_warded  = status.lycanthropy_warded
+    stilling_venom      = status.stilling_venom
+    cloaker_attached    = status.cloaker_attached
+    darkmantle_attached = status.darkmantle_attached
+    darkmantle_covering = status.darkmantle_covering
+    rug_smothering      = status.rug_smothering
+    sheltering          = status.sheltering
+    mimic_adhered       = status.mimic_adhered
+  }[param.name]
+}
+
+# Disadvantage on its next attack roll before the end of its next turn, as
+# an ettin's Morningstar and a fire giant's Hammer Throw give
+status "rider_sapped" {
+  applies_to  = creature
+  label       = "Staggered"
+  description = "Disadvantage on the next attack roll it makes before the end of its next turn."
+  charges     = 1
+
+  ends_on {
+    turn_end = target
+  }
+  roll_modifier {
+    rolls = [attack]
+    flag  = disadvantage
+  }
+}
+
+# The next attack roll against it has Advantage, before the start of its
+# attacker's next turn, as a worg's Bite gives
+status "rider_marked" {
+  applies_to  = creature
+  label       = "Laid open"
+  description = "The next attack roll made against it before the start of its attacker's next turn has Advantage."
+  charges     = 1
+
+  ends_on {
+    turn_start = source
+  }
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [attack]
+    flag   = advantage
+  }
+}
+
+# 10 feet less Speed until the end of its next turn, as a frost giant's
+# Great Bow and a merfolk skirmisher's Ocean Spear give
+status "rider_slowed" {
+  applies_to  = creature
+  label       = "Slowed"
+  description = "Its Speed decreases by 10 feet until the end of its next turn."
+
+  ends_on {
+    turn_end = target
+  }
+  bonus {
+    SPEED = -10
+  }
+}
+
+# No Reactions until the start of its attacker's next turn, as a balor's
+# Lightning Blade gives
+status "rider_shocked" {
+  applies_to  = creature
+  label       = "Shocked"
+  description = "It can't take Reactions until the start of its attacker's next turn."
+
+  ends_on {
+    turn_start = source
+  }
+  final {
+    REACTIONS = 0
+  }
+}
+
+# Advantage on its own next attack roll before the end of this turn, as a
+# pirate captain's Rapier gives it
+status "rider_pressed" {
+  applies_to  = creature
+  label       = "Pressing"
+  description = "Advantage on the next attack roll it makes before the end of this turn."
+  charges     = 1
+
+  ends_on {
+    turn_end = target
+  }
+  roll_modifier {
+    rolls = [attack]
+    flag  = advantage
+  }
+}
+
+# No Bonus Action or Reaction, and 10 feet less Speed, until the end of its
+# next turn, as an ice devil's Ice Spear gives. That it can move or take
+# one action, not both, is the GM's
+status "rider_frozen" {
+  applies_to  = creature
+  label       = "Frozen"
+  description = "Until the end of its next turn, it can't take a Bonus Action or Reaction, its Speed decreases by 10 feet, and it can move or take one action on its turn, not both."
+
+  ends_on {
+    turn_end = target
+  }
+  bonus {
+    SPEED = -10
+  }
+  final {
+    BONUS_ACTIONS = 0
+    REACTIONS     = 0
+  }
+}
+
+# Whether `who` has given `status` to anyone beside it, as an attached
+# stirge has
+function "holding" {
+  param "who" {}
+  param "status" {}
+
+  value = any(contents(param.who.location), has_status(each, param.status, param.who))
+}
+
+# No regaining Hit Points until the start of its attacker's next turn, as a
+# bearded devil's Beard and a bone devil's Infernal Sting give with their
+# poison
+status "unhealing" {
+  applies_to  = creature
+  label       = "Can't heal"
+  description = "It can't regain Hit Points until the start of its attacker's next turn."
+
+  ends_on {
+    turn_start = source
+  }
+}
+
+# A pit fiend's poison (its Bite, after a failed save): Poisoned, no
+# regaining Hit Points, 6d6 Poison at the start of each of its turns, and a
+# save at the end of each, which ends it. After 1 minute it ends
+status "fiendish_poison" {
+  applies_to  = creature
+  label       = "Fiendish poison"
+  description = "While Poisoned, the target can't regain Hit Points and takes 21 (6d6) Poison damage at the start of each of its turns, and it repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically."
+
+  rule "burns" {
+    on = engine.turn_started
+
+    effect "deal" "burn" {
+      target = self
+      dice   = "6d6"
+      kind   = "poison"
+    }
+
+    message = "${self.name} takes ${call.burn.total} poison from the pit fiend's bite."
+  }
+  rule "throws_off" {
+    on = engine.turn_ended
+
+    effect "save" "shake" {
+      ability = "CON"
+      dc      = 21
+      against = "poisoned"
+    }
+
+    message = "${self.name} ${call.shake.held ? "throws off" : "is still in"} the pit fiend's poison: ${call.shake.said} against 21."
+
+    effect "end_status" {
+      when   = call.shake.held
+      status = fiendish_poison
+      target = self
+    }
+  }
+  on_end {
+    effect "end_riders" {
+      from = source
+    }
+  }
+}
+
+# A bearded devil's infernal wound (its Glaive, after a failed save): 1d10
+# Hit Points lost at the start of each of its turns, until 1 minute passes,
+# it is healed, or someone stanches it
+status "infernal_wound" {
+  applies_to  = creature
+  label       = "Infernal wound"
+  description = "While wounded, the target loses 5 (1d10) Hit Points at the start of each of its turns. The wound closes after 1 minute, after a spell restores Hit Points to the target, or after the target or a creature within 5 feet of it takes an action to stanch the wound, doing so by succeeding on a DC 12 Wisdom (Medicine) check."
+  repeat      = "keep"
+
+  rule "bleeds" {
+    on = engine.turn_started
+
+    effect "deal" "bleed" {
+      target = self
+      dice   = "1d10"
+      kind   = "none"
+    }
+
+    message = "${self.name}'s infernal wound bleeds: ${call.bleed.total}."
+  }
+}
+
+# Stanching an infernal wound, one's own or one within 5 feet: a DC 12
+# Wisdom (Medicine) check, as an action
+action "stanch_wound" {
+  label = "Stanch ${input.target.name}'s wound"
+  actor = creature
+
+  input "target" {
+    options = filter(contents(self.location), is_a(each, entity_type.creature) && has_status(each, status.infernal_wound) && (each == self || in_range(self, each, 5)))
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} stanches ${input.target.name}'s wound: Medicine ${call.tend.said}, ${call.tend.success ? "it closes" : "it still bleeds"}."
+
+  effect "check" "tend" {
+    skill = "Medicine"
+    dc    = 12
+  }
+  effect "end_status" {
+    when   = call.tend.success
+    status = infernal_wound
+    target = input.target
+  }
+}
+
+# A stirge attached to its target (its Proboscis): 2d4 Necrotic at the
+# start of each of the stirge's turns, until the stirge lets go, spending 5
+# feet of its movement, or the target or one within 5 feet pulls it off
+status "stirge_attached" {
+  applies_to  = creature
+  label       = "A stirge attached"
+  description = <<-EOT
+    While attached, the stirge can't make Proboscis attacks, and the target takes 5 (2d4) Necrotic damage at the start of each of the stirge's turns.
+
+    The stirge can detach itself by spending 5 feet of its movement. The target or a creature within 5 feet of it can detach the stirge as an action.
+  EOT
+
+  rule "drinks" {
+    on = engine.turn_started
+    of = source
+
+    effect "deal" "drink" {
+      target = self
+      dice   = "2d4"
+      kind   = "necrotic"
+    }
+
+    message = "${source.name} drinks from ${self.name}: ${call.drink.total} necrotic."
+  }
+}
+
+# What a creature attached to another may be: a stirge, a cloaker or a
+# darkmantle, each with what it takes to pull it off, a Strength
+# (Athletics) check of a DC, or nothing (0)
+function "attachments" {
+  value = [
+    { status = status.stirge_attached, dc = 0, own = false },
+    { status = status.cloaker_attached, dc = 14, own = false },
+    { status = status.darkmantle_attached, dc = 13, own = true },
+  ]
+}
+
+# Letting go of what it is attached to, for 5 feet of its movement, as a
+# stirge, cloaker or darkmantle can
+action "let_go" {
+  label = "Let go of ${input.target.name}"
+  actor = creature
+  free  = true
+  takes = 0
+
+  input "target" {
+    options = filter(contents(self.location), any([for a in attachments() : has_status(each, a.status, self)]))
+  }
+
+  costs {
+    MOVE_LEFT = in_encounter(self) ? 5 : 0
+  }
+
+  message = "${self.name} lets go of ${input.target.name}."
+
+  effect "end_status" {
+    for_each = attachments()
+    status   = each.status
+    target   = input.target
+    source   = self
+  }
+}
+
+# Pulling off what is attached to oneself or one within 5 feet, as an
+# action: a stirge with no check, a cloaker with DC 14 Strength (Athletics),
+# a darkmantle, from oneself alone, with DC 13
+action "pull_off" {
+  label = "Pull ${let.held.source.name} off ${input.target.name}"
+  actor = creature
+
+  input "target" {
+    options = filter(contents(self.location), is_a(each, entity_type.creature) && (each == self || in_range(self, each, 5)) && length(attached_to(each, self)) > 0)
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  let {
+    held = attached_to(input.target, self)[0]
+    dc   = [for a in attachments() : a.dc if a.status == let.held.status][0]
+  }
+
+  message = "${self.name} pulls at ${let.held.source.name}%{ if let.dc > 0 }: Athletics ${call.pull.said} against ${let.dc}%{ endif }. %{ if let.dc == 0 || call.pull.success }It comes off.%{ else }It holds on.%{ endif }"
+
+  effect "check" "pull" {
+    when  = let.dc > 0
+    skill = "Athletics"
+    dc    = let.dc
+  }
+  effect "end_status" {
+    when   = let.dc == 0 || call.pull.success
+    status = let.held.status
+    target = input.target
+    source = let.held.source
+  }
+}
+
+# What is attached to `who` which `by` may pull off: a darkmantle only from
+# itself
+function "attached_to" {
+  param "who" {}
+  param "by" {}
+
+  value = filter(statuses(param.who), any([for a in attachments() : each.status == a.status && (!a.own || param.who == param.by)]))
+}
+
+# A cockatrice's Petrifying Bite, after a first failed save: Restrained,
+# and the save again at the end of its next turn, ending it on a success,
+# and on a failure Petrified for 24 hours in place of Restrained
+status "petrifying" {
+  applies_to  = creature
+  label       = "Turning to stone"
+  description = "The target has the Restrained condition. The target repeats the save at the end of its next turn if it is still Restrained, ending the effect on itself on a success. Second Failure: The target has the Petrified condition, instead of the Restrained condition, for 24 hours."
+
+  rule "hardens" {
+    on = engine.turn_ended
+
+    effect "save" "again" {
+      ability = "CON"
+      dc      = 11
+    }
+
+    message = "${self.name} ${call.again.held ? "shakes off the stone" : "turns to stone"}: ${call.again.said} against 11."
+
+    effect "status" {
+      when   = !call.again.held
+      status = petrified
+      target = self
+      lasts  = 14400
+    }
+    effect "end_status" {
+      status = petrifying
+      target = self
+    }
+  }
+  on_end {
+    effect "end_riders" {
+      from = source
+    }
+  }
+}
+
+# A homunculus's Bite, failed: Poisoned until the end of the homunculus's
+# next turn
+status "venom_brief" {
+  applies_to  = creature
+  label       = "Homunculus venom"
+  description = "The target has the Poisoned condition until the end of the homunculus's next turn."
+
+  ends_on {
+    turn_end = source
+    next     = true
+  }
+  on_end {
+    effect "end_riders" {
+      from = source
+    }
+  }
+}
+
+# A homunculus's Bite, failed by 5 or more: Poisoned for 1 minute, and
+# Unconscious while Poisoned, which ends early on taking any damage
+status "venom_deep" {
+  applies_to  = creature
+  label       = "Homunculus venom"
+  description = "The target has the Poisoned condition for 1 minute. While Poisoned, the target has the Unconscious condition, which ends early if the target takes any damage."
+
+  on_start {
+    effect "status" {
+      status = unconscious
+      target = self
+    }
+  }
+  # Damage after the bite's own, which comes as the venom starts
+  rule "wakes" {
+    on   = hurt
+    when = trigger.origin != instance.origin
+
+    effect "end_status" {
+      status = unconscious
+      target = self
+    }
+  }
+  on_end {
+    effect "end_riders" {
+      from = source
+    }
+    effect "end_status" {
+      status = unconscious
+      target = self
+    }
+  }
+}
+
+# Its Hit Point maximum lowered by the damage it takes from the hit, as a
+# specter's and wraith's Life Drain do: the hit's own damage comes as this
+# starts, and it ends
+status "life_drained" {
+  applies_to  = creature
+  label       = "Life drained"
+  description = "Its Hit Point maximum decreases by an amount equal to the damage taken."
+
+  rule "drains" {
+    on   = hurt
+    when = trigger.origin == instance.origin
+
+    effect "change" {
+      attribute = self.HP_LOST
+      by        = trigger.amount
+    }
+    effect "end_status" {
+      status = life_drained
+      target = self
+    }
+  }
+}
+
+# The same by the Acid damage the hit deals alone, as a clay golem's Slam
+status "acid_drained" {
+  applies_to  = creature
+  label       = "Life drained"
+  description = "Its Hit Point maximum decreases by an amount equal to the Acid damage taken."
+
+  rule "drains" {
+    on   = hurt
+    when = trigger.origin == instance.origin
+
+    effect "change" {
+      attribute = self.HP_LOST
+      by        = mitigated(self, "${roll_tag.acid}", sum([for p in trigger.parts : p.total if contains(p.tags, roll_tag.acid)]))
+    }
+    effect "end_status" {
+      status = acid_drained
+      target = self
+    }
+  }
+}
+
+# A day of a curse or disease, which each schedules for itself, 24 hours
+# after it starts and after each day
+event "curse_day" {}
+
+# Its Hit Point maximum lowered by dice, as a curse's day does
+procedure "lose_maximum" {
+  param "dice" {
+    type = string
+  }
+
+  roll "loss" {
+    label = "the loss"
+    dice  = param.dice
+  }
+
+  result {
+    total = roll.loss.total
+  }
+
+  effect "change" {
+    attribute = self.HP_LOST
+    by        = roll.loss.total
+  }
+}
+
+# A death dog's Bite, failed: Poisoned, its maximum kept through a Long
+# Rest, and a save every 24 hours, which ends it on a success and lowers
+# the maximum by 1d10 on a failure
+status "death_dog_sickness" {
+  applies_to  = creature
+  label       = "Death dog's sickness"
+  description = "While Poisoned, the target's Hit Point maximum doesn't return to normal when finishing a Long Rest, and it repeats the save every 24 hours that elapse, ending the effect on itself on a success. Subsequent Failures: The Poisoned target's Hit Point maximum decreases by 5 (1d10)."
+
+  on_start {
+    effect "schedule" {
+      event  = curse_day
+      target = self
+      after  = 14400
+    }
+  }
+  rule "day" {
+    on = curse_day
+
+    effect "save" "fight" {
+      ability = "CON"
+      dc      = 12
+      against = "poisoned"
+    }
+    effect "lose_maximum" "loss" {
+      when = !call.fight.held
+      dice = "1d10"
+    }
+
+    message = "${self.name} ${call.fight.held ? "throws off the death dog's sickness" : "sickens, and its Hit Point maximum falls by ${call.loss.total}"}: ${call.fight.said} against 12."
+
+    effect "end_status" {
+      when   = call.fight.held
+      status = death_dog_sickness
+      target = self
+    }
+    effect "schedule" {
+      when   = !call.fight.held
+      event  = curse_day
+      target = self
+      after  = 14400
+    }
+  }
+  on_end {
+    effect "end_riders" {
+      from = source
+    }
+  }
+}
+
+# An otyugh's Bite: Poisoned, and on each Long Rest a save, which ends it
+# on a success and lowers its maximum by 1d10 on a failure, which stays
+# while it lasts
+status "otyugh_disease" {
+  applies_to  = creature
+  label       = "Otyugh's disease"
+  description = "Whenever the Poisoned target finishes a Long Rest, it is subjected to the following effect. Constitution Saving Throw: DC 15. Failure: The target's Hit Point maximum decreases by 5 (1d10) and doesn't return to normal until the Poisoned condition ends on the target. Success: The Poisoned condition ends."
+
+  rule "rest" {
+    on   = engine.recovered
+    when = trigger.recovery == recovery.long_rest
+
+    effect "save" "fight" {
+      ability = "CON"
+      dc      = 15
+      against = "poisoned"
+    }
+    effect "lose_maximum" "loss" {
+      when = !call.fight.held
+      dice = "1d10"
+    }
+
+    message = "${self.name} ${call.fight.held ? "throws off the otyugh's disease" : "sickens, and its Hit Point maximum falls by ${call.loss.total}"}: ${call.fight.said} against 15."
+
+    effect "end_status" {
+      when   = call.fight.held
+      status = otyugh_disease
+      target = self
+    }
+  }
+  on_end {
+    effect "end_riders" {
+      from = source
+    }
+  }
+}
+
+# A mummy's Rotting Fist: cursed, no regaining Hit Points, its maximum kept
+# through a Long Rest, and 3d6 less every 24 hours, until the GM ends it,
+# as Remove Curse would
+status "mummy_rot" {
+  applies_to  = creature
+  label       = "Mummy rot"
+  description = "While cursed, the target can't regain Hit Points, its Hit Point maximum doesn't return to normal when finishing a Long Rest, and its Hit Point maximum decreases by 10 (3d6) every 24 hours that elapse."
+
+  on_start {
+    effect "schedule" {
+      event  = curse_day
+      target = self
+      after  = 14400
+    }
+  }
+  rule "day" {
+    on = curse_day
+
+    effect "lose_maximum" "loss" {
+      dice = "3d6"
+    }
+
+    message = "${self.name}'s mummy rot spreads: its Hit Point maximum falls by ${call.loss.total}."
+
+    effect "schedule" {
+      event  = curse_day
+      target = self
+      after  = 14400
+    }
+  }
+}
+
+# A mummy lord's Rotting Fist: the same, and no benefit from a Long Rest
+status "mummy_lord_rot" {
+  applies_to  = creature
+  label       = "Mummy rot"
+  description = "While cursed, the target can't regain Hit Points, it gains no benefit from finishing a Long Rest, and its Hit Point maximum decreases by 10 (3d6) every 24 hours that elapse."
+
+  on_start {
+    effect "schedule" {
+      event  = curse_day
+      target = self
+      after  = 14400
+    }
+  }
+  rule "day" {
+    on = curse_day
+
+    effect "lose_maximum" "loss" {
+      dice = "3d6"
+    }
+
+    message = "${self.name}'s mummy rot spreads: its Hit Point maximum falls by ${call.loss.total}."
+
+    effect "schedule" {
+      event  = curse_day
+      target = self
+      after  = 14400
+    }
+  }
+}
+
+# An incubus's Restless Touch: no benefit from a Short Rest, for 24 hours or
+# until the incubus dies
+status "incubus_curse" {
+  applies_to  = creature
+  label       = "Restless"
+  description = "The target is cursed for 24 hours or until the incubus dies. Until the curse ends, the target gains no benefit from finishing Short Rests."
+
+  rule "freed" {
+    on   = hurt
+    of   = source
+    when = source.HP <= 0
+
+    effect "end_status" {
+      status = incubus_curse
+      target = self
+    }
+  }
+}
+
+# A rakshasa's Cursed Touch: no benefit from a Short or Long Rest, until the
+# GM ends it, as Remove Curse would
+status "rakshasa_curse" {
+  applies_to  = creature
+  label       = "Cursed"
+  description = "While cursed, the target gains no benefit from finishing a Short or Long Rest."
+}
+
+# A shadow's Draining Swipe: Strength lowered by 1d4, as the hit's own
+# damage comes, and death if it reaches 0. The GM gives it back, as Greater
+# Restoration would
+status "shadow_drain" {
+  applies_to  = creature
+  label       = "Strength drained"
+  description = "The target's Strength score decreases by 1d4. The target dies if this reduces that score to 0."
+
+  rule "drains" {
+    on   = hurt
+    when = trigger.origin == instance.origin
+
+    effect "lose_strength" "loss" {}
+
+    message = "${self.name}'s Strength falls by ${call.loss.total}."
+
+    effect "end_status" {
+      status = shadow_drain
+      target = self
+    }
+  }
+}
+
+procedure "lose_strength" {
+  roll "loss" {
+    label = "the loss"
+    dice  = "1d4"
+  }
+
+  result {
+    total = roll.loss.total
+  }
+
+  effect "change" {
+    attribute = self.STR_LOST
+    by        = roll.loss.total
+  }
+}
+
+# A were-creature's Bite, failed by a Humanoid: cursed with lycanthropy, so
+# dropping to 0 Hit Points it has 10 instead, and becomes the creature under
+# the GM's control, which the GM makes it
+status "lycanthropy" {
+  applies_to  = creature
+  label       = "Lycanthropy"
+  description = "The target is cursed. If the cursed target drops to 0 Hit Points, it instead becomes a lycanthrope of the kind that cursed it, under the GM's control, and has 10 Hit Points."
+
+  rule "turns" {
+    on       = hurt
+    priority = "first"
+    when     = self.HP <= 0 && !has_status(self, status.dead)
+
+    message = "${self.name} does not fall: the curse takes it, and it becomes a creature like ${source.name}, under the GM's control.${for_gm(" The GM applies it.")}"
+
+    effect "set" {
+      attribute = self.HP
+      value     = 10
+    }
+  }
+}
+
+# Spared a were-creature's curse for 24 hours, after resisting it
+status "lycanthropy_warded" {
+  applies_to  = creature
+  label       = "Resisted lycanthropy"
+  description = "The target is immune to this lycanthrope's curse for 24 hours."
+}
+
+# A phase spider's Bite and a vampire familiar's Umbral Dagger: if the
+# hit's own damage takes the target to 0 Hit Points, it is Stable, and
+# Poisoned and Paralyzed for an hour
+status "stilling_venom" {
+  applies_to  = creature
+  label       = "Venom"
+  description = "If this damage reduces the target to 0 Hit Points, the target becomes Stable, and it has the Poisoned condition for 1 hour. While Poisoned, the target also has the Paralyzed condition."
+
+  rule "stills" {
+    on   = hurt
+    when = trigger.origin == instance.origin
+
+    message = "%{ if self.HP <= 0 }The venom stills ${self.name}: stable, but poisoned and paralysed for an hour.%{ endif }"
+
+    effect "set" {
+      when      = self.HP <= 0 && is_a(self, entity_type.character)
+      attribute = self.DEATH_SUCCESSES
+      value     = 3
+    }
+    effect "status" {
+      when   = self.HP <= 0
+      status = stilled
+      target = self
+      source = source
+      lasts  = 600
+    }
+    effect "end_status" {
+      status = stilling_venom
+      target = self
+    }
+  }
+}
+
+# Poisoned and Paralyzed, for the hour the venom lasts
+status "stilled" {
+  applies_to  = creature
+  label       = "Stilled"
+  description = "Poisoned, and while Poisoned, Paralyzed."
+
+  on_start {
+    effect "status" {
+      status = poisoned
+      target = self
+      source = source
+    }
+    effect "status" {
+      status = paralyzed
+      target = self
+      source = source
+    }
+  }
+  on_end {
+    effect "end_riders" {
+      from = source
+    }
+  }
+}
+
+# A cloaker attached to its target (its Attach): Blinded, and the damage
+# the cloaker takes, halved, taken by the target too, until the cloaker lets
+# go or is pulled off
+status "cloaker_attached" {
+  applies_to  = creature
+  label       = "A cloaker attached"
+  description = <<-EOT
+    While the cloaker is attached, the target has the Blinded condition, and the cloaker can't make Attach attacks against other targets. In addition, the cloaker halves the damage it takes (round down), and the target takes the same amount of damage.
+
+    The cloaker can detach itself by spending 5 feet of movement. The target or a creature within 5 feet of it can take an action to try to detach the cloaker, doing so by succeeding on a DC 14 Strength (Athletics) check.
+  EOT
+
+  on_start {
+    effect "status" {
+      status = blinded
+      target = self
+      source = source
+    }
+  }
+  rule "shares" {
+    on   = hurt
+    of   = source
+    when = trigger.amount > 0
+
+    effect "deal" "shared" {
+      target = self
+      dice   = "${trigger.amount}"
+      kind   = "none"
+    }
+
+    message = "${self.name} takes the same ${call.shared.total} through ${source.name}."
+  }
+  on_end {
+    effect "end_riders" {
+      from = source
+    }
+  }
+}
+
+# A darkmantle attached to its target (its Crush): Advantage on its attacks
+# against it, until it lets go or the target pulls it off
+status "darkmantle_attached" {
+  applies_to  = creature
+  label       = "A darkmantle attached"
+  description = <<-EOT
+    While attached to a target, the darkmantle can attack only the target but has Advantage on its attack rolls. Its Speed becomes 0, it can't benefit from any bonus to its Speed, and it moves with the target.
+
+    A creature can take an action to try to detach the darkmantle from itself, doing so with a successful DC 13 Strength (Athletics) check. On its turn, the darkmantle can detach itself by using 5 feet of movement.
+  EOT
+
+  roll_modifier {
+    holder   = "rolled_against"
+    rolls    = [attack]
+    rolls_by = source
+    flag     = advantage
+  }
+}
+
+# A darkmantle covering a Medium or smaller target, after a Crush with
+# Advantage: Blinded, and suffocating, while it is attached
+status "darkmantle_covering" {
+  applies_to  = creature
+  label       = "Covered by a darkmantle"
+  description = "The darkmantle covers the target, which has the Blinded condition and is suffocating while the darkmantle is attached in this way."
+  until       = !has_status(self, status.darkmantle_attached)
+
+  on_start {
+    effect "status" {
+      status = blinded
+      target = self
+      source = source
+    }
+  }
+  on_end {
+    effect "end_riders" {
+      from = source
+    }
+  }
+}
+
+# An animated rug smothering its target (its Smother, with the grapple):
+# 2d6 + 3 Bludgeoning at the start of each of its turns, and the damage the
+# rug takes, halved, taken by the target too, until the grapple ends
+status "rug_smothering" {
+  applies_to  = creature
+  label       = "Smothered"
+  description = <<-EOT
+    Until the grapple ends, the target has the Blinded and Restrained conditions, is suffocating, and takes 10 (2d6 + 3) Bludgeoning damage at the start of each of its turns.
+
+    While grappling the target, the rug can't take this action, the rug halves the damage it takes (round down), and the target takes the same amount of damage.
+  EOT
+  until = !has_status(self, status.grappled)
+
+  on_start {
+    effect "status" {
+      status = blinded
+      target = self
+      source = source
+    }
+  }
+  rule "smothers" {
+    on = engine.turn_started
+
+    effect "deal" "smother" {
+      target = self
+      dice   = "2d6"
+      plus   = 3
+      kind   = "bludgeoning"
+    }
+
+    message = "${source.name} smothers ${self.name}: ${call.smother.total} bludgeoning."
+  }
+  rule "shares" {
+    on   = hurt
+    of   = source
+    when = trigger.amount > 0
+
+    effect "deal" "shared" {
+      target = self
+      dice   = "${trigger.amount}"
+      kind   = "none"
+    }
+
+    message = "${self.name} takes the same ${call.shared.total} through ${source.name}."
+  }
+  on_end {
+    effect "end_riders" {
+      from = source
+    }
+  }
+}
+
+# A cloaker or rug holding someone: it halves the damage it takes (see
+# `mitigated`), as long as it holds on
+status "sheltering" {
+  applies_to  = creature
+  label       = "Sheltered by its victim"
+  description = "It halves the damage it takes (round down), and the one it holds takes the same amount."
+  until       = !holding(self, status.cloaker_attached) && !holding(self, status.rug_smothering)
+}
+
+# Held by a mimic's Pseudopod: checks to escape its grapple have
+# Disadvantage, while it lasts
+status "mimic_adhered" {
+  applies_to  = creature
+  label       = "Stuck to a mimic"
+  description = "Ability checks made to escape this grapple have Disadvantage."
+  until       = !has_status(self, status.grappled, source)
+
+  roll_modifier {
+    rolls = [check]
+    when  = origin != null && origin.action == action.escape_grapple
+    flag  = disadvantage
+  }
+}
+
+# The conditions a rider gives, from this status's source
+procedure "end_riders" {
+  param "from" {}
+
+  effect "end_status" {
+    for_each = ["poisoned", "paralyzed", "incapacitated", "frightened", "charmed", "blinded", "deafened", "restrained", "unconscious"]
+    status   = condition_named(each)
+    target   = self
+    source   = param.from
+  }
+}
+
+# Whether a monster's attack uses Strength: a stat block gives only the
+# bonus, so one of a melee attack (thrown or not) which is its Proficiency
+# Bonus and Strength modifier, as SRD 5.2.1's Monsters reckon it
+function "monster_strength_attack" {
+  param "who" {}
+  param "attack" {}
+
+  value = param.attack.MELEE && param.attack.BONUS == param.who.PROF + param.who.STR_MOD
+}
+
+# A monster's attack roll, with the stat block's bonus, and its damage on
+# a hit, the dice doubled on a critical hit
+procedure "monster_strike" {
+  param "target" {}
+  param "attack" {}
+
+  let {
+    ranged = param.attack.RANGED && (!param.attack.MELEE || !in_range(self, param.target, param.attack.REACH))
+    far    = let.ranged && param.attack.RANGE > 0 && !in_range(self, param.target, param.attack.RANGE)
+    crit   = is_crit(roll.hit.natural, self.CRIT_ON, self, param.target)
+  }
+
+  # Sanctuary: the save is made first, and a failure loses the attack
+  roll "ward" {
+    when     = sanctuary_guards(self, param.target)
+    label    = "your save against Sanctuary"
+    dice     = d20_with(this.flags, false, "Normal")
+    tags     = save_tags("WIS", "")
+    succeeds = !fails_save(self, "WIS") && this.total + save_bonus(self, "WIS") >= sanctuary_dc(param.target)
+  }
+
+  roll "hit" {
+    label = "your attack"
+    when  = !(roll.ward.made && !roll.ward.succeeded)
+    term "d20" {
+      dice = d20(this.flags)
+    }
+    term "bonus" {
+      dice = param.attack.BONUS
+    }
+    tags = concat([roll_tag.d20_test, roll_tag.attack, let.ranged ? roll_tag.ranged : roll_tag.melee], let.far ? [roll_tag.beyond_range] : [],
+      monster_strength_attack(self, param.attack) ? [roll_tag.str_attack] : [])
+    against  = param.target
+    succeeds = this.natural != 1 && (this.natural >= self.CRIT_ON || this.total >= param.target.AC)
+  }
+
+  result {
+    hit       = default(roll.hit.succeeded, false)
+    total     = roll.hit.total
+    said      = "${sanctuary_said(self, param.target, roll.ward.made, roll.ward.succeeded, roll.ward.rolled, roll.ward.natural, roll.ward.total)}%{ if roll.hit.made }${roll_said(roll.hit.rolled, roll.hit.natural, roll.hit.total)}%{ endif }${crit_turned(roll.hit.natural, self.CRIT_ON, param.target)}"
+    crit      = default(roll.hit.succeeded, false) && let.crit
+    advantage = had_advantage(roll.hit.flags)
+  }
+
+  effect "monster_damage" {
+    when         = default(roll.hit.succeeded, false)
+    target       = param.target
+    attack       = param.attack
+    crit         = let.crit
+    ranged       = let.ranged
+    advantage    = had_advantage(roll.hit.flags)
+    disadvantage = had_disadvantage(roll.hit.flags)
+  }
+}
+
+# One roll: the attack's dice and number, of its type, and any extra dice
+# of another type, each a part of one hit (see A roll's parts in docs/dsl/rolls.md)
+procedure "monster_damage" {
+  param "target" {}
+  param "attack" {}
+  param "crit" {
+    type = bool
+  }
+  param "ranged" {
+    type    = bool
+    default = false
+  }
+  param "advantage" {
+    type    = bool
+    default = false
+  }
+  param "disadvantage" {
+    type    = bool
+    default = false
+  }
+
+  # The attack's own dice, or its other dice when OR_WHEN holds, and its
+  # extra damage when EXTRA_WHEN does
+  let {
+    other  = param.attack.OR_WHEN != "" && hit_when(param.attack.OR_WHEN, param.attack, self, param.target, param.advantage)
+    count  = let.other ? param.attack.OR_COUNT : param.attack.DICE_COUNT
+    sides  = let.other ? param.attack.OR_SIDES : param.attack.DICE_SIDES
+    plus   = let.other ? param.attack.OR_PLUS : param.attack.PLUS
+    extra  = hit_when(param.attack.EXTRA_WHEN, param.attack, self, param.target, param.advantage)
+    charge = param.attack.CHARGE_COUNT > 0 && hit_when("charge", param.attack, self, param.target, param.advantage)
+  }
+
+  roll "damage" {
+    label   = "damage"
+    when    = let.count > 0 || let.plus > 0 || (let.extra && (param.attack.EXTRA_COUNT > 0 || param.attack.EXTRA_PLUS > 0))
+    tags    = attack_damage_tags(param.ranged, param.crit, param.advantage, param.disadvantage)
+    against = param.target
+
+    # A flat 1, as a cat's scratch, has no dice
+    term "dice" {
+      dice = let.count > 0 ? "${let.count * (param.crit ? 2 : 1)}d${let.sides}" : 0
+      tags = kind_tags(param.attack.DAMAGE_TYPE)
+    }
+    term "plus" {
+      dice = let.plus
+      tags = kind_tags(param.attack.DAMAGE_TYPE)
+    }
+    term "extra" {
+      dice = let.extra && param.attack.EXTRA_COUNT > 0 ? "${param.attack.EXTRA_COUNT * (param.crit ? 2 : 1)}d${param.attack.EXTRA_SIDES}" : 0
+      tags = kind_tags(damage_type_of(self, param.attack.EXTRA_TYPE))
+    }
+    term "extra_plus" {
+      dice = let.extra ? param.attack.EXTRA_PLUS : 0
+      tags = kind_tags(damage_type_of(self, param.attack.EXTRA_TYPE))
+    }
+    term "charge" {
+      dice = let.charge ? "${param.attack.CHARGE_COUNT * (param.crit ? 2 : 1)}d${param.attack.CHARGE_SIDES}" : 0
+      tags = kind_tags(param.attack.DAMAGE_TYPE)
+    }
+  }
+
+  effect "take_parts" {
+    when   = roll.damage.made
+    target = param.target
+    parts  = roll.damage.parts
+    crit   = param.crit
+  }
+}
+
+entity_type "monster_power" {
+  ability {
+    holder   = monster
+    label    = "Powers"
+    uses     = self.USES > 0 ? self.USES : null
+    recovers = [long_rest, monster_day]
+  }
+
+  # "action", "bonus action", "reaction" or "legendary"
+  attribute "COST" {
+    type    = string
+    default = "action"
+    label   = "Takes"
+  }
+  # How many of Multiattack's attacks it may take the place of, 0 for none: 1
+  # as a wight's Life Drain, 2 as a young brass dragon's Sleep Breath (SRD
+  # 5.2.1). Marked where a stat block says so
+  attribute "REPLACES_ATTACK" {
+    type    = number
+    default = 0
+    label   = "In place of attacks"
+  }
+  # Whether its stat block says it casts "requiring no spell components"
+  # (a couatl's, an imp's), so a Counterspell has nothing to see and Slow's
+  # gestures are not made (SRD 5.2.1, Monsters: Spellcasting)
+  attribute "NO_COMPONENTS" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  # The legendary actions it spends
+  attribute "LEGENDARY_COST" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # Uses until a long rest, or 1 for one which recharges; 0 for no limit
+  attribute "USES" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # The least a d6 needs to give it back at the start of the monster's
+  # turn, e.g. 5 for Recharge 5-6; 0 if it does not recharge
+  attribute "RECHARGE" {
+    type    = number
+    default = 0
+    label   = "Recharge"
+  }
+  # How much its AC rises against the attack which hit, as a reaction (a
+  # Parry's bonus, see parry in monster_traits.charmrpg); 0 for any other
+  attribute "PARRY" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # "area" for a save in an area which the rules play, "gm" otherwise
+  attribute "PATTERN" {
+    type    = string
+    default = "gm"
+    hidden  = true
+  }
+  attribute "SAVE" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+  attribute "DC" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # "cone", "line", "sphere", "cube" or "emanation", and its size in feet
+  attribute "SHAPE" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+  attribute "SIZE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "RANGE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "DICE_COUNT" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "DICE_SIDES" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "PLUS" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "DAMAGE_TYPE" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+  attribute "HALF" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+}
+
+# Powers the GM applies, with no recharge and with one, and saves in an
+# area which the rules play, with none and with one
+table "monster_powers" {
+  source = "monsters/monster_powers.csv"
+  key    = "id"
+  type   = monster_power
+
+  column "POWER" {
+    type = definition
+  }
+  # Read as `row.REPLACES_ATTACK` by use_power, so an empty cell is 0
+  column "REPLACES_ATTACK" {
+    type    = number
+    default = 0
+  }
+  # Read as `source.NO_COMPONENTS`: filled where the stat block's words say
+  # the casting requires no spell components
+  column "NO_COMPONENTS" {
+    type    = bool
+    default = false
+  }
+}
+
+table "monster_recharges" {
+  source = "monsters/monster_recharges.csv"
+  key    = "id"
+  type   = monster_power
+
+  column "POWER" {
+    type = definition
+  }
+  # Read as `source.NO_COMPONENTS`: filled where the stat block's words say
+  # the casting requires no spell components
+  column "NO_COMPONENTS" {
+    type    = bool
+    default = false
+  }
+}
+
+table "monster_areas" {
+  source = "monsters/monster_areas.csv"
+  key    = "id"
+  type   = monster_power
+
+  column "POWER" {
+    type = definition
+  }
+}
+
+table "monster_area_recharges" {
+  source = "monsters/monster_area_recharges.csv"
+  key    = "id"
+  type   = monster_power
+
+  column "POWER" {
+    type = definition
+  }
+  # Read as `row.REPLACES_ATTACK`: a Multiattack's attack in place of which it
+  # may be used, as the chimera's Fire Breath (see use_power)
+  column "REPLACES_ATTACK" {
+    type    = number
+    default = 0
+  }
+}
+
+# The spells a monster's Spellcasting, Divine Aid and the like name (SRD 5.2.1,
+# Monsters: Spellcasting). Each spell cast by Spellcasting is a power of its
+# own, to have its own uses, At Will (no limit) or N a day (monster_spell_powers.csv);
+# a power which casts a spell chosen from a list, as Divine Aid does, spends its
+# own uses. Each row of monster_spells.csv is a spell a power casts which
+# the GM applies, with the stat block's ability, save DC and spell attack
+# bonus; those the rules play are in monster_spells.charmrpg's tables. Its
+# slots are none: a monster has none. A power with a spell Fifth lacks is not
+# covered, and says its text
+table "monster_spell_powers" {
+  source = "monsters/monster_spell_powers.csv"
+  key    = "id"
+  type   = monster_power
+
+  # Whether a stat block's Multiattack lets this spell be cast in place of an
+  # attack, as an adult red dragon's Scorching Ray (see use_power)
+  column "REPLACES_ATTACK" {
+    type    = number
+    default = 0
+  }
+  # Read as `source.NO_COMPONENTS`: filled where the stat block's words say
+  # the casting requires no spell components
+  column "NO_COMPONENTS" {
+    type    = bool
+    default = false
+  }
+}
+
+table "monster_spells" {
+  source = "monsters/monster_spells.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "POWER" {
+    type = definition
+  }
+  column "SPELL" {
+    type = definition
+  }
+  column "NAME" {
+    type = string
+  }
+  # The level a stat block casts it at, "(level 3 version)", or 0 for its own
+  column "VERSION" {
+    type = number
+  }
+  column "ABILITY" {
+    type = string
+  }
+  column "DC" {
+    type = number
+  }
+  column "ATTACK" {
+    type = number
+  }
+  # The power whose text this says in play, which is then not offered, when
+  # every spell it names is here or in monster_spells.charmrpg's tables
+  column "COVERS" {
+    type    = definition
+    default = null
+  }
+  # Whether it needs concentration, as the spell does
+  column "CONCENTRATION" {
+    type    = bool
+    default = false
+  }
+}
+
+definition "monster_spell_power" {
+  for_each   = table.monster_spell_powers
+  type       = monster_power
+  attributes = row
+}
+
+definition "monster_power" {
+  for_each   = table.monster_powers
+  type       = monster_power
+  attributes = row
+  ignore     = ["POWER"]
+}
+
+definition "monster_recharge" {
+  for_each   = table.monster_recharges
+  type       = monster_power
+  attributes = row
+  ignore     = ["POWER"]
+
+  recharge {
+    on    = engine.turn_started
+    roll  = "1d6"
+    needs = row.RECHARGE
+  }
+}
+
+definition "monster_area" {
+  for_each   = table.monster_areas
+  type       = monster_power
+  attributes = row
+  ignore     = ["POWER"]
+}
+
+definition "monster_area_recharge" {
+  for_each   = table.monster_area_recharges
+  type       = monster_power
+  attributes = row
+  ignore     = ["POWER"]
+
+  recharge {
+    on    = engine.turn_started
+    roll  = "1d6"
+    needs = row.RECHARGE
+  }
+}
+
+## The actions of a power, for each of the four tables: one the GM applies,
+## and a save in an area, which the rules play
+
+# Whether what replaces `attacks` of a Multiattack's attacks, 0 for none, is
+# made in place of them, as that many are left
+function "swaps_attack" {
+  param "who" {}
+  param "attacks" {
+    type = number
+  }
+
+  value = param.attacks > 0 && param.who.ATTACKS_LEFT >= param.attacks
+}
+
+action "use_power" {
+  for_each = table.monster_powers
+  label    = "${source.name}%{ if row.COST == "legendary" } (legendary, ${self.LEGENDARY_LEFT} left)%{ endif }"
+  actor    = monster
+  ability  = row.POWER
+  free     = true
+  # Not when its spells are offered one by one (see monster_spells)
+  when = !spells_cover(row.POWER)
+
+  # One in place of an attack spends one of Multiattack's, if any are
+  # left, rather than the action
+  costs {
+    ACTIONS        = row.COST == "action" && !swaps_attack(self, row.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, row.REPLACES_ATTACK) ? row.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = row.COST == "bonus action" ? 1 : 0
+    REACTIONS      = row.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = row.COST == "legendary" ? row.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} uses ${source.name}: ${source.description}"
+}
+
+# A spell a monster's power casts, said and left to the GM to apply, as
+# for a character's spell the rules do not play: the stat block's ability,
+# DC and attack bonus, and no slot. It costs what the power costs. Its label
+# says its use as a stat block's Spellcasting does: At Will, or N/Day (its own
+# uses, or those of the power it is cast by, as Divine Aid's 3/Day), and a
+# bonus action or a reaction where that is what it costs. One needing
+# concentration starts it, so it ends as the caster's concentration does, as
+# a character's does. It announces its start, as every spell a monster casts
+# does, so a Counterspell may answer it (see spell_counter.charmrpg). The
+# spells the rules play are in monster_spells.charmrpg
+action "monster_cast" {
+  for_each  = table.monster_spells
+  label     = "Cast ${row.NAME}%{ if row.VERSION > 0 } at level ${row.VERSION}%{ endif } (%{ if row.DC > 0 }DC ${row.DC}, %{ endif }%{ if row.ATTACK > 0 }+${row.ATTACK} to hit, %{ endif }%{ if source.COST == "bonus action" || source.COST == "reaction" }${source.COST}, %{ endif }%{ if source.USES > 0 }${source.USES}/Day%{ else }At Will%{ endif })%{ if source.USES > 0 && source.name != row.NAME } from ${source.name}, one pool%{ endif }%{ if source.COST == "legendary" } (legendary, ${self.LEGENDARY_LEFT} left)%{ endif }"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} casts ${row.NAME}%{ if row.VERSION > 0 } at level ${row.VERSION}%{ endif }, using ${row.ABILITY}%{ if row.DC > 0 } (spell save DC ${row.DC}%{ if row.ATTACK > 0 }, +${row.ATTACK} to hit with spell attacks%{ endif })%{ endif }.${for_gm(" What it does is for the GM to say.")}"
+
+  effect "status" {
+    when    = row.CONCENTRATION
+    status  = concentrating_on_spell
+    target  = self
+    sustain = concentration
+  }
+}
+
+action "use_recharge_power" {
+  for_each = table.monster_recharges
+  label    = "${source.name}%{ if row.COST == "legendary" } (legendary, ${self.LEGENDARY_LEFT} left)%{ endif }"
+  actor    = monster
+  ability  = row.POWER
+  free     = true
+
+  costs {
+    ACTIONS        = row.COST == "action" ? 1 : 0
+    BONUS_ACTIONS  = row.COST == "bonus action" ? 1 : 0
+    REACTIONS      = row.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = row.COST == "legendary" ? row.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} uses ${source.name}: ${source.description}"
+}
+
+action "area_power" {
+  for_each = table.monster_areas
+  label    = "${source.name} (DC ${row.DC} ${row.SAVE})"
+  actor    = monster
+  ability  = row.POWER
+
+  input "area" {
+    area {
+      shape = monster_area(self, each, row.SHAPE, row.SIZE)
+      range = row.SHAPE == "cone" || row.SHAPE == "line" ? row.SIZE : max(5, row.RANGE)
+      ask   = area_ask(self, caught, "Use it")
+    }
+  }
+
+  roll "damage" {
+    label = "damage"
+    dice  = "${max(1, row.DICE_COUNT)}d${max(2, row.DICE_SIDES)}"
+    tags  = [damage]
+  }
+
+  costs {
+    ACTIONS       = row.COST == "action" ? 1 : 0
+    BONUS_ACTIONS = row.COST == "bonus action" ? 1 : 0
+  }
+
+  message = "${self.name} uses ${source.name}."
+
+  effect "emit" {
+    event   = spell_save
+    targets = row.SHAPE == "emanation" ? filter(foes_and_friends(self), distance(self, each) <= row.SIZE) : creatures_in(self, input.area)
+    args {
+      source      = self
+      ability     = row.SAVE
+      dc          = row.DC
+      parts       = damage_parts(roll.damage.total + row.PLUS, damage_type_of(self, row.DAMAGE_TYPE))
+      half        = row.HALF
+      condition   = ""
+      lasts       = null
+      concentrate = false
+      spell       = false
+    }
+  }
+}
+
+action "area_recharge_power" {
+  for_each = table.monster_area_recharges
+  label    = "${source.name} (DC ${row.DC} ${row.SAVE})"
+  actor    = monster
+  ability  = row.POWER
+
+  input "area" {
+    area {
+      shape = monster_area(self, each, row.SHAPE, row.SIZE)
+      range = row.SHAPE == "cone" || row.SHAPE == "line" ? row.SIZE : max(5, row.RANGE)
+      ask   = area_ask(self, caught, "Use it")
+    }
+  }
+
+  roll "damage" {
+    label = "damage"
+    dice  = "${max(1, row.DICE_COUNT)}d${max(2, row.DICE_SIDES)}"
+    tags  = [damage]
+  }
+
+  costs {
+    ACTIONS       = row.COST == "action" && !swaps_attack(self, row.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT  = swaps_attack(self, row.REPLACES_ATTACK) ? row.REPLACES_ATTACK : 0
+    BONUS_ACTIONS = row.COST == "bonus action" ? 1 : 0
+  }
+
+  message = "${self.name} uses ${source.name}."
+
+  effect "emit" {
+    event   = spell_save
+    targets = row.SHAPE == "emanation" ? filter(foes_and_friends(self), in_range(self, each, row.SIZE)) : creatures_in(self, input.area)
+    args {
+      source      = self
+      ability     = row.SAVE
+      dc          = row.DC
+      parts       = damage_parts(roll.damage.total + row.PLUS, damage_type_of(self, row.DAMAGE_TYPE))
+      half        = row.HALF
+      condition   = ""
+      lasts       = null
+      concentrate = false
+      spell       = false
+    }
+  }
+}
+
+# The shape of a monster's area, aimed at a point: a cone or a line from
+# it, a cube, or a sphere
+function "monster_area" {
+  param "who" {}
+  param "at" {}
+  param "shape" {
+    type = string
+  }
+  param "size" {
+    type = number
+  }
+
+  value = switch(param.shape, {
+      cone = cone(param.who, param.at, param.size, 1)
+      line = line(param.who, param.at, 5)
+      cube = square(param.at, param.size)
+    }, circle(param.at, param.size))
+}
+
+# Every other creature where it stands
+function "foes_and_friends" {
+  param "who" {}
+
+  value = filter(contents(param.who.location), is_a(each, entity_type.creature) && each != param.who)
+}

@@ -1,0 +1,255 @@
+# Class features of the low levels, played by hooks Fifth has (SRD 5.2.1):
+# Tactical Mind, Uncanny Metabolism, Magical Cunning, Sear Undead,
+# Draconic Resilience, Sacred Weapon, Favored Enemy, Paladin's Smite,
+# Cutting Words and Dark One's Blessing, and a paladin's and ranger's
+# fighting style (see the step in levels.charmrpg). Their text is the SRD's, in
+# class_features.csv and features.csv. What each leaves to the GM is said
+# beside it.
+
+# Tactical Mind: a use of Second Wind adds 1d10 to a failed ability check,
+# and is given back if the check still fails (see tactical_mind_kept)
+reaction "tactical_mind" {
+  actor    = character
+  actor_is = "rolling"
+  # It spends no action, so one who cannot act may use it (see Who cannot act in docs/dsl/entity-types.md)
+  unable = true
+  on     = engine.roll_resolved
+  rolls  = [check]
+  when   = trigger.roll.succeeded == false && has_feature(self, definition.tactical_mind) && boon(self, definition.second_wind) != null
+
+  label   = "Tactical Mind: spend a Second Wind to add 1d10 to ${trigger.roll.total}?"
+  message = "${self.name} thinks it through."
+
+  effect "use" {
+    ability = boon(self, definition.second_wind)
+  }
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = "1d10"
+    source = boon(self, definition.second_wind)
+  }
+}
+
+# Its 1d10 is a part of the check's, whose source is the Second Wind spent;
+# heard once the check is settled, so only a check which still fails gives
+# that use back
+rule "tactical_mind_kept" {
+  applies_to = character
+  on         = engine.roll_settled
+  rolls      = [check]
+  let {
+    pushed = first([for p in trigger.roll.parts : p.source if p.source != null && p.source.definition == definition.second_wind])
+  }
+  when    = trigger.roll.succeeded == false && let.pushed != null
+  message = "${self.name}'s Second Wind is not spent, as the check still fails."
+
+  effect "recover" {
+    ability = let.pushed
+  }
+}
+
+# Uncanny Metabolism: rolling Initiative with Focus Points spent gives them
+# all back, and heals the Martial Arts die and the monk level, once a long
+# rest
+rule "uncanny_metabolism" {
+  applies_to = character
+  on         = engine.roll_resolved
+  rolls      = [initiative]
+  when       = has_feature(self, definition.uncanny_metabolism) && !self.METABOLISM_USED && self.FOCUS_USED > 0
+
+  effect "set" {
+    values {
+      FOCUS_USED      = 0
+      METABOLISM_USED = true
+    }
+  }
+  effect "heal_dice" {
+    target = self
+    dice   = "1d${table.monk[self.MONK_LEVEL].MARTIAL_ARTS}"
+    plus   = self.MONK_LEVEL
+  }
+}
+
+# Magical Cunning: a rite of a minute gives back Pact Magic slots, at most
+# half the warlock's, rounded up, once a long rest
+function "cunning_slots" {
+  param "who" {}
+
+  value = (param.who.WARLOCK_LEVEL < 1 ? 0 : min(
+      ceil(table.warlock[param.who.WARLOCK_LEVEL].PACT_SLOTS / 2),
+      max(0, table.warlock[param.who.WARLOCK_LEVEL].PACT_SLOTS - param.who.SLOTS[table.warlock[param.who.WARLOCK_LEVEL].PACT_LEVEL - 1])))
+}
+
+action "magical_cunning" {
+  label = "Magical Cunning (${cunning_slots(self)} ${cunning_slots(self) == 1 ? "slot" : "slots"} back)"
+  actor = character
+  when  = has_feature(self, definition.magical_cunning) && !self.CUNNING_USED
+  takes = 10
+
+  require {
+    condition = cunning_slots(self) > 0
+    reason    = "${self.name} has every Pact Magic slot."
+  }
+
+  message = "${self.name} performs an esoteric rite, and regains ${cunning_slots(self)} Pact Magic ${cunning_slots(self) == 1 ? "slot" : "slots"}."
+
+  effect "set" {
+    values {
+      SLOTS        = [for r in table.spell_slots : self.SLOTS[r.LEVEL - 1] + (r.LEVEL == table.warlock[self.WARLOCK_LEVEL].PACT_LEVEL ? cunning_slots(self) : 0)]
+      CUNNING_USED = true
+    }
+  }
+}
+
+# Sear Undead: each undead failing its save against Turn Undead takes the
+# cleric's Wisdom modifier in d8s of radiant damage (at least 1d8), which
+# does not end its turning (see turn_undead in features.charmrpg)
+function "sear_dice" {
+  param "who" {}
+
+  value = has_feature(param.who, definition.sear_undead) ? max(1, param.who.WIS_MOD) : 0
+}
+
+# Draconic Resilience: 10 + Dexterity + Charisma with no armour (see
+# unarmored_bonus in barbarian.charmrpg), and 3 more hit points as the
+# subclass comes at 3rd level, then 1 more each sorcerer level (see
+# level_hp in levels.charmrpg)
+function "draconic_hp" {
+  param "who" {}
+  param "class" {}
+
+  value = (param.class.KEY == "sorcerer" && contains(param.who.SUBCLASS, "Draconic")
+    ? (param.who.SORCERER_LEVEL == 2 ? 3 : (param.who.SORCERER_LEVEL > 2 ? 1 : 0)) : 0)
+}
+
+# Sacred Weapon: a use of Channel Divinity, as the Attack action is taken,
+# adds the Charisma modifier (at least 1) to melee attack rolls for 10
+# minutes. Its light, radiant damage, and ending if the weapon is not
+# carried, are the GM's
+action "sacred_weapon" {
+  label   = "Sacred Weapon (+${max(1, self.CHA_MOD)} to hit)"
+  actor   = character
+  ability = channel_divinity
+  free    = true
+  when    = has_feature(self, definition.sacred_weapon) && self.main_hand != null && !has_status(self, status.sacred_weapon)
+
+  message = "${self.name} imbues their weapon with positive energy."
+
+  effect "status" {
+    status = sacred_weapon
+    target = self
+    lasts  = 100
+  }
+}
+
+status "sacred_weapon" {
+  applies_to  = character
+  label       = "Sacred Weapon"
+  description = "Its Charisma modifier (at least +1) on melee attack rolls with the weapon."
+
+  roll_modifier {
+    rolls = [melee]
+    add   = max(1, self.CHA_MOD)
+  }
+}
+
+# Favored Enemy: Hunter's Mark without a slot, as often a long rest as the
+# ranger's table says (see hunters_mark in spells_on_hit.charmrpg). It being
+# always prepared is not played: a ranger chooses it as any spell
+function "favored_left" {
+  param "who" {}
+
+  value = (has_feature(param.who, definition.favored_enemy) && param.who.RANGER_LEVEL > 0
+    ? table.ranger[param.who.RANGER_LEVEL].FAVORED_ENEMY : 0) - param.who.FAVORED_USED
+}
+
+# Paladin's Smite: Divine Smite without a slot, once a long rest, asked
+# before one with a slot (see divine_smite in spells_on_hit.charmrpg). Divine
+# Smite being always prepared is not played
+reaction "free_divine_smite" {
+  actor    = character
+  actor_is = "rolling"
+  on       = engine.roll_made
+  rolls    = [melee_damage]
+  when     = (spell_ready(self, definition.divine_smite)
+    && has_feature(self, definition.paladins_smite) && !self.SMITE_USED && self.BONUS_ACTIONS > 0)
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  label   = "Divine Smite, without a slot (once a long rest)?"
+  message = "${self.name} smites ${trigger.roll.against.name} with radiant power."
+
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = crit_dice(trigger.roll, 2 + (contains(trigger.roll.against.KIND, "fiend") || contains(trigger.roll.against.KIND, "undead") ? 1 : 0), 8)
+    tags   = [radiant]
+    source = own_ability(self, definition.paladins_smite)
+  }
+  effect "set" {
+    attribute = self.SMITE_USED
+    value     = true
+  }
+}
+
+# Cutting Words: a reaction and a use of Bardic Inspiration take the bard's
+# die from a damage roll, or a successful attack roll or ability check, of
+# a creature it can see within 60 feet. Only a foe's is asked about, so an
+# ally's success does not stop play to ask; cutting an ally's is the GM's.
+# A damage roll is the foe's only if the foe's own act made it: damage from
+# the GM, a trap, a poison or the like is rolled by whoever takes it, for
+# no act of theirs, and is not asked about
+reaction "cutting_words" {
+  actor = character
+  on    = engine.roll_resolved
+  rolls = [attack, check, damage]
+  when  = (trigger.roll.roller != null && trigger.roll.roller.SIDE != self.SIDE && has_feature(self, definition.cutting_words)
+    && bardic_left(self) > 0 && self.REACTIONS > 0 && in_range(self, trigger.roll.roller, 60)
+    && perceives(self, trigger.roll.roller) && ((contains(trigger.roll.tags, roll_tag.damage) && actor_of(trigger.roll.origin) == trigger.roll.roller) || trigger.roll.succeeded == true))
+
+  costs {
+    REACTIONS = 1
+  }
+
+  label   = "Cutting Words: take your d${table.bard[self.BARD_LEVEL].BARDIC_DIE} from ${trigger.roll.roller.name}'s ${trigger.roll.total}?"
+  message = "${self.name} cuts ${trigger.roll.roller.name} down to size."
+
+  effect "change" {
+    attribute = self.BARDIC_USED
+    by        = 1
+  }
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = "-1d${table.bard[self.BARD_LEVEL].BARDIC_DIE}"
+    source = self
+  }
+}
+
+# Dark One's Blessing: a foe dropping to 0 hit points gives a fiend
+# warlock temporary hit points of its Charisma modifier and warlock level
+# (at least 1), wherever it falls if the warlock dropped it, and within 10
+# feet if anyone else did. Who dropped it is who acted for the damage
+rule "dark_ones_blessing" {
+  applies_to = creature
+  on         = hurt
+  when       = self.HP <= 0 && self.HP + trigger.amount > 0
+
+  effect "emit" {
+    event   = dark_blessing
+    targets = filter(contents(self.location), is_a(each, entity_type.character) && each.SIDE != self.SIDE && has_feature(each, definition.dark_ones_blessing)
+      && (in_range(self, each, 10) || each == actor_of(trigger.origin)))
+  }
+}
+
+event "dark_blessing" {}
+
+rule "dark_blessing" {
+  applies_to = character
+  on         = dark_blessing
+
+  effect "set" {
+    attribute = self.TEMP_HP
+    value     = max(self.TEMP_HP, max(1, self.CHA_MOD + self.WARLOCK_LEVEL))
+  }
+}

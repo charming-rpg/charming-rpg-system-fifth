@@ -1,0 +1,161 @@
+# Wild Shape (SRD 5.2.1, Druid): a status with a form, as the 2024 rules
+# have it. The druid stays itself, with its own hit points, hit dice,
+# Intelligence, Wisdom and Charisma, features and proficiencies, gains
+# temporary hit points equal to its druid level, and takes the beast's
+# Strength, Dexterity, Constitution, AC, speed (and its Fly and Climb Speeds,
+# and whether it hovers), size and darkvision, and its attacks. It casts no
+# spells. Its known forms, a skill or save the beast has better, and what its
+# gear does are the GM's: any beast of the challenge rating its level allows
+# is offered, and one with a Fly Speed from 8th level ("starting at level 8,
+# you can adopt a form that has a Fly Speed").
+
+# Uses spent since a long rest; a short rest gives one back
+function "wild_shape_left" {
+  param "who" {}
+
+  value = (param.who.DRUID_LEVEL < 2 ? 0 : table.druid[param.who.DRUID_LEVEL].WILD_SHAPE) - param.who.WILD_SHAPE_USED
+}
+
+# Whether a creature can cast a spell now: not while incapacitated, nor in
+# a beast's shape, nor in armour it is not trained in (see `armour_untrained`)
+function "can_cast" {
+  param "who" {}
+
+  value = !incapacitated(param.who) && !has_status(param.who, status.wild_shaped) && !(is_a(param.who, entity_type.character) && armour_untrained(param.who))
+}
+
+# The XP of the highest challenge rating a druid's form may have: 1/4 to
+# 3rd level, 1/2 to 7th, then 1 (SRD 5.2.1, Beast Shapes)
+function "wild_shape_xp" {
+  param "who" {}
+
+  value = param.who.DRUID_LEVEL >= 8 ? 200 : (param.who.DRUID_LEVEL >= 4 ? 100 : 50)
+}
+
+# The beast forms a druid can take, by key in table.monsters
+function "wild_forms" {
+  param "who" {}
+
+  value = [for m in table.monsters : m.id if contains(m.KIND, "beast") && m.XP_VALUE <= wild_shape_xp(param.who) && (m.FLY_BASE <= 0 || param.who.DRUID_LEVEL >= 8)]
+}
+
+action "wild_shape" {
+  label = "Wild Shape into ${table.monsters[input.form].name}"
+  actor = character
+  when  = has_feature(self, definition.wild_shape) && !has_status(self, status.wild_shaped)
+
+  input "form" {
+    options      = wild_forms(self)
+    option_label = table.monsters[each].name
+  }
+
+  require {
+    condition = wild_shape_left(self) > 0
+    reason    = "No uses of Wild Shape left."
+  }
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} takes the shape of a ${lower(table.monsters[input.form].name)}."
+
+  effect "change" {
+    attribute = self.WILD_SHAPE_USED
+    by        = 1
+  }
+  effect "set" {
+    attribute = self.WILD_FORM
+    value     = input.form
+  }
+  effect "status" {
+    status = wild_shaped
+    target = self
+    # Hours equal to half the druid level, in rounds
+    lasts = max(1, floor(self.DRUID_LEVEL / 2)) * 600
+  }
+}
+
+action "leave_wild_shape" {
+  label = "Leave Wild Shape"
+  actor = character
+  when  = has_status(self, status.wild_shaped)
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} takes their own shape again."
+
+  effect "end_status" {
+    status = wild_shaped
+    target = self
+  }
+}
+
+status "wild_shaped" {
+  applies_to  = character
+  label       = "Wild Shape"
+  description = "In the form of a beast: its Strength, Dexterity, Constitution, AC, speeds and attacks, and no spells."
+  # It ends when the druid is incapacitated or drops
+  until = incapacitated(self) || self.HP <= 0
+
+  # Started by hand, it is the last form taken, if there was one. With none,
+  # started anyway, the druid's own numbers stay
+  require {
+    condition = self.WILD_FORM != ""
+    reason    = "${self.name} has taken no form yet. Act for them and take Wild Shape, which asks which beast."
+  }
+
+  # A beast takes no weapon in hand; it casts nothing (see can_cast)
+  # A form has no hands for a weapon or a shield, and what would be put in a
+  # closed place has nowhere to go, so none of these is offered
+  removes = [attack, wield, don_armour, don_shield, put_on, hold_item]
+  # What is worn merges into the form, and has no effect while it lasts
+  # (SRD 5.2.1, Wild Shape: Objects), so a cloak's bonus is not the beast's
+  closes = [main_hand, off_hand, shield, armour, cloak, boots, focus]
+
+  values {
+    STR        = try(table.monsters[under.WILD_FORM].STR_BASE, under.STR)
+    DEX        = try(table.monsters[under.WILD_FORM].DEX_BASE, under.DEX)
+    CON        = try(table.monsters[under.WILD_FORM].CON_BASE, under.CON)
+    AC         = try(table.monsters[under.WILD_FORM].NATURAL_AC, under.AC)
+    SPEED      = try(table.monsters[under.WILD_FORM].SPEED_BASE, under.SPEED)
+    SPEED_BASE = try(table.monsters[under.WILD_FORM].SPEED_BASE, under.SPEED_BASE)
+    FLY_BASE   = try(table.monsters[under.WILD_FORM].FLY_BASE, under.FLY_BASE)
+    CLIMB_BASE = try(table.monsters[under.WILD_FORM].CLIMB_BASE, under.CLIMB_BASE)
+    HOVER      = try(table.monsters[under.WILD_FORM].HOVER, under.HOVER)
+    SIZE       = try(table.monsters[under.WILD_FORM].SIZE_BASE, under.SIZE)
+    DARKVISION = max(under.DARKVISION, default(try(table.monsters[under.WILD_FORM].DARKVISION_BASE, 0), 0))
+  }
+
+  # Temporary hit points equal to the druid level, and the beast's attacks
+  on_start {
+    effect "set" {
+      attribute = self.TEMP_HP
+      value     = max(self.TEMP_HP, self.DRUID_LEVEL)
+    }
+    effect "learn" {
+      for_each = beast_attacks(self.WILD_FORM)
+      ability  = each
+      source   = self
+    }
+  }
+
+  # Its attacks go with the shape
+  on_end {
+    effect "forget" {
+      for_each = abilities(self, entity_type.monster_attack)
+      ability  = each
+    }
+  }
+}
+
+# A beast's attacks, of its abilities: those which are rows of
+# table.monster_attacks
+function "beast_attacks" {
+  param "form" {
+    type = string
+  }
+
+  value = filter(table.monsters[param.form].ABILITIES, try(table.monster_attacks["${each}"].REACH, null) != null)
+}

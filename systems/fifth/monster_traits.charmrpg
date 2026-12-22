@@ -1,0 +1,238 @@
+# Monsters' traits the rules play (SRD 5.2.1), by name, for every monster
+# with the trait in its TRAITS (monsters.csv): Magic Resistance, Pack
+# Tactics, Regeneration and Flyby (see the opportunity attack in
+# combat.charmrpg). Every other trait is in the monster's description, and the
+# GM applies it. Legendary Resistance, turning a failed save into a
+# success, is the GM's: no effect makes a save succeed.
+
+# Magic Resistance: advantage on saves against spells
+roll_modifier "magic_resistance" {
+  applies_to = monster
+  rolls      = [vs_spell]
+  when       = contains(self.TRAITS, "Magic Resistance")
+  flag       = advantage
+}
+
+# Pack Tactics: advantage on an attack if one of the monster's allies is
+# within 5 feet of the target and not incapacitated
+roll_modifier "pack_tactics" {
+  applies_to = monster
+  rolls      = [attack]
+  when       = contains(self.TRAITS, "Pack Tactics") && target != null && ally_beside(self, target)
+  flag       = advantage
+}
+
+# Regeneration: hit points back at the start of each of its turns, while
+# it has at least 1. What stops it, such as fire or acid, is the GM's
+rule "regeneration" {
+  applies_to = creature
+  on         = engine.turn_started
+  when       = self.REGENERATION > 0 && self.HP >= 1
+  message    = "${self.name} regenerates ${self.REGENERATION} hit points."
+
+  effect "change" {
+    attribute = self.HP
+    by        = self.REGENERATION
+  }
+}
+
+# Fire Aura: at the end of each of its turns, each foe within its reach
+# takes its damage, unless it is incapacitated
+event "aura_damage" {
+  param "dice" {
+    type = string
+  }
+  param "kind" {
+    type = string
+  }
+}
+
+rule "fire_aura" {
+  applies_to = creature
+  on         = engine.turn_ended
+  when       = self.AURA_SIZE > 0 && !incapacitated(self)
+
+  effect "emit" {
+    event   = aura_damage
+    targets = filter(foes_of(self), in_range(self, each, self.AURA_SIZE))
+    args {
+      dice = self.AURA_DICE
+      kind = self.AURA_TYPE
+    }
+  }
+}
+
+rule "aura_damage" {
+  applies_to = creature
+  on         = aura_damage
+
+  effect "deal" {
+    target = self
+    dice   = trigger.dice
+    kind   = trigger.kind
+  }
+}
+
+# Death Burst: as it dies, each creature within its reach makes the save,
+# taking the damage, half on a success. Each rolls its own damage, where
+# the stat block rolls once for all
+event "death_burst" {
+  param "ability" {
+    type = string
+  }
+  param "dc" {
+    type = number
+  }
+  param "dice" {
+    type = string
+  }
+  param "kind" {
+    type = string
+  }
+}
+
+rule "death_burst" {
+  applies_to = creature
+  becomes    = has_status(self, status.dead) && self.BURST_DC > 0
+  message    = "${self.name} explodes!"
+
+  effect "emit" {
+    event   = death_burst
+    targets = filter(contents(self.location), is_a(each, entity_type.creature) && each != self && in_range(self, each, self.BURST_SIZE))
+    args {
+      ability = self.BURST_SAVE
+      dc      = self.BURST_DC
+      dice    = self.BURST_DICE
+      kind    = self.BURST_TYPE
+    }
+  }
+}
+
+rule "caught_in_burst" {
+  applies_to = creature
+  on         = death_burst
+
+  effect "hazard" {
+    ability   = trigger.ability
+    dc        = trigger.dc
+    dice      = trigger.dice
+    kind      = trigger.kind
+    half      = true
+    condition = ""
+    lasts     = null
+  }
+}
+
+# Legendary Resistance (SRD 5.2.1): a monster which fails a save can
+# choose to succeed instead, as often a day as its stat block says. The
+# rules take it for a monster nobody plays, and ask a GM who plays one.
+# The lair's one more a day is the GM's
+reaction "legendary_resistance" {
+  actor    = monster
+  actor_is = "rolling"
+  # It spends no action, so one who cannot act may use it (see Who cannot act in docs/dsl/entity-types.md)
+  unable   = true
+  on       = engine.roll_resolved
+  rolls    = [save]
+  unplayed = true
+  when     = !trigger.roll.succeeded && self.LEGENDARY_RESISTED < self.LEGENDARY_RESISTANCE
+
+  label   = "Legendary Resistance, to succeed instead? (${self.LEGENDARY_RESISTANCE - self.LEGENDARY_RESISTED} left today)"
+  message = "${self.name} shrugs it off, by Legendary Resistance."
+
+  effect "change" {
+    attribute = self.LEGENDARY_RESISTED
+    by        = 1
+  }
+  effect "set_outcome" {
+    roll      = trigger.roll
+    succeeded = true
+    source    = self
+  }
+}
+
+# Parry (SRD 5.2.1, Bandit Captain, Gladiator, Knight and others): "Trigger:
+# The captain is hit by a melee attack roll while holding a weapon. Response:
+# The captain adds 2 to its AC against that attack, possibly causing it to
+# miss." A reaction, as Shield is, decided again against the new AC. Nobody
+# plays a monster, so the rules take it whenever it can, for the GM who runs
+# a monster by hand as well as the rules; a natural 20 always hits, so it is
+# not spent on one. The weapon a stat block's attacks use is its held one,
+# which a monster's own row does not name
+reaction "parry" {
+  actor    = monster
+  actor_is = "rolled_against"
+  on       = engine.roll_resolved
+  rolls    = [attack]
+  unplayed = true
+  when     = (trigger.roll.succeeded && contains(trigger.roll.tags, roll_tag.melee)
+    && trigger.roll.natural < trigger.roll.roller.CRIT_ON && parry_bonus(self) > 0)
+
+  require {
+    condition = self.REACTIONS > 0
+    reason    = "No reaction left."
+  }
+  costs {
+    REACTIONS = 1
+  }
+
+  label   = "Parry, to add ${parry_bonus(self)} to AC against ${trigger.roll.roller.name}'s hit?"
+  message = "${self.name} parries, adding ${parry_bonus(self)} to its AC."
+
+  effect "status" {
+    status = parrying
+    target = self
+  }
+}
+
+# The Armour Class a Parry adds: the most of its powers' PARRY
+function "parry_bonus" {
+  param "who" {}
+
+  value = max(0, [for p in abilities(param.who, entity_type.monster_power) : p.PARRY])
+}
+
+status "parrying" {
+  applies_to  = monster
+  label       = "Parry"
+  description = "Adds to its AC against the attack which hit it."
+
+  bonus {
+    AC = parry_bonus(instance.target)
+  }
+}
+
+# Against that attack alone: it is over as the roll is settled, heard by the
+# attacker, whom the event is sent to
+rule "parry_over" {
+  applies_to = creature
+  on         = engine.roll_settled
+  rolls      = [attack]
+  when       = trigger.roll.against != null && has_status(trigger.roll.against, status.parrying)
+
+  effect "end_status" {
+    status = parrying
+    target = trigger.roll.against
+  }
+}
+
+# A new day for monsters: their Legendary Resistance and the uses of their
+# powers back, which a long rest gives characters
+recovery "monster_day" {
+  label      = "A new day"
+  applies_to = monster
+
+  refill {
+    LEGENDARY_RESISTED = 0
+  }
+}
+
+command "new_day" {
+  label   = "A new day"
+  for     = monster
+  message = "A new day for ${self.name}."
+
+  effect "recover" {
+    recovery = monster_day
+  }
+}

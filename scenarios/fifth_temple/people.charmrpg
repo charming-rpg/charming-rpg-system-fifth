@@ -1,0 +1,113 @@
+# The people of the scenario, and where they are when the party arrives:
+# the marsh-kin of the village, their lizards, the priest and his cultists in
+# the temple, and Sesk in her cage. The dead of the graveyard are not here
+# yet: they rise in an encounter (see encounters.charmrpg)
+
+## The village. They want their elder and their eggs back, and fear the
+## priest's dead too much to fight him. They are neutral, so they
+## come after the priest's people in a list of targets
+
+entity "marsh_kin_1" {
+  definition = marsh_kin
+  name       = "Hssik"
+  location   = fen
+  SIDE       = "neutral"
+  at         = point(20, 28)
+}
+
+entity "marsh_kin_2" {
+  definition = marsh_kin
+  name       = "Tull"
+  location   = fen
+  SIDE       = "neutral"
+  at         = point(24, 28)
+}
+
+entity "marsh_kin_3" {
+  definition = marsh_kin
+  location   = fen
+  SIDE       = "neutral"
+  at         = point(13, 28)
+}
+
+entity "marsh_kin_4" {
+  definition = marsh_kin
+  location   = fen
+  SIDE       = "neutral"
+  at         = point(30, 28)
+}
+
+entity "lizard_1" {
+  definition = giant_lizard
+  location   = fen
+  SIDE       = "neutral"
+  at         = point(37, 13)
+}
+
+entity "lizard_2" {
+  definition = giant_lizard
+  location   = fen
+  SIDE       = "neutral"
+  at         = point(38, 16)
+}
+
+## The temple. Ovin wants the Drowned One to wake, and needs Sesk's eggs
+## for it at the new moon
+
+entity "ovin" {
+  definition = priest
+  name       = "Ovin Sallow"
+  location   = temple
+  at         = point(8, 3)
+  facing     = 180
+}
+
+entity "cultist_1" {
+  definition = cultist
+  location   = temple
+  at         = point(7, 5)
+  facing     = 180
+}
+
+entity "cultist_2" {
+  definition = cultist
+  location   = temple
+  at         = point(9, 5)
+  facing     = 180
+}
+
+# Two of the village's young warriors, who serve Ovin for what he promises
+entity "temple_guard_1" {
+  definition = marsh_kin
+  name       = "Temple guard"
+  location   = temple
+  at         = point(13, 10)
+}
+
+entity "temple_guard_2" {
+  definition = marsh_kin
+  name       = "Temple guard"
+  location   = temple
+  at         = point(14, 11)
+}
+
+## The undercroft. The Drowned One's first priest, drowned with his temple
+## when the fen rose, and woken by Ovin's sermons. He waits in the black
+## pool, and rises when anyone comes to the altar
+
+entity "maddoc" {
+  definition = wight
+  name       = "Brother Maddoc"
+  location   = undercroft
+}
+
+# The elder, beaten and caged. She is on no one's side until freed, and
+# fights beside whoever frees her: the GM's Change side brings her over
+entity "sesk" {
+  definition = marsh_kin_elder
+  name       = "Sesk"
+  location   = temple
+  at         = point(1, 7)
+  SIDE       = "captive"
+  HP         = 12
+}

@@ -1,0 +1,1142 @@
+# Making a 1st level character (SRD 5.2.1, Character Creation): a class, a
+# species with its lineage, a background with the ability scores it raises
+# and its origin feat, ability scores from the standard array, by point buy
+# or rolled, the class's skills, languages and tools, a fighter's style, a
+# rogue's expertise, a cleric's or druid's order, spells, alignment, and
+# the kits a class and background give, or gold in their place, to buy
+# gear with. Levels after the first are gained by the advancement (see
+# levels.charmrpg).
+# Three ways to give ability scores, chosen in the "method" step and held in
+# the character's "method" slot. Each has a step of its own, which applies
+# only when it is chosen, so changing the way keeps what each was given
+# Each method's description is the SRD's text, word for word (see Rules for
+# the work in PLAN.md); its help, Fifth's, says it for a newcomer
+entity_type "ability_method" {}
+
+definition "standard_array" {
+  type        = ability_method
+  name        = "Standard array"
+  description = "Use the following six scores for your abilities: 15, 14, 13, 12, 10, 8."
+  help        = "The quickest, and a good choice for a first character."
+}
+
+definition "point_buy" {
+  type        = ability_method
+  name        = "Point buy"
+  description = "You have 27 points to spend on your ability scores. A score costs 0 points at 8, then 1 more for each of 9, 10, 11, 12 and 13, then 2 more for each of 14 and 15, so 13 costs 5 points, 14 costs 7 and 15 costs 9. For example, a score of 14 costs 7 of your 27 points."
+  help        = "Each score starts at 8, and the higher it goes, the more it costs. The next step shows what each costs as you buy it."
+}
+
+definition "rolled" {
+  type        = ability_method
+  name        = "Roll"
+  description = "Roll four d6s and record the total of the highest three dice. Do this five more times, so you have six numbers."
+  help        = "A d6 is a six-sided die. The page rolls them for you, once, and keeps what you roll."
+}
+
+# The nine alignments (SRD 5.2.1, Step 4: Alignment), chosen as a
+# character is made, or left for later. Only Spirit Guardians reads one, for
+# an evil caster's necrotic spirits
+entity_type "alignment" {}
+
+definition "lawful_good" {
+  type        = alignment
+  name        = "Lawful good"
+  description = "Lawful Good creatures endeavor to do the right thing as expected by society. Someone who fights injustice and protects the innocent without hesitation is probably Lawful Good."
+}
+
+definition "neutral_good" {
+  type        = alignment
+  name        = "Neutral good"
+  description = "Neutral Good creatures do the best they can, working within rules but not feeling bound by them. A kindly person who helps others according to their needs is probably Neutral Good."
+}
+
+definition "chaotic_good" {
+  type        = alignment
+  name        = "Chaotic good"
+  description = "Chaotic Good creatures act as their conscience directs with little regard for what others expect. A rebel who waylays a cruel baron’s tax collectors and uses the stolen money to help the poor is probably Chaotic Good."
+}
+
+definition "lawful_neutral" {
+  type        = alignment
+  name        = "Lawful neutral"
+  description = "Lawful Neutral individuals act in accordance with law, tradition, or personal codes. Someone who follows a disciplined rule of life—and isn’t swayed either by the demands of those in need or by the temptations of evil—is probably Lawful Neutral."
+}
+
+definition "neutral" {
+  type        = alignment
+  name        = "Neutral"
+  description = "Neutral is the alignment of those who prefer to avoid moral questions and don’t take sides, doing what seems best at the time. Someone who’s bored by moral debate is probably Neutral."
+}
+
+definition "chaotic_neutral" {
+  type        = alignment
+  name        = "Chaotic neutral"
+  description = "Chaotic Neutral creatures follow their whims, valuing their personal freedom above all else. A scoundrel who wanders the land living by their wits is probably Chaotic Neutral."
+}
+
+definition "lawful_evil" {
+  type        = alignment
+  name        = "Lawful evil"
+  description = "Lawful Evil creatures methodically take what they want within the limits of a code of tradition, loyalty, or order. An aristocrat exploiting citizens while scheming for power is probably Lawful Evil."
+}
+
+definition "neutral_evil" {
+  type        = alignment
+  name        = "Neutral evil"
+  description = "Neutral Evil is the alignment of those who are untroubled by the harm they cause as they pursue their desires. A criminal who robs and murders as they please is probably Neutral Evil."
+}
+
+definition "chaotic_evil" {
+  type        = alignment
+  name        = "Chaotic evil"
+  description = "Chaotic Evil creatures act with arbitrary violence, spurred by their hatred or bloodlust. A villain pursuing schemes of vengeance and havoc is probably Chaotic Evil."
+}
+
+# What point buy costs to have a score: 8 costs nothing, each point to 13
+# costs 1, and 14 and 15 cost 2 each
+table "point_costs" {
+  key  = "SCORE"
+  rows = [
+    { SCORE = 8, COST = 0 },
+    { SCORE = 9, COST = 1 },
+    { SCORE = 10, COST = 2 },
+    { SCORE = 11, COST = 3 },
+    { SCORE = 12, COST = 4 },
+    { SCORE = 13, COST = 5 },
+    { SCORE = 14, COST = 7 },
+    { SCORE = 15, COST = 9 },
+  ]
+
+  column "SCORE" {
+    type = number
+  }
+  column "COST" {
+    type = number
+  }
+}
+
+choice_process "creation" {
+  label       = "Make a character"
+  creates     = character
+  sheet       = character_sheet
+  sheet_pages = [character, spells, inventory, features]
+
+  budget "gold" {
+    label   = "Gold"
+    short   = "For weapons, armour and gear."
+    help    = "Your class's: the gold beside its kit, or its starting gold in place of both. And your background's: the gold beside its kit, or 50 gp in place of both. What is left you keep."
+    unit    = "gp"
+    units   = "gp"
+    total   = class_gold(self) + background_gold(self)
+    show    = coins(this.amount)
+    unspent = "carried"
+  }
+
+  budget "ability_points" {
+    label   = "Ability points"
+    short   = "For point buy."
+    help    = "Each score starts at 8. Points to 13 cost 1 each, and 14 and 15 cost 2 each. Points left are lost."
+    total   = 27
+    when    = is_a(self.method, definition.point_buy)
+    unspent = "lost"
+  }
+
+  budget "increase" {
+    label   = "Background increases"
+    short   = "Three points among your background's three abilities."
+    help    = "Raise one by 2 and another by 1, or all three by 1."
+    total   = 3
+    when    = self.background != null
+    unspent = "must_spend"
+  }
+
+  step "name" {
+    kind       = "text"
+    label      = "Name"
+    short      = "What is your character called?"
+    attribute  = self.name
+    max_length = 60
+  }
+
+  step "class" {
+    kind  = "choose"
+    label = "Class"
+    short = "Choose one: it gives your hit points, saves, armour and skills."
+    from  = class
+    to    = self.classes
+    min   = 1
+    max   = 1
+  }
+
+  step "species" {
+    kind  = "choose"
+    label = "Species"
+    short = "Choose one: it gives your size, speed and traits."
+    from  = species
+    to    = self.species
+    min   = 1
+    max   = 1
+  }
+
+  step "lineage" {
+    kind  = "choose"
+    label = "Lineage"
+    short = "${default(self.species.LINEAGE, "Lineage")}: choose one."
+    when  = default(self.species.LINEAGE, "") != ""
+    from  = lineage
+    to    = self.lineage
+    min   = 1
+    max   = 1
+    where = this.option.SPECIES == self.species.KEY
+  }
+
+  step "size" {
+    kind  = "choose"
+    label = "Size"
+    short = "Choose Medium or Small."
+    when  = length(default(self.species.SIZES, [])) > 1
+    from  = size
+    to    = self.size
+    min   = 1
+    max   = 1
+  }
+
+  step "origin_casting" {
+    kind  = "choose"
+    label = "Spellcasting ability"
+    short = "Choose the ability the spells of your ${default(self.species.name, "species")} are cast with.${casting_hint(self)}"
+    when  = default(self.species.CASTS, false)
+    from  = casting_ability
+    to    = self.origin_casting
+    min   = 1
+    max   = 1
+  }
+
+  step "background" {
+    kind  = "choose"
+    label = "Background"
+    short = "Choose one: it raises three ability scores, and gives two skills, a tool, a feat, and a kit or gold."
+    from  = background
+    to    = self.background
+    min   = 1
+    max   = 1
+  }
+
+  # The background's kit, or 50 gp in its place
+  step "kit_choice" {
+    kind  = "choose"
+    label = "Background kit"
+    short = "Take your background's kit and ${default(self.background.GOLD, 0)} gp, or 50 gp in its place."
+    when  = self.background != null
+    from  = kit_choice
+    to    = self.kit_choice
+    min   = 1
+    max   = 1
+  }
+
+  step "method" {
+    kind  = "choose"
+    label = "Ability method"
+    short = "Choose how you get your six ability scores: a set to give out, points to buy them with, or dice to roll. The next step, Ability scores, gives them to your abilities."
+    from  = ability_method
+    to    = self.method
+    min   = 1
+    max   = 1
+  }
+
+  step "abilities" {
+    kind    = "assign"
+    label   = "Ability scores"
+    short   = "Give each ability one of 15, 14, 13, 12, 10 and 8, from the list beside it; each is used once. Choose for me puts them where your class wants them."
+    when    = is_a(self.method, definition.standard_array)
+    suggest = class_scores(self)
+    help    = "Your background raises some of these, as each says. The sheet shows each score with it."
+    values  = [15, 14, 13, 12, 10, 8]
+    min     = 8
+    max     = 15
+
+    option "score" {
+      for_each = table.base_scores
+      label    = table.abilities[row.ABILITY].NAME
+      short    = score_short(self, row.ABILITY)
+    }
+  }
+
+  step "point_buy" {
+    kind    = "assign"
+    label   = "Ability scores"
+    short   = "Spend 27 points. Each score starts at 8, and costs more the higher it goes. Choose for me buys your class's suggested scores, which cost 27."
+    help    = "Your background raises some of these, as each says. The sheet shows each score with it."
+    when    = is_a(self.method, definition.point_buy)
+    suggest = class_scores(self)
+    min     = 8
+    max     = 15
+    cost    = { ability_points = table.point_costs[this.value].COST }
+
+    option "score" {
+      for_each = table.base_scores
+      label    = table.abilities[row.ABILITY].NAME
+      short    = score_short(self, row.ABILITY)
+    }
+  }
+
+  step "roll" {
+    kind      = "roll"
+    label     = "Roll scores"
+    short     = "Roll four six-sided dice (4d6) six times. The lowest die of each is dropped."
+    help      = "What you roll stays, however often you come back. Next, you give each total to a score."
+    when      = is_a(self.method, definition.rolled)
+    dice      = "4d6kh3"
+    times     = 6
+    attribute = self.ROLLED
+    revisit   = "never"
+  }
+
+  step "rolled_scores" {
+    kind    = "assign"
+    label   = "Ability scores"
+    short   = "Give each ability one of what you rolled, ${join(self.ROLLED, ", ")}, from the list beside it; each is used once. Choose for me puts the highest where your class wants them."
+    help    = "Your background raises some of these, as each says. The sheet shows each score with it."
+    when    = is_a(self.method, definition.rolled)
+    suggest = class_scores_rolled(self)
+    values  = self.ROLLED
+    min     = 3
+    max     = 18
+
+    option "score" {
+      for_each = table.base_scores
+      label    = table.abilities[row.ABILITY].NAME
+      short    = score_short(self, row.ABILITY)
+    }
+  }
+
+  # 3 points among the background's three: no option is raised by 2 more
+  # than once, and only the background's can be raised at all
+  step "background_scores" {
+    kind  = "assign"
+    label = "Background increases"
+    short = "Raise ${join([for a in default(self.background.ABILITIES, []) : ability_name(a)], ", ")}: one by 2 and another by 1, or all three by 1."
+    when  = self.background != null
+    min   = 0
+    max   = 2
+    cost  = { increase = this.value }
+
+    # Only the three abilities the background raises are offered (A human
+    # QA pass, 35)
+    option "increase" {
+      for_each = table.background_scores
+      label    = table.abilities[row.ABILITY].NAME
+      when     = contains(self.background.ABILITIES, row.ABILITY)
+    }
+  }
+
+  step "alignment" {
+    kind  = "choose"
+    label = "Alignment"
+    short = "Choose one, or leave it for later."
+    help  = "The game assumes that player characters aren’t of an evil alignment. Check with your GM before making an evil character."
+    from  = alignment
+    to    = self.alignment
+    max   = 1
+  }
+  # The origin feat the background gives: one, or for Magic Initiate, which
+  # ability its spells are cast with
+  step "origin_feat" {
+    kind  = "choose"
+    label = "Origin feat"
+    short = contains(["magic_initiate_cleric", "magic_initiate_druid", "magic_initiate_wizard"], default(self.background.FEAT, "")) ? "Your background gives Magic Initiate: choose the ability its spells are cast with.${casting_hint(self)}" : "Your background gives this feat."
+    when  = self.background != null
+    from  = origin_feat
+    to    = self.origin_feat
+    min   = 1
+    max   = 1
+    where = this.option.KEY == self.background.FEAT
+    # The background's feat is chosen for the player where it is the only
+    # one; Magic Initiate, with a spell list, comes once for each ability
+    # its spells may be cast with, so the player chooses
+    default = this.option.LIST == ""
+  }
+
+  # A human's Versatile: any origin feat, but not the background's again,
+  # unless it can be taken twice
+  step "versatile" {
+    kind  = "choose"
+    label = "Versatile"
+    short = "Choose an origin feat. Skilled is a good first choice."
+    help  = "Magic Initiate is offered for each list and ability: choose the one you want."
+    when  = self.species.KEY == "human"
+    from  = origin_feat
+    to    = self.versatile_feat
+    min   = 1
+    max   = 1
+    where = this.option.KEY != default(self.background.FEAT, "") || this.option.KEY == "skilled"
+  }
+
+  # An elf's keen senses, before Skills, so a skill it gives is not spent
+  # on Skills first (A sixth play, 5, in docs/REVIEW_FIFTH_CREATION.md)
+  step "keen_senses" {
+    kind  = "choose"
+    label = "Keen senses"
+    short = "Your elf's Keen Senses: choose Insight, Perception or Survival."
+    when  = self.species.KEY == "elf"
+    from  = skill
+    to    = self.trained
+    min   = 1
+    max   = 1
+    where = contains(["Insight", "Perception", "Survival"], this.option.SKILL)
+
+    require {
+      condition = !has_skill(self, this.option)
+      reason    = "You have ${this.option.SKILL} already."
+    }
+  }
+
+  step "skills" {
+    kind  = "choose"
+    label = "Skills"
+    short = "Choose ${default(class_of(self).SKILL_COUNT, 2)} from your class's, besides your background's."
+    help  = "Your class says which skills you may choose from, and only those are listed. One you have already, from your background or another step, cannot be chosen again."
+    from  = skill
+    to    = self.trained
+    min   = default(class_of(self).SKILL_COUNT, 2)
+    max   = default(class_of(self).SKILL_COUNT, 2)
+    where = class_of(self) == null || contains(class_of(self).SKILL_FROM, this.option.SKILL)
+
+    require {
+      condition = !has_skill(self, this.option)
+      reason    = "You have ${this.option.SKILL} already."
+    }
+  }
+
+  # Skills an origin gives besides: a human's Skillful, and Skilled from
+  # the background or Versatile
+  step "skillful" {
+    kind  = "choose"
+    label = "Skillful"
+    short = "Choose a skill."
+    when  = self.species.KEY == "human"
+    from  = skill
+    to    = self.trained
+    min   = 1
+    max   = 1
+    where = this.option.SKILL != "Thieves' tools"
+
+    require {
+      condition = !has_skill(self, this.option)
+      reason    = "You have ${this.option.SKILL} already."
+    }
+  }
+
+  step "skilled" {
+    kind  = "choose"
+    label = "Skilled"
+    short = "Choose three skills."
+    help  = "Skilled may also give tools in place of skills; Fifth offers skills only, for now."
+    when  = self.origin_feat.KEY == "skilled" || self.versatile_feat.KEY == "skilled"
+    from  = skill
+    to    = self.trained
+    min   = 3 * skilled_count(self)
+    max   = 3 * skilled_count(self)
+    where = this.option.SKILL != "Thieves' tools"
+
+    require {
+      condition = !has_skill(self, this.option)
+      reason    = "You have ${this.option.SKILL} already."
+    }
+  }
+
+  step "languages" {
+    kind      = "choose"
+    label     = "Languages"
+    short     = "Choose two. You know Common already."
+    help      = "Every character knows Common and two standard languages. Rare ones come only from features, such as a rogue's Thieves' Cant."
+    from      = language
+    to        = self.languages
+    min       = 2
+    max       = 2
+    filter_by = this.option.KIND
+    where     = this.option.KIND == "Standard" && this.option.name != "Common"
+
+    require {
+      condition = !knows_language(self, this.option)
+      reason    = "You know ${this.option.name} already."
+    }
+  }
+
+  # A tool of a kind the background lets the character choose: a
+  # soldier's gaming set
+  step "background_tool" {
+    kind  = "choose"
+    label = "Tool"
+    short = "Your background gives a tool to choose: ${default(self.background.TOOL_KIND, "")}."
+    when  = default(self.background.TOOL_KIND, "") != ""
+    from  = tool
+    to    = self.tools
+    min   = 1
+    max   = 1
+    where = this.option.KIND == self.background.TOOL_KIND
+  }
+
+  # A tool the class and background both give is had once, and another
+  # chosen in its place: a rogue criminal's thieves' tools
+  step "class_tools" {
+    kind      = "choose"
+    label     = "Class tools"
+    short     = "Your class trains you with tools of your choice. Choose ${class_of(self).TOOL_CHOICES}: ${join(class_of(self).TOOL_KINDS, " or ")}."
+    when      = default(class_of(self).TOOL_CHOICES, 0) > 0
+    from      = tool
+    to        = self.tools
+    min       = class_of(self).TOOL_CHOICES
+    max       = class_of(self).TOOL_CHOICES
+    filter_by = this.option.KIND
+    where     = contains(class_of(self).TOOL_KINDS, this.option.KIND) && !has_tool(self, this.option)
+  }
+  step "other_tools" {
+    kind      = "choose"
+    label     = "Other tools"
+    short     = "Your class and background both give ${join(doubled_tools(self), " and ")}. Choose ${length(doubled_tools(self)) == 1 ? "another tool" : "${length(doubled_tools(self))} other tools"} in place."
+    when      = length(doubled_tools(self)) > 0
+    from      = tool
+    to        = self.tools
+    min       = length(doubled_tools(self))
+    max       = length(doubled_tools(self))
+    filter_by = this.option.KIND
+    where     = !has_tool(self, this.option)
+  }
+
+  step "style" {
+    kind  = "choose"
+    label = "Fighting style"
+    short = "Choose one."
+    when  = class_of(self).KEY == "fighter"
+    from  = fighting_style
+    to    = self.style
+    min   = 1
+    max   = 1
+    where = this.option.CLASS == ""
+  }
+
+  step "expertise" {
+    kind  = "choose"
+    label = "Expertise"
+    short = "Choose two of your skills: you add twice your proficiency to them."
+    when  = class_of(self).KEY == "rogue"
+    from  = skill
+    to    = self.expert
+    min   = 2
+    max   = 2
+    where = this.option.SKILL != "Thieves' tools" && proficient(self, this.option.SKILL)
+  }
+
+  # A rogue's Thieves' Cant: the cant, and one more language of any kind
+  step "rogue_language" {
+    kind  = "choose"
+    label = "Thieves' Cant"
+    short = "You know Thieves' Cant. Choose one more language, standard or rare."
+    when  = class_of(self).KEY == "rogue"
+    from  = language
+    to    = self.languages
+    min   = 1
+    max   = 1
+    where = this.option.name != "Common" && this.option.name != "Thieves' Cant"
+
+    require {
+      condition = !knows_language(self, this.option)
+      reason    = "You know ${this.option.name} already."
+    }
+  }
+
+  # A cleric's Divine Order
+  step "divine_order" {
+    kind   = "choose"
+    label  = "Divine order"
+    short  = "Protector, for battle, or Thaumaturge, for a cantrip more and lore."
+    when   = class_of(self).KEY == "cleric"
+    from   = divine_order
+    source = class_of(self)
+    min    = 1
+    max    = 1
+  }
+
+  # Spells, chosen from the class, which they then say they came from.
+  # Counts read the abilities as finishing will leave them
+  step "primal_order" {
+    kind   = "choose"
+    label  = "Primal order"
+    short  = "Magician, for a cantrip more and lore, or Warden, for battle."
+    when   = class_of(self).KEY == "druid"
+    from   = primal_order
+    source = class_of(self)
+    min    = 1
+    max    = 1
+  }
+  step "cantrips" {
+    kind   = "choose"
+    label  = "Cantrips"
+    short  = "Choose ${class_cantrips(self)}."
+    help   = "Cantrips are small spells you can cast as often as you like, with no spell slot. Those which make an attack are how a caster fights. A Thaumaturge or a Magician knows one more. One you know already, from your species or another choice, is not offered again."
+    when   = class_cantrips(self) > 0
+    from   = cantrip
+    source = class_of(self)
+    min    = class_cantrips(self)
+    max    = class_cantrips(self)
+    where  = on_list(this.option, class_of(self).KEY) && !knows(self, this.option)
+  }
+
+  step "spellbook" {
+    kind   = "choose"
+    label  = "Spellbook"
+    short  = "Choose six 1st level spells."
+    help   = "A wizard learns spells by copying them into a spellbook, and prepares some of them each day."
+    when   = class_of(self).KEY == "wizard"
+    from   = spell
+    source = class_of(self)
+    min    = 6
+    max    = 6
+    where  = on_list(this.option, "wizard") && this.option.SPELL_LEVEL == 1
+  }
+
+  step "wizard_prepared" {
+    kind  = "choose"
+    label = "Prepared spells"
+    short = "Choose four of your spellbook to prepare: those are the spells you can cast. The rest wait in your book."
+    help  = "You change which after a long rest. A spell always prepared, such as one from Magic Initiate, is besides these four."
+    when  = class_of(self).KEY == "wizard"
+    from  = spell
+    ready = true
+    min   = 4
+    max   = 4
+  }
+
+  # A warlock's Eldritch Invocations, of 1st level
+  step "invocations" {
+    kind   = "choose"
+    label  = "Eldritch Invocations"
+    short  = "Choose ${table.warlock[1].INVOCATIONS}."
+    when   = default(class_of(self).KEY, "") == "warlock"
+    from   = invocation
+    source = class_of(self)
+    min    = table.warlock[1].INVOCATIONS
+    max    = table.warlock[1].INVOCATIONS
+    where  = this.option.MIN_LEVEL <= 1
+  }
+
+  # A cleric or druid knows the whole list, with nothing to choose, and
+  # prepares some each day
+  step "cleric_spells" {
+    kind   = "choose"
+    label  = "Spells of your class"
+    short  = "Every 1st level ${class_of(self).KEY} spell."
+    when   = knows_whole_list(class_of(self).KEY)
+    from   = spell
+    source = class_of(self)
+    all    = true
+    where  = on_list(this.option, class_of(self).KEY) && this.option.SPELL_LEVEL == 1
+  }
+
+  step "prepared" {
+    kind  = "choose"
+    label = "Prepared spells"
+    short = "Choose ${class_prepared(self)} to prepare."
+    help  = "You know every 1st level spell of your class, and prepare ${class_prepared(self)} at 1st level. You change which after a long rest."
+    when  = knows_whole_list(class_of(self).KEY)
+    from  = spell
+    ready = true
+    min   = class_prepared(self)
+    max   = class_prepared(self)
+  }
+
+  # A bard, sorcerer, warlock, paladin or ranger learns the spells it
+  # prepares, from its class's list, all ready
+  step "known_spells" {
+    kind   = "choose"
+    label  = "Spells"
+    short  = "Choose ${class_prepared(self)} 1st level ${class_of(self).KEY} spells."
+    help   = "You prepare them all. As you gain levels you learn more, of the levels you can cast."
+    when   = learns_spells(default(class_of(self).KEY, ""))
+    from   = spell
+    source = class_of(self)
+    ready  = true
+    min    = class_prepared(self)
+    max    = class_prepared(self)
+    where  = on_list(this.option, class_of(self).KEY) && this.option.SPELL_LEVEL == 1
+  }
+
+  # Magic Initiate's spells, from the feat's list, which they then say they
+  # came from, and are cast with the feat's ability
+  step "initiate_cantrips" {
+    kind   = "choose"
+    label  = "Magic Initiate cantrips"
+    short  = "Your background's feat, Magic Initiate, gives two more cantrips: choose two from the ${default(self.origin_feat.LIST_NAME, "")} list."
+    when   = default(self.origin_feat.LIST, "") != ""
+    from   = cantrip
+    source = self.origin_feat
+    min    = 2
+    max    = 2
+    where  = on_list(this.option, self.origin_feat.LIST) && !knows(self, this.option)
+  }
+
+  step "initiate_spell" {
+    kind   = "choose"
+    label  = "Magic Initiate spell"
+    short  = "Magic Initiate also gives a 1st level spell, always prepared: choose one from the ${default(self.origin_feat.LIST_NAME, "")} list."
+    help   = "It does not count against the spells you prepare."
+    when   = default(self.origin_feat.LIST, "") != ""
+    from   = spell
+    source = self.origin_feat
+    ready  = true
+    min    = 1
+    max    = 1
+    where  = on_list(this.option, self.origin_feat.LIST) && this.option.SPELL_LEVEL == 1
+  }
+
+  step "versatile_cantrips" {
+    kind   = "choose"
+    label  = "Versatile: Magic Initiate cantrips"
+    short  = "Choose two ${default(self.versatile_feat.LIST_NAME, "")} cantrips."
+    when   = default(self.versatile_feat.LIST, "") != ""
+    from   = cantrip
+    source = self.versatile_feat
+    min    = 2
+    max    = 2
+    where  = on_list(this.option, self.versatile_feat.LIST) && !knows(self, this.option)
+  }
+
+  step "versatile_spell" {
+    kind   = "choose"
+    label  = "Versatile: Magic Initiate spell"
+    short  = "Choose a 1st level ${default(self.versatile_feat.LIST_NAME, "")} spell. It is always prepared."
+    help   = "It does not count against the spells you prepare."
+    when   = default(self.versatile_feat.LIST, "") != ""
+    from   = spell
+    source = self.versatile_feat
+    ready  = true
+    min    = 1
+    max    = 1
+    where  = on_list(this.option, self.versatile_feat.LIST) && this.option.SPELL_LEVEL == 1
+  }
+
+  # The class's kit, or its gold in place
+  step "class_kit" {
+    kind  = "choose"
+    label = "Class kit"
+    short = "Take a kit of your class's and the gold beside it, or ${default(class_of(self).GOLD, 0)} gp in its place."
+    help  = "What a kit gives is in your pack. Its weapons, armour and shield cost nothing to hold or wear."
+    when  = class_of(self) != null
+    from  = class_kit
+    to    = self.class_kit
+    min   = 1
+    max   = 1
+    where = this.option.CLASS == "" || this.option.CLASS == class_of(self).KEY
+  }
+
+  step "weapon" {
+    kind  = "choose"
+    label = "Weapon"
+    short = (class_kit(self) && length(self.class_kit.WEAPONS) > 0
+      ? (self.main_hand != null && contains(self.class_kit.WEAPONS, self.main_hand.name)
+        ? "Your kit's ${self.main_hand.name} is chosen and in your hand, at no cost. Leave it, choose another, or press it again to take it off."
+        : "Your kit's ${self.class_kit.WEAPONS[0]} is not in your hand. Press it to hold it, at no cost, or choose another, or none.")
+      : "Choose one for your hand, or none.")
+    help      = "A weapon your kit gives shows no price: it is yours already."
+    from      = plain_weapon
+    to        = self.main_hand
+    cost      = { gold = kit_weapons(self, this.option) > 0 ? 0 : this.option.COST }
+    filter_by = this.option.CATEGORY == "simple" ? "Simple" : "Martial"
+    where     = for_sale(this.option)
+    # The class's kit's first weapon is in hand, its armour worn and its
+    # shield on the arm, until the player chooses otherwise, so a kit is
+    # not left in the pack by pressing Next (A seventh play, 2, in
+    # docs/REVIEW_FIFTH_CREATION.md)
+    default = class_kit(self) && this.option.name == try(self.class_kit.WEAPONS[0], "")
+  }
+
+  # A second light weapon, for fighting with two
+  step "off_hand" {
+    kind  = "choose"
+    label = "Off hand"
+    short = "Choose a light weapon for your other hand, or none."
+    help  = "Fighting with two weapons, both light, you can attack with the second as a bonus action. A shield needs this hand."
+    when  = default(self.main_hand.LIGHT, false)
+    from  = plain_weapon
+    to    = self.off_hand
+    cost  = { gold = kit_weapons(self, this.option) > in_hands(self, this.option) ? 0 : this.option.COST }
+    where = for_sale(this.option) && this.option.LIGHT
+  }
+
+  # Carried, not held: a bow, javelins, a spare dagger
+  step "more_weapons" {
+    kind      = "choose"
+    label     = "More weapons"
+    short     = "Choose up to three more to carry, more than one of a kind if you like, such as javelins, or none."
+    help      = "These go in your pack. You draw one as you need it."
+    from      = plain_weapon
+    to        = self.pack
+    max       = 3
+    repeat    = true
+    cost      = { gold = this.option.COST }
+    filter_by = this.option.CATEGORY == "simple" ? "Simple" : "Martial"
+    where     = for_sale(this.option)
+  }
+
+  # Weapon Mastery: a fighter's three kinds of weapon, a rogue's two
+  step "masteries" {
+    kind  = "choose"
+    label = "Weapon mastery"
+    short = "Choose ${mastery_count_at_first(self)} kinds of weapon to master."
+    help  = "Attacks with a weapon you have mastered use its mastery property, such as Vex or Topple."
+    when  = mastery_count_at_first(self) > 0
+    from  = mastery
+    to    = self.masteries
+    min   = mastery_count_at_first(self)
+    max   = mastery_count_at_first(self)
+    where = mastery_allowed(self, this.option)
+  }
+
+  step "armour" {
+    kind  = "choose"
+    label = "Armour"
+    short = (class_of(self) != null && length(class_of(self).ARMOUR) == 0
+      ? "${class_of(self).name}s are not trained with armour, so none is offered: worn untrained, it gives Disadvantage on Strength and Dexterity tests and stops spellcasting${class_of(self).KEY == "monk" ? ", and a monk loses Unarmored Defense and Martial Arts" : ""}."
+      : (class_kit(self) && self.class_kit.ARMOUR != ""
+        ? (self.armour != null && self.armour.name == self.class_kit.ARMOUR
+          ? "Your kit's ${self.class_kit.ARMOUR} is chosen and worn, at no cost. Leave it, choose another, or press it again to take it off."
+          : "Your kit's ${self.class_kit.ARMOUR} is not worn. Press it to wear it, at no cost, or choose another, or none.")
+        : "Choose one, or none."))
+    from    = plain_armour
+    to      = self.armour
+    cost    = { gold = kit_armour(self, this.option) ? 0 : this.option.COST }
+    where   = for_sale(this.option)
+    default = kit_armour(self, this.option)
+
+    # A Protector's heavy armour and a Warden's medium count
+    require {
+      condition = class_of(self) == null || armour_trained(self, armour_kind(this.option))
+      reason    = length(class_of(self).ARMOUR) == 0 ? "${class_of(self).name}s are not trained with armour." : "${class_of(self).name}s are not trained in ${armour_kind(this.option)} armour."
+    }
+  }
+
+  # Not asked of a class with no training in shields, nor of one holding a
+  # weapon in each hand
+  step "shield" {
+    kind  = "choose"
+    label = "Shield"
+    short = (class_kit(self) && self.class_kit.SHIELD
+      ? (self.shield != null && is_a(self.shield, definition.shield)
+        ? "Your kit's shield is chosen and carried, at no cost. Leave it, choose another, or press it again to take it off."
+        : "Your kit's shield is not carried. Press a plain shield to carry it, at no cost, or choose another, or none.")
+      : "Choose one, or none.")
+    when    = (class_of(self) == null || class_of(self).SHIELDS) && off_weapon(self) == null
+    from    = shield
+    to      = self.shield
+    cost    = { gold = kit_shield(self, this.option) ? 0 : this.option.COST }
+    where   = for_sale(this.option)
+    default = kit_shield(self, this.option)
+
+    require {
+      condition = !default(self.main_hand.TWO_HANDED, false)
+      reason    = "Your ${self.main_hand.name} needs both hands."
+    }
+  }
+
+  step "gear" {
+    kind      = "choose"
+    label     = "Gear"
+    short     = "Choose up to ten things to carry besides, several of one if you like, such as arrows or torches, or none."
+    help      = "A pack holds what most adventurers need. Your class's and background's kits, if you took them, are in your pack already."
+    from      = gear
+    to        = self.pack
+    max       = 10
+    repeat    = true
+    cost      = { gold = this.option.COST }
+    filter_by = this.option.KIND
+    # A scenario's treasure is found, not bought
+    where = for_sale(this.option) && this.option.KIND != "Treasure" && !(background_kit(self) && contains(self.background.KIT, this.option.KEY))
+  }
+
+  # What the class's and background's kits give, put in the pack without
+  # asking, as many of each as they give
+  step "kit" {
+    kind  = "choose"
+    label = "Kit"
+    short = "What your class's and background's kits give."
+    from  = gear
+    to    = self.pack
+    all   = true
+    where = kit_gear(self, this.option) > 0
+    count = kit_gear(self, this.option)
+  }
+
+  # The weapons in the kits, but those already in a hand, which cost
+  # nothing there
+  step "kit_weapons" {
+    kind  = "choose"
+    label = "Kit weapons"
+    short = "The weapons in your class's and background's kits."
+    from  = plain_weapon
+    to    = self.pack
+    all   = true
+    where = kit_weapons(self, this.option) > in_hands(self, this.option)
+    count = kit_weapons(self, this.option) - in_hands(self, this.option)
+  }
+
+  # The kit's armour and shield, if not worn
+  step "kit_armour" {
+    kind  = "choose"
+    label = "Kit armour"
+    short = "The armour in your class's kit."
+    from  = plain_armour
+    to    = self.pack
+    all   = true
+    where = kit_armour(self, this.option) && (self.armour == null || self.armour.name != this.option.name)
+  }
+  step "kit_shield" {
+    kind  = "choose"
+    label = "Kit shield"
+    short = "The shield in your class's kit."
+    from  = shield
+    to    = self.pack
+    all   = true
+    where = kit_shield(self, this.option) && (self.shield == null || !is_a(self.shield, definition.shield))
+  }
+
+  # What the character looks like, a picture of what it has chosen (its
+  # class, species and background, from the game's own art, which a
+  # newcomer in no world may choose at once) or one of the player's own
+  # pictures, or later: a detail of SRD 5.2.1's Step 5, Fill in Details,
+  # which is the character's own (see A character's portrait in docs/engine/characters.md).
+  # Asked just before the backstory, near the end, as the player has made
+  # every choice it shows, and may leave it, as the backstory may be left
+  step "portrait" {
+    kind  = "picture"
+    label = "Portrait"
+    short = "What does your character look like? Choose a picture of your class, species or background, or one of your own. You may leave this for later."
+    help  = "It shows on your character's token, card and sheet in a world, and on its card in your library. The game's pictures are here to choose from now. Your own pictures can be added once you have joined a world, from Edit, or here if you have some already."
+    of    = concat(self.classes, [self.species], [self.background])
+  }
+
+  # The character's story before it began adventuring, the question SRD
+  # 5.2.1 asks of its origin, in the player's own words: several lines,
+  # with Markdown, as a note is, and left empty if they would rather. Asked
+  # last, as SRD 5.2.1's Step 5 fills in the details once every choice is
+  # made, so the story can draw on them, and a box to write in does not
+  # halt a newcomer half-way through the choices
+  step "backstory" {
+    kind       = "text"
+    label      = "Backstory"
+    short      = "How did your character spend the years leading up to a life of adventure? You may leave this for later."
+    help       = "In your own words: where they come from, who matters to them, and why they took up adventuring. Only you and your GM see it, and you can change it on the sheet's Notes page as you play."
+    attribute  = self.BACKSTORY
+    multiline  = true
+    max_length = 5000
+    required   = false
+  }
+
+  finish {
+    MOVE_LEFT       = self.TOP_SPEED
+    LEVEL           = 1
+    FIGHTER_LEVEL   = class_of(self).KEY == "fighter" ? 1 : 0
+    ROGUE_LEVEL     = class_of(self).KEY == "rogue" ? 1 : 0
+    WIZARD_LEVEL    = class_of(self).KEY == "wizard" ? 1 : 0
+    CLERIC_LEVEL    = class_of(self).KEY == "cleric" ? 1 : 0
+    BARBARIAN_LEVEL = class_of(self).KEY == "barbarian" ? 1 : 0
+    BARD_LEVEL      = class_of(self).KEY == "bard" ? 1 : 0
+    DRUID_LEVEL     = class_of(self).KEY == "druid" ? 1 : 0
+    MONK_LEVEL      = class_of(self).KEY == "monk" ? 1 : 0
+    PALADIN_LEVEL   = class_of(self).KEY == "paladin" ? 1 : 0
+    RANGER_LEVEL    = class_of(self).KEY == "ranger" ? 1 : 0
+    SORCERER_LEVEL  = class_of(self).KEY == "sorcerer" ? 1 : 0
+    WARLOCK_LEVEL   = class_of(self).KEY == "warlock" ? 1 : 0
+    HP_MAX          = first_hp(self)
+    HP              = first_hp(self)
+    HIT_D6          = class_of(self).HIT_DIE == 6 ? 1 : 0
+    HIT_D8          = class_of(self).HIT_DIE == 8 ? 1 : 0
+    HIT_D10         = class_of(self).HIT_DIE == 10 ? 1 : 0
+    HIT_D12         = class_of(self).HIT_DIE == 12 ? 1 : 0
+    SLOTS           = concat([class_of(self).SLOTS + (class_of(self).KEY == "warlock" ? pact_slots(1, 1) : 0)], [0, 0, 0, 0, 0, 0, 0, 0])
+    GOLD            = this.left.gold
+  }
+}
+
+# What an ability score is for, and what the background adds to it, as a
+# step giving the scores says it: "Armour class, finesse and ranged
+# attacks, Stealth. Your background adds 2."
+function "score_short" {
+  param "who" {}
+  param "ability" {
+    type = string
+  }
+
+  value = "${ability_use(param.ability)}${bg_bonus(param.who, param.ability) > 0 ? " Your background adds ${bg_bonus(param.who, param.ability)}." : ""}"
+}
+
+function "ability_use" {
+  param "ability" {
+    type = string
+  }
+
+  value = table.abilities[param.ability].USE
+}
+
+# For a step choosing which ability spells are cast with: the ability the
+# character's class casts with, where it casts, as advice
+function "casting_hint" {
+  param "who" {}
+
+  value = caster_class(param.who) == null ? "" : " A ${class_of(param.who).name} casts with ${ability_name(class_of(param.who).CASTING)}: choose it to use the same."
+}
+
+function "ability_name" {
+  param "ability" {
+    type = string
+  }
+
+  value = table.abilities[param.ability].NAME
+}
+
+# What a creature's background adds to one of its ability scores
+function "bg_bonus" {
+  param "who" {}
+  param "ability" {
+    type = string
+  }
+
+  value = switch(param.ability, {
+      STR = param.who.STR_BG
+      DEX = param.who.DEX_BG
+      CON = param.who.CON_BG
+      INT = param.who.INT_BG
+      WIS = param.who.WIS_BG
+      CHA = param.who.CHA_BG
+    }, null)
+}
+
+# Whether a character is trained in a skill already, other than by
+# choosing it here: by its background, or another step's choice. A step
+# checks what it chose as `this.option`, which is not counted
+function "has_skill" {
+  param "who" {}
+  param "skill" {}
+
+  value = (contains(default(param.who.background.SKILLS, []), param.skill.SKILL)
+    || any(param.who.trained, each.SKILL == param.skill.SKILL && each != param.skill))
+}
+
+# Whether a character knows a language already, other than by choosing it
+# here, likewise
+function "knows_language" {
+  param "who" {}
+  param "language" {}
+
+  value = contains([for l in param.who.languages : l.name if l != param.language], param.language.name)
+}
+
+# How many times a character has Skilled: from its background, and from
+# Versatile
+function "skilled_count" {
+  param "who" {}
+
+  value = (param.who.origin_feat.KEY == "skilled" ? 1 : 0) + (param.who.versatile_feat.KEY == "skilled" ? 1 : 0)
+}
+
+# Whether armour is the class's kit's, so wearing it costs nothing
+function "kit_armour" {
+  param "who" {}
+  param "armour" {}
+
+  value = class_kit(param.who) && param.who.class_kit.ARMOUR == param.armour.name
+}
+
+# Whether a shield is the class's kit's: a plain one, not a magic one
+function "kit_shield" {
+  param "who" {}
+  param "shield" {}
+
+  value = class_kit(param.who) && param.who.class_kit.SHIELD && is_a(param.shield, definition.shield)
+}
+
+# Whether the character takes its background's kit, not the gold
+function "background_kit" {
+  param "who" {}
+
+  value = param.who.background != null && param.who.kit_choice != null && !is_a(param.who.kit_choice, definition.background_gold)
+}
+
+# Hit points at 1st level: the class's whole hit die, with Constitution,
+# and a dwarf's toughness
+function "first_hp" {
+  param "who" {}
+
+  value = class_of(param.who).HIT_DIE + param.who.CON_MOD + default(param.who.species.HP_PER_LEVEL, 0)
+}
+
+# Cantrips a class knows at 1st level, by its table, and a Thaumaturge's
+# or a Magician's one more
+function "class_cantrips" {
+  param "who" {}
+
+  value = (default(caster_row(class_of(param.who).KEY, 1).CANTRIPS, 0) + (has_feature(param.who, definition.thaumaturge) ? 1 : 0)
+    + (has_feature(param.who, definition.magician) ? 1 : 0))
+}
+
+# How many spells a class prepares at 1st level
+function "class_prepared" {
+  param "who" {}
+
+  value = default(caster_row(default(class_of(param.who).KEY, ""), 1).PREPARED, 0)
+}
+
+# A class which knows every spell of its list, and prepares some: a
+# cleric's or druid's
+function "knows_whole_list" {
+  param "class" {}
+
+  value = contains(["cleric", "druid"], default(param.class, ""))
+}
+
+# A class which learns the spells it prepares, chosen from its list
+function "learns_spells" {
+  param "class" {
+    type = string
+  }
+
+  value = contains(["bard", "sorcerer", "warlock", "paladin", "ranger"], param.class)
+}
+
+# Kinds of weapon a class masters at 1st level
+function "mastery_count_at_first" {
+  param "who" {}
+
+  value = class_masteries(default(class_of(param.who).KEY, ""), 1)
+}
+
+# Where a class's scores best go, from SRD 5.2.1's Standard Array by Class,
+# for "Choose for me", or null with no class yet
+function "class_scores" {
+  param "who" {}
+
+  value = (class_of(param.who) == null || length(class_of(param.who).ARRAY) < 6 ? null : {
+      STR_BASE = class_of(param.who).ARRAY[0]
+      DEX_BASE = class_of(param.who).ARRAY[1]
+      CON_BASE = class_of(param.who).ARRAY[2]
+      INT_BASE = class_of(param.who).ARRAY[3]
+      WIS_BASE = class_of(param.who).ARRAY[4]
+      CHA_BASE = class_of(param.who).ARRAY[5]
+    })
+}
+
+# Rolled scores, highest first, where the class's array puts its highest:
+# the ability given 15 gets the best roll, the one given 8 the worst
+function "class_scores_rolled" {
+  param "who" {}
+
+  value = (class_of(param.who) == null || length(class_of(param.who).ARRAY) < 6 || length(default(param.who.ROLLED, [])) < 6 ? null : {
+      STR_BASE = param.who.ROLLED[index_of([15, 14, 13, 12, 10, 8], class_of(param.who).ARRAY[0])]
+      DEX_BASE = param.who.ROLLED[index_of([15, 14, 13, 12, 10, 8], class_of(param.who).ARRAY[1])]
+      CON_BASE = param.who.ROLLED[index_of([15, 14, 13, 12, 10, 8], class_of(param.who).ARRAY[2])]
+      INT_BASE = param.who.ROLLED[index_of([15, 14, 13, 12, 10, 8], class_of(param.who).ARRAY[3])]
+      WIS_BASE = param.who.ROLLED[index_of([15, 14, 13, 12, 10, 8], class_of(param.who).ARRAY[4])]
+      CHA_BASE = param.who.ROLLED[index_of([15, 14, 13, 12, 10, 8], class_of(param.who).ARRAY[5])]
+    })
+}

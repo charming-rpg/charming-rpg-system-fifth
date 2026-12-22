@@ -1,0 +1,283 @@
+# The party's treasure: what the GM gives the party as a whole, to be shared
+# out by its players later, as they choose. A scenario puts one in:
+#
+#   entity "treasure" {
+#     type = treasure
+#     name = "The party's treasure"
+#   }
+#
+# The GM's Give an item and Give gold put things in it as in a character's
+# pack (see toolbox.charmrpg), and each character of the party can take an item
+# from it, put one in, or share out its gold among the party, outside a
+# fight, and after the scenario has ended
+entity_type "treasure" {
+  extends = holder
+  # What the party holds together: the GM's Party tab shows it with the
+  # party's cards, and gives to it as to a character (see The whole party
+  # in PAGE.md)
+  party_store = true
+}
+
+# What it holds, on the Party tab beside the characters' cards: its gold,
+# and each item in it
+sheet "treasure" {
+  subject_type = treasure
+
+  card {
+    row "gold" {
+      label = "Gold"
+      value = coins(subject.GOLD)
+    }
+    list "items" {
+      label = "Items"
+      items = subject.pack
+    }
+  }
+
+  page "main" {
+    label = "Treasure"
+
+    group "held" {
+      label = "Held together"
+      form  = "card"
+    }
+  }
+}
+
+# Taken outside a fight, by a character of the party, as the treasure is
+# the party's
+function "can_share" {
+  param "who" {}
+
+  value = param.who.SIDE == "party" && !in_encounter(param.who) && !incapacitated(param.who)
+}
+
+action "take_treasure" {
+  label        = "Take ${input.item.name} from ${input.item.location.name}"
+  actor        = character
+  housekeeping = true
+  free         = true
+  takes        = 0
+  # Shared out after the end too, as treasure often is
+  after_end = true
+  when      = can_share(self)
+
+  input "item" {
+    select {
+      from  = item
+      where = is_a(each.location, entity_type.treasure)
+    }
+  }
+
+  message = "${self.name} takes ${input.item.name} from ${input.item.location.name}."
+
+  effect "move" {
+    entity = input.item
+    to     = self.pack
+  }
+}
+
+# Each item in the pack, put in the party's treasure: the first, as a
+# scenario has one
+action "stow_treasure" {
+  label        = "Put ${input.item.name} in the party's treasure"
+  actor        = character
+  housekeeping = true
+  free         = true
+  takes        = 0
+  # Shared out after the end too, as treasure often is
+  after_end = true
+  when      = can_share(self)
+
+  input "item" {
+    options = self.pack
+  }
+  input "treasure" {
+    label        = "Into"
+    option_label = each.name
+
+    select {
+      from  = treasure
+      limit = 1
+    }
+  }
+
+  message = "${self.name} puts ${input.item.name} in ${input.treasure.name}."
+
+  effect "move" {
+    entity = input.item
+    to     = input.treasure.pack
+  }
+}
+
+# Gold shared out evenly, in whole gold pieces, among those the player
+# chooses, the party's characters; what does not share evenly stays
+action "share_gold" {
+  label        = "Share out ${coins(input.treasure.GOLD)} from ${input.treasure.name}"
+  actor        = character
+  housekeeping = true
+  free         = true
+  takes        = 0
+  # Shared out after the end too, as treasure often is
+  after_end = true
+  when      = can_share(self)
+
+  input "treasure" {
+    select {
+      from  = treasure
+      where = each.GOLD > 0
+    }
+  }
+  input "sharers" {
+    label = "Who shares in it?"
+    min   = 1
+    max   = 12
+
+    select {
+      from  = character
+      where = each.SIDE == "party" && !has_status(each, status.dead)
+    }
+  }
+
+  let {
+    each_gets = floor(input.treasure.GOLD / length(input.sharers))
+  }
+
+  require {
+    condition = let.each_gets > 0
+    reason    = "There is not a gold piece each."
+  }
+
+  message = "${self.name} shares out ${input.treasure.name}'s gold: ${coins(let.each_gets)} each."
+
+  effect "change" {
+    for_each  = input.sharers
+    attribute = each.GOLD
+    by        = let.each_gets
+  }
+  effect "change" {
+    attribute = input.treasure.GOLD
+    by        = 0 - let.each_gets * length(input.sharers)
+  }
+}
+
+# Handing something on: an item from the pack to a creature within 5 feet,
+# an object interaction (see object interactions in doors.charmrpg). Who first, so each is offered by name,
+# then what
+action "give" {
+  label     = "Give something to ${input.to.name}${utilize_text(self)}"
+  actor     = character
+  free      = true
+  takes     = 0
+  after_end = true
+  when      = length(self.pack) > 0
+
+  costs {
+    INTERACTIONS = free_interaction(self) ? 1 : 0
+    ACTIONS      = utilize(self) ? 1 : 0
+  }
+  # Haste's action may be a Utilize action (see `hasted`)
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+  input "to" {
+    select {
+      from  = creature
+      where = each != self && in_range(self, each, 5) && !has_status(each, status.dead)
+    }
+  }
+  input "item" {
+    label   = "What?"
+    options = self.pack
+  }
+
+  message = "${self.name} gives ${input.item.name} to ${input.to.name}."
+
+  effect "move" {
+    entity = input.item
+    to     = input.to.pack
+  }
+}
+
+# A pack animal: a creature of the party which no seat plays, and is no
+# character, such as a mule bought in the village, which carries for the
+# party. The GM brings one over with Change side
+function "pack_animal" {
+  param "who" {}
+
+  value = param.who.SIDE == "party" && !is_a(param.who, entity_type.character) && seat_playing(param.who) == null
+}
+
+# Taking something back from a pack animal within reach, as giving it
+# something is Give
+action "take_from_animal" {
+  label     = "Take something from ${input.from.name}"
+  actor     = character
+  free      = true
+  takes     = 0
+  after_end = true
+  when      = can_share(self)
+
+  input "from" {
+    select {
+      from  = creature
+      where = pack_animal(each) && in_range(self, each, 5) && length(each.pack) > 0
+    }
+  }
+  input "item" {
+    label   = "What?"
+    options = input.from.pack
+  }
+
+  message = "${self.name} takes ${input.item.name} from ${input.from.name}."
+
+  effect "move" {
+    entity = input.item
+    to     = self.pack
+  }
+}
+
+# Taking something from one who has fallen, dead or Unconscious, within
+# reach: from the pack or a hand, an object interaction (see object
+# interactions in doors.charmrpg), as a key from the warden who carried it
+action "take_from_fallen" {
+  label = "Take something from ${input.from.name}${utilize_text(self)}"
+  actor = character
+  free  = true
+  takes = 0
+
+  input "from" {
+    select {
+      from  = creature
+      where = each != self && (has_status(each, status.dead) || has_status(each, status.unconscious)) && in_range(self, each, 5) && length(fallen_carries(each)) > 0
+    }
+  }
+  input "item" {
+    label   = "What?"
+    options = fallen_carries(input.from)
+  }
+
+  costs {
+    INTERACTIONS = free_interaction(self) ? 1 : 0
+    ACTIONS      = utilize(self) ? 1 : 0
+  }
+  # Haste's action may be a Utilize action (see `hasted`)
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+
+  message = "${self.name} takes ${input.item.name} from ${input.from.name}."
+
+  effect "move" {
+    entity = input.item
+    to     = self.pack
+  }
+}
+
+# What can be taken from one who has fallen: the pack, and what is in a
+# hand
+function "fallen_carries" {
+  param "who" {}
+
+  value = concat(compact([param.who.main_hand, off_weapon(param.who)]), param.who.pack)
+}

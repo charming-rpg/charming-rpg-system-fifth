@@ -1,0 +1,265 @@
+# Counterspell (SRD 5.2.1): "Casting Time: Reaction, which you take when you see
+# a creature within 60 feet of yourself casting a spell with Verbal, Somatic,
+# or Material components. ... The creature makes a Constitution saving throw.
+# On a failed save, the spell dissipates with no effect, and the action, Bonus
+# Action, or Reaction used to cast it is wasted. If that spell was cast with a
+# spell slot, the slot isn't expended."
+#
+# A spell is cast by an action which announces its start (its kind says so,
+# or a monster's spell action does), or by a reaction which does (Shield,
+# Hellish Rebuke, Counterspell itself), so a reaction on
+# engine.action_started answers it, and stop_act stops it, giving back its
+# slot and not its action (see Stopping an act in docs/dsl/rolls.md). A spell cast
+# without a slot, as a feat or a lineage gives it, spends its use all the
+# same, as only a slot is kept.
+
+# The creature who cast makes the save, against the DC of whoever countered
+event "counter_save" {
+  param "act" {}
+  param "dc" {
+    type = number
+  }
+  # Cast without a slot, so its use is spent all the same
+  param "free" {
+    type    = bool
+    default = false
+  }
+}
+
+# Whether an act is the casting of a spell, a character's or a monster's, by
+# an action or a reaction. A monster's acts which announce are those which
+# cast a spell, by the rules or left to the GM (monster_spells.charmrpg and
+# monster_cast), with the power they cast it by, which may cast several (a
+# priest's Divine Aid)
+function "casting_a_spell" {
+  param "origin" {}
+
+  value = (param.origin != null && (param.origin.kind == "action" || param.origin.kind == "reaction") && param.origin.source != null
+    && (is_a(param.origin.source, entity_type.spell) || is_a(param.origin.source, entity_type.cantrip)
+      || is_a(param.origin.source, entity_type.monster_power)))
+}
+
+function "counterspell_copies" {
+  param "who" {}
+
+  value = filter(abilities(param.who, entity_type.spell), each.definition == definition.counterspell)
+}
+
+# Whether a casting is one without a slot, from a feat or a lineage: its
+# "Which slot?" was "No slot", 0, as the act chose it
+function "cast_free" {
+  param "origin" {}
+  param "input" {}
+
+  value = (param.origin.source != null && is_a(param.origin.source, entity_type.spell)
+    && default(try(param.input.level, null), -1) == 0)
+}
+
+# Whether a casting is Subtle Spell's, "without any Verbal, Somatic, or
+# Material components" (SRD 5.2.1), which Counterspell cannot answer and Slow
+# does not slow, by the modifiers its act was taken with
+function "subtle_cast" {
+  param "input" {}
+
+  value = contains(default(try(param.input.with, null), []), "subtle_spell")
+}
+
+# Whether a casting has components to see: a monster's whose stat block says
+# "requiring no spell components" has none (`NO_COMPONENTS`), nor a spell cast
+# with Subtle Spell
+function "has_components" {
+  param "origin" {}
+  param "input" {}
+
+  value = (!subtle_cast(param.input) && !(is_a(param.origin.source, entity_type.monster_power) && param.origin.source.NO_COMPONENTS))
+}
+
+reaction "counterspell" {
+  actor = character
+  on    = engine.action_started
+  when  = (casting_a_spell(trigger.origin) && has_components(trigger.origin, trigger.input) && trigger.target != null && trigger.target != self
+    && in_range(self, trigger.target, 60) && can_see(self, trigger.target)
+    && can_cast(self) && is_ready(self, definition.counterspell) && hand_free(self))
+  # Its one component is Somatic, so it needs a hand free (SRD 5.2.1,
+  # Components: "A spellcaster must use at least one of their hands")
+  # Counterspell is a spell, so another Counterspell may answer it
+  announces = true
+  source    = min_by(counterspell_copies(self), copy_rank(each))
+
+  require {
+    condition = self.REACTIONS > 0 && length(cast_levels(self, 3, null)) > 0
+    reason    = "No reaction or spell slot of 3rd level or higher left."
+  }
+  costs {
+    REACTIONS = 1
+  }
+
+  # A slot of 3rd level or higher, as for any spell (SRD 5.2.1, Casting
+  # Spells: Spell Slots)
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, 3, null)
+    option_label = "Level ${each}"
+  }
+
+  label   = "Cast Counterspell on ${trigger.target.name}'s ${trigger.origin.source.name}?"
+  message = "${self.name} casts Counterspell at ${trigger.target.name}'s ${trigger.origin.source.name}."
+
+  effect "set" {
+    attribute = self.SLOTS
+    value     = [for r in table.spell_slots : self.SLOTS[r.LEVEL - 1] - (r.LEVEL == input.level ? 1 : 0)]
+  }
+  effect "emit" {
+    event  = counter_save
+    target = trigger.target
+    args {
+      act  = trigger.origin
+      dc   = spell_dc(self, casting(self, source))
+      free = cast_free(trigger.origin, trigger.input)
+    }
+  }
+}
+
+rule "counter_save" {
+  applies_to = creature
+  on         = counter_save
+  when       = !has_status(self, status.dead)
+
+  effect "save" "save" {
+    ability = "CON"
+    dc      = trigger.dc
+    spell   = true
+  }
+
+  message = "${self.name} ${call.save.held ? "resists" : "fails"}: ${call.save.said} against ${trigger.dc}. ${call.save.held ? "The spell goes off." : "The spell dissipates with no effect."}"
+
+  # The action is wasted, and the slot not spent (and the turn's one slot
+  # spell not used up); a use without a slot is spent
+  effect "stop_act" {
+    when   = !call.save.held
+    act    = trigger.act
+    refund = [SLOTS, SLOT_SPELL_LEFT]
+  }
+  effect "emit" {
+    when   = !call.save.held && trigger.free
+    event  = free_cast_countered
+    target = self
+    args {
+      spell = trigger.act.source
+    }
+  }
+}
+
+# A spell cast without a slot, countered, or failed as Slow may fail it: its
+# use is spent, as a feat's or a lineage's is kept by a character alone
+event "free_cast_countered" {
+  param "spell" {}
+}
+
+rule "free_cast_countered" {
+  applies_to = character
+  on         = free_cast_countered
+
+  effect "spent_initiate_cast" {
+    spell = trigger.spell
+  }
+}
+
+# The Protective Magic of a mage, an archmage or a lich (SRD 5.2.1: "The mage
+# casts Counterspell or Shield in response to the spell's trigger, using the
+# same spellcasting ability as Spellcasting"), which has uses a day. The DC is
+# the stat block's, in monster_spells.csv. Nobody plays a monster, so the rules
+# take it whenever it can, against a creature of another side
+function "protective_magic" {
+  param "who" {}
+
+  value = filter(abilities(param.who, entity_type.monster_power), length(counter_dcs(each)) > 0 && default(uses_left(each), 1) > 0)
+}
+
+function "counter_dcs" {
+  param "power" {}
+
+  value = [for r in table.monster_spells : r.DC if r.POWER == param.power.definition && r.SPELL == definition.counterspell]
+}
+
+reaction "monster_counterspell" {
+  actor    = monster
+  on       = engine.action_started
+  unplayed = true
+  when     = (casting_a_spell(trigger.origin) && has_components(trigger.origin, trigger.input) && trigger.target != null && trigger.target.SIDE != self.SIDE
+    && in_range(self, trigger.target, 60) && can_see(self, trigger.target)
+    && length(protective_magic(self)) > 0)
+  announces = true
+  source    = first(protective_magic(self))
+
+  require {
+    condition = self.REACTIONS > 0
+    reason    = "No reaction left."
+  }
+  costs {
+    REACTIONS = 1
+  }
+
+  label   = "Counterspell ${trigger.target.name}'s ${trigger.origin.source.name}?"
+  message = "${self.name} casts Counterspell at ${trigger.target.name}'s ${trigger.origin.source.name}."
+
+  effect "use" {
+    ability = source
+  }
+  effect "emit" {
+    event  = counter_save
+    target = trigger.target
+    args {
+      act  = trigger.origin
+      dc   = first(counter_dcs(source))
+      free = cast_free(trigger.origin, trigger.input)
+    }
+  }
+}
+
+# Shield by the same Protective Magic (SRD 5.2.1, Shield: "Casting Time:
+# Reaction, which you take when you are hit by an attack roll", "+5 bonus to
+# AC, including against the triggering attack"). As a character's Shield
+# does, it is decided again against the new AC, and the +5 lasts until the
+# start of the caster's next turn. A natural 20 always hits, so it is not
+# spent on one. It is a spell cast as a reaction, so a Counterspell may
+# answer it. The DC is the stat block's, as Counterspell's
+function "shield_powers" {
+  param "who" {}
+
+  value = filter(abilities(param.who, entity_type.monster_power), length([for r in table.monster_spells : r.DC if r.POWER == each.definition && r.SPELL == definition.shield_spell]) > 0 && default(uses_left(each), 1) > 0)
+}
+
+reaction "monster_shield" {
+  actor    = monster
+  actor_is = "rolled_against"
+  on       = engine.roll_resolved
+  rolls    = [attack]
+  unplayed = true
+  when     = (trigger.roll.succeeded && trigger.roll.natural < trigger.roll.roller.CRIT_ON
+    && !has_status(self, status.shielded) && length(shield_powers(self)) > 0)
+  announces = true
+  source    = first(shield_powers(self))
+
+  require {
+    condition = self.REACTIONS > 0
+    reason    = "No reaction left."
+  }
+  costs {
+    REACTIONS = 1
+  }
+
+  label   = "Cast Shield against ${trigger.roll.roller.name}'s hit of ${trigger.roll.total}, against AC ${self.AC} (+5 AC)?"
+  message = "${self.name} raises a shimmering barrier."
+
+  effect "use" {
+    ability = source
+  }
+  effect "status" {
+    status = shielded
+    target = self
+    params {
+      level = 1
+    }
+  }
+}

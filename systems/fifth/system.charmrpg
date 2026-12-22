@@ -1,0 +1,147 @@
+# Fifth: a game system compatible with fifth edition, for testing how much
+# of a big game system the DSL can express. It follows the System Reference
+# Document 5.2.1 (see PLAN.md for what it covers).
+#
+# This work includes material from the System Reference Document 5.2.1
+# (“SRD 5.2.1”) by Wizards of the Coast LLC, available at
+# https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the
+# Creative Commons Attribution 4.0 International License, available at
+# https://creativecommons.org/licenses/by/4.0/legalcode.
+#
+# What else is licensed, and where Fifth has gone outside SRD 5.2.1, is in
+# NOTICE.md and SRD_LICENCE.md. PLAN.md says what it covers
+# and where it differs.
+system "fifth" {
+  name        = "Fifth"
+  version     = "0.1.0"
+  kind        = "game"
+  description = "A game to play for months, compatible with fifth edition: twelve classes to 20th level, with their spells, the monsters and magic items, and a crypt to explore. Includes material from the System Reference Document 5.2.1 (CC-BY-4.0)."
+  # Every d20 test shows its dice in the Event Log: an attack, a check, a
+  # save, with the die not kept to Advantage or Disadvantage. So does
+  # Initiative, which has a tag of its own, and each roll of healing, a
+  # spell's, a potion's or Second Wind's, with what added to it and what
+  # halved it
+  log_rolls = [roll_tag.d20_test, roll_tag.healing, roll_tag.initiative]
+
+  time {
+    unit   = "round"
+    event  = round_passes
+    action = 1
+
+    larger "minute" { of = 10 }
+    larger "hour" { of = 60 }
+    larger "day" { of = 24 }
+  }
+
+  turns {
+    mode    = "encounter"
+    from    = creature
+    actions = 0
+    acts    = !has_status(self, status.dead)
+    # A neutral on the map, as a village standing by, is not ticked into a
+    # fight, though the GM may tick it
+    joins      = self.SIDE != "neutral"
+    event      = take_turn
+    group      = self.SIDE == "monsters" ? self.definition : null
+    difficulty = encounter_difficulty
+    # A monster's XP and challenge rating, and the party's XP budget, for
+    # the encounter builder
+    worth {
+      value  = "XP_VALUE"
+      rating = "CR"
+      budget = xp_budget
+      tiers  = ["Low", "Moderate", "High"]
+    }
+    roll "initiative" {
+      label = "initiative"
+      dice  = d20(this.flags)
+      tags  = [initiative]
+    }
+  }
+
+  space {
+    unit      = "foot"
+    units     = "feet"
+    diagonals = [1]
+    larger "mile" {
+      of = 5280
+    }
+    # The party shares what it sees, and so knows its own wherever they are
+    fog_group = self.SIDE
+
+    sense "sight" {
+      label = "Sight"
+      light = true
+    }
+    sense "darkvision" {
+      label = "Darkvision"
+    }
+  }
+}
+
+# Each round, outside turns too
+event "round_passes" {}
+
+# Each turn as it starts, as a fight ends, and each round outside turns:
+# what a budget which fills again each turn names (see An event heard as
+# several in docs/dsl/events.md)
+event "each_turn" {
+  on = [engine.turn_started, engine.encounter_ended, round_passes]
+}
+
+# A creature nobody plays takes its turn: the monsters' tactics
+event "take_turn" {}
+
+# Hit points lost, after resistances and temporary hit points
+# Hurt by one hit: what it took, the hit's parts, each with its tags, and
+# whether it was a critical hit (see A roll's parts in docs/dsl/rolls.md)
+event "hurt" {
+  param "amount" {
+    type = number
+  }
+  param "parts" {}
+  param "crit" {
+    type = bool
+  }
+}
+
+# An attack hit: for Sneak Attack, Divine Strike and the like. Sent to the
+# attacker
+event "hit" {
+  param "victim" {}
+  param "weapon" {}
+  param "crit" {
+    type = bool
+  }
+  param "advantage" {
+    type = bool
+  }
+}
+
+# A spell or effect which asks a save of each target: the target rolls
+# (see save_against in procedures.charmrpg)
+event "save_or_damage" {
+  param "ability" {
+    type = string
+  }
+  param "dc" {
+    type = number
+  }
+  param "amount" {
+    type = number
+  }
+  param "kind" {
+    type = string
+  }
+  param "half" {
+    type = bool
+  }
+  param "spell" {
+    type    = bool
+    default = false
+  }
+  param "halved_by" {
+    type    = string
+    default = ""
+  }
+}

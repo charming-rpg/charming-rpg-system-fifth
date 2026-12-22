@@ -1,0 +1,123 @@
+# The Greywater Fens: the land round Sesk's Hollow, a region of 3-mile hexes
+# for the party to travel (see Sites in docs/dsl/maps.md, and Travel in Fifth's
+# travel.charmrpg). Millford, the market town the party sets out from, is
+# in the south-west, on the road; the road runs into the forest's edge, and
+# beyond it the fen, where the hollow is found only as the party comes in
+# sight of it. A GM who starts the journey here brings the party onto the
+# region with Bring everyone here, which puts them at Millford
+map "greywater" {
+  type        = region
+  name        = "The Greywater Fens"
+  description = "Reed beds and black water to the north-east, a forest between, hills to the north-west, and the road from Millford through its fields."
+  grid        = "hex"
+  orientation = "flat"
+  columns     = 16
+  rows        = 12
+  scale       = 15840
+  ambient     = 2
+  fog         = "sight"
+  # A hex is 3 miles: a drag is a journey, which Travel's rules count, so it walks by them
+  free_move = false
+
+  tilesets = ["overland"]
+  base     = "grassland"
+
+  # Swamp: Slow at best, as Travel Terrain says
+  terrain "swamp" {
+    cells = [
+      point(9, -4), point(9, -3), point(9, -2), point(9, -1), point(9, 0), point(9, 1),
+      point(10, -5), point(10, -4), point(10, -3), point(10, -2), point(10, -1), point(10, 0),
+      point(11, -5), point(11, -4), point(11, -3), point(11, -2), point(11, -1), point(11, 0),
+      point(11, 1), point(11, 2), point(12, -6), point(12, -5), point(12, -4), point(12, -3),
+      point(12, -2), point(12, -1), point(12, 0), point(12, 1), point(13, -6), point(13, -5),
+      point(13, -4), point(13, -3), point(13, -2), point(13, -1), point(13, 0), point(13, 1),
+      point(14, -7), point(14, -6), point(14, -5), point(14, -4), point(14, -3), point(14, -2),
+      point(14, -1), point(14, 0), point(15, -7), point(15, -6), point(15, -5), point(15, -4),
+      point(15, -3), point(15, -2), point(15, -1), point(15, 0),
+    ]
+  }
+  ground "fen" {
+    cells = [
+      point(9, -4), point(9, -3), point(9, -2), point(9, -1), point(9, 0), point(9, 1),
+      point(10, -5), point(10, -4), point(10, -3), point(10, -2), point(10, -1), point(10, 0),
+      point(11, -5), point(11, -4), point(11, -3), point(11, -2), point(11, -1), point(11, 0),
+      point(11, 1), point(11, 2), point(12, -6), point(12, -5), point(12, -4), point(12, -3),
+      point(12, -2), point(12, -1), point(12, 0), point(12, 1), point(13, -6), point(13, -5),
+      point(13, -4), point(13, -3), point(13, -2), point(13, -1), point(13, 0), point(13, 1),
+      point(14, -7), point(14, -6), point(14, -5), point(14, -4), point(14, -3), point(14, -2),
+      point(14, -1), point(14, 0), point(15, -7), point(15, -6), point(15, -5), point(15, -4),
+      point(15, -3), point(15, -2), point(15, -1), point(15, 0),
+    ]
+  }
+  # Forest: Normal at best, but where the road runs
+  terrain "forest" {
+    cells = [
+      point(3, 0), point(3, 1), point(3, 2), point(3, 3), point(4, -1), point(4, 0),
+      point(4, 1), point(4, 2), point(5, -1), point(5, 0), point(5, 1), point(5, 2),
+      point(6, -2), point(6, -1), point(6, 0), point(6, 1), point(7, -2), point(7, -1),
+      point(7, 0), point(7, 1),
+    ]
+  }
+  # The woods, but where the road runs through them
+  ground "woodland" {
+    cells = [
+      point(3, 0), point(3, 1), point(3, 2), point(4, -1), point(4, 0), point(4, 1),
+      point(5, -1), point(5, 0), point(5, 2), point(6, -2), point(6, -1), point(6, 1),
+      point(7, -2), point(7, 0), point(7, 1),
+    ]
+  }
+  # The road from Millford, north and then through the forest to the
+  # swamp's edge, each hex beside the last: a step faster, so Fast through
+  # the forest, which is Normal at best without it (Good Roads)
+  terrain "road" {
+    cells = [
+      point(2, 7), point(2, 6), point(2, 5), point(2, 4), point(3, 3),
+      point(4, 2), point(5, 1), point(6, 0), point(7, -1), point(8, -2),
+    ]
+  }
+  ground "trails" {
+    cells = [
+      point(2, 7), point(2, 6), point(2, 5), point(2, 4), point(3, 3),
+      point(4, 2), point(5, 1), point(6, 0), point(7, -1), point(8, -2),
+    ]
+  }
+
+  # Hills in the north-west: Normal at best, as Travel Terrain says of Hill
+  terrain "hill" {
+    cells = [
+      point(0, 0), point(0, 1), point(0, 2), point(1, 0), point(1, 1), point(1, 2),
+      point(2, -1), point(2, 0), point(3, -1),
+    ]
+  }
+  ground "hills" {
+    cells = [
+      point(0, 0), point(0, 1), point(0, 2), point(1, 0), point(1, 1), point(1, 2),
+      point(2, -1), point(2, 0), point(3, -1),
+    ]
+  }
+  # Millford's fields, open country, so no terrain: Fast, as grassland is
+  ground "farmland" {
+    cells = [
+      point(0, 8), point(0, 9), point(1, 7), point(1, 8), point(1, 9), point(2, 8),
+      point(2, 9), point(3, 7), point(3, 8),
+    ]
+  }
+
+  # Brought here, the party stands at Millford
+  entry {
+    at = point(2, 8)
+  }
+
+  site "millford" {
+    at    = point(2, 8)
+    to    = entity.millford
+    icon  = "town"
+    note  = "Market on the last day of the week"
+    found = true
+  }
+  site "hollow" {
+    at   = point(12, -3)
+    to   = entity.fen
+    icon = "village"
+  }
+}

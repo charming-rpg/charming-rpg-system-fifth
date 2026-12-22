@@ -1,0 +1,437 @@
+# Flying, climbing and height (SRD 5.2.1, Speed, Fly Speed, Climb Speed,
+# Climbing, Flying, Hover and Falling). A map has no height of its own: a
+# creature has a `HEIGHT` in feet, which its token reads (see creatures.charmrpg),
+# so `distance`, `in_range` and `adjacent` count it, and a flyer 30 feet up is
+# out of reach of a goblin below it. Walls, sight and areas do not read
+# height: a wall is as high as the sky, and a Sphere or a Cone reaches up
+# and down as a column.
+#
+# One pool of movement. "If you have more than one speed, choose which one to
+# use when you move; you can switch between the speeds during your move.
+# Whenever you switch, subtract the distance already moved from the new
+# speed." So `MOVE_LEFT` is refilled to the top of a creature's speeds, and what
+# each speed has left is that speed less what has been moved, which is
+# the top speed less `MOVE_LEFT`: with a Speed of 30 and a Fly Speed of 40,
+# fly 10, walk 10, and fly 20 more. A creature with no special speed has
+# the top speed of its Speed, and nothing here changes what it did.
+
+# What a speed has left of the turn's movement: that speed less what has been
+# moved. Outside a fight there is no counting
+function "speed_left" {
+  param "who" {}
+  param "speed" {
+    type = number
+  }
+
+  value = in_encounter(param.who) ? max(0, param.speed - param.who.TOP_SPEED + param.who.MOVE_LEFT) : (param.speed > 0 ? 100000 : 0)
+}
+
+# A speed other than walking follows the walking Speed (SRD 5.2.1, Speed,
+# Changes to Your Speeds): "if your Speed is reduced to 0 and you have a Climb
+# Speed, your Climb Speed is also reduced to 0. Similarly, if your Speed is
+# halved and you have a Fly Speed, your Fly Speed is also halved", and one
+# which is increased or decreased by an amount changes by the same amount
+function "special_speed" {
+  param "who" {}
+  param "base" {
+    type = number
+  }
+
+  value = (param.base <= 0 || param.who.SPEED <= 0) ? 0 : (
+    param.who.SPEED <= natural_speed(param.who) ? floor(param.base * param.who.SPEED / natural_speed(param.who)) : param.base + param.who.SPEED - natural_speed(param.who))
+}
+
+# Its Speed with no spell or condition on it: the species', or its
+# lineage's if that changes it, or a monster's own; less 10 feet in armour too heavy
+# for its Strength, and what its class adds. In a beast's shape (Wild Shape), the
+# beast's own, its `SPEED_BASE` (which the status sets): its Speed replaces
+# the druid's, so what its other speeds follow is that
+function "natural_speed" {
+  param "who" {}
+
+  value = has_status(param.who, status.wild_shaped) ? param.who.SPEED_BASE : ((default(param.who.lineage.SPEED, 0) > 0 ? param.who.lineage.SPEED : default(param.who.species.SPEED, param.who.SPEED_BASE))
+    - (param.who.armour != null && param.who.STR < param.who.armour.STR_NEEDED ? 10 : 0) + class_speed(param.who))
+}
+
+# What a Dash adds to the movement: "If you have a special speed, such as a Fly
+# Speed or Swim Speed, you can use that speed instead of your Speed when you
+# take this action", the one it moves by now: its top speed while it is
+# off the ground
+function "dash_feet" {
+  param "who" {}
+
+  value = param.who.HEIGHT > 0 ? param.who.TOP_SPEED : param.who.SPEED
+}
+
+# How far apart two creatures are in height, in feet
+function "height_apart" {
+  param "a" {}
+  param "b" {}
+
+  value = max(param.a.HEIGHT - param.b.HEIGHT, param.b.HEIGHT - param.a.HEIGHT)
+}
+
+# Whether something is held up where it is: on the ground, or flying (and not
+# Incapacitated or Prone, unless it can hover: "While flying, you fall if
+# you have the Incapacitated or Prone condition or your Fly Speed is reduced to
+# 0. You can stay aloft in those circumstances if you can hover"), or
+# climbing
+function "held_up" {
+  param "who" {}
+
+  value = param.who.HEIGHT <= 0 || stays_aloft(param.who)
+}
+
+# Whether it would be held up off the ground, so one Prone on it is not
+# offered to fly or rise, only to fall again
+function "stays_aloft" {
+  param "who" {}
+
+  value = (param.who.CLIMB_SPEED > 0
+    || (param.who.FLY_SPEED > 0 && (param.who.HOVER > 0 || !(incapacitated(param.who) || has_status(param.who, status.prone)))))
+}
+
+# The heights an action to change height offers, in feet
+function "heights" {
+  value = [0, 5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120, 150, 200, 300]
+}
+
+# Flying: move by a route at its height, by the Fly Speed. Flying ignores
+# difficult ground, and a creature flies over those below it (see the `token`
+# of a creature)
+action "fly_along" {
+  label = in_encounter(self) ? "Fly (${speed_left(self, self.FLY_SPEED)} feet left)" : "Fly"
+  actor = creature
+  free  = true
+  takes = 0
+  when  = self.position != null && self.FLY_SPEED > 0 && speed_left(self, self.FLY_SPEED) > 0 && stays_aloft(self) && !is_a(self.map, entity_type.region)
+
+  input "route" {
+    path {
+      limit = in_encounter(self) ? speed_left(self, self.FLY_SPEED) : 100000
+      cost  = each.distance
+    }
+  }
+
+  effect "walk" {
+    when   = in_encounter(self)
+    entity = self
+    path   = input.route
+    spends = self.MOVE_LEFT
+    cost   = each.distance
+  }
+  effect "walk" {
+    when   = !in_encounter(self)
+    entity = self
+    path   = input.route
+    cost   = each.distance
+  }
+}
+
+# Climbing: move by a route along a surface, by the Climb Speed, "to
+# traverse a vertical surface without expending the extra movement normally
+# associated with climbing". A creature with none climbs by the walking Move,
+# and the extra foot for each foot is the GM's
+action "climb" {
+  label = in_encounter(self) ? "Climb (${speed_left(self, self.CLIMB_SPEED)} feet left)" : "Climb"
+  actor = creature
+  free  = true
+  takes = 0
+  when  = self.position != null && self.CLIMB_SPEED > 0 && speed_left(self, self.CLIMB_SPEED) > 0 && held_up(self) && !is_a(self.map, entity_type.region)
+
+  input "route" {
+    path {
+      limit = in_encounter(self) ? speed_left(self, self.CLIMB_SPEED) : 100000
+      cost  = step_cost(self, each)
+    }
+  }
+
+  effect "walk" {
+    when   = in_encounter(self)
+    entity = self
+    path   = input.route
+    spends = self.MOVE_LEFT
+    cost   = step_cost(self, each)
+  }
+  effect "walk" {
+    when   = !in_encounter(self)
+    entity = self
+    path   = input.route
+    cost   = step_cost(self, each)
+  }
+}
+
+# Rising, diving and climbing up or down: each foot of height costs a foot of
+# movement, by its Fly Speed, or else its Climb Speed
+action "change_height" {
+  label = input.height == null ? "Change height" : (input.height == 0 ? "Land" : (input.height > self.HEIGHT ? "Rise to ${input.height} feet" : "Drop to ${input.height} feet"))
+  actor = creature
+  free  = true
+  takes = 0
+  when  = self.position != null && (self.FLY_SPEED > 0 || self.CLIMB_SPEED > 0) && stays_aloft(self) && !is_a(self.map, entity_type.region)
+
+  input "height" {
+    label        = "How high?"
+    options      = filter(heights(), each != self.HEIGHT && max(each - self.HEIGHT, self.HEIGHT - each) <= max(speed_left(self, self.FLY_SPEED), speed_left(self, self.CLIMB_SPEED)))
+    option_label = each == 0 ? "Down to the ground" : "${each} feet up"
+  }
+
+  costs {
+    MOVE_LEFT = in_encounter(self) ? max(input.height - self.HEIGHT, self.HEIGHT - input.height) : 0
+  }
+
+  message = input.height > self.HEIGHT ? "${self.name} rises to ${input.height} feet." : (input.height == 0 ? "${self.name} lands." : "${self.name} drops to ${input.height} feet.")
+
+  effect "set" {
+    attribute = self.HEIGHT
+    value     = input.height
+  }
+}
+
+# Falling: "1d6 Bludgeoning damage at the end of the fall for every 10 feet it
+# fell, to a maximum of 20d6. When the creature lands, it has the Prone
+# condition unless it avoids taking any damage from the fall". It falls when
+# nothing holds it up: its Fly Speed goes (the spell ends, the wings are
+# gone), or it is Incapacitated or Prone and cannot hover
+rule "falls" {
+  applies_to = creature
+  becomes    = self.HEIGHT > 0 && !held_up(self)
+
+  message = "${self.name} falls ${self.HEIGHT} feet%{ if floor(self.HEIGHT / 10) > 0 }: ${call.landing.total} bludgeoning%{ endif }."
+
+  effect "deal" "landing" {
+    when   = floor(self.HEIGHT / 10) > 0
+    target = self
+    dice   = "${min(20, floor(self.HEIGHT / 10))}d6"
+    plus   = has_feature(self, definition.slow_fall) ? -5 * self.MONK_LEVEL : 0
+    kind   = "bludgeoning"
+  }
+  effect "status" {
+    when   = floor(self.HEIGHT / 10) > 0
+    status = prone
+    target = self
+  }
+  effect "set" {
+    attribute = self.HEIGHT
+    value     = 0
+  }
+}
+
+# Fly (SRD 5.2.1): "You touch a willing creature. For the duration, the target
+# gains a Fly Speed of 60 feet and can hover. When the spell ends, the target
+# falls if it is still aloft unless it can stop the fall." Concentration, up
+# to 10 minutes; one more creature for each slot level above 3
+status "flying" {
+  applies_to  = creature
+  label       = "Flying"
+  description = "Fly Speed of 60 feet, and it can hover, by ${source.name}'s Fly. If it is still aloft when the spell ends, it falls."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  final {
+    FLY_BASE = max(under.FLY_BASE, 60)
+    HOVER    = 1
+  }
+
+  # Movement already spent this turn counts against the new speed, so a
+  # fight's pool grows by what the Fly Speed adds to the top
+  on_start {
+    effect "change" {
+      when      = in_encounter(self)
+      attribute = self.MOVE_LEFT
+      by        = max(0, self.TOP_SPEED - max(self.SPEED, self.CLIMB_SPEED))
+    }
+  }
+  on_end {
+    effect "set" {
+      attribute = self.MOVE_LEFT
+      value     = min(self.MOVE_LEFT, self.TOP_SPEED)
+    }
+  }
+}
+
+action "fly" {
+  label   = "Fly${slot_text(input.level, source.SPELL_LEVEL)}${input.level != null && input.level > source.SPELL_LEVEL ? " (${input.level - source.SPELL_LEVEL} more ${input.level - source.SPELL_LEVEL == 1 ? "creature" : "creatures"})" : ""}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = fly
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = 5
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}${each > source.SPELL_LEVEL ? " (${each - source.SPELL_LEVEL} more ${each - source.SPELL_LEVEL == 1 ? "creature" : "creatures"})" : ""}"
+  }
+  input "who" {
+    label   = "Whom to touch?"
+    options = filter(allies_of(self), in_range(self, each, setting.range) && each.HP > 0)
+    max     = cast_at(input.level, source.SPELL_LEVEL)
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} gives ${join([for e in input.who : e.name], ", ")} the sky."
+
+  effect "status" {
+    status  = flying
+    targets = input.who
+    lasts   = 100
+    sustain = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Spider Climb (SRD 5.2.1): "Until the spell ends, one willing creature you
+# touch gains the ability to move up, down, and across vertical surfaces and
+# along ceilings, while leaving its hands free. The target also gains a Climb
+# Speed equal to its Speed." Concentration, up to 1 hour; one more creature for
+# each slot level above 2
+status "spider_climbing" {
+  applies_to  = creature
+  label       = "Spider Climb"
+  description = "Climb Speed equal to its Speed, by ${source.name}'s Spider Climb: it can move up, down and across vertical surfaces and along ceilings, with its hands free."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  final {
+    CLIMB_AS_SPEED = 1
+  }
+}
+
+action "spider_climb" {
+  label   = "Spider Climb${slot_text(input.level, source.SPELL_LEVEL)}${input.level != null && input.level > source.SPELL_LEVEL ? " (${input.level - source.SPELL_LEVEL} more ${input.level - source.SPELL_LEVEL == 1 ? "creature" : "creatures"})" : ""}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = spider_climb
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = 5
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}${each > source.SPELL_LEVEL ? " (${each - source.SPELL_LEVEL} more ${each - source.SPELL_LEVEL == 1 ? "creature" : "creatures"})" : ""}"
+  }
+  input "who" {
+    label   = "Whom to touch?"
+    options = filter(allies_of(self), in_range(self, each, setting.range) && each.HP > 0)
+    max     = cast_at(input.level, source.SPELL_LEVEL)
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} gives ${join([for e in input.who : e.name], ", ")} the grip of a spider."
+
+  effect "status" {
+    status  = spider_climbing
+    targets = input.who
+    lasts   = 600
+    sustain = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Draconic Flight (SRD 5.2.1, Dragonborn): "When you reach character level 5,
+# you can channel draconic magic to give yourself temporary flight. As a Bonus
+# Action, you sprout spectral wings on your back that last for 10 minutes or
+# until you retract the wings (no action required) or have the Incapacitated
+# condition. During that time, you have a Fly Speed equal to your Speed. Once
+# you use this trait, you can't use it again until you finish a Long Rest"
+status "draconic_wings" {
+  applies_to  = creature
+  label       = "Draconic wings"
+  description = "Spectral wings: a Fly Speed equal to its Speed, for 10 minutes, until it retracts them or is Incapacitated."
+  until       = incapacitated(self)
+
+  final {
+    FLY_AS_SPEED = 1
+  }
+
+  on_start {
+    effect "change" {
+      when      = in_encounter(self)
+      attribute = self.MOVE_LEFT
+      by        = max(0, self.TOP_SPEED - max(self.SPEED, self.CLIMB_SPEED))
+    }
+  }
+  on_end {
+    effect "set" {
+      attribute = self.MOVE_LEFT
+      value     = min(self.MOVE_LEFT, self.TOP_SPEED)
+    }
+  }
+}
+
+action "draconic_flight" {
+  label   = "Draconic Flight"
+  actor   = character
+  ability = draconic_flight
+  when    = self.LEVEL >= 5 && !has_status(self, status.draconic_wings)
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} sprouts spectral wings."
+
+  effect "status" {
+    status = draconic_wings
+    target = self
+    lasts  = 100
+  }
+}
+
+action "retract_wings" {
+  label = "Retract the wings"
+  actor = character
+  free  = true
+  takes = 0
+  when  = has_status(self, status.draconic_wings)
+
+  message = "${self.name} retracts the wings."
+
+  effect "end_status" {
+    status = draconic_wings
+    target = self
+  }
+}

@@ -1,0 +1,805 @@
+# What a player reads of a species, a spell, a feat or a background where
+# the character maker lists them, as cards (the place "option", see An
+# option drawn by its game's card in ENGINE.md): its facts first, as values,
+# then its text, which the page folds. Each sheet's page shows the same card,
+# where one is chosen on the GM's screen, but for a class's, which says all
+# its proficiencies.
+
+# A spell's line as SRD 5.2.1 heads it: "Level 1 Evocation (Sorcerer,
+# Wizard)", or "Evocation Cantrip (Sorcerer, Wizard)"
+function "school_name" {
+  param "school" {
+    type = string
+  }
+
+  value = switch(param.school, {
+      abjuration    = "Abjuration"
+      conjuration   = "Conjuration"
+      divination    = "Divination"
+      enchantment   = "Enchantment"
+      evocation     = "Evocation"
+      illusion      = "Illusion"
+      necromancy    = "Necromancy"
+      transmutation = "Transmutation"
+    }, param.school)
+}
+
+function "spell_classes" {
+  param "spell" {}
+
+  value = join([for c in sort_by(concat([param.spell.CLASS], param.spell.ALSO), each) : switch(c, {
+          bard     = "Bard"
+          cleric   = "Cleric"
+          druid    = "Druid"
+          paladin  = "Paladin"
+          ranger   = "Ranger"
+          sorcerer = "Sorcerer"
+          warlock  = "Warlock"
+          wizard   = "Wizard"
+        }, c)], ", ")
+}
+
+# A spell's components, with its material in brackets, as its header has
+# them: "V, S, M (a pinch of sand or rose petals)"
+function "spell_components" {
+  param "spell" {}
+
+  value = param.spell.MATERIAL != "" ? "${param.spell.COMPONENTS} (${param.spell.MATERIAL})" : param.spell.COMPONENTS
+}
+
+# The scores a general feat needs, "Strength or Dexterity 13+", and its
+# level, "Level 4+"
+function "feat_prerequisite" {
+  param "feat" {
+    type = general_feat
+  }
+
+  value = join(compact([
+        param.feat.MIN_LEVEL > 1 ? "Level ${param.feat.MIN_LEVEL}+" : null,
+        length(param.feat.NEEDS) > 0 ? "${join([for a in sort_by(param.feat.NEEDS, index_of(["STR", "DEX", "CON", "INT", "WIS", "CHA"], each)) : switch(a, {
+        STR = "Strength"
+        DEX = "Dexterity"
+        CON = "Constitution"
+        INT = "Intelligence"
+        WIS = "Wisdom"
+        CHA = "Charisma"
+        }, a)], " or ")} 13+" : null,
+      ]), ", ")
+}
+
+sheet "species" {
+  subject_type = species
+  theme        = "fifth"
+
+  card {
+    text "about" {
+      label = ""
+      value = subject.description
+    }
+    row "creature_type" {
+      label = "Creature type"
+      value = subject.CREATURE_TYPE
+    }
+    row "size" {
+      label = "Size"
+      value = join(subject.SIZES, " or ")
+    }
+    row "speed" {
+      label = "Speed"
+      value = "${subject.SPEED} feet"
+    }
+    row "darkvision" {
+      label = "Darkvision"
+      value = "${subject.DARKVISION} feet"
+      when  = subject.DARKVISION > 0
+    }
+    row "resistances" {
+      label = "Resistances"
+      value = join(subject.RESIST, ", ")
+      when  = length(subject.RESIST) > 0
+    }
+    chips "traits" {
+      label = "Traits"
+      items = subject.TRAITS
+      empty = ""
+    }
+  }
+
+  page "about" {
+    label = "Species"
+
+    group "about" {
+      label = "Species"
+      form  = "card"
+    }
+  }
+}
+
+sheet "spell" {
+  subject_type = spell
+  theme        = "fifth"
+
+  card {
+    text "line" {
+      label = ""
+      value = "*Level ${subject.SPELL_LEVEL} ${school_name(subject.SCHOOL)} (${spell_classes(subject)})*"
+    }
+    row "casting_time" {
+      label = "Casting time"
+      value = subject.CAST_TIME
+    }
+    row "range" {
+      label = "Range"
+      value = subject.SPELL_RANGE
+    }
+    row "components" {
+      label = "Components"
+      value = spell_components(subject)
+    }
+    row "duration" {
+      label = "Duration"
+      value = subject.DURATION
+    }
+    text "about" {
+      label = ""
+      value = subject.description
+    }
+  }
+
+  page "about" {
+    label = "Spell"
+
+    group "about" {
+      label = "Spell"
+      form  = "card"
+    }
+  }
+}
+
+sheet "cantrip" {
+  subject_type = cantrip
+  theme        = "fifth"
+
+  card {
+    text "line" {
+      label = ""
+      value = "*${school_name(subject.SCHOOL)} Cantrip (${spell_classes(subject)})*"
+    }
+    row "casting_time" {
+      label = "Casting time"
+      value = subject.CAST_TIME
+    }
+    row "range" {
+      label = "Range"
+      value = subject.SPELL_RANGE
+    }
+    row "components" {
+      label = "Components"
+      value = spell_components(subject)
+    }
+    row "duration" {
+      label = "Duration"
+      value = subject.DURATION
+    }
+    text "about" {
+      label = ""
+      value = subject.description
+    }
+  }
+
+  page "about" {
+    label = "Cantrip"
+
+    group "about" {
+      label = "Cantrip"
+      form  = "card"
+    }
+  }
+}
+
+# The background's kit or its gold, as the maker offers them: the kit says
+# what is in it, as a class's kit does in its description
+sheet "kit_choice" {
+  subject_type = kit_choice
+  theme        = "fifth"
+
+  card {
+    text "about" {
+      label = ""
+      value = subject.description
+    }
+    row "gives" {
+      label = "Gives"
+      value = viewer.background.KIT_TEXT
+      when  = place != null && place.name == "option" && subject.name == "The kit" && viewer.background != null && viewer.background.KIT_TEXT != ""
+    }
+  }
+
+  page "about" {
+    label = "Kit"
+
+    group "about" {
+      label = "Kit"
+      form  = "card"
+    }
+  }
+}
+
+sheet "origin_feat" {
+  subject_type = origin_feat
+  theme        = "fifth"
+
+  card {
+    text "line" {
+      label = ""
+      value = "*Origin Feat*"
+    }
+    text "about" {
+      label = ""
+      value = subject.BRIEF != "" ? "${subject.BRIEF}\n\n${subject.description}" : subject.description
+    }
+  }
+
+  page "about" {
+    label = "Feat"
+
+    group "about" {
+      label = "Feat"
+      form  = "card"
+    }
+  }
+}
+
+sheet "general_feat" {
+  subject_type = general_feat
+  theme        = "fifth"
+
+  card {
+    text "line" {
+      label = ""
+      value = feat_prerequisite(subject) != "" ? "*General Feat (Prerequisite: ${feat_prerequisite(subject)})*" : "*General Feat*"
+    }
+    row "repeatable" {
+      label = "Repeatable"
+      value = "Yes"
+      when  = subject.REPEATABLE
+    }
+    text "about" {
+      label = ""
+      value = subject.BRIEF != "" ? "${subject.BRIEF}\n\n${subject.description}" : subject.description
+    }
+  }
+
+  page "about" {
+    label = "Feat"
+
+    group "about" {
+      label = "Feat"
+      form  = "card"
+    }
+  }
+}
+
+sheet "background" {
+  subject_type = background
+  theme        = "fifth"
+
+  card {
+    row "abilities" {
+      label = "Ability scores"
+      value = abilities_named(subject.ABILITIES, ", ")
+    }
+    row "feat" {
+      label = "Feat"
+      value = subject.FEAT_NAME
+    }
+    row "skills" {
+      label = "Skills"
+      value = join(subject.SKILLS, " and ")
+    }
+    row "tool" {
+      label = "Tool"
+      value = subject.TOOL_KIND != "" ? "One kind of ${lower(subject.TOOL_KIND)}" : join(subject.TOOLS, ", ")
+    }
+    text "about" {
+      label = ""
+      value = subject.description
+    }
+  }
+
+  page "about" {
+    label = "Background"
+
+    group "about" {
+      label = "Background"
+      form  = "card"
+    }
+  }
+}
+
+# An item's line as SRD 5.2.1 heads a magic item: "Wondrous Item, Uncommon
+# (Requires Attunement by a Spellcaster)"; a mundane item has none
+# An item's cost, or its least where it comes in several kinds, as a Belt of
+# Giant Strength does: SRD 5.2.1 gives each kind its own, and the item's is
+# the least costly
+function "item_cost" {
+  param "item" {}
+
+  value = param.item.RARITY == "varies" ? "from ${coins(param.item.COST)}" : coins(param.item.COST)
+}
+
+function "rarity_name" {
+  param "rarity" {
+    type = string
+  }
+
+  value = switch(param.rarity, {
+      common    = "Common"
+      uncommon  = "Uncommon"
+      rare      = "Rare"
+      very_rare = "Very Rare"
+      legendary = "Legendary"
+      artifact  = "Artifact"
+      varies    = "Rarity Varies"
+    }, param.rarity == "very rare" ? "Very Rare" : param.rarity)
+}
+
+function "attunement_text" {
+  param "item" {
+    type = item
+  }
+
+  value = param.item.ATTUNEMENT ? (length(param.item.ATTUNE_BY) > 0 ? " (Requires Attunement by ${attuners_text(param.item)})" : " (Requires Attunement)") : ""
+}
+
+# A piece of gear as an item is drawn, with, in the maker's Gear step, what
+# the kits give already, which is priced all the same, as another may be
+# wanted (a spare of arrows)
+sheet "gear" {
+  subject_type = gear
+  theme        = "fifth"
+
+  card {
+    row "kit" {
+      label = "In your kit"
+      value = "${kit_gear(viewer, subject)} already, from your kit"
+      when  = place != null && place.name == "option" && kit_gear(viewer, subject) > 0
+    }
+    text "line" {
+      label = ""
+      value = "*${is_a(subject, entity_type.shield) ? "Armour (Shield)" : is_a(subject, entity_type.potion) ? "Potion" : (is_a(subject, entity_type.wondrous) && subject.CATEGORY == "wand" ? "Wand" : "Wondrous Item")}, ${rarity_name(subject.RARITY)}${attunement_text(subject)}*"
+      when  = subject.RARITY != ""
+    }
+    row "cost" {
+      label = "Cost"
+      value = item_cost(subject)
+      when  = subject.COST > 0 && (place == null || place.name != "option")
+    }
+    row "weight" {
+      label = "Weight"
+      value = "${subject.WEIGHT} lb."
+      when  = subject.WEIGHT > 0
+    }
+    row "charges" {
+      label = "Charges"
+      value = "${subject.CHARGES}"
+      when  = subject.CHARGES > 0
+    }
+    row "regains" {
+      label = "Regains"
+      value = subject.RECHARGE
+      when  = subject.RECHARGE != ""
+    }
+    row "cursed" {
+      label   = "Cursed"
+      value   = "Yes"
+      when    = subject.CURSED
+      visible = false
+    }
+    text "about" {
+      label = ""
+      value = subject.description
+    }
+  }
+
+  page "about" {
+    label = "Item"
+
+    group "about" {
+      label = "Item"
+      form  = "card"
+    }
+  }
+}
+
+sheet "item" {
+  subject_type = item
+  theme        = "fifth"
+
+  card {
+    text "line" {
+      label = ""
+      value = "*${is_a(subject, entity_type.shield) ? "Armour (Shield)" : is_a(subject, entity_type.potion) ? "Potion" : (is_a(subject, entity_type.wondrous) && subject.CATEGORY == "wand" ? "Wand" : "Wondrous Item")}, ${rarity_name(subject.RARITY)}${attunement_text(subject)}*"
+      when  = subject.RARITY != ""
+    }
+    row "cost" {
+      label = "Cost"
+      value = item_cost(subject)
+      when  = subject.COST > 0 && (place == null || place.name != "option")
+    }
+    row "weight" {
+      label = "Weight"
+      value = "${subject.WEIGHT} lb."
+      when  = subject.WEIGHT > 0
+    }
+    row "charges" {
+      label = "Charges"
+      value = "${subject.CHARGES}"
+      when  = subject.CHARGES > 0
+    }
+    row "regains" {
+      label = "Regains"
+      value = subject.RECHARGE
+      when  = subject.RECHARGE != ""
+    }
+    row "cursed" {
+      label   = "Cursed"
+      value   = "Yes"
+      when    = subject.CURSED
+      visible = false
+    }
+    text "about" {
+      label = ""
+      value = subject.description
+    }
+  }
+
+  page "about" {
+    label = "Item"
+
+    group "about" {
+      label = "Item"
+      form  = "card"
+    }
+  }
+}
+
+sheet "weapon" {
+  subject_type = weapon
+  theme        = "fifth"
+
+  card {
+    text "line" {
+      label = ""
+      value = "*Weapon (${weapon_kind(subject)}), ${rarity_name(subject.RARITY)}${attunement_text(subject)}*"
+      when  = subject.RARITY != ""
+    }
+    row "damage" {
+      label = "Damage"
+      value = subject.FLAT_DAMAGE > 0 ? "${subject.FLAT_DAMAGE} ${subject.DAMAGE_TYPE}" : "${dice(subject.DICE_COUNT, subject.DICE_SIDES)} ${subject.DAMAGE_TYPE}"
+    }
+    row "properties" {
+      label = "Properties"
+      value = weapon_properties(subject)
+      when  = weapon_properties(subject) != ""
+    }
+    row "bonus" {
+      label = "Magic bonus"
+      value = "+${subject.BONUS} to attack and damage rolls"
+      when  = subject.BONUS > 0
+    }
+    row "mastery" {
+      label = "Mastery"
+      value = subject.MASTERY
+      when  = subject.MASTERY != "None" && (place.name == "option" ? mastery_count_at_first(viewer) > 0 : true)
+    }
+    # In the character maker, a weapon the class is not trained with
+    # (SRD 5.2.1, a class's Weapon Proficiencies), as its Armour step says
+    # of armour: it can be held, with no proficiency bonus to hit
+    row "training" {
+      label = "Training"
+      value = "${class_of(viewer).name}s are not trained with it: no proficiency bonus to hit."
+      when  = place != null && place.name == "option" && !weapon_proficient(viewer, subject)
+    }
+    row "cost" {
+      label = "Cost"
+      value = item_cost(subject)
+      when  = subject.COST > 0 && (place == null || place.name != "option")
+    }
+    row "weight" {
+      label = "Weight"
+      value = "${subject.WEIGHT} lb."
+      when  = subject.WEIGHT > 0
+    }
+    row "charges" {
+      label = "Charges"
+      value = "${subject.CHARGES}"
+      when  = subject.CHARGES > 0
+    }
+    row "regains" {
+      label = "Regains"
+      value = subject.RECHARGE
+      when  = subject.RECHARGE != ""
+    }
+    row "cursed" {
+      label   = "Cursed"
+      value   = "Yes"
+      when    = subject.CURSED
+      visible = false
+    }
+    text "about" {
+      label = ""
+      value = subject.description
+      when  = subject.RARITY != ""
+    }
+  }
+
+  page "about" {
+    label = "Weapon"
+
+    group "about" {
+      label = "Weapon"
+      form  = "card"
+    }
+  }
+}
+
+sheet "armour" {
+  subject_type = armour
+  theme        = "fifth"
+
+  card {
+    text "line" {
+      label = ""
+      value = "*Armour, ${rarity_name(subject.RARITY)}${attunement_text(subject)}*"
+      when  = subject.RARITY != ""
+    }
+    row "kind" {
+      label = "Kind"
+      value = subject.MAX_DEX >= 99 ? "Light armour" : subject.MAX_DEX > 0 ? "Medium armour" : "Heavy armour"
+    }
+    row "ac" {
+      label = "Armour class"
+      value = "${subject.BASE_AC + subject.BONUS}${subject.MAX_DEX >= 99 ? " + Dex modifier" : subject.MAX_DEX > 0 ? " + Dex modifier (max ${subject.MAX_DEX})" : ""}"
+    }
+    row "strength" {
+      label = "Strength needed"
+      value = "${subject.STR_NEEDED}"
+      when  = subject.STR_NEEDED > 0
+    }
+    row "stealth" {
+      label = "Stealth"
+      value = "Disadvantage"
+      when  = subject.STEALTH_DISADVANTAGE
+    }
+    row "cost" {
+      label = "Cost"
+      value = item_cost(subject)
+      when  = subject.COST > 0 && (place == null || place.name != "option")
+    }
+    row "weight" {
+      label = "Weight"
+      value = "${subject.WEIGHT} lb."
+      when  = subject.WEIGHT > 0
+    }
+    row "charges" {
+      label = "Charges"
+      value = "${subject.CHARGES}"
+      when  = subject.CHARGES > 0
+    }
+    row "regains" {
+      label = "Regains"
+      value = subject.RECHARGE
+      when  = subject.RECHARGE != ""
+    }
+    row "cursed" {
+      label   = "Cursed"
+      value   = "Yes"
+      when    = subject.CURSED
+      visible = false
+    }
+    text "about" {
+      label = ""
+      value = subject.description
+      when  = subject.RARITY != ""
+    }
+  }
+
+  page "about" {
+    label = "Armour"
+
+    group "about" {
+      label = "Armour"
+      form  = "card"
+    }
+  }
+}
+
+sheet "magic_item" {
+  subject_type = magic_item
+  theme        = "fifth"
+
+  card {
+    text "line" {
+      label = ""
+      value = "*${switch(subject.CATEGORY, {
+      potion = "Potion"
+      ring   = "Ring"
+      rod    = "Rod"
+      scroll = "Scroll"
+      staff  = "Staff"
+      wand   = "Wand"
+      weapon = "Weapon"
+      }, "Wondrous Item")}, ${rarity_name(subject.RARITY)}${attunement_text(subject)}*"
+      when = subject.RARITY != ""
+    }
+    row "cost" {
+      label = "Cost"
+      value = item_cost(subject)
+      when  = subject.COST > 0 && (place == null || place.name != "option")
+    }
+    row "weight" {
+      label = "Weight"
+      value = "${subject.WEIGHT} lb."
+      when  = subject.WEIGHT > 0
+    }
+    row "charges" {
+      label = "Charges"
+      value = "${subject.CHARGES}"
+      when  = subject.CHARGES > 0
+    }
+    row "regains" {
+      label = "Regains"
+      value = subject.RECHARGE
+      when  = subject.RECHARGE != ""
+    }
+    row "cursed" {
+      label   = "Cursed"
+      value   = "Yes"
+      when    = subject.CURSED
+      visible = false
+    }
+    text "about" {
+      label = ""
+      value = subject.description
+    }
+  }
+
+  page "about" {
+    label = "Magic item"
+
+    group "about" {
+      label = "Magic item"
+      form  = "card"
+    }
+  }
+}
+
+# Abilities by name, in the order of the six, joined by `joint`:
+# "Strength and Constitution"
+function "abilities_named" {
+  param "abilities" {}
+  param "joint" {
+    type = string
+  }
+
+  value = join([for a in sort_by(param.abilities, index_of(["STR", "DEX", "CON", "INT", "WIS", "CHA"], each)) : ability_name(a)], param.joint)
+}
+
+# A class as SRD 5.2.1's Core Traits table gives it, its facts each a row,
+# under its description, Fifth's own line for a newcomer and what it gets
+# first, which is read before the table
+sheet "class" {
+  subject_type = class
+  theme        = "fifth"
+
+  card {
+    text "about" {
+      label = ""
+      value = subject.description
+    }
+    row "prime" {
+      label = "Primary ability"
+      value = abilities_named(subject.PRIME, subject.PRIME_ALL ? " and " : " or ")
+    }
+    row "hit_die" {
+      label = "Hit point die"
+      value = "d${subject.HIT_DIE} per level"
+    }
+    # A class taken after the character's first gives only some of its
+    # starting proficiencies (SRD 5.2.1, Multiclassing, Proficiencies), so
+    # the card in the character maker says which
+    row "later" {
+      label = "Taken later"
+      value = "Gives only some of its starting proficiencies"
+      when  = taken_later(viewer, subject)
+    }
+    row "saves" {
+      label = "Saving throws"
+      value = abilities_named(subject.SAVES, " and ")
+      when  = !taken_later(viewer, subject)
+    }
+    row "skills" {
+      label = "Skills"
+      value = "Choose ${taken_later(viewer, subject) ? subject.MULTI_SKILLS : subject.SKILL_COUNT}: ${join(subject.SKILL_FROM, ", ")}"
+      when  = !taken_later(viewer, subject) || subject.MULTI_SKILLS > 0
+    }
+    row "weapons" {
+      label = "Weapons"
+      value = join(sort_by(taken_later(viewer, subject) ? subject.MULTI_WEAPONS : subject.WEAPONS, index_of(["simple", "martial"], each)), " and ")
+      when  = !taken_later(viewer, subject) || length(subject.MULTI_WEAPONS) > 0
+    }
+    row "armour" {
+      label = "Armour"
+      value = (taken_later(viewer, subject) ? length(subject.MULTI_ARMOUR) > 0 || subject.MULTI_SHIELDS : length(subject.ARMOUR) > 0 || subject.SHIELDS) ? join(concat(sort_by(taken_later(viewer, subject) ? subject.MULTI_ARMOUR : subject.ARMOUR, index_of(["light", "medium", "heavy"], each)), (taken_later(viewer, subject) ? subject.MULTI_SHIELDS : subject.SHIELDS) ? ["shields"] : []), ", ") : "None"
+      when  = !taken_later(viewer, subject) || length(subject.MULTI_ARMOUR) > 0 || subject.MULTI_SHIELDS
+    }
+    row "tools" {
+      label = "Tools"
+      value = taken_later(viewer, subject) ? join(compact([subject.MULTI_TOOL != "" ? subject.MULTI_TOOL : null, subject.MULTI_TOOL_CHOICES > 0 ? "${subject.MULTI_TOOL_CHOICES} of ${join([for k in subject.TOOL_KINDS : lower(k)], " or ")}" : null]), ", ") : join(compact(concat(subject.TOOLS, [subject.TOOL_CHOICES > 0 ? "${subject.TOOL_CHOICES} of ${join([for k in subject.TOOL_KINDS : lower(k)], " or ")}" : null])), ", ")
+      when  = taken_later(viewer, subject) ? (subject.MULTI_TOOL != "" || subject.MULTI_TOOL_CHOICES > 0) : (length(subject.TOOLS) > 0 || subject.TOOL_CHOICES > 0)
+    }
+  }
+
+  page "about" {
+    label = "Class"
+
+    group "about" {
+      label = "Class"
+
+      text "about" {
+        label = ""
+        value = subject.description
+      }
+      row "prime" {
+        label = "Primary ability"
+        value = abilities_named(subject.PRIME, subject.PRIME_ALL ? " and " : " or ")
+      }
+      row "hit_die" {
+        label = "Hit point die"
+        value = "d${subject.HIT_DIE} per level"
+      }
+      row "saves" {
+        label = "Saving throws"
+        value = abilities_named(subject.SAVES, " and ")
+      }
+      row "skills" {
+        label = "Skills"
+        value = "Choose ${subject.SKILL_COUNT}: ${join(subject.SKILL_FROM, ", ")}"
+      }
+      row "weapons" {
+        label = "Weapons"
+        value = join(sort_by(subject.WEAPONS, index_of(["simple", "martial"], each)), " and ")
+      }
+      row "armour" {
+        label = "Armour"
+        value = length(subject.ARMOUR) > 0 || subject.SHIELDS ? join(concat(sort_by(subject.ARMOUR, index_of(["light", "medium", "heavy"], each)), subject.SHIELDS ? ["shields"] : []), ", ") : "None"
+      }
+      row "tools" {
+        label = "Tools"
+        value = join(compact(concat(subject.TOOLS, [subject.TOOL_CHOICES > 0 ? "${subject.TOOL_CHOICES} of ${join([for k in subject.TOOL_KINDS : lower(k)], " or ")}" : null])), ", ")
+        when  = length(subject.TOOLS) > 0 || subject.TOOL_CHOICES > 0
+      }
+    }
+  }
+}
+
+# A weapon's properties as SRD 5.2.1's weapon table writes them:
+# "finesse, light, thrown (20/60)"
+function "weapon_properties" {
+  param "weapon" {
+    type = weapon
+  }
+
+  value = join(compact([
+        param.weapon.AMMUNITION != "" ? "ammunition (${param.weapon.AMMUNITION}, ${param.weapon.RANGE}/${param.weapon.LONG_RANGE})" : null,
+        param.weapon.FINESSE ? "finesse" : null,
+        param.weapon.HEAVY ? "heavy" : null,
+        param.weapon.LIGHT ? "light" : null,
+        param.weapon.LOADING ? "loading" : null,
+        param.weapon.REACH > 5 ? "reach" : null,
+        param.weapon.THROWN ? "thrown (${param.weapon.RANGE}/${param.weapon.LONG_RANGE})" : null,
+        param.weapon.TWO_HANDED ? "two-handed" : null,
+        param.weapon.VERSATILE > 0 ? "versatile (1d${param.weapon.VERSATILE})" : null,
+      ]), ", ")
+}

@@ -1,0 +1,212 @@
+id,name,BASE_AC,MAX_DEX,STR_NEEDED,STEALTH_DISADVANTAGE,WEIGHT,COST,description,BONUS,ATTUNEMENT,RESISTS,ROLLS_RESISTANCE,GIVES,MAGIC,CHARGES,RECHARGE,CURSED,RARITY
+adamantine_armor_chain_shirt,Adamantine Armor (Chain shirt),13,2,,,20,450,"This suit of armor is reinforced with adamantine, one of the hardest substances in existence. While you’re wearing it, any Critical Hit against you becomes a normal hit.",,,,,adamantine_armour,true,,,,uncommon
+adamantine_armor_scale_mail,Adamantine Armor (Scale mail),14,2,,true,45,450,"This suit of armor is reinforced with adamantine, one of the hardest substances in existence. While you’re wearing it, any Critical Hit against you becomes a normal hit.",,,,,adamantine_armour,true,,,,uncommon
+adamantine_armor_breastplate,Adamantine Armor (Breastplate),14,2,,,20,800,"This suit of armor is reinforced with adamantine, one of the hardest substances in existence. While you’re wearing it, any Critical Hit against you becomes a normal hit.",,,,,adamantine_armour,true,,,,uncommon
+adamantine_armor_half_plate,Adamantine Armor (Half plate armour),15,2,,true,40,1150,"This suit of armor is reinforced with adamantine, one of the hardest substances in existence. While you’re wearing it, any Critical Hit against you becomes a normal hit.",,,,,adamantine_armour,true,,,,uncommon
+adamantine_armor_ring_mail,Adamantine Armor (Ring mail),14,0,,true,40,430,"This suit of armor is reinforced with adamantine, one of the hardest substances in existence. While you’re wearing it, any Critical Hit against you becomes a normal hit.",,,,,adamantine_armour,true,,,,uncommon
+adamantine_armor_chain_mail,Adamantine Armor (Chain mail),16,0,13,true,55,475,"This suit of armor is reinforced with adamantine, one of the hardest substances in existence. While you’re wearing it, any Critical Hit against you becomes a normal hit.",,,,,adamantine_armour,true,,,,uncommon
+adamantine_armor_splint,Adamantine Armor (Splint armour),17,0,15,true,60,600,"This suit of armor is reinforced with adamantine, one of the hardest substances in existence. While you’re wearing it, any Critical Hit against you becomes a normal hit.",,,,,adamantine_armour,true,,,,uncommon
+adamantine_armor_plate,Adamantine Armor (Plate armour),18,0,15,true,65,1900,"This suit of armor is reinforced with adamantine, one of the hardest substances in existence. While you’re wearing it, any Critical Hit against you becomes a normal hit.",,,,,adamantine_armour,true,,,,uncommon
+armor_of_invulnerability,Armor of Invulnerability,18,0,15,true,65,201500,"You have Resistance to Bludgeoning, Piercing, and Slashing damage while you wear this armor.
+
+**Metal Shell.** You can take a Magic action to give yourself Immunity to Bludgeoning, Piercing, and Slashing damage for 10 minutes or until you are no longer wearing the armor. Once this property is used, it can’t be used again until the next dawn.",,true,bludgeoning;piercing;slashing,,,true,,,,legendary
+armor_of_resistance_padded,Armor of Resistance (Padded armour),11,,,true,8,4005,"You have Resistance to one type of damage while you wear this armor. The GM chooses the type or determines it randomly by rolling on the following table.
+
+| 1d10 | Damage Type | 1d10 | Damage Type |
+|---|---|---|---|
+| 1 | Acid | 6 | Necrotic |
+| 2 | Cold | 7 | Poison |
+| 3 | Fire | 8 | Psychic |
+| 4 | Force | 9 | Radiant |
+| 5 | Lightning | 10 | Thunder |",,true,,true,,true,,,,rare
+armor_of_resistance_leather,Armor of Resistance (Leather armour),11,,,,10,4010,"You have Resistance to one type of damage while you wear this armor. The GM chooses the type or determines it randomly by rolling on the following table.
+
+| 1d10 | Damage Type | 1d10 | Damage Type |
+|---|---|---|---|
+| 1 | Acid | 6 | Necrotic |
+| 2 | Cold | 7 | Poison |
+| 3 | Fire | 8 | Psychic |
+| 4 | Force | 9 | Radiant |
+| 5 | Lightning | 10 | Thunder |",,true,,true,,true,,,,rare
+armor_of_resistance_studded_leather,Armor of Resistance (Studded leather armour),12,,,,13,4045,"You have Resistance to one type of damage while you wear this armor. The GM chooses the type or determines it randomly by rolling on the following table.
+
+| 1d10 | Damage Type | 1d10 | Damage Type |
+|---|---|---|---|
+| 1 | Acid | 6 | Necrotic |
+| 2 | Cold | 7 | Poison |
+| 3 | Fire | 8 | Psychic |
+| 4 | Force | 9 | Radiant |
+| 5 | Lightning | 10 | Thunder |",,true,,true,,true,,,,rare
+armor_of_resistance_hide,Armor of Resistance (Hide armour),12,2,,,12,4010,"You have Resistance to one type of damage while you wear this armor. The GM chooses the type or determines it randomly by rolling on the following table.
+
+| 1d10 | Damage Type | 1d10 | Damage Type |
+|---|---|---|---|
+| 1 | Acid | 6 | Necrotic |
+| 2 | Cold | 7 | Poison |
+| 3 | Fire | 8 | Psychic |
+| 4 | Force | 9 | Radiant |
+| 5 | Lightning | 10 | Thunder |",,true,,true,,true,,,,rare
+armor_of_resistance_chain_shirt,Armor of Resistance (Chain shirt),13,2,,,20,4050,"You have Resistance to one type of damage while you wear this armor. The GM chooses the type or determines it randomly by rolling on the following table.
+
+| 1d10 | Damage Type | 1d10 | Damage Type |
+|---|---|---|---|
+| 1 | Acid | 6 | Necrotic |
+| 2 | Cold | 7 | Poison |
+| 3 | Fire | 8 | Psychic |
+| 4 | Force | 9 | Radiant |
+| 5 | Lightning | 10 | Thunder |",,true,,true,,true,,,,rare
+armor_of_resistance_scale_mail,Armor of Resistance (Scale mail),14,2,,true,45,4050,"You have Resistance to one type of damage while you wear this armor. The GM chooses the type or determines it randomly by rolling on the following table.
+
+| 1d10 | Damage Type | 1d10 | Damage Type |
+|---|---|---|---|
+| 1 | Acid | 6 | Necrotic |
+| 2 | Cold | 7 | Poison |
+| 3 | Fire | 8 | Psychic |
+| 4 | Force | 9 | Radiant |
+| 5 | Lightning | 10 | Thunder |",,true,,true,,true,,,,rare
+armor_of_resistance_breastplate,Armor of Resistance (Breastplate),14,2,,,20,4400,"You have Resistance to one type of damage while you wear this armor. The GM chooses the type or determines it randomly by rolling on the following table.
+
+| 1d10 | Damage Type | 1d10 | Damage Type |
+|---|---|---|---|
+| 1 | Acid | 6 | Necrotic |
+| 2 | Cold | 7 | Poison |
+| 3 | Fire | 8 | Psychic |
+| 4 | Force | 9 | Radiant |
+| 5 | Lightning | 10 | Thunder |",,true,,true,,true,,,,rare
+armor_of_resistance_half_plate,Armor of Resistance (Half plate armour),15,2,,true,40,4750,"You have Resistance to one type of damage while you wear this armor. The GM chooses the type or determines it randomly by rolling on the following table.
+
+| 1d10 | Damage Type | 1d10 | Damage Type |
+|---|---|---|---|
+| 1 | Acid | 6 | Necrotic |
+| 2 | Cold | 7 | Poison |
+| 3 | Fire | 8 | Psychic |
+| 4 | Force | 9 | Radiant |
+| 5 | Lightning | 10 | Thunder |",,true,,true,,true,,,,rare
+armor_of_resistance_ring_mail,Armor of Resistance (Ring mail),14,0,,true,40,4030,"You have Resistance to one type of damage while you wear this armor. The GM chooses the type or determines it randomly by rolling on the following table.
+
+| 1d10 | Damage Type | 1d10 | Damage Type |
+|---|---|---|---|
+| 1 | Acid | 6 | Necrotic |
+| 2 | Cold | 7 | Poison |
+| 3 | Fire | 8 | Psychic |
+| 4 | Force | 9 | Radiant |
+| 5 | Lightning | 10 | Thunder |",,true,,true,,true,,,,rare
+armor_of_resistance_chain_mail,Armor of Resistance (Chain mail),16,0,13,true,55,4075,"You have Resistance to one type of damage while you wear this armor. The GM chooses the type or determines it randomly by rolling on the following table.
+
+| 1d10 | Damage Type | 1d10 | Damage Type |
+|---|---|---|---|
+| 1 | Acid | 6 | Necrotic |
+| 2 | Cold | 7 | Poison |
+| 3 | Fire | 8 | Psychic |
+| 4 | Force | 9 | Radiant |
+| 5 | Lightning | 10 | Thunder |",,true,,true,,true,,,,rare
+armor_of_resistance_splint,Armor of Resistance (Splint armour),17,0,15,true,60,4200,"You have Resistance to one type of damage while you wear this armor. The GM chooses the type or determines it randomly by rolling on the following table.
+
+| 1d10 | Damage Type | 1d10 | Damage Type |
+|---|---|---|---|
+| 1 | Acid | 6 | Necrotic |
+| 2 | Cold | 7 | Poison |
+| 3 | Fire | 8 | Psychic |
+| 4 | Force | 9 | Radiant |
+| 5 | Lightning | 10 | Thunder |",,true,,true,,true,,,,rare
+armor_of_resistance_plate,Armor of Resistance (Plate armour),18,0,15,true,65,5500,"You have Resistance to one type of damage while you wear this armor. The GM chooses the type or determines it randomly by rolling on the following table.
+
+| 1d10 | Damage Type | 1d10 | Damage Type |
+|---|---|---|---|
+| 1 | Acid | 6 | Necrotic |
+| 2 | Cold | 7 | Poison |
+| 3 | Fire | 8 | Psychic |
+| 4 | Force | 9 | Radiant |
+| 5 | Lightning | 10 | Thunder |",,true,,true,,true,,,,rare
+armor_of_vulnerability_padded,Armor of Vulnerability (Padded armour),11,,,true,8,4005,"While wearing this armor, you have Resistance to one of the following damage types: Bludgeoning, Piercing, or Slashing. The GM chooses the type or determines it randomly.
+
+**Curse.** This armor is cursed, a fact that is revealed only when the Identify spell is cast on the armor or you attune to it. Attuning to the armor curses you until you are targeted by a Remove Curse spell or similar magic; removing the armor fails to end the curse. While cursed, you have Vulnerability to two of the three damage types associated with the armor (not the one to which it grants Resistance).",,true,,,,true,,,true,rare
+armor_of_vulnerability_leather,Armor of Vulnerability (Leather armour),11,,,,10,4010,"While wearing this armor, you have Resistance to one of the following damage types: Bludgeoning, Piercing, or Slashing. The GM chooses the type or determines it randomly.
+
+**Curse.** This armor is cursed, a fact that is revealed only when the Identify spell is cast on the armor or you attune to it. Attuning to the armor curses you until you are targeted by a Remove Curse spell or similar magic; removing the armor fails to end the curse. While cursed, you have Vulnerability to two of the three damage types associated with the armor (not the one to which it grants Resistance).",,true,,,,true,,,true,rare
+armor_of_vulnerability_studded_leather,Armor of Vulnerability (Studded leather armour),12,,,,13,4045,"While wearing this armor, you have Resistance to one of the following damage types: Bludgeoning, Piercing, or Slashing. The GM chooses the type or determines it randomly.
+
+**Curse.** This armor is cursed, a fact that is revealed only when the Identify spell is cast on the armor or you attune to it. Attuning to the armor curses you until you are targeted by a Remove Curse spell or similar magic; removing the armor fails to end the curse. While cursed, you have Vulnerability to two of the three damage types associated with the armor (not the one to which it grants Resistance).",,true,,,,true,,,true,rare
+armor_of_vulnerability_hide,Armor of Vulnerability (Hide armour),12,2,,,12,4010,"While wearing this armor, you have Resistance to one of the following damage types: Bludgeoning, Piercing, or Slashing. The GM chooses the type or determines it randomly.
+
+**Curse.** This armor is cursed, a fact that is revealed only when the Identify spell is cast on the armor or you attune to it. Attuning to the armor curses you until you are targeted by a Remove Curse spell or similar magic; removing the armor fails to end the curse. While cursed, you have Vulnerability to two of the three damage types associated with the armor (not the one to which it grants Resistance).",,true,,,,true,,,true,rare
+armor_of_vulnerability_chain_shirt,Armor of Vulnerability (Chain shirt),13,2,,,20,4050,"While wearing this armor, you have Resistance to one of the following damage types: Bludgeoning, Piercing, or Slashing. The GM chooses the type or determines it randomly.
+
+**Curse.** This armor is cursed, a fact that is revealed only when the Identify spell is cast on the armor or you attune to it. Attuning to the armor curses you until you are targeted by a Remove Curse spell or similar magic; removing the armor fails to end the curse. While cursed, you have Vulnerability to two of the three damage types associated with the armor (not the one to which it grants Resistance).",,true,,,,true,,,true,rare
+armor_of_vulnerability_scale_mail,Armor of Vulnerability (Scale mail),14,2,,true,45,4050,"While wearing this armor, you have Resistance to one of the following damage types: Bludgeoning, Piercing, or Slashing. The GM chooses the type or determines it randomly.
+
+**Curse.** This armor is cursed, a fact that is revealed only when the Identify spell is cast on the armor or you attune to it. Attuning to the armor curses you until you are targeted by a Remove Curse spell or similar magic; removing the armor fails to end the curse. While cursed, you have Vulnerability to two of the three damage types associated with the armor (not the one to which it grants Resistance).",,true,,,,true,,,true,rare
+armor_of_vulnerability_breastplate,Armor of Vulnerability (Breastplate),14,2,,,20,4400,"While wearing this armor, you have Resistance to one of the following damage types: Bludgeoning, Piercing, or Slashing. The GM chooses the type or determines it randomly.
+
+**Curse.** This armor is cursed, a fact that is revealed only when the Identify spell is cast on the armor or you attune to it. Attuning to the armor curses you until you are targeted by a Remove Curse spell or similar magic; removing the armor fails to end the curse. While cursed, you have Vulnerability to two of the three damage types associated with the armor (not the one to which it grants Resistance).",,true,,,,true,,,true,rare
+armor_of_vulnerability_half_plate,Armor of Vulnerability (Half plate armour),15,2,,true,40,4750,"While wearing this armor, you have Resistance to one of the following damage types: Bludgeoning, Piercing, or Slashing. The GM chooses the type or determines it randomly.
+
+**Curse.** This armor is cursed, a fact that is revealed only when the Identify spell is cast on the armor or you attune to it. Attuning to the armor curses you until you are targeted by a Remove Curse spell or similar magic; removing the armor fails to end the curse. While cursed, you have Vulnerability to two of the three damage types associated with the armor (not the one to which it grants Resistance).",,true,,,,true,,,true,rare
+armor_of_vulnerability_ring_mail,Armor of Vulnerability (Ring mail),14,0,,true,40,4030,"While wearing this armor, you have Resistance to one of the following damage types: Bludgeoning, Piercing, or Slashing. The GM chooses the type or determines it randomly.
+
+**Curse.** This armor is cursed, a fact that is revealed only when the Identify spell is cast on the armor or you attune to it. Attuning to the armor curses you until you are targeted by a Remove Curse spell or similar magic; removing the armor fails to end the curse. While cursed, you have Vulnerability to two of the three damage types associated with the armor (not the one to which it grants Resistance).",,true,,,,true,,,true,rare
+armor_of_vulnerability_chain_mail,Armor of Vulnerability (Chain mail),16,0,13,true,55,4075,"While wearing this armor, you have Resistance to one of the following damage types: Bludgeoning, Piercing, or Slashing. The GM chooses the type or determines it randomly.
+
+**Curse.** This armor is cursed, a fact that is revealed only when the Identify spell is cast on the armor or you attune to it. Attuning to the armor curses you until you are targeted by a Remove Curse spell or similar magic; removing the armor fails to end the curse. While cursed, you have Vulnerability to two of the three damage types associated with the armor (not the one to which it grants Resistance).",,true,,,,true,,,true,rare
+armor_of_vulnerability_splint,Armor of Vulnerability (Splint armour),17,0,15,true,60,4200,"While wearing this armor, you have Resistance to one of the following damage types: Bludgeoning, Piercing, or Slashing. The GM chooses the type or determines it randomly.
+
+**Curse.** This armor is cursed, a fact that is revealed only when the Identify spell is cast on the armor or you attune to it. Attuning to the armor curses you until you are targeted by a Remove Curse spell or similar magic; removing the armor fails to end the curse. While cursed, you have Vulnerability to two of the three damage types associated with the armor (not the one to which it grants Resistance).",,true,,,,true,,,true,rare
+armor_of_vulnerability_plate,Armor of Vulnerability (Plate armour),18,0,15,true,65,5500,"While wearing this armor, you have Resistance to one of the following damage types: Bludgeoning, Piercing, or Slashing. The GM chooses the type or determines it randomly.
+
+**Curse.** This armor is cursed, a fact that is revealed only when the Identify spell is cast on the armor or you attune to it. Attuning to the armor curses you until you are targeted by a Remove Curse spell or similar magic; removing the armor fails to end the curse. While cursed, you have Vulnerability to two of the three damage types associated with the armor (not the one to which it grants Resistance).",,true,,,,true,,,true,rare
+demon_armor_padded,Demon Armor (Padded armour),11,,,true,8,40005,"While wearing this armor, you gain a +1 bonus to Armor Class, and you know Abyssal. In addition, the armor’s clawed gauntlets allow your Unarmed Strikes to deal 1d8 Slashing damage instead of the usual Bludgeoning damage, and you gain a +1 bonus to the attack and damage rolls of your Unarmed Strikes.
+
+**Curse.** Once you don this cursed armor, you can’t doff it unless you are targeted by a Remove Curse spell or similar magic. While wearing the armor, you have Disadvantage on attack rolls against demons and on saving throws against their spells and special abilities.",1,true,,,,true,,,true,very rare
+demon_armor_leather,Demon Armor (Leather armour),11,,,,10,40010,"While wearing this armor, you gain a +1 bonus to Armor Class, and you know Abyssal. In addition, the armor’s clawed gauntlets allow your Unarmed Strikes to deal 1d8 Slashing damage instead of the usual Bludgeoning damage, and you gain a +1 bonus to the attack and damage rolls of your Unarmed Strikes.
+
+**Curse.** Once you don this cursed armor, you can’t doff it unless you are targeted by a Remove Curse spell or similar magic. While wearing the armor, you have Disadvantage on attack rolls against demons and on saving throws against their spells and special abilities.",1,true,,,,true,,,true,very rare
+demon_armor_studded_leather,Demon Armor (Studded leather armour),12,,,,13,40045,"While wearing this armor, you gain a +1 bonus to Armor Class, and you know Abyssal. In addition, the armor’s clawed gauntlets allow your Unarmed Strikes to deal 1d8 Slashing damage instead of the usual Bludgeoning damage, and you gain a +1 bonus to the attack and damage rolls of your Unarmed Strikes.
+
+**Curse.** Once you don this cursed armor, you can’t doff it unless you are targeted by a Remove Curse spell or similar magic. While wearing the armor, you have Disadvantage on attack rolls against demons and on saving throws against their spells and special abilities.",1,true,,,,true,,,true,very rare
+demon_armor_hide,Demon Armor (Hide armour),12,2,,,12,40010,"While wearing this armor, you gain a +1 bonus to Armor Class, and you know Abyssal. In addition, the armor’s clawed gauntlets allow your Unarmed Strikes to deal 1d8 Slashing damage instead of the usual Bludgeoning damage, and you gain a +1 bonus to the attack and damage rolls of your Unarmed Strikes.
+
+**Curse.** Once you don this cursed armor, you can’t doff it unless you are targeted by a Remove Curse spell or similar magic. While wearing the armor, you have Disadvantage on attack rolls against demons and on saving throws against their spells and special abilities.",1,true,,,,true,,,true,very rare
+demon_armor_chain_shirt,Demon Armor (Chain shirt),13,2,,,20,40050,"While wearing this armor, you gain a +1 bonus to Armor Class, and you know Abyssal. In addition, the armor’s clawed gauntlets allow your Unarmed Strikes to deal 1d8 Slashing damage instead of the usual Bludgeoning damage, and you gain a +1 bonus to the attack and damage rolls of your Unarmed Strikes.
+
+**Curse.** Once you don this cursed armor, you can’t doff it unless you are targeted by a Remove Curse spell or similar magic. While wearing the armor, you have Disadvantage on attack rolls against demons and on saving throws against their spells and special abilities.",1,true,,,,true,,,true,very rare
+demon_armor_scale_mail,Demon Armor (Scale mail),14,2,,true,45,40050,"While wearing this armor, you gain a +1 bonus to Armor Class, and you know Abyssal. In addition, the armor’s clawed gauntlets allow your Unarmed Strikes to deal 1d8 Slashing damage instead of the usual Bludgeoning damage, and you gain a +1 bonus to the attack and damage rolls of your Unarmed Strikes.
+
+**Curse.** Once you don this cursed armor, you can’t doff it unless you are targeted by a Remove Curse spell or similar magic. While wearing the armor, you have Disadvantage on attack rolls against demons and on saving throws against their spells and special abilities.",1,true,,,,true,,,true,very rare
+demon_armor_breastplate,Demon Armor (Breastplate),14,2,,,20,40400,"While wearing this armor, you gain a +1 bonus to Armor Class, and you know Abyssal. In addition, the armor’s clawed gauntlets allow your Unarmed Strikes to deal 1d8 Slashing damage instead of the usual Bludgeoning damage, and you gain a +1 bonus to the attack and damage rolls of your Unarmed Strikes.
+
+**Curse.** Once you don this cursed armor, you can’t doff it unless you are targeted by a Remove Curse spell or similar magic. While wearing the armor, you have Disadvantage on attack rolls against demons and on saving throws against their spells and special abilities.",1,true,,,,true,,,true,very rare
+demon_armor_half_plate,Demon Armor (Half plate armour),15,2,,true,40,40750,"While wearing this armor, you gain a +1 bonus to Armor Class, and you know Abyssal. In addition, the armor’s clawed gauntlets allow your Unarmed Strikes to deal 1d8 Slashing damage instead of the usual Bludgeoning damage, and you gain a +1 bonus to the attack and damage rolls of your Unarmed Strikes.
+
+**Curse.** Once you don this cursed armor, you can’t doff it unless you are targeted by a Remove Curse spell or similar magic. While wearing the armor, you have Disadvantage on attack rolls against demons and on saving throws against their spells and special abilities.",1,true,,,,true,,,true,very rare
+demon_armor_ring_mail,Demon Armor (Ring mail),14,0,,true,40,40030,"While wearing this armor, you gain a +1 bonus to Armor Class, and you know Abyssal. In addition, the armor’s clawed gauntlets allow your Unarmed Strikes to deal 1d8 Slashing damage instead of the usual Bludgeoning damage, and you gain a +1 bonus to the attack and damage rolls of your Unarmed Strikes.
+
+**Curse.** Once you don this cursed armor, you can’t doff it unless you are targeted by a Remove Curse spell or similar magic. While wearing the armor, you have Disadvantage on attack rolls against demons and on saving throws against their spells and special abilities.",1,true,,,,true,,,true,very rare
+demon_armor_chain_mail,Demon Armor (Chain mail),16,0,13,true,55,40075,"While wearing this armor, you gain a +1 bonus to Armor Class, and you know Abyssal. In addition, the armor’s clawed gauntlets allow your Unarmed Strikes to deal 1d8 Slashing damage instead of the usual Bludgeoning damage, and you gain a +1 bonus to the attack and damage rolls of your Unarmed Strikes.
+
+**Curse.** Once you don this cursed armor, you can’t doff it unless you are targeted by a Remove Curse spell or similar magic. While wearing the armor, you have Disadvantage on attack rolls against demons and on saving throws against their spells and special abilities.",1,true,,,,true,,,true,very rare
+demon_armor_splint,Demon Armor (Splint armour),17,0,15,true,60,40200,"While wearing this armor, you gain a +1 bonus to Armor Class, and you know Abyssal. In addition, the armor’s clawed gauntlets allow your Unarmed Strikes to deal 1d8 Slashing damage instead of the usual Bludgeoning damage, and you gain a +1 bonus to the attack and damage rolls of your Unarmed Strikes.
+
+**Curse.** Once you don this cursed armor, you can’t doff it unless you are targeted by a Remove Curse spell or similar magic. While wearing the armor, you have Disadvantage on attack rolls against demons and on saving throws against their spells and special abilities.",1,true,,,,true,,,true,very rare
+demon_armor_plate,Demon Armor (Plate armour),18,0,15,true,65,41500,"While wearing this armor, you gain a +1 bonus to Armor Class, and you know Abyssal. In addition, the armor’s clawed gauntlets allow your Unarmed Strikes to deal 1d8 Slashing damage instead of the usual Bludgeoning damage, and you gain a +1 bonus to the attack and damage rolls of your Unarmed Strikes.
+
+**Curse.** Once you don this cursed armor, you can’t doff it unless you are targeted by a Remove Curse spell or similar magic. While wearing the armor, you have Disadvantage on attack rolls against demons and on saving throws against their spells and special abilities.",1,true,,,,true,,,true,very rare
+dragon_scale_mail,Dragon Scale Mail,14,2,,true,45,40050,"Dragon Scale Mail is made of the scales of one kind of dragon. Sometimes dragons collect their cast-off scales and gift them. Other times, hunters carefully preserve the hide of a dead dragon. In either case, Dragon Scale Mail is highly valued.
+
+While wearing this armor, you gain a +1 bonus to Armor Class, you have Advantage on saving throws against the breath weapons of Dragons, and you have Resistance to one damage type determined by the kind of dragon that provided the scales (see the accompanying table).
+
+Additionally, you can focus your senses as a Magic action to discern the distance and direction to the closest dragon within 30 miles of yourself that is of the same type as the armor. This action can’t be used again until the next dawn. Dragon Resistance Dragon Resistance Black Acid Gold Fire Blue Lightning Green Poison Brass Fire Red Fire Bronze Lightning Silver Cold Copper Acid White Cold",1,true,,,,true,,,,very rare
+dwarven_plate_half_plate,Dwarven Plate (Half plate armour),15,2,,true,40,40750,"While wearing this armor, you gain a +2 bonus to Armor Class. In addition, if an effect moves you against your will along the ground, you can take a Reaction to reduce the distance you are moved by up to 10 feet.",2,,,,,true,,,,very rare
+dwarven_plate_plate,Dwarven Plate (Plate armour),18,0,15,true,65,41500,"While wearing this armor, you gain a +2 bonus to Armor Class. In addition, if an effect moves you against your will along the ground, you can take a Reaction to reduce the distance you are moved by up to 10 feet.",2,,,,,true,,,,very rare
+elven_chain_chain_mail,Elven Chain (Chain mail),16,0,13,true,55,4075,You gain a +1 bonus to Armor Class while you wear this armor. You are considered trained with this armor even if you lack training with Medium or Heavy armor.,1,,,,elven_chain,true,,,,rare
+elven_chain_chain_shirt,Elven Chain (Chain shirt),13,2,,,20,4050,You gain a +1 bonus to Armor Class while you wear this armor. You are considered trained with this armor even if you lack training with Medium or Heavy armor.,1,,,,elven_chain,true,,,,rare
+glamoured_studded_leather,Glamoured Studded Leather,12,,,,13,4045,"While wearing this armor, you gain a +1 bonus to Armor Class. You can also take a Bonus Action to cause the armor to assume the appearance of a normal set of clothing or some other kind of armor. You decide what it looks like—including color, style, and accessories—but the armor retains its normal bulk and weight. The illusory appearance lasts until you use this property again or doff the armor.",1,,,,,true,,,,rare
+mithral_armor_chain_shirt,Mithral Armor (Chain shirt),13,2,,,20,450,"Mithral is a light, flexible metal. Armor made of this substance can be worn under normal clothes. If the armor normally imposes Disadvantage on Dexterity (Stealth) checks or has a Strength requirement, the mithral version of the armor doesn’t.",,,,,,true,,,,uncommon
+mithral_armor_scale_mail,Mithral Armor (Scale mail),14,2,,,45,450,"Mithral is a light, flexible metal. Armor made of this substance can be worn under normal clothes. If the armor normally imposes Disadvantage on Dexterity (Stealth) checks or has a Strength requirement, the mithral version of the armor doesn’t.",,,,,,true,,,,uncommon
+mithral_armor_breastplate,Mithral Armor (Breastplate),14,2,,,20,800,"Mithral is a light, flexible metal. Armor made of this substance can be worn under normal clothes. If the armor normally imposes Disadvantage on Dexterity (Stealth) checks or has a Strength requirement, the mithral version of the armor doesn’t.",,,,,,true,,,,uncommon
+mithral_armor_half_plate,Mithral Armor (Half plate armour),15,2,,,40,1150,"Mithral is a light, flexible metal. Armor made of this substance can be worn under normal clothes. If the armor normally imposes Disadvantage on Dexterity (Stealth) checks or has a Strength requirement, the mithral version of the armor doesn’t.",,,,,,true,,,,uncommon
+mithral_armor_ring_mail,Mithral Armor (Ring mail),14,0,,,40,430,"Mithral is a light, flexible metal. Armor made of this substance can be worn under normal clothes. If the armor normally imposes Disadvantage on Dexterity (Stealth) checks or has a Strength requirement, the mithral version of the armor doesn’t.",,,,,,true,,,,uncommon
+mithral_armor_chain_mail,Mithral Armor (Chain mail),16,0,,,55,475,"Mithral is a light, flexible metal. Armor made of this substance can be worn under normal clothes. If the armor normally imposes Disadvantage on Dexterity (Stealth) checks or has a Strength requirement, the mithral version of the armor doesn’t.",,,,,,true,,,,uncommon
+mithral_armor_splint,Mithral Armor (Splint armour),17,0,,,60,600,"Mithral is a light, flexible metal. Armor made of this substance can be worn under normal clothes. If the armor normally imposes Disadvantage on Dexterity (Stealth) checks or has a Strength requirement, the mithral version of the armor doesn’t.",,,,,,true,,,,uncommon
+mithral_armor_plate,Mithral Armor (Plate armour),18,0,,,65,1900,"Mithral is a light, flexible metal. Armor made of this substance can be worn under normal clothes. If the armor normally imposes Disadvantage on Dexterity (Stealth) checks or has a Strength requirement, the mithral version of the armor doesn’t.",,,,,,true,,,,uncommon
+plate_armor_of_etherealness_half_plate,Plate Armor of Etherealness (Half plate armour),15,2,,true,40,200750,"While you’re wearing this armor, you can take a Magic action and use a command word to gain the effect of the Etherealness spell. The spell ends immediately if you remove the armor or take a Magic action to repeat the command word. This property of the armor can’t be used again until the next dawn.",,true,,,,true,,,,legendary
+plate_armor_of_etherealness_plate,Plate Armor of Etherealness (Plate armour),18,0,15,true,65,201500,"While you’re wearing this armor, you can take a Magic action and use a command word to gain the effect of the Etherealness spell. The spell ends immediately if you remove the armor or take a Magic action to repeat the command word. This property of the armor can’t be used again until the next dawn.",,true,,,,true,,,,legendary

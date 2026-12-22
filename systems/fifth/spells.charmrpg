@@ -1,0 +1,5167 @@
+# Spellcasting: cantrips are always ready; spells are prepared, up to a
+# limit, and cast with slots, at any level a slot is had for. Every spell of
+# SRD 5.2.1 is here: those written by hand below, and the rest from
+# spells.csv and cantrips.csv. Of those, the rules play the ones in a
+# pattern's table (see spell_patterns.charmrpg); every other is cast by "Cast",
+# which says what it does, and the GM applies it
+entity_type "cantrip" {
+  ability {
+    holder    = character
+    label     = "Cantrips"
+    announces = true
+  }
+
+  attribute "CLASS" {
+    type    = string
+    default = "wizard"
+    label   = "Class"
+  }
+  attribute "SPELL_LEVEL" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "SCHOOL" {
+    type    = string
+    default = "evocation"
+    label   = "School"
+  }
+  # Other classes' lists it is on, e.g. Light is a wizard's and a cleric's
+  attribute "ALSO" {
+    type    = set(string)
+    default = []
+    label   = "Also on"
+  }
+  attribute "CONCENTRATION" {
+    type    = bool
+    default = false
+    label   = "Concentration"
+  }
+  attribute "RITUAL" {
+    type    = bool
+    default = false
+    label   = "Ritual"
+  }
+  # "action", "bonus action", "reaction", or "longer", as the rules play it
+  attribute "CASTING" {
+    type    = string
+    default = "action"
+    label   = "Cast as"
+  }
+  # The SRD's header line of the spell, in its own words, as values: what a
+  # card shows. Its casting time ("Action", "1 minute or Ritual", "Reaction,
+  # which you take when ..."), range ("Self", "120 feet"), components ("V, S,
+  # M"), the material in the parentheses after M, its cost in GP (what it must
+  # be worth at least, all of them added; 0 for none, or for coins of less than
+  # a gold piece), whether the spell consumes it, and its duration. The rules
+  # play the other attributes (CASTING, RANGE, CONCENTRATION, RITUAL), which
+  # agree with these
+  attribute "CAST_TIME" {
+    type    = string
+    default = "Action"
+    label   = "Casting time"
+  }
+  attribute "SPELL_RANGE" {
+    type    = string
+    default = ""
+    label   = "Range"
+  }
+  attribute "COMPONENTS" {
+    type    = string
+    default = ""
+    label   = "Components"
+  }
+  attribute "MATERIAL" {
+    type    = string
+    default = ""
+    label   = "Material"
+  }
+  attribute "MATERIAL_COST" {
+    type    = number
+    default = 0
+    label   = "Material cost (gp)"
+  }
+  attribute "MATERIAL_CONSUMED" {
+    type    = bool
+    default = false
+    label   = "Material consumed"
+  }
+  attribute "DURATION" {
+    type    = string
+    default = ""
+    label   = "Duration"
+  }
+  # The rules play it by an action of its own, or a pattern's (see
+  # spell_patterns.charmrpg); otherwise "Cast" says it, and the GM applies it
+  attribute "PLAYED" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  # What it does to a target, for the rules which cast it and the sheet
+  # which lists it: an attack ("ranged" or "melee") or a save (an ability's
+  # key), its range in feet, and its dice, their type and the dice more for
+  # each slot level above its own. A cantrip's dice grow by character level
+  # instead (see spell_patterns.charmrpg)
+  attribute "ATTACK" {
+    type    = string
+    default = ""
+    label   = "Spell attack"
+  }
+  attribute "SAVE" {
+    type    = string
+    default = ""
+    label   = "Saving throw"
+  }
+  attribute "RANGE" {
+    type    = number
+    default = 0
+    label   = "Range in feet"
+  }
+  attribute "DICE_COUNT" {
+    type    = number
+    default = 0
+    label   = "Dice"
+  }
+  attribute "DICE_SIDES" {
+    type    = number
+    default = 0
+    label   = "Die"
+  }
+  attribute "DAMAGE_TYPE" {
+    type    = string
+    default = ""
+    label   = "Damage type"
+  }
+  attribute "UPCAST" {
+    type    = number
+    default = 0
+    label   = "Dice for each slot level above"
+  }
+}
+
+table "cantrips" {
+  source = "spells/cantrips.csv"
+  key    = "id"
+  type   = cantrip
+}
+
+definition "cantrip" {
+  for_each   = table.cantrips
+  type       = cantrip
+  attributes = row
+}
+
+entity_type "spell" {
+  ability {
+    holder    = character
+    label     = "Spells"
+    announces = true
+
+    ready {
+      label = "Prepared"
+      limit = holder.PREPARED_MAX
+    }
+  }
+
+  attribute "CLASS" {
+    type    = string
+    default = "wizard"
+    label   = "Class"
+  }
+  attribute "SPELL_LEVEL" {
+    type    = number
+    default = 1
+    label   = "Level"
+  }
+  attribute "SCHOOL" {
+    type    = string
+    default = "evocation"
+    label   = "School"
+  }
+  # Other classes' lists it is on, e.g. Light is a wizard's and a cleric's
+  attribute "ALSO" {
+    type    = set(string)
+    default = []
+    label   = "Also on"
+  }
+  attribute "CONCENTRATION" {
+    type    = bool
+    default = false
+    label   = "Concentration"
+  }
+  attribute "RITUAL" {
+    type    = bool
+    default = false
+    label   = "Ritual"
+  }
+  # "action", "bonus action", "reaction", or "longer", as the rules play it
+  attribute "CASTING" {
+    type    = string
+    default = "action"
+    label   = "Cast as"
+  }
+  # The SRD's header line of the spell, in its own words, as values: what a
+  # card shows. Its casting time ("Action", "1 minute or Ritual", "Reaction,
+  # which you take when ..."), range ("Self", "120 feet"), components ("V, S,
+  # M"), the material in the parentheses after M, its cost in GP (what it must
+  # be worth at least, all of them added; 0 for none, or for coins of less than
+  # a gold piece), whether the spell consumes it, and its duration. The rules
+  # play the other attributes (CASTING, RANGE, CONCENTRATION, RITUAL), which
+  # agree with these
+  attribute "CAST_TIME" {
+    type    = string
+    default = "Action"
+    label   = "Casting time"
+  }
+  attribute "SPELL_RANGE" {
+    type    = string
+    default = ""
+    label   = "Range"
+  }
+  attribute "COMPONENTS" {
+    type    = string
+    default = ""
+    label   = "Components"
+  }
+  attribute "MATERIAL" {
+    type    = string
+    default = ""
+    label   = "Material"
+  }
+  attribute "MATERIAL_COST" {
+    type    = number
+    default = 0
+    label   = "Material cost (gp)"
+  }
+  attribute "MATERIAL_CONSUMED" {
+    type    = bool
+    default = false
+    label   = "Material consumed"
+  }
+  attribute "DURATION" {
+    type    = string
+    default = ""
+    label   = "Duration"
+  }
+  # The rules play it by an action of its own, or a pattern's (see
+  # spell_patterns.charmrpg); otherwise "Cast" says it, and the GM applies it
+  attribute "PLAYED" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  # What it does to a target, for the rules which cast it and the sheet
+  # which lists it: an attack ("ranged" or "melee") or a save (an ability's
+  # key), its range in feet, and its dice, their type and the dice more for
+  # each slot level above its own. A cantrip's dice grow by character level
+  # instead (see spell_patterns.charmrpg)
+  attribute "ATTACK" {
+    type    = string
+    default = ""
+    label   = "Spell attack"
+  }
+  attribute "SAVE" {
+    type    = string
+    default = ""
+    label   = "Saving throw"
+  }
+  attribute "RANGE" {
+    type    = number
+    default = 0
+    label   = "Range in feet"
+  }
+  attribute "DICE_COUNT" {
+    type    = number
+    default = 0
+    label   = "Dice"
+  }
+  attribute "DICE_SIDES" {
+    type    = number
+    default = 0
+    label   = "Die"
+  }
+  attribute "DAMAGE_TYPE" {
+    type    = string
+    default = ""
+    label   = "Damage type"
+  }
+  attribute "UPCAST" {
+    type    = number
+    default = 0
+    label   = "Dice for each slot level above"
+  }
+}
+
+sustain "concentration" {
+  applies_to = creature
+  label      = "Concentrating"
+  limit      = 1
+  while      = self.HP > 0 && !incapacitated(self)
+}
+
+# Damage breaks concentration unless a Constitution save holds: DC 10, or
+# half the damage if that is more
+rule "hold_concentration" {
+  applies_to = creature
+  on         = hurt
+  when       = length(sustaining(self, sustain.concentration)) > 0 && self.HP > 0 && !relentless_hunting(self)
+
+  effect "save" "hold" {
+    ability = "CON"
+    dc      = max(10, floor(trigger.amount / 2))
+  }
+
+  message = "${self.name} keeps concentrating? ${call.hold.said} against ${max(10, floor(trigger.amount / 2))}."
+
+  effect "end_sustain" {
+    when    = !call.hold.held
+    sustain = concentration
+  }
+}
+
+# The best spell save DC of a caster: for a save repeated by a status's
+# rule, which does not know the spell which started it
+function "best_dc" {
+  param "who" {}
+
+  value = 8 + param.who.PROF + max(param.who.INT_MOD, param.who.WIS_MOD)
+}
+
+# Cantrips
+definition "fire_bolt" {
+  type        = cantrip
+  name        = "Fire Bolt"
+  CLASS       = "sorcerer"
+  ALSO        = ["wizard"]
+  description = <<-EOT
+    You hurl a mote of fire at a creature or an object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 Fire damage. A flammable object hit by this spell starts burning if it isn’t being worn or carried.
+
+    **Cantrip Upgrade.** The damage increases by 1d10 when you reach levels 5 (2d10), 11 (3d10), and 17 (4d10).
+  EOT
+  CAST_TIME   = "Action"
+  SPELL_RANGE = "120 feet"
+  COMPONENTS  = "V, S"
+  DURATION    = "Instantaneous"
+  PLAYED      = true
+  ATTACK      = "ranged"
+  RANGE       = 120
+  DICE_COUNT  = 1
+  DICE_SIDES  = 10
+  DAMAGE_TYPE = "fire"
+}
+
+definition "ray_of_frost" {
+  type        = cantrip
+  name        = "Ray of Frost"
+  CLASS       = "sorcerer"
+  ALSO        = ["wizard"]
+  description = <<-EOT
+    A frigid beam of blue-white light streaks toward a creature within range. Make a ranged spell attack against the target. On a hit, it takes 1d8 Cold damage, and its Speed is reduced by 10 feet until the start of your next turn.
+
+    **Cantrip Upgrade.** The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).
+  EOT
+  CAST_TIME   = "Action"
+  SPELL_RANGE = "60 feet"
+  COMPONENTS  = "V, S"
+  DURATION    = "Instantaneous"
+  PLAYED      = true
+  ATTACK      = "ranged"
+  RANGE       = 60
+  DICE_COUNT  = 1
+  DICE_SIDES  = 8
+  DAMAGE_TYPE = "cold"
+}
+
+definition "sacred_flame" {
+  type        = cantrip
+  name        = "Sacred Flame"
+  CLASS       = "cleric"
+  description = <<-EOT
+    Flame-like radiance descends on a creature that you can see within range. The target must succeed on a Dexterity saving throw or take 1d8 Radiant damage. The target gains no benefit from Half Cover or Three-Quarters Cover for this save.
+
+    **Cantrip Upgrade.** The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).
+  EOT
+  CAST_TIME   = "Action"
+  SPELL_RANGE = "60 feet"
+  COMPONENTS  = "V, S"
+  DURATION    = "Instantaneous"
+  PLAYED      = true
+  SAVE        = "DEX"
+  RANGE       = 60
+  DICE_COUNT  = 1
+  DICE_SIDES  = 8
+  DAMAGE_TYPE = "radiant"
+}
+
+definition "guidance" {
+  type        = cantrip
+  name        = "Guidance"
+  CLASS       = "cleric"
+  ALSO        = ["druid"]
+  description = "You touch a willing creature and choose a skill. Until the spell ends, the creature adds 1d4 to any ability check using the chosen skill."
+  CAST_TIME   = "Action"
+  SPELL_RANGE = "Touch"
+  COMPONENTS  = "V, S"
+  DURATION    = "Concentration, up to 1 minute"
+  PLAYED      = true
+}
+
+definition "spare_the_dying" {
+  type        = cantrip
+  name        = "Spare the Dying"
+  CLASS       = "cleric"
+  ALSO        = ["druid"]
+  description = <<-EOT
+    Choose a creature within range that has 0 Hit Points and isn’t dead. The creature becomes Stable.
+
+    **Cantrip Upgrade.** The range doubles when you reach levels 5 (30 feet), 11 (60 feet), and 17 (120 feet).
+  EOT
+  CAST_TIME   = "Action"
+  SPELL_RANGE = "15 feet"
+  COMPONENTS  = "V, S"
+  DURATION    = "Instantaneous"
+  PLAYED      = true
+}
+
+definition "resistance" {
+  type        = cantrip
+  name        = "Resistance"
+  CLASS       = "cleric"
+  ALSO        = ["druid"]
+  description = "You touch a willing creature and choose a damage type: Acid, Bludgeoning, Cold, Fire, Lightning, Necrotic, Piercing, Poison, Radiant, Slashing, or Thunder. When the creature takes damage of the chosen type before the spell ends, the creature reduces the total damage taken by 1d4. A creature can benefit from this spell only once per turn."
+  CAST_TIME   = "Action"
+  SPELL_RANGE = "Touch"
+  COMPONENTS  = "V, S"
+  DURATION    = "Concentration, up to 1 minute"
+}
+
+# Cantrips with no action: the GM applies them
+definition "mage_hand" {
+  type        = cantrip
+  name        = "Mage Hand"
+  CLASS       = "bard"
+  ALSO        = ["sorcerer", "warlock", "wizard"]
+  description = <<-EOT
+    A spectral, floating hand appears at a point you choose within range. The hand lasts for the duration. The hand vanishes if it is ever more than 30 feet away from you or if you cast this spell again.
+
+    When you cast the spell, you can use the hand to manipulate an object, open an unlocked door or container, stow or retrieve an item from an open container, or pour the contents out of a vial.
+
+    As a Magic action on your later turns, you can control the hand thus again. As part of that action, you can move the hand up to 30 feet.
+
+    The hand can’t attack, activate magic items, or carry more than 10 pounds.
+  EOT
+  CAST_TIME   = "Action"
+  SPELL_RANGE = "30 feet"
+  COMPONENTS  = "V, S"
+  DURATION    = "1 minute"
+}
+
+definition "minor_illusion" {
+  type        = cantrip
+  name        = "Minor Illusion"
+  CLASS       = "bard"
+  ALSO        = ["sorcerer", "warlock", "wizard"]
+  description = <<-EOT
+    You create a sound or an image of an object within range that lasts for the duration. See the descriptions below for the effects of each. The illusion ends if you cast this spell again.
+
+    If a creature takes a Study action to examine the sound or image, the creature can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the illusion becomes faint to the creature.
+
+    **Sound.** If you create a sound, its volume can range from a whisper to a scream. It can be your voice, someone else’s voice, a lion’s roar, a beating of drums, or any other sound you choose. The sound continues unabated throughout the duration, or you can make discrete sounds at different times before the spell ends.
+
+    **Image.** If you create an image of an object—such as a chair, muddy footprints, or a small chest—it must be no larger than a 5-foot Cube. The image can’t create sound, light, smell, or any other sensory effect. Physical interaction with the image reveals it to be an illusion, since things can pass through it.
+  EOT
+  CAST_TIME     = "Action"
+  SPELL_RANGE   = "30 feet"
+  COMPONENTS    = "S, M"
+  MATERIAL      = "a bit of fleece"
+  MATERIAL_COST = 0
+  DURATION      = "1 minute"
+}
+
+definition "light" {
+  type        = cantrip
+  name        = "Light"
+  CLASS       = "cleric"
+  ALSO        = ["bard", "sorcerer", "wizard"]
+  description = <<-EOT
+    You touch one Large or smaller object that isn’t being worn or carried by someone else. Until the spell ends, the object sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. The light can be colored as you like.
+
+    Covering the object with something opaque blocks the light. The spell ends if you cast it again.
+  EOT
+  CAST_TIME     = "Action"
+  SPELL_RANGE   = "Touch"
+  COMPONENTS    = "V, M"
+  MATERIAL      = "a firefly or phosphorescent moss"
+  MATERIAL_COST = 0
+  DURATION      = "1 hour"
+}
+
+definition "thaumaturgy" {
+  type        = cantrip
+  name        = "Thaumaturgy"
+  CLASS       = "cleric"
+  description = <<-EOT
+    You manifest a minor wonder within range. You create one of the effects below within range. If you cast this spell multiple times, you can have up to three of its 1-minute effects active at a time.
+
+    **Altered Eyes.** You alter the appearance of your eyes for 1 minute.
+
+    **Booming Voice.** Your voice booms up to three times as loud as normal for 1 minute. For the duration, you have Advantage on Charisma (Intimidation) checks.
+
+    **Fire Play.** You cause flames to flicker, brighten, dim, or change color for 1 minute.
+
+    **Invisible Hand.** You instantaneously cause an unlocked door or window to fly open or slam shut.
+
+    **Phantom Sound.** You create an instantaneous sound that originates from a point of your choice within range, such as a rumble of thunder, the cry of a raven, or ominous whispers.
+
+    **Tremors.** You cause harmless tremors in the ground for 1 minute.
+  EOT
+  CAST_TIME   = "Action"
+  SPELL_RANGE = "30 feet"
+  COMPONENTS  = "V"
+  DURATION    = "Up to 1 minute"
+}
+
+definition "dancing_lights" {
+  type        = cantrip
+  name        = "Dancing Lights"
+  CLASS       = "bard"
+  ALSO        = ["sorcerer", "wizard"]
+  description = <<-EOT
+    You create up to four torch-size lights within range, making them appear as torches, lanterns, or glowing orbs that hover for the duration. Alternatively, you combine the four lights into one glowing Medium form that is vaguely humanlike. Whichever form you choose, each light sheds Dim Light in a 10-foot radius.
+
+    As a Bonus Action, you can move the lights up to 60 feet to a space within range. A light must be within 20 feet of another light created by this spell, and a light vanishes if it exceeds the spell’s range.
+  EOT
+  CAST_TIME     = "Action"
+  SPELL_RANGE   = "120 feet"
+  COMPONENTS    = "V, S, M"
+  MATERIAL      = "a bit of phosphorus"
+  MATERIAL_COST = 0
+  DURATION      = "Concentration, up to 1 minute"
+  CONCENTRATION = true
+}
+
+definition "prestidigitation" {
+  type        = cantrip
+  name        = "Prestidigitation"
+  CLASS       = "bard"
+  ALSO        = ["sorcerer", "warlock", "wizard"]
+  description = <<-EOT
+    You create a magical effect within range. Choose the effect from the options below. If you cast this spell multiple times, you can have up to three of its non-instantaneous effects active at a time.
+
+    **Sensory Effect.** You create an instantaneous, harmless sensory effect, such as a shower of sparks, a puff of wind, faint musical notes, or an odd odor.
+
+    **Fire Play.** You instantaneously light or snuff out a candle, a torch, or a small campfire.
+
+    **Clean or Soil.** You instantaneously clean or soil an object no larger than 1 cubic foot.
+
+    **Minor Sensation.** You chill, warm, or flavor up to 1 cubic foot of nonliving material for 1 hour.
+
+    **Magic Mark.** You make a color, a small mark, or a symbol appear on an object or a surface for 1 hour.
+
+    **Minor Creation.** You create a nonmagical trinket or an illusory image that can fit in your hand. It lasts until the end of your next turn. A trinket can deal no damage and has no monetary worth.
+  EOT
+  CAST_TIME   = "Action"
+  SPELL_RANGE = "10 feet"
+  COMPONENTS  = "V, S"
+  DURATION    = "Up to 1 hour"
+}
+
+definition "mending" {
+  type        = cantrip
+  name        = "Mending"
+  CLASS       = "bard"
+  ALSO        = ["cleric", "druid", "sorcerer", "wizard"]
+  description = <<-EOT
+    This spell repairs a single break or tear in an object you touch, such as a broken chain link, two halves of a broken key, a torn cloak, or a leaking wineskin. As long as the break or tear is no larger than 1 foot in any dimension, you mend it, leaving no trace of the former damage.
+
+    This spell can physically repair a magic item, but it can’t restore magic to such an object.
+  EOT
+  CAST_TIME     = "1 minute"
+  SPELL_RANGE   = "Touch"
+  COMPONENTS    = "V, S, M"
+  MATERIAL      = "two lodestones"
+  MATERIAL_COST = 0
+  DURATION      = "Instantaneous"
+}
+
+definition "druidcraft" {
+  type        = cantrip
+  name        = "Druidcraft"
+  CLASS       = "druid"
+  description = <<-EOT
+    Whispering to the spirits of nature, you create one of the following effects within range.
+
+    **Weather Sensor.** You create a Tiny, harmless sensory effect that predicts what the weather will be at your location for the next 24 hours. The effect might manifest as a golden orb for clear skies, a cloud for rain, falling snowflakes for snow, and so on. This effect persists for 1 round.
+
+    **Bloom.** You instantly make a flower blossom, a seed pod open, or a leaf bud bloom.
+
+    **Sensory Effect.** You create a harmless sensory effect, such as falling leaves, spectral dancing fairies, a gentle breeze, the sound of an animal, or the faint odor of skunk. The effect must fit in a 5-foot Cube.
+
+    **Fire Play.** You light or snuff out a candle, a torch, or a campfire.
+  EOT
+  CAST_TIME   = "Action"
+  SPELL_RANGE = "30 feet"
+  COMPONENTS  = "V, S"
+  DURATION    = "Instantaneous"
+}
+
+definition "poison_spray" {
+  type        = cantrip
+  name        = "Poison Spray"
+  CLASS       = "druid"
+  ALSO        = ["sorcerer", "warlock", "wizard"]
+  description = <<-EOT
+    You spray toxic mist at a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 1d12 Poison damage.
+
+    **Cantrip Upgrade.** The damage increases by 1d12 when you reach levels 5 (2d12), 11 (3d12), and 17 (4d12).
+  EOT
+  CAST_TIME   = "Action"
+  SPELL_RANGE = "30 feet"
+  COMPONENTS  = "V, S"
+  DURATION    = "Instantaneous"
+  PLAYED      = true
+  ATTACK      = "ranged"
+  RANGE       = 30
+  DICE_COUNT  = 1
+  DICE_SIDES  = 12
+  DAMAGE_TYPE = "poison"
+}
+
+definition "chill_touch" {
+  type        = cantrip
+  name        = "Chill Touch"
+  CLASS       = "sorcerer"
+  ALSO        = ["warlock", "wizard"]
+  description = <<-EOT
+    Channeling the chill of the grave, make a melee spell attack against a target within reach. On a hit, the target takes 1d10 Necrotic damage, and it can’t regain Hit Points until the end of your next turn.
+
+    **Cantrip Upgrade.** The damage increases by 1d10 when you reach levels 5 (2d10), 11 (3d10), and 17 (4d10).
+  EOT
+  CAST_TIME   = "Action"
+  SPELL_RANGE = "Touch"
+  COMPONENTS  = "V, S"
+  DURATION    = "Instantaneous"
+  PLAYED      = true
+  ATTACK      = "melee"
+  RANGE       = 5
+  DICE_COUNT  = 1
+  DICE_SIDES  = 10
+  DAMAGE_TYPE = "necrotic"
+}
+
+# A cantrip's spell attack: its dice of damage on a hit, more at 5th, 11th
+# and 17th level, doubled on a critical hit, and half on a miss with a
+# wizard's Potent Cantrip. A spell adds what else a hit does
+procedure "cantrip_attack" {
+  param "target" {}
+  param "ability" {
+    type = string
+  }
+  param "die" {
+    type = number
+  }
+  param "kind" {
+    type = string
+  }
+  param "ranged" {
+    type    = bool
+    default = true
+  }
+  # Potent Spellcasting and Elemental Affinity (see spell_damage_bonus)
+  param "plus" {
+    type    = number
+    default = 0
+  }
+
+  effect "spell_attack" "attack" {
+    target  = param.target
+    ability = param.ability
+    ranged  = param.ranged
+  }
+  effect "deal" {
+    when   = call.attack.hit
+    target = param.target
+    dice   = "${cantrip_dice(self.LEVEL) * (call.attack.crit ? 2 : 1)}d${param.die}"
+    attack = true
+    crit   = call.attack.crit
+    plus   = param.plus
+    kind   = param.kind
+  }
+  effect "deal" {
+    when      = !call.attack.hit && has_feature(self, definition.potent_cantrip)
+    target    = param.target
+    dice      = "${cantrip_dice(self.LEVEL)}d${param.die}"
+    plus      = param.plus
+    kind      = param.kind
+    half      = true
+    halved_by = "Potent Cantrip"
+  }
+
+  result {
+    hit   = call.attack.hit
+    crit  = call.attack.crit
+    total = call.attack.total
+    said  = call.attack.said
+  }
+}
+
+action "fire_bolt" {
+  label   = "Fire Bolt at ${input.target.name} (+${spell_attack(self, casting(self, source))}${ability_note(self, source)})"
+  actor   = character
+  ability = fire_bolt
+  when    = can_cast(self) && !slot_yielded(self, source)
+  settings {
+    kind  = "attack"
+    range = source.RANGE
+  }
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} hurls fire at ${input.target.name}: ${call.bolt.said}. ${call.bolt.crit ? "A critical hit!" : (call.bolt.hit ? "A hit." : "A miss.")}"
+
+  effect "cantrip_attack" "bolt" {
+    target  = input.target
+    ability = casting(self, source)
+    die     = source.DICE_SIDES
+    kind    = source.DAMAGE_TYPE
+    plus    = spell_damage_bonus(self, source, source.DAMAGE_TYPE)
+  }
+}
+
+action "poison_spray" {
+  label   = "Poison Spray at ${input.target.name} (+${spell_attack(self, casting(self, source))}${ability_note(self, source)})"
+  actor   = character
+  ability = poison_spray
+  when    = can_cast(self) && !slot_yielded(self, source)
+  settings {
+    kind  = "attack"
+    range = source.RANGE
+  }
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} sprays poison at ${input.target.name}: ${call.spray.said}. ${call.spray.crit ? "A critical hit!" : (call.spray.hit ? "A hit." : "A miss.")}"
+
+  effect "cantrip_attack" "spray" {
+    target  = input.target
+    ability = casting(self, source)
+    die     = source.DICE_SIDES
+    kind    = source.DAMAGE_TYPE
+    plus    = spell_damage_bonus(self, source, source.DAMAGE_TYPE)
+  }
+}
+
+# Chill Touch: no healing until the end of the caster's next turn
+status "grave_chill" {
+  applies_to  = creature
+  label       = "Grave chill"
+  description = "Can't regain hit points."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  ends_on {
+    turn_end = source
+    next     = true
+  }
+}
+
+action "chill_touch" {
+  label   = "Chill Touch on ${input.target.name} (+${spell_attack(self, casting(self, source))}${ability_note(self, source)})"
+  actor   = character
+  ability = chill_touch
+  when    = can_cast(self) && !slot_yielded(self, source)
+  settings {
+    kind  = "attack"
+    range = source.RANGE
+  }
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} reaches for ${input.target.name} with a grave's chill: ${call.touch.said}. ${call.touch.crit ? "A critical hit!" : (call.touch.hit ? "A hit." : "A miss.")}"
+
+  effect "cantrip_attack" "touch" {
+    target  = input.target
+    ability = casting(self, source)
+    die     = source.DICE_SIDES
+    kind    = source.DAMAGE_TYPE
+    ranged  = source.ATTACK != "melee"
+    plus    = spell_damage_bonus(self, source, source.DAMAGE_TYPE)
+  }
+  effect "status" {
+    when   = call.touch.hit
+    status = grave_chill
+    target = input.target
+    source = self
+    params {
+      level = 0
+    }
+  }
+}
+
+status "chilled" {
+  applies_to  = creature
+  label       = "Chilled"
+  description = "10 feet less speed."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  ends_on {
+    turn_start = source
+  }
+  bonus {
+    SPEED = -10
+  }
+}
+
+action "ray_of_frost" {
+  label   = "Ray of Frost at ${input.target.name}"
+  actor   = character
+  ability = ray_of_frost
+  when    = can_cast(self) && !slot_yielded(self, source)
+  settings {
+    kind  = "attack"
+    range = source.RANGE
+  }
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} sends a beam of cold at ${input.target.name}: ${call.ray.said}. ${call.ray.crit ? "A critical hit!" : (call.ray.hit ? "A hit." : "A miss.")}"
+
+  effect "cantrip_attack" "ray" {
+    target  = input.target
+    ability = casting(self, source)
+    die     = source.DICE_SIDES
+    kind    = source.DAMAGE_TYPE
+    plus    = spell_damage_bonus(self, source, source.DAMAGE_TYPE)
+  }
+  effect "status" {
+    when   = call.ray.hit
+    status = chilled
+    target = input.target
+    params {
+      level = 0
+    }
+  }
+}
+
+action "sacred_flame" {
+  label   = "Sacred Flame on ${input.target.name} (DC ${spell_dc(self, casting(self, source))}${ability_note(self, source)})"
+  actor   = character
+  ability = sacred_flame
+  when    = can_cast(self) && !slot_yielded(self, source)
+  settings {
+    kind  = "save"
+    range = source.RANGE
+  }
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  roll "flame" {
+    dice = "${cantrip_dice(self.LEVEL) * source.DICE_COUNT}d${source.DICE_SIDES}"
+    tags = concat([roll_tag.damage], kind_tags(source.DAMAGE_TYPE))
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "Radiance falls on ${input.target.name}."
+
+  effect "save_or_damage" {
+    spell     = true
+    targets   = [input.target]
+    ability   = source.SAVE
+    dc        = spell_dc(self, casting(self, source))
+    amount    = roll.flame.total + spell_damage_bonus(self, source, source.DAMAGE_TYPE)
+    kind      = source.DAMAGE_TYPE
+    half      = has_feature(self, definition.potent_cantrip)
+    halved_by = has_feature(self, definition.potent_cantrip) ? "Potent Cantrip" : ""
+  }
+}
+
+# Spare the Dying (SRD 5.2.1): a dying creature in range becomes stable,
+# as three successes on its death saves make it (see combat.charmrpg). 15 feet,
+# doubled as cantrips grow
+action "spare_the_dying" {
+  label   = "Spare the Dying: ${input.target.name}"
+  actor   = character
+  ability = spare_the_dying
+  when    = can_cast(self) && !slot_yielded(self, source)
+  settings {
+    kind  = "other"
+    range = 15
+  }
+
+  input "target" {
+    options = filter(allies_of(self), is_a(each, entity_type.character) && each.HP <= 0 && !has_status(each, status.dead) && in_range(self, each, setting.range * pow2(cantrip_dice(self.LEVEL) - 1)))
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} spares ${input.target.name} from death."
+
+  effect "set" {
+    attribute = input.target.DEATH_SUCCESSES
+    value     = 3
+  }
+}
+
+# 2 to a small power: 1, 2, 4 or 8
+function "pow2" {
+  param "n" {
+    type = number
+  }
+
+  value = param.n <= 0 ? 1 : (param.n == 1 ? 2 : (param.n == 2 ? 4 : 8))
+}
+
+# Guidance (SRD 5.2.1): concentration, 1d4 to the checks of one skill. A
+# check has no tag for each skill, so Fifth adds it to every ability check
+status "guided" {
+  applies_to  = creature
+  label       = "Guided"
+  description = "+1d4 to ability checks, while the caster concentrates."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  roll_modifier {
+    rolls = [check]
+    add   = "1d4"
+  }
+}
+
+action "guidance" {
+  label   = "Guidance on ${input.target.name}"
+  actor   = character
+  ability = guidance
+  when    = can_cast(self) && !slot_yielded(self, source)
+  settings {
+    kind  = "other"
+    range = 5
+  }
+
+  input "target" {
+    options = filter(allies_of(self), in_range(self, each, setting.range))
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} touches ${input.target.name} and murmurs a prayer."
+
+  effect "status" {
+    status  = guided
+    target  = input.target
+    lasts   = 10
+    sustain = concentration
+    params {
+      level = 0
+    }
+  }
+}
+
+# Light (SRD 5.2.1): "You touch one Large or smaller object that isn't being
+# worn or carried by someone else. Until the spell ends, the object sheds
+# Bright Light in a 20-foot radius and Dim Light for an additional 20 feet ...
+# The spell ends if you cast it again." So the object is one the caster
+# carries, and what it sheds is the caster's own `light` while the spell
+# lasts, as a held light is (see Senses and light in docs/engine/maps.md).
+# The creature's token has a `light` of Bright Light in 20 feet and another of
+# Dim Light out to 40
+status "light_shed" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Shedding light"
+  description = "Carries an object which sheds Bright Light in a 20-foot radius and Dim Light for 20 feet more, for an hour, from Light."
+}
+
+action "light" {
+  label   = "Light on ${input.object.name}"
+  actor   = character
+  ability = light
+  when    = can_cast(self) && !slot_yielded(self, source)
+
+  input "object" {
+    label   = "Which object of yours sheds the light?"
+    options = concat(filter([self.main_hand, off_weapon(self)], each != null), self.pack)
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} touches ${input.object.name}, and it sheds light.${has_status(self, status.light_shed) ? " The earlier light goes out." : ""}"
+
+  effect "end_status" {
+    when   = has_status(self, status.light_shed)
+    status = light_shed
+    target = self
+  }
+  effect "status" {
+    status = light_shed
+    target = self
+    lasts  = 600
+    params {
+      level = 0
+    }
+  }
+}
+
+# The spells, one row each of spells.csv. What each does is its action, below
+table "spells" {
+  source = "spells/spells.csv"
+  key    = "id"
+  type   = spell
+}
+
+definition "spell" {
+  for_each   = table.spells
+  type       = spell
+  attributes = row
+}
+
+action "magic_missile" {
+  label   = "Magic Missile (level ${cast_at(input.level, 1)})${free_note(self, source, input.level)}"
+  actor   = character
+  ability = magic_missile
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "attack"
+    range = source.RANGE
+  }
+
+  # A higher slot gives one more dart for each level (see Several inputs in docs/dsl/actions.md)
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, 1, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  input "darts" {
+    label       = "Where do the darts go?"
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+    count       = 2 + cast_at(input.level, 1)
+    repeat      = true
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${call.ward.said}${count(input.darts, contains(call.ward.targets, each)) > 0 ? "${count(input.darts, contains(call.ward.targets, each))} glowing darts strike." : "No dart strikes."}"
+
+  # A creature warded with Sanctuary is asked the caster's save once, for
+  # all the darts at it, which are lost on it if the save fails (see
+  # ward_targets)
+  effect "ward_targets" "ward" {
+    targets  = union(input.darts, [])
+    damaging = true
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0
+    spell = source
+  }
+
+  # Each dart is its own event, so each is taken in turn
+  effect "emit" {
+    event   = dart
+    targets = filter(input.darts, contains(call.ward.targets, each))
+  }
+}
+
+event "dart" {}
+
+rule "dart_strikes" {
+  applies_to = creature
+  on         = dart
+
+  effect "deal" {
+    target = self
+    dice   = "1d4"
+    plus   = 1
+    kind   = "force"
+  }
+}
+
+status "shielded" {
+  applies_to  = creature
+  label       = "Shield"
+  description = "+5 AC."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  ends_on {
+    turn_start = target
+  }
+  bonus {
+    AC = 5
+  }
+}
+
+# Shield: +5 AC, including against the triggering attack, which is decided
+# again against it (see The roll's moment in docs/engine/rolls.md)
+reaction "shield" {
+  actor    = character
+  actor_is = "rolled_against"
+  on       = engine.roll_resolved
+  rolls    = [attack]
+  when     = (trigger.roll.succeeded && trigger.roll.natural < self.CRIT_ON
+    && is_ready(self, definition.shield_spell))
+  # A spell, so a Counterspell may answer it; the copy cast, free or with a
+  # slot, is its source
+  announces = true
+  source    = input.level == 0 ? first(free_shields(self)) : min_by(shield_copies(self), copy_rank(each))
+
+  require {
+    condition = self.REACTIONS > 0 && (lowest_slot(self) > 0 || length(free_shields(self)) > 0)
+    reason    = "No reaction or spell slot left."
+  }
+  costs {
+    REACTIONS = 1
+  }
+
+  # Any slot of 1st level or higher, as for any spell (SRD 5.2.1, Casting
+  # Spells: Spell Slots), or none, where a feat gives Shield to cast once
+  # without one, as Magic Initiate does. The copies are looked for in the
+  # character's abilities (see free_shields)
+  input "level" {
+    label        = "Which slot?"
+    options      = concat(length(free_shields(self)) > 0 ? [0] : [], cast_levels(self, 1, null))
+    option_label = each == 0 ? "No slot, from ${ability_source(first(free_shields(self))).name}" : "Level ${each}"
+  }
+
+  label   = "Cast Shield against ${trigger.roll.roller.name}'s hit of ${trigger.roll.total}, against AC ${self.AC} (+5 AC)?"
+  message = "${self.name} raises a shimmering barrier."
+
+  effect "set" {
+    attribute = self.SLOTS
+    value     = [for r in table.spell_slots : self.SLOTS[r.LEVEL - 1] - (r.LEVEL == input.level ? 1 : 0)]
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0
+    spell = source
+  }
+  effect "status" {
+    status = shielded
+    target = self
+    params {
+      level = cast_at(input.level, 1)
+    }
+  }
+}
+
+# The copies of Shield a character has, and those it can cast once without a
+# slot, as a feat gives it, while its use is not spent (see initiate_ready)
+function "shield_copies" {
+  param "who" {}
+
+  value = filter(abilities(param.who, entity_type.spell), each.definition == definition.shield_spell)
+}
+
+function "free_shields" {
+  param "who" {}
+
+  value = filter(shield_copies(param.who), initiate_ready(param.who, each))
+}
+
+action "burning_hands" {
+  label   = "Burning Hands (DC ${spell_dc(self, casting(self, source))})${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = burning_hands
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind = "area"
+  }
+
+  input "cone" {
+    area {
+      shape = cone(self, each, 15, 1)
+      range = 15
+      ask   = area_ask(self, caught, "Cast")
+    }
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  roll "fire" {
+    dice = dice(spell_dice(self, source.DICE_COUNT, source.UPCAST, source.SPELL_LEVEL, input.level), source.DICE_SIDES)
+    tags = concat([roll_tag.damage], kind_tags(source.DAMAGE_TYPE))
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "Flame shoots from ${self.name}'s fingertips."
+
+  effect "save_or_damage" {
+    spell   = true
+    targets = filter(contents(self.location), is_a(each, entity_type.creature) && each != self && !has_status(each, status.dead) && inside(each, input.cone))
+    ability = source.SAVE
+    dc      = spell_dc(self, casting(self, source))
+    amount  = roll.fire.total + spell_damage_bonus(self, source, source.DAMAGE_TYPE)
+    kind    = source.DAMAGE_TYPE
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Sleep (SRD 5.2.1): concentration, a 5-foot radius within 60 feet. Each
+# foe there makes a Wisdom save or is drowsy, incapacitated; when the round
+# passes it saves again, and asleep on a failure. Creatures which do not
+# sleep, an elf in its trance, or one immune to exhaustion, such as the
+# undead, succeed. Asleep, it wakes when hurt or shaken, and after the
+# minute; the caster's concentration ending does not wake it, as the rule
+# which sends it to sleep cannot keep up the caster's concentration
+status "drowsy" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label        = "Drowsy"
+  stops_acting = true
+  description  = "Incapacitated, fighting off sleep, until the round passes or it is hurt."
+
+  ends_on {
+    event = hurt
+  }
+}
+
+status "asleep" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label        = "Asleep"
+  stops_acting = true
+  description  = "Magically asleep: unconscious until hurt or shaken awake."
+
+  ends_on {
+    event = hurt
+  }
+  final {
+    SPEED     = 0
+    MOVE_LEFT = 0
+  }
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [attack]
+    flag   = advantage
+  }
+}
+
+action "sleep" {
+  label   = "Sleep (DC ${spell_dc(self, casting(self, source))})${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = sleep
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind = "area"
+  }
+
+  input "burst" {
+    area {
+      shape = circle(each, 5)
+      range = 60
+      ask   = area_ask(self, filter(caught, each.SIDE != self.SIDE), "Cast")
+    }
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "A drowsy hush falls."
+
+  effect "save_or_status" {
+    targets = sleepers(self, input.burst)
+    ability = "WIS"
+    dc      = spell_dc(self, casting(self, source))
+    status  = status.drowsy
+    lasts   = 10
+    level   = cast_at(input.level, source.SPELL_LEVEL)
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Who Sleep can reach: foes in the area which sleep and are not down
+function "sleepers" {
+  param "caster" {}
+  param "area" {}
+
+  value = filter(foes_of(param.caster), inside(each, param.area)
+    && !has_feature(each, definition.trance) && !immune_to(each, status.exhaustion)
+    && !has_any_status(each, [status.asleep, status.drowsy]))
+}
+
+# The second save, as the round passes: asleep for the rest of the minute.
+# Its DC is the best of those who cast it, or the drowsy creature's own where
+# the GM started it by hand, from nobody
+rule "drowsy_again" {
+  applies_to = creature
+  on         = round_passes
+  when       = has_status(self, status.drowsy)
+
+  effect "save" "again" {
+    ability = "WIS"
+    dc      = max([for s in statuses(self, status.drowsy) : best_dc(default(s.source, self))])
+  }
+
+  message = "${self.name} ${call.again.held ? "shakes off the drowsiness" : "falls asleep"}: ${call.again.said}."
+
+  # Asleep is the same spell, at the level the drowse had
+  effect "status" {
+    when   = !call.again.held
+    status = asleep
+    target = self
+    lasts  = 9
+    params {
+      level = first(statuses(self, status.drowsy)).level
+    }
+  }
+  effect "end_status" {
+    status = drowsy
+    target = self
+  }
+}
+
+# Shaking a sleeper awake
+action "wake" {
+  label = "Shake ${input.sleeper.name} awake"
+  actor = creature
+
+  input "sleeper" {
+    options = filter(allies_of(self), each != self && in_range(self, each, 5) && has_status(each, status.asleep))
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} shakes ${input.sleeper.name} awake."
+
+  effect "end_status" {
+    status = asleep
+    target = input.sleeper
+  }
+}
+
+status "mage_armored" {
+  applies_to  = creature
+  label       = "Mage Armor"
+  description = "AC 13 + Dexterity modifier, in no armour."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  values {
+    AC = under.armour == null ? max(under.AC, 13 + under.DEX_MOD) : under.AC
+  }
+}
+
+action "mage_armor" {
+  label   = "Mage Armor on ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = mage_armor
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = 5
+  }
+
+  input "target" {
+    options = filter(allies_of(self), in_range(self, each, setting.range) && each.armour == null)
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "A protective force surrounds ${input.target.name}."
+
+  effect "status" {
+    status = mage_armored
+    target = input.target
+    lasts  = 4800
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+status "detecting_magic" {
+  applies_to  = creature
+  label       = "Detecting magic"
+  description = "Senses magic within 30 feet. The GM says what is there."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+}
+
+action "detect_magic" {
+  label   = "Detect Magic${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = detect_magic
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind = "other"
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} opens their senses to magic."
+
+  effect "status" {
+    status  = detecting_magic
+    target  = self
+    lasts   = 100
+    sustain = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# As a ritual: no slot, ten minutes longer (SRD 5.2.1, Spellcasting): the
+# action's round and 100 rounds of 6 seconds, asked for at length on purpose
+# (a request is the largest of a tick's, so the 101 is asked for whole), so
+# an automatic GM passes it.
+#
+# "While you cast a spell with a casting time of 1 minute or more, you must
+# take the Magic action on each of your turns, and you must maintain
+# Concentration while you do so. If your Concentration is broken, the spell
+# fails, but you don't expend a spell slot" (SRD 5.2.1, Longer Casting
+# Times). The ritual is a status kept up by concentration: damage which beats
+# the save, or another spell needing concentration, ends it, and so does the
+# GM (`break_off_ritual`), and it cancels the ritual's end and its time, so the
+# same time passing some other way ends in nothing
+status "performing_ritual" {
+  applies_to  = character
+  label       = "Performing a ritual"
+  description = "Casting a spell as a ritual, which needs concentration for the 10 minutes. If it is broken, the spell fails."
+
+  on_end {
+    effect "unschedule" {
+      key = ["ritual", self]
+    }
+  }
+}
+action "detect_magic_ritual" {
+  label   = "Detect Magic (ritual, 10 minutes)"
+  actor   = character
+  ability = detect_magic
+  takes   = 0
+  when    = can_cast(self) && !slot_yielded(self, source)
+  message = "${self.name} performs the ritual."
+
+  effect "status" {
+    status  = performing_ritual
+    target  = self
+    sustain = concentration
+  }
+  effect "request_time" {
+    amount = 101
+    reason = "the ritual of Detect Magic"
+    long   = true
+    key    = ["ritual", self]
+  }
+
+  # The spell takes effect as the ritual ends, as a rest's benefits come at
+  # its end: the status is put on then, for its 100 rounds
+  effect "schedule" {
+    event  = detect_magic_ritual_ends
+    target = self
+    after  = 101
+    key    = ["ritual", self]
+  }
+}
+
+# Ritual Adept (SRD 5.2.1, Wizard): "You can cast any spell as a Ritual if
+# that spell has the Ritual tag and the spell is in your spellbook. You
+# needn't have the spell prepared". The action above is offered for a spell
+# prepared; this is it for Detect Magic read from the book, unprepared. The
+# other spells with the Ritual tag, which the GM runs, have theirs in
+# spell_patterns.charmrpg (cast_ritual).
+action "detect_magic_ritual_from_book" {
+  label = "Detect Magic (ritual, 10 minutes, from the spellbook)"
+  actor = character
+  takes = 0
+  when  = can_cast(self) && has_feature(self, definition.ritual_adept) && count(abilities(self, entity_type.spell), is_a(each, definition.detect_magic) && !contains(ready_abilities(self, entity_type.spell), each)) > 0 && count(ready_abilities(self, entity_type.spell), is_a(each, definition.detect_magic) && !from_lineage(each)) == 0
+
+  message = "${self.name} reads the ritual from their spellbook."
+
+  effect "status" {
+    status  = performing_ritual
+    target  = self
+    sustain = concentration
+  }
+  effect "request_time" {
+    amount = 101
+    reason = "the ritual of Detect Magic"
+    long   = true
+    key    = ["ritual", self]
+  }
+
+  effect "schedule" {
+    event  = detect_magic_ritual_ends
+    target = self
+    after  = 101
+    key    = ["ritual", self]
+  }
+}
+
+# The GM's: the ritual is broken off, as concentration broken breaks it
+command "break_off_ritual" {
+  label = "Break off the ritual"
+  for   = character
+  party = true
+  when  = has_status(self, status.performing_ritual)
+
+  require {
+    condition = has_status(self, status.performing_ritual)
+    reason    = "${self.name} is not performing a ritual."
+  }
+
+  message = "The GM breaks off ${self.name}'s ritual: the spell fails, and no slot is spent."
+
+  effect "end_status" {
+    status = performing_ritual
+    target = self
+  }
+}
+
+event "detect_magic_ritual_ends" {}
+
+rule "detect_magic_ritual_ends" {
+  applies_to = character
+  on         = detect_magic_ritual_ends
+  when       = !has_status(self, status.dead) && has_status(self, status.performing_ritual)
+
+  message = "${self.name} finishes the ritual, and the spell takes effect."
+
+  # Concentration on the ritual is let go, as the spell's own is taken up
+  effect "end_status" {
+    status = performing_ritual
+    target = self
+  }
+  # A ritual is cast at the spell's own level, the 1st
+  effect "status" {
+    status  = detecting_magic
+    target  = self
+    lasts   = 100
+    sustain = concentration
+    params {
+      level = 1
+    }
+  }
+}
+
+status "blessed" {
+  applies_to  = creature
+  label       = "Blessed"
+  description = "+1d4 to attacks and saves."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  roll_modifier {
+    rolls = [attack, save]
+    add   = "1d4"
+  }
+}
+
+# Up to three allies within 30 feet, and one more for each slot level above
+# the 1st (see Several inputs in docs/dsl/actions.md)
+action "bless" {
+  label   = "Bless${slot_text(input.level, source.SPELL_LEVEL)}${input.level != null && input.level > source.SPELL_LEVEL ? " (${input.level - source.SPELL_LEVEL} more ${input.level - source.SPELL_LEVEL == 1 ? "target" : "targets"})" : ""}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = bless
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = 30
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}${each > source.SPELL_LEVEL ? " (${each - source.SPELL_LEVEL} more ${each - source.SPELL_LEVEL == 1 ? "target" : "targets"})" : ""}"
+  }
+  input "who" {
+    label   = "Who to bless?"
+    options = filter(allies_of(self), in_range(self, each, setting.range) && each.HP > 0)
+    max     = 2 + cast_at(input.level, source.SPELL_LEVEL)
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} blesses ${join([for e in input.who : e.name], ", ")}."
+
+  effect "status" {
+    status  = blessed
+    targets = input.who
+    lasts   = 10
+    sustain = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Command (SRD 5.2.1): a one-word command to a creature within 60 feet, and
+# one more for each slot level above the 1st, which it follows on its next
+# turn unless a Wisdom save holds. Each word is a status until the end of
+# that turn: Halt, Grovel and Drop leave it no move, action or Bonus
+# Action, Grovel knocks it Prone, Drop puts what it holds on the ground at
+# its feet, and Approach and Flee move it as its turn starts (see
+# commanded_approaches and commanded_flees), whoever plays it
+action "command" {
+  label   = "Command${slot_text(input.level, source.SPELL_LEVEL)} (DC ${spell_dc(self, casting(self, source))}${ability_note(self, source)})${free_note(self, source, input.level)}"
+  actor   = character
+  ability = command
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "any"
+    range = 60
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "targets" {
+    label       = "On whom?"
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+    min         = 1
+    max         = cast_at(input.level, source.SPELL_LEVEL)
+  }
+  input "word" {
+    label        = "Which command?"
+    options      = command_words()
+    option_label = command_name(each)
+  }
+
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} casts Command${slot_text(input.level, source.SPELL_LEVEL)}: \"${command_name(input.word)}!\""
+
+  effect "emit" {
+    event   = commanded
+    targets = input.targets
+    args {
+      source = self
+      level  = cast_at(input.level, source.SPELL_LEVEL)
+      dc     = spell_dc(self, casting(self, source))
+      word   = input.word
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# The words Command may give, as its options
+function "command_words" {
+  value = ["approach", "drop", "flee", "grovel", "halt"]
+}
+
+function "command_name" {
+  param "word" {
+    type = string
+  }
+
+  value = switch(param.word, {
+      approach = "Approach"
+      drop     = "Drop"
+      flee     = "Flee"
+      grovel   = "Grovel"
+      halt     = "Halt"
+    }, "")
+}
+
+function "command_status" {
+  param "word" {
+    type = string
+  }
+
+  value = {
+    approach = status.commanded_approach
+    drop     = status.commanded_drop
+    flee     = status.commanded_flee
+    grovel   = status.commanded_grovel
+    halt     = status.commanded_halt
+  }[param.word]
+}
+
+# Command's word, given to each target, which saves against it, for a
+# character's and a monster's alike
+event "commanded" {
+  param "source" {}
+  # The level the spell was cast at, for Dispel Magic
+  param "level" {
+    type = number
+  }
+  param "dc" {
+    type = number
+  }
+  param "word" {
+    type = string
+  }
+}
+
+# A failed save: the word's status, until the end of the target's next
+# turn, or two rounds where there are no turns. Grovel's Prone stays, as
+# Prone does, until it stands
+rule "commanded" {
+  applies_to = creature
+  on         = commanded
+  when       = !has_status(self, status.dead)
+
+  effect "save" "save" {
+    ability = "WIS"
+    dc      = trigger.dc
+    spell   = true
+  }
+
+  message = "${self.name} ${call.save.held ? "resists" : "fails"}: ${call.save.said} against ${trigger.dc}.%{ if !call.save.held } ${self.name} must ${command_name(trigger.word)} on its next turn.%{ endif }"
+
+  effect "status" {
+    when   = !call.save.held
+    status = command_status(trigger.word)
+    target = self
+    source = trigger.source
+    lasts  = 2
+    params {
+      level = trigger.level
+    }
+  }
+  effect "status" {
+    when   = !call.save.held && trigger.word == "grovel"
+    status = prone
+    target = self
+  }
+}
+
+status "commanded_approach" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Commanded: Approach"
+  description = "On its next turn, ${self.name} moves toward ${source.name} by the shortest and most direct route, ending its turn if it moves within 5 feet of it."
+
+  ends_on {
+    turn_end = target
+  }
+}
+
+status "commanded_flee" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Commanded: Flee"
+  description = "On its next turn, ${self.name} spends its turn moving away from ${source.name} by the fastest available means."
+
+  ends_on {
+    turn_end = target
+  }
+  # Its turn is spent fleeing: its action on the Dash, and nothing else
+  final {
+    MOVE_LEFT     = 0
+    ACTIONS       = 0
+    BONUS_ACTIONS = 0
+  }
+}
+
+status "commanded_drop" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Commanded: Drop"
+  description = "On its next turn, ${self.name} drops whatever it is holding and then ends its turn."
+
+  ends_on {
+    turn_end = target
+  }
+  final {
+    SPEED         = 0
+    ACTIONS       = 0
+    BONUS_ACTIONS = 0
+  }
+}
+
+status "commanded_grovel" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Commanded: Grovel"
+  description = "${self.name} grovels: it has the Prone condition, and ends its next turn at once."
+
+  ends_on {
+    turn_end = target
+  }
+  final {
+    SPEED         = 0
+    ACTIONS       = 0
+    BONUS_ACTIONS = 0
+  }
+}
+
+status "commanded_halt" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Commanded: Halt"
+  description = "On its next turn, ${self.name} doesn't move and takes no action or Bonus Action."
+
+  ends_on {
+    turn_end = target
+  }
+  final {
+    SPEED         = 0
+    ACTIONS       = 0
+    BONUS_ACTIONS = 0
+  }
+}
+
+# Whether a creature follows one of Command's words this turn, so the
+# monsters' tactics leave its turn to the word (see monster_turn)
+function "obeying_command" {
+  param "who" {}
+
+  value = has_any_status(param.who, [status.commanded_approach, status.commanded_drop, status.commanded_flee, status.commanded_grovel, status.commanded_halt])
+}
+
+# Approach, as its turn starts: "The target moves toward you by the shortest
+# and most direct route, ending its turn if it moves within 5 feet of you"
+# (SRD 5.2.1, Command). It walks the route to the one who commanded it, as
+# far as its movement goes, spending it as any walk does
+rule "commanded_approaches" {
+  applies_to = creature
+  on         = engine.turn_started
+  let {
+    word = first(statuses(self, status.commanded_approach))
+  }
+  when = let.word != null && let.word.source != null && self.position != null && !incapacitated(self)
+
+  message = "${self.name} approaches ${let.word.source.name}, as commanded."
+
+  effect "walk" {
+    entity = self
+    path   = slice(route(self, let.word.source), 0, max(0, min(floor(self.SPEED / 5), length(route(self, let.word.source)) - 1)))
+    spends = self.MOVE_LEFT
+    cost   = step_cost(self, each)
+    then   = command_approached
+  }
+}
+
+event "command_approached" {}
+
+# Within 5 feet of the one who commanded it, its turn ends: no more
+# movement, action or Bonus Action
+rule "command_approached" {
+  applies_to = creature
+  on         = command_approached
+  let {
+    word = first(statuses(self, status.commanded_approach))
+  }
+  when = let.word != null && let.word.source != null && in_range(self, let.word.source, 5)
+
+  message = "${self.name} comes within 5 feet of ${let.word.source.name}, and its turn ends."
+
+  effect "set" {
+    entity = self
+    values {
+      MOVE_LEFT     = 0
+      ACTIONS       = 0
+      BONUS_ACTIONS = 0
+    }
+  }
+}
+
+# Approach ends the turn only "if it moves within 5 feet of you" (SRD 5.2.1,
+# Command): one it leaves short has its action still, so under the rules'
+# tactics, which leave the turn to the word (obeying_command), it attacks
+# whoever is in its reach where it stopped, as one which has walked up to a
+# foe does (see monster_arrives). The rules take the turn once the walk has
+# ended, as the monster's turn is done
+rule "command_approach_acts" {
+  applies_to = monster
+  on         = take_turn
+  let {
+    word = first(statuses(self, status.commanded_approach))
+  }
+  when = let.word != null && let.word.source != null && !in_range(self, let.word.source, 5) && !incapacitated(self)
+
+  effect "emit" {
+    event   = arrived
+    targets = [self]
+  }
+}
+
+# Flee, as its turn starts: "The target spends its turn moving away from
+# you by the fastest available means" (SRD 5.2.1, Command), its action on
+# the Dash, so twice its Speed, as far from the one who commanded it as
+# that takes it, as a turned monster flees (see turned_flees)
+rule "commanded_flees" {
+  applies_to = creature
+  on         = engine.turn_started
+  let {
+    word = first(statuses(self, status.commanded_flee))
+  }
+  when = let.word != null && let.word.source != null && self.position != null && !incapacitated(self)
+
+  message = "${self.name} flees from ${let.word.source.name}, as commanded."
+
+  effect "walk" {
+    entity = self
+    path   = route_away(self, let.word.source, 2 * floor(self.SPEED / 5))
+  }
+}
+
+# Drop, as its turn starts: "The target drops whatever it is holding"
+# (SRD 5.2.1, Command), on the ground at its feet, where anyone beside it
+# may pick it up (see pick_up). A shield is worn, not held, so it stays
+rule "commanded_drops" {
+  applies_to = creature
+  on         = engine.turn_started
+  when       = has_status(self, status.commanded_drop) && self.position != null && (self.main_hand != null || off_weapon(self) != null)
+
+  message = "${self.name} drops ${join([for held in [self.main_hand, off_weapon(self)] : held.name if held != null], " and ")}, as commanded."
+
+  effect "move" {
+    when   = self.main_hand != null
+    entity = self.main_hand
+    to     = self.location
+    at     = self.position
+  }
+  effect "move" {
+    when   = off_weapon(self) != null
+    entity = off_weapon(self)
+    to     = self.location
+    at     = self.position
+  }
+}
+
+# Bane (SRD 5.2.1): "Whenever a target that fails this save makes an attack
+# roll or a saving throw before the spell ends, the target must subtract 1d4
+# from the attack roll or save". Its save is spell_save_targets.csv's
+status "baned" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Baned"
+  description = "-1d4 to attacks and saves."
+
+  roll_modifier {
+    rolls = [attack, save]
+    add   = "-1d4"
+  }
+}
+
+# Faerie Fire (SRD 5.2.1): an outlined creature "can't benefit from the
+# Invisible condition", and "Attack rolls against an affected creature or
+# object have Advantage if the attacker can see it". Its save is
+# spell_save_areas.csv's; its Dim Light is the creature's own `light` (see creatures.charmrpg)
+status "faerie_fire_lit" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Outlined by Faerie Fire"
+  description = "Outlined in light by Faerie Fire: attacks against it have Advantage, and it cannot be Invisible."
+
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [attack]
+    flag   = advantage
+    when   = roller == null || self.position == null || roller.position == null || perceives(roller, self)
+  }
+}
+
+# The kinds Protection from Evil and Good guards against
+function "otherworldly" {
+  param "who" {}
+
+  value = param.who != null && any(["aberration", "celestial", "elemental", "fey", "fiend", "undead"], contains(param.who.KIND, each))
+}
+
+# Protection from Evil and Good (SRD 5.2.1): "Creatures of those types have
+# Disadvantage on attack rolls against the target. The target also can't be
+# possessed by or gain the Charmed or Frightened conditions from them" (see
+# charmed and frightened). Advantage on a new save against one such already
+# on, and the flask of Holy Water it consumes, are the GM's
+status "protected_from_evil_and_good" {
+  applies_to  = creature
+  label       = "Protection from Evil and Good"
+  description = "Aberrations, Celestials, Elementals, Fey, Fiends and Undead have Disadvantage on attack rolls against ${self.name}, and cannot charm or frighten it."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [attack]
+    flag   = disadvantage
+    when   = otherworldly(roller)
+  }
+}
+
+# One willing creature touched, for up to 10 minutes of concentration
+action "protection_from_evil_and_good" {
+  label   = "Protection from Evil and Good on ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = protection_from_evil_and_good
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = 5
+  }
+
+  input "target" {
+    options = filter(allies_of(self), in_range(self, each, setting.range) && each.HP > 0)
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} wards ${input.target.name} with Protection from Evil and Good."
+
+  effect "status" {
+    status  = protected_from_evil_and_good
+    target  = input.target
+    lasts   = 100
+    sustain = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Sanctuary (SRD 5.2.1): "any creature who targets the warded creature with an
+# attack roll or a damaging spell must succeed on a Wisdom saving throw or
+# either choose a new target or lose the attack or spell. This spell doesn't
+# protect the warded creature from areas of effect. The spell ends if the
+# warded creature makes an attack roll, casts a spell, or deals damage." Every
+# attack roll asks the save first (`sanctuary_ward` in procedures.charmrpg), a
+# failure losing the attack, and the rules end it below. The save's DC is the
+# caster's, kept as it casts (`SANCTUARY_DC`)
+status "sanctuary" {
+  applies_to  = creature
+  label       = "Sanctuary"
+  description = "Warded by ${source.name}: a creature which attacks ${self.name} must first succeed on a Wisdom save or lose the attack. It ends if ${self.name} attacks, casts a spell or deals damage."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+}
+
+# The warded creature making an attack roll, or dealing damage, ends it
+rule "sanctuary_ends" {
+  applies_to = creature
+  on         = engine.roll_made
+  rolls      = [attack, damage]
+  when       = has_status(self, status.sanctuary) && (contains(trigger.roll.tags, roll_tag.attack) || trigger.roll.against != self)
+
+  effect "end_status" {
+    status = sanctuary
+    target = self
+  }
+}
+
+# and so does casting a spell, as the casting begins: any spell, with a slot
+# or without, a cantrip, a spell cast as a reaction, and a monster's, each of
+# which announces its start (see casting_a_spell in spell_counter.charmrpg).
+# Sanctuary cast on its own caster begins before it wards, so it is not the
+# cast which ends it
+rule "sanctuary_cast_ends" {
+  applies_to = creature
+  on         = engine.action_started
+  when       = has_status(self, status.sanctuary) && casting_a_spell(trigger.origin)
+
+  effect "end_status" {
+    status = sanctuary
+    target = self
+  }
+}
+
+# A bonus action, on one creature within 30 feet, for a minute
+action "sanctuary" {
+  label   = "Sanctuary on ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = sanctuary
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = source.RANGE
+  }
+
+  input "target" {
+    options = filter(contents(self.map), is_a(each, entity_type.creature) && in_range(self, each, setting.range) && can_see(self, each) && each.HP > 0)
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    BONUS_ACTIONS   = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} wards ${input.target.name} with Sanctuary."
+
+  effect "set" {
+    attribute = self.SANCTUARY_DC
+    value     = spell_dc(self, casting(self, source))
+  }
+  effect "status" {
+    status = sanctuary
+    target = input.target
+    lasts  = 10
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Invisibility (SRD 5.2.1): "A creature you touch has the Invisible condition
+# until the spell ends. The spell ends early immediately after the target makes
+# an attack roll, deals damage, or casts a spell." The condition is the
+# game's (see invisible), and this marker says it is the spell's, which the
+# rule below ends, as another source of the condition is not ended by an
+# attack. A spell which rolls neither an attack nor damage does not end it:
+# casting one is the GM's to say
+status "spell_invisible" {
+  applies_to  = creature
+  label       = "Invisibility"
+  description = "Invisible by ${source.name}'s spell, until it ends or ${self.name} attacks, deals damage or casts a spell."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  # The spell's end, by whatever means (Dispel Magic too), ends the condition
+  # it gave
+  on_end {
+    effect "end_status" {
+      status = invisible
+      target = self
+      source = source
+    }
+  }
+}
+
+rule "invisibility_ends" {
+  applies_to = creature
+  on         = engine.roll_made
+  rolls      = [attack, damage]
+  let {
+    marker = first(statuses(self, status.spell_invisible))
+  }
+  when = let.marker != null && (contains(trigger.roll.tags, roll_tag.attack) || trigger.roll.against != self)
+
+  message = "${self.name} shows itself, and Invisibility ends."
+
+  effect "end_status" {
+    status = invisible
+    target = self
+    source = let.marker.source
+  }
+  effect "end_status" {
+    status = spell_invisible
+    target = self
+  }
+}
+
+# A creature touched, and one more for each slot level above the 2nd, for up
+# to an hour of concentration
+action "invisibility" {
+  label   = "Invisibility${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = invisibility
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = source.RANGE
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "who" {
+    label   = "Who to make invisible?"
+    options = filter(contents(self.map), is_a(each, entity_type.creature) && in_range(self, each, setting.range) && each.HP > 0 && !has_status(each, status.dead))
+    max     = 1 + max(0, cast_at(input.level, source.SPELL_LEVEL) - source.SPELL_LEVEL)
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} makes ${join([for e in input.who : e.name], ", ")} invisible."
+
+  effect "status" {
+    status  = invisible
+    targets = input.who
+    lasts   = 600
+    sustain = concentration
+  }
+  effect "status" {
+    status  = spell_invisible
+    targets = input.who
+    lasts   = 600
+    sustain = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Disciple of Life adds 2 + the spell's level to healing spells
+function "life_bonus" {
+  param "who" {}
+  param "level" {
+    type = number
+  }
+
+  value = has_feature(param.who, definition.disciple_of_life) ? 2 + param.level : 0
+}
+
+action "cure_wounds" {
+  label   = "Cure Wounds on ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}${ability_tag(self, source)}"
+  actor   = character
+  ability = cure_wounds
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = source.RANGE
+  }
+
+  input "target" {
+    options     = filter(allies_of(self), in_range(self, each, setting.range) && !has_status(each, status.dead) && !contains(each.KIND, "undead"))
+    option_note = hurt_note(each)
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} lays hands on ${input.target.name}."
+
+  effect "heal_dice" {
+    target = input.target
+    dice   = dice(spell_dice(self, source.DICE_COUNT, source.UPCAST, source.SPELL_LEVEL, input.level), source.DICE_SIDES)
+    plus   = spell_mod(self, casting(self, source)) + life_bonus(self, cast_at(input.level, source.SPELL_LEVEL))
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+action "healing_word" {
+  label   = "Healing Word on ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}${ability_tag(self, source)}"
+  actor   = character
+  ability = healing_word
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = source.RANGE
+  }
+
+  input "target" {
+    options     = filter(allies_of(self), in_range(self, each, setting.range) && can_see(self, each) && !has_status(each, status.dead) && !contains(each.KIND, "undead"))
+    option_note = hurt_note(each)
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    BONUS_ACTIONS   = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} calls out a word of healing to ${input.target.name}."
+
+  effect "heal_dice" {
+    target = input.target
+    dice   = dice(spell_dice(self, source.DICE_COUNT, source.UPCAST, source.SPELL_LEVEL, input.level), source.DICE_SIDES)
+    plus   = spell_mod(self, casting(self, source)) + life_bonus(self, cast_at(input.level, source.SPELL_LEVEL))
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+status "outlined" {
+  applies_to  = creature
+  label       = "Outlined in light"
+  description = "The next attack against it has advantage."
+  charges     = 1
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  ends_on {
+    turn_end = source
+    next     = true
+  }
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [attack]
+    flag   = advantage
+  }
+}
+
+action "guiding_bolt" {
+  label   = "Guiding Bolt at ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = guiding_bolt
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "attack"
+    range = source.RANGE
+  }
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "A flash of light streaks towards ${input.target.name}: ${call.bolt.said}. ${call.bolt.crit ? "A critical hit!" : (call.bolt.hit ? "A hit." : "A miss.")}"
+
+  effect "spell_attack" "bolt" {
+    target  = input.target
+    ability = casting(self, source)
+  }
+  effect "deal" {
+    when   = call.bolt.hit
+    target = input.target
+    dice   = dice(spell_dice(self, source.DICE_COUNT, source.UPCAST, source.SPELL_LEVEL, input.level) * (call.bolt.crit ? 2 : 1), source.DICE_SIDES)
+    attack = true
+    crit   = call.bolt.crit
+    kind   = source.DAMAGE_TYPE
+  }
+  effect "status" {
+    when   = call.bolt.hit
+    status = outlined
+    target = input.target
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+status "faithful" {
+  applies_to  = creature
+  label       = "Shield of Faith"
+  description = "+2 AC."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  bonus {
+    AC = 2
+  }
+}
+
+action "shield_of_faith" {
+  label   = "Shield of Faith on ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = shield_of_faith
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = 60
+  }
+
+  input "target" {
+    options = filter(allies_of(self), in_range(self, each, setting.range))
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    BONUS_ACTIONS   = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "A shimmering field surrounds ${input.target.name}."
+
+  effect "status" {
+    status  = faithful
+    target  = input.target
+    lasts   = 100
+    sustain = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+action "misty_step" {
+  label   = "Misty Step${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = misty_step
+  when    = self.position != null && can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind = "other"
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "there" {
+    point {
+      range = 30
+      where = each == null
+    }
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    BONUS_ACTIONS   = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} vanishes in silvery mist."
+
+  effect "move" {
+    entity = self
+    at     = input.there
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0
+    spell = source
+  }
+}
+
+# Three rays, one more for each slot level above 2nd (SRD 5.2.1: "You can
+# hurl them at one target within range or at several"), each its own spell
+# attack at a target of its own choosing, the same or another
+action "scorching_ray" {
+  label   = "Scorching Ray (level ${cast_at(input.level, 2)})${free_note(self, source, input.level)}${ability_tag(self, source)}"
+  actor   = character
+  ability = scorching_ray
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "attack"
+    range = source.RANGE
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, 2, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  input "rays" {
+    label       = "Where do the rays go?"
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+    count       = 1 + cast_at(input.level, 2)
+    repeat      = true
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${length(input.rays)} rays of fire."
+
+  effect "spent_initiate_cast" {
+    when  = input.level == 0
+    spell = source
+  }
+
+  # One ray each, the attacks and damage one after another
+  effect "scorching_ray_ray" {
+    for_each = input.rays
+    target   = each
+    ability  = casting(self, source)
+    count    = source.DICE_COUNT
+    die      = source.DICE_SIDES
+    kind     = source.DAMAGE_TYPE
+  }
+}
+
+# One ray: a spell attack, and the spell's dice on a hit, doubled on a
+# critical hit
+procedure "scorching_ray_ray" {
+  param "target" {}
+  param "ability" {
+    type = string
+  }
+  param "count" {
+    type = number
+  }
+  param "die" {
+    type = number
+  }
+  param "kind" {
+    type = string
+  }
+
+  effect "spell_attack" "ray" {
+    target  = param.target
+    ability = param.ability
+    ranged  = true
+  }
+  effect "deal" {
+    when   = call.ray.hit
+    target = param.target
+    dice   = "${param.count * (call.ray.crit ? 2 : 1)}d${param.die}"
+    attack = true
+    crit   = call.ray.crit
+    kind   = param.kind
+  }
+}
+
+# Hold Person: the target saves in a rule, so that it rolls; on a failure
+# it is held, which the caster concentrates on, and paralyzed while held
+event "hold_person" {
+  param "dc" {
+    type = number
+  }
+  # The level the spell was cast at, for Dispel Magic
+  param "level" {
+    type = number
+  }
+}
+
+action "hold_person" {
+  label   = "Hold Person on ${input.target.name}${more_targets(input.level, source.SPELL_LEVEL, "Humanoid")} (DC ${spell_dc(self, casting(self, source))})${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = hold_person
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "save"
+    range = 60
+  }
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each) && contains(each.KIND, "humanoid"))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}${more_targets(each, source.SPELL_LEVEL, "Humanoid")}"
+  }
+  # One more Humanoid for each slot level above the 2nd (SRD 5.2.1)
+  input "also" {
+    label       = "And on whom else?"
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each) && contains(each.KIND, "humanoid"))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+    min         = 0
+    max         = max(0, cast_at(default(try(input.level, null), 0), source.SPELL_LEVEL) - source.SPELL_LEVEL)
+  }
+
+  require {
+    condition = !contains(input.also, input.target)
+    reason    = "Choose each creature once."
+  }
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} speaks a word of binding at ${join([for t in concat([input.target], input.also) : t.name], ", ")}."
+
+  effect "emit" {
+    event   = hold_person
+    targets = concat([input.target], input.also)
+    args {
+      dc    = spell_dc(self, casting(self, source))
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0
+    spell = source
+  }
+}
+
+rule "hold_person" {
+  applies_to = creature
+  on         = hold_person
+
+  effect "save" "save" {
+    ability = "WIS"
+    dc      = trigger.dc
+  }
+
+  message = "${self.name} ${call.save.held ? "shakes it off" : "freezes"}: ${call.save.said} against ${trigger.dc}."
+
+  effect "status" {
+    when    = !call.save.held
+    status  = held
+    target  = self
+    source  = default(actor_of(trigger.origin), self)
+    lasts   = 10
+    sustain = concentration
+    params {
+      level = trigger.level
+    }
+  }
+  effect "set" {
+    when      = !call.save.held
+    attribute = self.HOLD_DC
+    value     = trigger.dc
+  }
+}
+
+# The hold: paralyzed while it lasts, with a save at the end of each of the
+# target's turns, which ends it. The save is made for the casting, which
+# started the hold, so Heightened Spell's disadvantage counts, and against
+# the DC the hold kept as its save failed, a character's by the class the
+# spell was cast with and a monster's by its stat block (`HOLD_DC`), or for
+# a hold the GM started, the caster's best. The paralysis is a status of
+# its own, as Lesser Restoration ends it by name, which ends the hold too
+status "held" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Held"
+  description = "Paralyzed by ${source.name}'s Hold Person: a Wisdom save at the end of each turn ends it."
+  until       = !has_status(self, status.paralyzed)
+
+  stores {
+    HOLD_DC = 0
+  }
+
+  on_start {
+    effect "status" {
+      status = paralyzed
+      target = self
+      source = source
+    }
+  }
+  on_end {
+    effect "end_status" {
+      status = paralyzed
+      target = self
+      source = source
+    }
+  }
+
+  rule "struggle" {
+    on = engine.turn_ended
+
+    effect "save" "save" {
+      ability = "WIS"
+      dc      = instance.HOLD_DC > 0 ? instance.HOLD_DC : held_dc(source, instance.origin)
+    }
+
+    message = "${self.name} strains against the spell: ${call.save.said}."
+
+    effect "end_status" {
+      when   = call.save.held
+      status = held
+      target = self
+    }
+  }
+}
+
+# The DC of a spell cast with the ability its origin says, or the caster's
+# best if that ability has gone since
+function "held_dc" {
+  param "caster" {}
+  param "origin" {}
+
+  value = (param.origin == null || param.origin.source == null ? best_dc(param.caster)
+    : spell_dc(param.caster, casting(param.caster, param.origin.source)))
+}
+
+# Confusion (SRD 5.2.1): a creature which fails its Wisdom save is confused
+# while its caster concentrates. It can't take Bonus Actions or Reactions,
+# rolls 1d10 at the start of each of its turns for what it does that turn,
+# on the spell's table, and repeats the save at the end of each, which ends
+# it on a success. The layer keeps the save's DC, the casting's, as a
+# monster's is its stat block's
+table "confusion_behaviours" {
+  dice  = "1d10"
+  key   = "ROLL"
+  label = "Confusion: behaviour for the turn"
+  said  = "${row.SAID}"
+  rows  = [
+    { ROLL = "1", DOES = "wander", SAID = "doesn't take an action, and uses all its movement to move" },
+    { ROLL = "2-6", DOES = "still", SAID = "doesn't move or take actions" },
+    { ROLL = "7-8", DOES = "lash_out", SAID = "doesn't move, and takes the Attack action to make one melee attack against a random creature within reach" },
+    { ROLL = "9-10", DOES = "free", SAID = "chooses its behaviour" },
+  ]
+  column "ROLL" {
+    type = range
+  }
+  column "DOES" {
+    type = string
+  }
+  column "SAID" {
+    type = string
+  }
+}
+
+# Where a confused creature which wanders goes
+table "confusion_directions" {
+  dice = "1d4"
+  key  = "ROLL"
+  rows = [
+    { ROLL = "1", DIRECTION = "north" },
+    { ROLL = "2", DIRECTION = "east" },
+    { ROLL = "3", DIRECTION = "south" },
+    { ROLL = "4", DIRECTION = "west" },
+  ]
+  column "ROLL" {
+    type = range
+  }
+  column "DIRECTION" {
+    type = string
+  }
+}
+
+# A confused creature's turn: what it does, rolled on the table, with the
+# direction it wanders or the creature it attacks, chosen by a roll among
+# those within its reach (see melee_reach), or the only one
+procedure "confused_turn" {
+  param "who" {}
+
+  # Who it could attack, before the rolls; what it does, and its words,
+  # after them
+  let {
+    near = filter(contents(param.who.location), is_a(each, entity_type.creature) && each != param.who && !has_status(each, status.dead) && in_range(param.who, each, melee_reach(param.who)))
+    does = (roll.behaviour.row.DOES == "lash_out" && length(let.near) == 0 ? "still" : roll.behaviour.row.DOES)
+    said = (roll.behaviour.row.DOES == "wander" ? "${roll.behaviour.row.SAID}, ${roll.direction.row.DIRECTION}"
+      : roll.behaviour.row.DOES != "lash_out" ? roll.behaviour.row.SAID
+      : length(let.near) == 0 ? "doesn't move, and takes no action, as no creature is within its reach"
+      : "doesn't move, and takes the Attack action to make one melee attack against ${let.near[length(let.near) == 1 ? 0 : roll.victim.total - 1].name}")
+  }
+
+  roll "behaviour" {
+    table = table.confusion_behaviours
+  }
+  roll "direction" {
+    when  = roll.behaviour.row.DOES == "wander"
+    table = table.confusion_directions
+  }
+  roll "victim" {
+    when = roll.behaviour.row.DOES == "lash_out" && length(let.near) > 1
+    dice = "1d${max(2, length(let.near))}"
+  }
+
+  result {
+    does = let.does
+    said = let.said
+  }
+
+  effect "status" {
+    when   = let.does == "wander"
+    status = confusion_wandering
+    target = param.who
+  }
+  effect "status" {
+    when   = let.does == "still"
+    status = confusion_still
+    target = param.who
+  }
+  effect "status" {
+    when   = let.does == "lash_out"
+    status = confusion_lashing
+    target = param.who
+  }
+}
+
+status "confused" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Confused"
+  description = "Confused by ${source.name}'s Confusion: no Bonus Action or Reaction, its behaviour rolled at the start of each of its turns, and a Wisdom save against ${instance.CONFUSED_DC} at the end of each, which ends it."
+
+  stores {
+    CONFUSED_DC = 0
+  }
+  final {
+    BONUS_ACTIONS = 0
+    REACTIONS     = 0
+  }
+  # What it does this turn goes with it, as Dispel Magic ends it
+  on_end {
+    effect "end_status" {
+      status = confusion_wandering
+      target = self
+    }
+    effect "end_status" {
+      status = confusion_still
+      target = self
+    }
+    effect "end_status" {
+      status = confusion_lashing
+      target = self
+    }
+  }
+
+  rule "behaves" {
+    on = engine.turn_started
+
+    effect "confused_turn" "turn" {
+      who = self
+    }
+
+    message = "${self.name} is confused, and ${call.turn.said}."
+  }
+  rule "struggle" {
+    on = engine.turn_ended
+
+    effect "save" "save" {
+      ability = "WIS"
+      dc      = instance.CONFUSED_DC
+      spell   = true
+    }
+
+    message = "${self.name} ${call.save.held ? "shakes off" : "is still in"} the confusion: ${call.save.said} against ${instance.CONFUSED_DC}."
+
+    effect "end_status" {
+      when   = call.save.held
+      status = confused
+      target = self
+    }
+  }
+}
+
+# What a confused creature does this turn, until its end
+status "confusion_wandering" {
+  applies_to  = creature
+  label       = "Confused: wandering"
+  description = "${self.name} doesn't take an action this turn, and uses all its movement to move in the direction rolled."
+
+  ends_on {
+    turn_end = target
+  }
+  final {
+    ACTIONS = 0
+  }
+}
+
+status "confusion_still" {
+  applies_to  = creature
+  label       = "Confused: still"
+  description = "${self.name} doesn't move or take actions this turn."
+
+  ends_on {
+    turn_end = target
+  }
+  final {
+    SPEED   = 0
+    ACTIONS = 0
+  }
+}
+
+status "confusion_lashing" {
+  applies_to  = creature
+  label       = "Confused: lashing out"
+  description = "${self.name} doesn't move this turn, and takes the Attack action to make one melee attack against the creature rolled."
+
+  ends_on {
+    turn_end = target
+  }
+  final {
+    SPEED = 0
+  }
+}
+
+# Spiritual Weapon: a conjured thing on the map, which its caster swings,
+# kept up by concentration for up to a minute, and gone the moment it ends
+entity_type "conjured" {
+  attribute "OWNER" {
+    type    = creature
+    default = null
+    hidden  = true
+  }
+
+  # What a monster's casting gives it, from its stat block, as a character's
+  # are worked out as it swings: its spell attack bonus, the dice it rolls,
+  # and the modifier added (see monster_spiritual_weapon)
+  attribute "STRIKE_ATTACK" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "STRIKE_DICE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "STRIKE_PLUS" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+
+  token {
+    color = "#d8c35a"
+    label = "SW"
+  }
+}
+
+definition "spiritual_weapon_token" {
+  type = conjured
+  name = "Spiritual weapon"
+}
+
+action "spiritual_weapon" {
+  label   = "Spiritual Weapon"
+  actor   = character
+  ability = spiritual_weapon
+  when    = self.position != null && can_cast(self) && !slot_yielded(self, source)
+  settings {
+    kind = "other"
+  }
+
+  input "there" {
+    point {
+      range = 60
+      where = each == null
+    }
+  }
+
+  costs {
+    BONUS_ACTIONS   = 1
+    SLOTS           = { at = 1, by = 1 }
+    SLOT_SPELL_LEFT = 1
+  }
+
+  message = "A spectral weapon appears."
+
+  effect "create" {
+    definition = definition.spiritual_weapon_token
+    to         = self.location
+    at         = input.there
+    sustain    = concentration
+    lasts      = 10
+    values {
+      OWNER = self
+    }
+  }
+}
+
+# Swinging it is a bonus action, from where it floats. Moving it 20 feet
+# first is the GM's, by dragging it
+action "swing_spiritual_weapon" {
+  label = "Spiritual weapon strikes ${input.target.name}"
+  actor = character
+  when  = any(contents(self.location), is_a(each, entity_type.conjured) && each.OWNER == self)
+
+  input "target" {
+    options     = filter(foes_of(self), any([for w in contents(self.location) : is_a(w, entity_type.conjured) && w.OWNER == self && in_range(w, each, 5)]))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "The spiritual weapon swings at ${input.target.name}: ${call.swing.said}. ${call.swing.crit ? "A critical hit!" : (call.swing.hit ? "A hit." : "A miss.")}"
+
+  effect "spell_attack" "swing" {
+    target  = input.target
+    ability = "WIS"
+    ranged  = false
+  }
+  effect "deal" {
+    when   = call.swing.hit
+    target = input.target
+    dice   = call.swing.crit ? "2d8" : "1d8"
+    attack = true
+    crit   = call.swing.crit
+    plus   = spell_mod(self, "WIS")
+    kind   = "force"
+  }
+}
+
+# Ends one condition the target has, of the four it can end, chosen as a
+# status (see Statuses as values in docs/dsl/statuses.md)
+action "lesser_restoration" {
+  label   = "Lesser Restoration on ${input.target.name}: ${input.condition}"
+  actor   = character
+  ability = lesser_restoration
+  when    = can_cast(self) && !slot_yielded(self, source)
+  settings {
+    kind  = "other"
+    range = 5
+  }
+
+  input "target" {
+    options = filter(allies_of(self), in_range(self, each, setting.range) && length(restorable(each)) > 0)
+  }
+  input "condition" {
+    label   = "Which condition?"
+    options = restorable(input.target)
+  }
+
+  costs {
+    BONUS_ACTIONS   = 1
+    SLOTS           = { at = 1, by = 1 }
+    SLOT_SPELL_LEFT = 1
+  }
+
+  message = "${self.name} ends ${input.target.name}'s ${input.condition} condition."
+
+  effect "end_status" {
+    status = input.condition
+    target = input.target
+  }
+}
+
+# The conditions Lesser Restoration can end which a creature has
+function "restorable" {
+  param "who" {}
+
+  value = filter([status.blinded, status.deafened, status.paralyzed, status.poisoned], has_status(param.who, each))
+}
+
+status "aided" {
+  applies_to  = creature
+  label       = "Aid"
+  description = "+5 hit point maximum."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  bonus {
+    HP_MAX = 5
+  }
+  on_start {
+    message = "${self.name}'s hit points and maximum rise by 5 from Aid."
+
+    effect "change" {
+      attribute = self.HP
+      by        = 5
+    }
+  }
+}
+
+action "aid" {
+  label   = "Aid"
+  actor   = character
+  ability = aid
+  when    = can_cast(self) && !slot_yielded(self, source)
+  settings {
+    kind = "other"
+  }
+
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = 1, by = 1 }
+    SLOT_SPELL_LEFT = 1
+  }
+
+  message = "${self.name} bolsters their companions."
+
+  effect "status" {
+    status  = aided
+    targets = slice(filter(allies_of(self), in_range(self, each, 30)), 0, 3)
+    lasts   = 4800
+    params {
+      level = 2
+    }
+  }
+}
+
+# False Life (SRD 5.2.1): "You gain 2d4 + 4 Temporary Hit Points", and 5 more
+# for each slot level above the 1st. Temporary hit points do not add: the
+# greater of what the caster has and what the spell gives is kept, which is the
+# choice the rules give ("you decide whether to keep the ones you have or to
+# gain the new ones")
+action "false_life" {
+  label   = "False Life${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = false_life
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind = "other"
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each} (${6 + 5 * (each - 1)} to ${12 + 5 * (each - 1)})"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  roll "life" {
+    label = "temporary hit points"
+    term "dice" {
+      dice = "2d4"
+    }
+    term "bonus" {
+      dice = 4 + 5 * (cast_at(input.level, source.SPELL_LEVEL) - 1)
+    }
+  }
+
+  message = "${self.name} gains ${roll.life.total} temporary hit points${self.TEMP_HP >= roll.life.total ? ", and keeps the ${self.TEMP_HP} they have" : ""}."
+
+  effect "set" {
+    attribute = self.TEMP_HP
+    value     = max(self.TEMP_HP, roll.life.total)
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Blur (SRD 5.2.1): "any creature has Disadvantage on attack rolls against
+# you. An attacker is immune to this effect if it perceives you with
+# Blindsight or Truesight". Fifth has neither sense, so that exemption is the
+# GM's: it turns the Disadvantage off by ending the status, or rolls the
+# attack as it is
+status "blurred" {
+  applies_to  = creature
+  label       = "Blur"
+  description = "Attack rolls against ${self.name} have Disadvantage, but for an attacker which perceives it with Blindsight or Truesight (the GM says)."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [attack]
+    flag   = disadvantage
+  }
+}
+
+action "blur" {
+  label   = "Blur${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = blur
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind = "other"
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name}'s body becomes blurred."
+
+  effect "status" {
+    status  = blurred
+    target  = self
+    lasts   = 10
+    sustain = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Heroism (SRD 5.2.1): "the creature is immune to the Frightened condition and
+# gains Temporary Hit Points equal to your spellcasting ability modifier at
+# the start of each of its turns". The modifier is the caster's, read as the
+# turn starts, of the ability the spell was cast with (see `heroism_gain`);
+# the immunity is in `frightened`. Temporary hit points do not add (see False
+# Life)
+function "heroism_gain" {
+  param "caster" {}
+  param "origin" {}
+
+  value = (param.caster == null ? 0 : max(0, param.origin == null || param.origin.source == null ? param.caster.CHA_MOD
+      : spell_mod(param.caster, casting(param.caster, param.origin.source))))
+}
+
+status "heroic" {
+  applies_to  = creature
+  label       = "Heroism"
+  description = "Imbued with bravery by ${source.name}: immune to Frightened, and gains ${heroism_gain(source, instance.origin)} temporary hit points at the start of each turn."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  on_start {
+    effect "end_status" {
+      status = frightened
+      target = self
+    }
+  }
+
+  rule "bravery" {
+    on = engine.turn_started
+
+    message = "${self.name}'s bravery gives ${heroism_gain(source, instance.origin)} temporary hit points."
+
+    effect "set" {
+      when      = heroism_gain(source, instance.origin) > 0
+      attribute = self.TEMP_HP
+      value     = max(self.TEMP_HP, heroism_gain(source, instance.origin))
+    }
+  }
+}
+
+# One creature touched, and one more for each slot level above the 1st, for a
+# minute of concentration
+action "heroism" {
+  label   = "Heroism${slot_text(input.level, source.SPELL_LEVEL)}${input.level != null && input.level > source.SPELL_LEVEL ? " (${input.level - source.SPELL_LEVEL} more ${input.level - source.SPELL_LEVEL == 1 ? "creature" : "creatures"})" : ""}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = heroism
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = 5
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}${each > source.SPELL_LEVEL ? " (${each - source.SPELL_LEVEL} more ${each - source.SPELL_LEVEL == 1 ? "creature" : "creatures"})" : ""}"
+  }
+  input "who" {
+    label   = "Whom to touch?"
+    options = filter(allies_of(self), in_range(self, each, setting.range) && each.HP > 0)
+    max     = cast_at(input.level, source.SPELL_LEVEL)
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} imbues ${join([for e in input.who : e.name], ", ")} with bravery."
+
+  effect "status" {
+    status  = heroic
+    targets = input.who
+    lasts   = 10
+    sustain = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Hideous Laughter (SRD 5.2.1): on a failed Wisdom save a creature "has the
+# Prone and Incapacitated conditions for the duration" and "can't end the
+# Prone condition on itself" (`stand_up` is refused). "At the end of each of
+# its turns and each time it takes damage, it makes another Wisdom saving
+# throw. The target has Advantage on the save if the save is triggered by
+# damage. On a successful save, the spell ends." Its first save is
+# spell_save_targets.csv's, which keeps the DC for these
+status "hideously_laughing" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Hideous Laughter"
+  description = "Laughing uncontrollably, Prone and Incapacitated by ${source.name}'s Hideous Laughter: a Wisdom save against ${instance.LAUGH_DC} at the end of each turn, and with Advantage each time it takes damage, ends it. It can't stand up."
+
+  stores {
+    LAUGH_DC = 0
+  }
+
+  on_start {
+    effect "status" {
+      status = prone
+      target = self
+      source = source
+    }
+    effect "status" {
+      status = incapacitated
+      target = self
+      source = source
+    }
+  }
+  on_end {
+    effect "end_status" {
+      status = prone
+      target = self
+      source = source
+    }
+    effect "end_status" {
+      status = incapacitated
+      target = self
+      source = source
+    }
+  }
+
+  rule "recovers" {
+    on = engine.turn_ended
+
+    effect "save" "save" {
+      ability = "WIS"
+      dc      = instance.LAUGH_DC
+      spell   = true
+    }
+
+    message = "${self.name} ${call.save.held ? "stops laughing" : "laughs on"}: ${call.save.said} against ${instance.LAUGH_DC}."
+
+    effect "end_status" {
+      when   = call.save.held
+      status = hideously_laughing
+      target = self
+    }
+  }
+  rule "recovers_when_hurt" {
+    on = hurt
+
+    effect "save" "save" {
+      ability = "WIS"
+      dc      = instance.LAUGH_DC
+      spell   = true
+      edge    = "Advantage"
+    }
+
+    message = "${self.name} ${call.save.held ? "stops laughing" : "laughs on"}, hurt: ${call.save.said} against ${instance.LAUGH_DC}."
+
+    effect "end_status" {
+      when   = call.save.held
+      status = hideously_laughing
+      target = self
+    }
+  }
+}
+
+# Hellish Rebuke (SRD 5.2.1): "The creature that damaged you ... makes a
+# Dexterity saving throw, taking 2d10 Fire damage on a failed save or half as
+# much damage on a successful one", 1d10 more for each slot level above the
+# 1st, cast as a reaction "in response to taking damage from a creature that
+# you can see within 60 feet of yourself": on `hurt`, once the damage is
+# taken, from the creature whose act dealt it (`trigger.origin.actor`). A
+# character the damage takes to 0 Hit Points is Incapacitated by then, and
+# takes no reaction
+function "rebuke_copies" {
+  param "who" {}
+
+  value = filter(abilities(param.who, entity_type.spell), each.definition == definition.hellish_rebuke)
+}
+
+# The copy a cast at a level is made with: a free one for 0, and for a slot
+# the lowest ranked (a class's before a lineage's)
+function "rebuke_copy" {
+  param "who" {}
+  param "level" {
+    type = number
+  }
+
+  value = (param.level == 0 ? first(filter(rebuke_copies(param.who), initiate_ready(param.who, each)))
+    : min_by(rebuke_copies(param.who), copy_rank(each)))
+}
+
+procedure "hellish_flames" {
+  param "target" {}
+  param "spell" {}
+  param "level" {
+    type = number
+  }
+
+  roll "flames" {
+    label = "damage"
+    dice  = dice(1 + cast_at(param.level, 1), 10)
+    tags  = concat([roll_tag.damage], kind_tags("fire"))
+  }
+
+  effect "emit" {
+    event   = spell_save
+    targets = [param.target]
+    args {
+      source      = self
+      ability     = "DEX"
+      dc          = spell_dc(self, casting(self, param.spell))
+      parts       = damage_parts(roll.flames.total + spell_damage_bonus(self, param.spell, "fire"), "fire")
+      half        = true
+      condition   = ""
+      lasts       = null
+      concentrate = false
+    }
+  }
+}
+
+reaction "hellish_rebuke" {
+  actor    = character
+  actor_is = "target"
+  on       = hurt
+  when     = (trigger.origin != null && trigger.origin.actor != null && trigger.origin.actor != self
+    && is_a(trigger.origin.actor, entity_type.creature) && trigger.origin.actor.HP > 0
+    && in_range(self, trigger.origin.actor, 60) && can_see(self, trigger.origin.actor)
+    && is_ready(self, definition.hellish_rebuke))
+  # A spell, so a Counterspell may answer it
+  announces = true
+  source    = rebuke_copy(self, input.level)
+
+  require {
+    condition = self.REACTIONS > 0 && (lowest_slot(self) > 0 || any(rebuke_copies(self), initiate_ready(self, each)))
+    reason    = "No reaction or spell slot left."
+  }
+  costs {
+    REACTIONS = 1
+  }
+
+  # Any slot of 1st level or higher, or none, as Shield asks (see free_shields)
+  input "level" {
+    label        = "Which slot?"
+    options      = concat(any(rebuke_copies(self), initiate_ready(self, each)) ? [0] : [], cast_levels(self, 1, null))
+    option_label = each == 0 ? "No slot, from ${ability_source(rebuke_copy(self, 0)).name}" : "Level ${each} (${1 + each}d10)"
+  }
+
+  label   = "Cast Hellish Rebuke on ${trigger.origin.actor.name}, who hurt ${self.name} for ${trigger.amount}?"
+  message = "${self.name} answers ${trigger.origin.actor.name} with green flames."
+
+  effect "set" {
+    when      = input.level > 0
+    attribute = self.SLOTS
+    value     = [for r in table.spell_slots : self.SLOTS[r.LEVEL - 1] - (r.LEVEL == input.level ? 1 : 0)]
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0
+    spell = source
+  }
+  effect "hellish_flames" {
+    target = trigger.origin.actor
+    spell  = source
+    level  = input.level
+  }
+}
+
+# Barkskin (SRD 5.2.1): "the target has an Armor Class of 17 if its AC is
+# lower than that", for an hour
+status "barkskinned" {
+  applies_to  = creature
+  label       = "Barkskin"
+  description = "Its skin has a bark-like appearance: Armor Class 17 if it is lower."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  values {
+    AC = max(under.AC, 17)
+  }
+}
+
+action "barkskin" {
+  label   = "Barkskin on ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = barkskin
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = 5
+  }
+
+  input "target" {
+    options = filter(allies_of(self), in_range(self, each, setting.range) && each.HP > 0)
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    BONUS_ACTIONS   = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${input.target.name}'s skin takes on the look of bark."
+
+  effect "status" {
+    status = barkskinned
+    target = input.target
+    lasts  = 600
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Longstrider (SRD 5.2.1): "The target's Speed increases by 10 feet", for an
+# hour, one creature touched and one more for each slot level above the 1st
+status "longstriding" {
+  applies_to  = creature
+  label       = "Longstrider"
+  description = "Speed 10 feet more."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  bonus {
+    SPEED = 10
+  }
+}
+
+action "longstrider" {
+  label   = "Longstrider${slot_text(input.level, source.SPELL_LEVEL)}${input.level != null && input.level > source.SPELL_LEVEL ? " (${input.level - source.SPELL_LEVEL} more ${input.level - source.SPELL_LEVEL == 1 ? "creature" : "creatures"})" : ""}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = longstrider
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = 5
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}${each > source.SPELL_LEVEL ? " (${each - source.SPELL_LEVEL} more ${each - source.SPELL_LEVEL == 1 ? "creature" : "creatures"})" : ""}"
+  }
+  input "who" {
+    label   = "Whom to touch?"
+    options = filter(allies_of(self), in_range(self, each, setting.range) && each.HP > 0)
+    max     = cast_at(input.level, source.SPELL_LEVEL)
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} lengthens the stride of ${join([for e in input.who : e.name], ", ")}."
+
+  effect "status" {
+    status  = longstriding
+    targets = input.who
+    lasts   = 600
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Haste (SRD 5.2.1): "Until the spell ends, the target's Speed is doubled, it
+# gains a +2 bonus to Armor Class, it has Advantage on Dexterity saving
+# throws, and it gains an additional action on each of its turns. That action
+# can be used to take only the Attack (one attack only), Dash, Disengage,
+# Hide, or Utilize action." The action is `HASTED_ACTION`, which those
+# actions pay from when no action is left (`instead "hasted"`, see Costs in
+# DSL.md). "When the spell ends, the target is Incapacitated and has a Speed
+# of 0 until the end of its next turn, as a wave of lethargy washes over it"
+# (`lethargic`)
+status "hasted" {
+  applies_to  = creature
+  label       = "Hasted"
+  description = "Hasted by ${source.name}'s Haste: Speed doubled, +2 Armor Class, Advantage on Dexterity saving throws, and one more action each turn, for the Attack action (one attack only), Dash, Disengage, Hide or Utilize. When it ends, ${self.name} is Incapacitated with a Speed of 0 until the end of its next turn."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  bonus {
+    AC = 2
+  }
+  final {
+    SPEED = under.SPEED * 2
+  }
+  roll_modifier {
+    rolls = [dex_save]
+    flag  = advantage
+  }
+
+  on_end {
+    effect "set" {
+      attribute = self.HASTED_ACTION
+      value     = 0
+    }
+    effect "status" {
+      status = lethargic
+      target = self
+      source = source
+    }
+  }
+}
+
+# What Haste's action costs: one, which each creature has a turn, for a
+# hasted creature, and for any other two, which none has, so it cannot pay
+function "hasted_cost" {
+  param "who" {}
+
+  value = has_status(param.who, status.hasted) ? 1 : 2
+}
+
+status "lethargic" {
+  applies_to  = creature
+  label       = "Lethargic"
+  description = "A wave of lethargy washes over ${self.name} as Haste ends: Incapacitated, with a Speed of 0, until the end of its next turn."
+
+  ends_on {
+    turn_end = target
+    next     = true
+  }
+  on_start {
+    effect "status" {
+      status = incapacitated
+      target = self
+      source = source
+    }
+  }
+  on_end {
+    effect "end_status" {
+      status = incapacitated
+      target = self
+      source = source
+    }
+  }
+  final {
+    SPEED     = 0
+    MOVE_LEFT = 0
+  }
+}
+
+action "haste" {
+  label   = "Haste on ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = haste
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = 30
+  }
+
+  input "target" {
+    label   = "Which willing creature?"
+    options = filter(allies_of(self), in_range(self, each, setting.range) && each.HP > 0 && can_see(self, each))
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} speeds up ${input.target.name}."
+
+  effect "status" {
+    status  = hasted
+    target  = input.target
+    lasts   = 10
+    sustain = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Slow (SRD 5.2.1): on a failed Wisdom save "an affected target's Speed is
+# halved, it takes a -2 penalty to AC and Dexterity saving throws, and it
+# can't take Reactions. On its turns, it can take either an action or a Bonus
+# Action, not both, and it can make only one attack if it takes the Attack
+# action. If it casts a spell with a Somatic component, there is a 25 percent
+# chance the spell fails as a result of the target making the spell's gestures
+# too slowly. An affected target repeats the save at the end of each of its
+# turns, ending the spell on itself on a success." Its first save is
+# spell_save_targets.csv's, which keeps the DC for these. The attack is
+# `extra_attacks`'s, and the action or Bonus Action is the rules' below, and so
+# is the spell's chance of failing (see `slowed_gestures`)
+status "slowed" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Slowed"
+  description = "Slowed by ${source.name}'s Slow: Speed halved, -2 to Armor Class and Dexterity saving throws, no Reactions, an action or a Bonus Action but not both, and one attack if it takes the Attack action. A spell with a Somatic component fails 25 percent of the time. A Wisdom save against ${instance.SLOW_DC} at the end of each turn ends it."
+
+  stores {
+    SLOW_DC = 0
+  }
+
+  bonus {
+    AC = -2
+  }
+  final {
+    SPEED     = floor(under.SPEED / 2)
+    REACTIONS = 0
+  }
+  roll_modifier {
+    rolls = [dex_save]
+    add   = -2
+  }
+
+  rule "recovers" {
+    on = engine.turn_ended
+
+    effect "save" "save" {
+      ability = "WIS"
+      dc      = instance.SLOW_DC
+      spell   = true
+    }
+
+    message = "${self.name} ${call.save.held ? "throws off the slowing" : "is still slowed"}: ${call.save.said} against ${instance.SLOW_DC}."
+
+    effect "end_status" {
+      when   = call.save.held
+      status = slowed
+      target = self
+    }
+  }
+}
+
+# An action or a Bonus Action of a slowed creature, not both: what is left of
+# the one goes as the other is spent, an action of two Action Surge gave too.
+# A Bonus Action taken away as an action is spent leaves the other actions
+rule "slowed_spent_action" {
+  applies_to = creature
+  becomes    = has_status(self, status.slowed) && self.ACTIONS < self.ACTIONS_GIVEN
+
+  effect "set" {
+    attribute = self.BONUS_ACTIONS
+    value     = 0
+  }
+}
+
+rule "slowed_spent_bonus_action" {
+  applies_to = creature
+  becomes    = has_status(self, status.slowed) && self.BONUS_ACTIONS < 1 && self.ACTIONS >= self.ACTIONS_GIVEN
+
+  effect "set" {
+    attribute = self.ACTIONS
+    value     = 0
+  }
+  effect "set" {
+    attribute = self.SLOW_BONUS_FIRST
+    value     = true
+  }
+}
+
+# Slow (SRD 5.2.1): "If it casts a spell with a Somatic component, there is
+# a 25 percent chance the spell fails as a result of the target making the
+# spell's gestures too slowly": a d4, failing on a 1, as the casting begins.
+# The action and the slot are spent, as the spell was cast, and a use
+# without a slot too
+rule "slowed_gestures" {
+  applies_to = creature
+  on         = engine.action_started
+  when       = has_status(self, status.slowed) && casting_a_spell(trigger.origin) && has_components(trigger.origin, trigger.input) && somatic_cast(trigger.origin.source)
+
+  effect "slowed_gestures" "gestures" {}
+
+  message = "${self.name}'s gestures are slowed: ${call.gestures.rolled} on a d4, ${call.gestures.failed ? "a 1, so the spell fails." : "and the spell is cast."}"
+
+  effect "stop_act" {
+    when = call.gestures.failed
+    act  = trigger.origin
+  }
+  effect "emit" {
+    when   = call.gestures.failed && cast_free(trigger.origin, trigger.input)
+    event  = free_cast_countered
+    target = self
+    args {
+      spell = trigger.origin.source
+    }
+  }
+}
+
+procedure "slowed_gestures" {
+  roll "gestures" {
+    label = "your slowed gestures"
+    dice  = "1d4"
+  }
+
+  result {
+    rolled = roll.gestures.total
+    failed = roll.gestures.total == 1
+  }
+}
+
+# Whether the spell being cast has a Somatic component: a character's copy of
+# it, or a spell a monster's power casts (see `monster_casts`)
+function "somatic_cast" {
+  param "source" {}
+
+  value = ((is_a(param.source, entity_type.spell) || is_a(param.source, entity_type.cantrip)) ? somatic(param.source.COMPONENTS)
+    : any(monster_casts(), each.POWER == param.source.definition && somatic_spell(each.NAME)))
+}
+
+# Whether a spell's components, as its entry writes them, hold a Somatic one
+function "somatic" {
+  param "components" {
+    type = string
+  }
+
+  value = contains(["S", "S, M", "V, S", "V, S, M"], param.components)
+}
+
+# Whether a spell, by the name a stat block gives it, has a Somatic component
+function "somatic_spell" {
+  param "name" {
+    type = string
+  }
+
+  value = any([for d in concat(definitions(entity_type.spell), definitions(entity_type.cantrip)) : true if d.name == param.name && somatic(d.COMPONENTS)])
+}
+
+# Protection from Energy (SRD 5.2.1): "the willing creature you touch has
+# Resistance to one damage type of your choice: Acid, Cold, Fire, Lightning,
+# or Thunder", while the caster concentrates, up to an hour. The type is kept
+# on the creature (`SPELL_RESIST`, which its resistances read) as a Potion of
+# Resistance's is, and goes as the status does
+status "energy_warded" {
+  applies_to  = creature
+  label       = "Protection from Energy"
+  description = "Resistance to ${join(self.SPELL_RESIST, ", ")} damage, from ${source.name}'s Protection from Energy."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  on_end {
+    effect "set" {
+      attribute = self.SPELL_RESIST
+      value     = []
+    }
+  }
+}
+
+action "protection_from_energy" {
+  label   = "Protection from Energy on ${input.target.name}, against ${input.kind}${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = protection_from_energy
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = 5
+  }
+
+  input "target" {
+    options = filter(allies_of(self), in_range(self, each, setting.range) && each.HP > 0)
+  }
+  input "kind" {
+    label   = "Against which damage?"
+    options = ["acid", "cold", "fire", "lightning", "thunder"]
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} wards ${input.target.name} against ${input.kind} damage."
+
+  effect "status" {
+    status  = energy_warded
+    target  = input.target
+    lasts   = 600
+    sustain = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "set" {
+    attribute = input.target.SPELL_RESIST
+    value     = [input.kind]
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Hypnotic Pattern (SRD 5.2.1): a creature which fails its Wisdom save "has the
+# Charmed condition for the duration. While Charmed, the creature has the
+# Incapacitated condition and a Speed of 0. The spell ends for an affected
+# creature if it takes any damage or if someone else uses an action to shake
+# the creature out of its stupor" (`shake_awake`). Its save is
+# spell_save_areas.csv's. That a creature sees the pattern, which a blinded
+# one does not, is the GM's
+status "hypnotized" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Hypnotized"
+  description = "Charmed by ${source.name}'s Hypnotic Pattern, Incapacitated, with a Speed of 0. It ends if ${self.name} takes damage, or if another creature uses an action to shake it out of its stupor."
+
+  on_start {
+    effect "status" {
+      status = charmed
+      target = self
+      source = source
+    }
+    effect "status" {
+      status = incapacitated
+      target = self
+      source = source
+    }
+  }
+  on_end {
+    effect "end_status" {
+      status = charmed
+      target = self
+      source = source
+    }
+    effect "end_status" {
+      status = incapacitated
+      target = self
+      source = source
+    }
+  }
+
+  final {
+    SPEED     = 0
+    MOVE_LEFT = 0
+  }
+
+  rule "wakes_when_hurt" {
+    on = hurt
+
+    effect "end_status" {
+      status = hypnotized
+      target = self
+    }
+  }
+}
+
+action "shake_awake" {
+  label = "Shake ${input.target.name} out of the stupor"
+  actor = creature
+
+  input "target" {
+    options = filter(contents(self.location), is_a(each, entity_type.creature) && each != self && in_range(self, each, 5) && has_status(each, status.hypnotized))
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} shakes ${input.target.name} out of the stupor."
+
+  effect "end_status" {
+    status = hypnotized
+    target = input.target
+  }
+}
+
+# Revivify (SRD 5.2.1): "You touch a creature that has died within the last
+# minute. That creature revives with 1 Hit Point." A minute is 10 rounds of
+# 6 seconds, from the Game Time it died at (`DIED_AT`). That it did not die
+# of old age, the diamond worth 300+ gp the spell consumes, and what a
+# revived creature loses (an Exhaustion level, its Attunement: see Dead in
+# conditions.charmrpg) are the GM's
+action "revivify" {
+  label   = "Revivify ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = revivify
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = 5
+  }
+
+  input "target" {
+    options = filter(contents(self.location), is_a(each, entity_type.creature) && each.SIDE == self.SIDE && has_status(each, status.dead) && in_range(self, each, setting.range) && time.now - each.DIED_AT <= 10)
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} calls ${input.target.name} back from the dead, with 1 Hit Point."
+
+  effect "end_status" {
+    status = dead
+    target = input.target
+  }
+  effect "set" {
+    attribute = input.target.HP
+    value     = 1
+  }
+  effect "set" {
+    when = is_a(input.target, entity_type.character)
+    values {
+      DEATH_SUCCESSES = 0
+      DEATH_FAILURES  = 0
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Mirror Image (SRD 5.2.1): "Each time a creature hits you with an attack roll
+# during the spell's duration, roll a d6 for each of your remaining
+# duplicates. If any of the d6s rolls a 3 or higher, one of the duplicates is
+# hit instead of you, and the duplicate is destroyed. ... The spell ends when
+# all three duplicates are destroyed. A creature is unaffected by this spell
+# if it has the Blinded condition, Blindsight, or Truesight" (Blindsight and
+# Truesight are the GM's). The d6s are rolled as the attacker's hit is
+# worked out, by its own rule (`mirror_image_turns` for the attacker, which
+# `against` the creature it hits), and the hit is decided a miss
+procedure "mirror_dice" {
+  param "victim" {}
+
+  roll "image1" {
+    when  = param.victim.IMAGES >= 1
+    label = "a duplicate"
+    dice  = "1d6"
+  }
+  roll "image2" {
+    when  = param.victim.IMAGES >= 2
+    label = "a duplicate"
+    dice  = "1d6"
+  }
+  roll "image3" {
+    when  = param.victim.IMAGES >= 3
+    label = "a duplicate"
+    dice  = "1d6"
+  }
+
+  result {
+    taken = (roll.image1.made && roll.image1.total >= 3) || (roll.image2.made && roll.image2.total >= 3) || (roll.image3.made && roll.image3.total >= 3)
+    said  = "${join(concat(roll.image1.made ? ["${roll.image1.total}"] : [], roll.image2.made ? ["${roll.image2.total}"] : [], roll.image3.made ? ["${roll.image3.total}"] : []), ", ")}"
+  }
+}
+
+rule "mirror_image_turns" {
+  applies_to = creature
+  on         = engine.roll_resolved
+  rolls      = [attack]
+  when       = (trigger.roll.against != null && is_a(trigger.roll.against, entity_type.creature) && trigger.roll.succeeded == true
+    && trigger.roll.against.IMAGES > 0 && !has_status(self, status.blinded))
+
+  effect "mirror_dice" "mirror" {
+    victim = trigger.roll.against
+  }
+
+  message = "${trigger.roll.against.name}'s duplicates: ${call.mirror.said}.${call.mirror.taken ? " One is hit instead, and is destroyed." : ""}"
+
+  effect "set_outcome" {
+    when      = call.mirror.taken
+    roll      = trigger.roll
+    succeeded = false
+    source    = trigger.roll.against
+  }
+  effect "change" {
+    when      = call.mirror.taken
+    attribute = trigger.roll.against.IMAGES
+    by        = -1
+  }
+}
+
+status "mirror_imaged" {
+  applies_to  = creature
+  label       = "Mirror Image"
+  description = "${self.IMAGES} illusory duplicates: a creature which hits ${self.name} may hit one instead."
+  until       = self.IMAGES <= 0
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  on_end {
+    effect "set" {
+      attribute = self.IMAGES
+      value     = 0
+    }
+  }
+}
+
+action "mirror_image" {
+  label   = "Mirror Image${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = mirror_image
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind = "other"
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "Three illusory duplicates of ${self.name} appear."
+
+  effect "set" {
+    attribute = self.IMAGES
+    value     = 3
+  }
+  effect "status" {
+    status = mirror_imaged
+    target = self
+    lasts  = 10
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Blindness/Deafness (SRD 5.2.1): "One creature that you can see within range
+# must succeed on a Constitution saving throw, or it has the Blinded or
+# Deafened condition (your choice) for the duration. At the end of each of its
+# turns, the target repeats the save, ending the spell on itself on a
+# success", for a minute, without concentration, and one more creature for
+# each slot level above the 2nd. The condition is chosen for each creature,
+# as an option for each pair of creature and condition (see `pick_creature`).
+# Its save is the `spell_save` event's, as a pattern's, which keeps the DC
+# for the save repeated
+action "blindness_deafness" {
+  label   = "Blindness/Deafness${slot_text(input.level, source.SPELL_LEVEL)}${more_targets(input.level, source.SPELL_LEVEL, "creature")} (DC ${spell_dc(self, casting(self, source))}${ability_note(self, source)})${free_note(self, source, input.level)}"
+  actor   = character
+  ability = blindness_deafness
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "save"
+    range = 120
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}${more_targets(each, source.SPELL_LEVEL, "creature")}"
+  }
+  input "targets" {
+    label       = "On whom?"
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+    min         = 1
+    max         = 1 + cast_at(input.level, source.SPELL_LEVEL) - source.SPELL_LEVEL
+  }
+  input "which" {
+    label        = "Blinded or Deafened?"
+    options      = range(0, 2 * length(input.targets))
+    option_label = "${length(input.targets) > 1 ? "${input.targets[floor(each / 2)].name}: " : ""}${each % 2 == 0 ? "Blinded" : "Deafened"}"
+    count        = length(input.targets)
+  }
+
+  require {
+    condition = pick_each(input.which, 2, length(input.targets))
+    reason    = "Choose Blinded or Deafened once for each creature."
+  }
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} casts Blindness/Deafness to ${join([for w in input.which : "${w % 2 == 0 ? "blind" : "deafen"} ${input.targets[floor(w / 2)].name}"], " and ")}."
+
+  effect "emit" {
+    for_each = input.which
+    event    = spell_save
+    target   = input.targets[floor(each / 2)]
+    args {
+      source      = self
+      ability     = "CON"
+      dc          = spell_dc(self, casting(self, source))
+      parts       = []
+      half        = false
+      condition   = each % 2 == 0 ? "spell_blinded" : "spell_deafened"
+      level       = cast_at(input.level, source.SPELL_LEVEL)
+      lasts       = 10
+      concentrate = false
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# " (1 more creature)" for a spell cast with a slot above its own level, which
+# takes one more for each, as many say ("You can target one additional
+# creature for each spell slot level above 2")
+function "more_targets" {
+  param "level" {}
+  param "spell_level" {
+    type = number
+  }
+  param "what" {
+    type = string
+  }
+
+  value = param.level != null && param.level > param.spell_level ? " (${param.level - param.spell_level} more ${param.what}${param.level - param.spell_level == 1 ? "" : "s"})" : ""
+}
+
+# A choice for each creature chosen, as Blindness/Deafness's condition and
+# Enhance Ability's ability are: the options are numbered, `per` for each
+# creature in turn, so option `n` is creature `floor(n / per)`'s choice `n %
+# per`, and those picked, which come in the options' order, are one for each
+# of `creatures` creatures
+function "pick_each" {
+  param "picked" {}
+  param "per" {
+    type = number
+  }
+  param "creatures" {
+    type = number
+  }
+
+  value = length(param.picked) == param.creatures && count([for i in range(0, param.creatures) : floor(param.picked[i] / param.per) == i]) == param.creatures
+}
+
+# The conditions Blindness/Deafness gives, each a layer which gives its
+# condition and repeats the Constitution save at the end of each of the
+# creature's turns, against the DC kept as the first save failed. Lesser
+# Restoration ending the condition ends the spell on it too
+status "spell_blinded" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Blindness/Deafness"
+  description = "Blinded by ${source.name}'s Blindness/Deafness: a Constitution save against ${instance.BLIND_SPELL_DC} at the end of each turn ends it."
+  until       = !has_status(self, status.blinded)
+
+  stores {
+    BLIND_SPELL_DC = 0
+  }
+
+  on_start {
+    effect "status" {
+      status = blinded
+      target = self
+      source = source
+    }
+  }
+  on_end {
+    effect "end_status" {
+      status = blinded
+      target = self
+      source = source
+    }
+  }
+
+  rule "recovers" {
+    on = engine.turn_ended
+
+    effect "save" "save" {
+      ability = "CON"
+      dc      = instance.BLIND_SPELL_DC
+      spell   = true
+    }
+
+    message = "${self.name} ${call.save.held ? "sees again" : "is still blind"}: ${call.save.said} against ${instance.BLIND_SPELL_DC}."
+
+    effect "end_status" {
+      when   = call.save.held
+      status = spell_blinded
+      target = self
+    }
+  }
+}
+
+status "spell_deafened" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Blindness/Deafness"
+  description = "Deafened by ${source.name}'s Blindness/Deafness: a Constitution save against ${instance.DEAF_SPELL_DC} at the end of each turn ends it."
+  until       = !has_status(self, status.deafened)
+
+  stores {
+    DEAF_SPELL_DC = 0
+  }
+
+  on_start {
+    effect "status" {
+      status = deafened
+      target = self
+      source = source
+    }
+  }
+  on_end {
+    effect "end_status" {
+      status = deafened
+      target = self
+      source = source
+    }
+  }
+
+  rule "recovers" {
+    on = engine.turn_ended
+
+    effect "save" "save" {
+      ability = "CON"
+      dc      = instance.DEAF_SPELL_DC
+      spell   = true
+    }
+
+    message = "${self.name} ${call.save.held ? "hears again" : "is still deaf"}: ${call.save.said} against ${instance.DEAF_SPELL_DC}."
+
+    effect "end_status" {
+      when   = call.save.held
+      status = spell_deafened
+      target = self
+    }
+  }
+}
+
+# Ray of Enfeeblement (SRD 5.2.1): a creature within 60 feet makes a
+# Constitution save. "On a failed save, the target has Disadvantage on
+# Strength-based D20 Tests for the duration. During that time, it also
+# subtracts 1d8 from all its damage rolls. The target repeats the save at the
+# end of each of its turns, ending the spell on a success." The tests are its
+# Strength checks and saves and its attack rolls using Strength (`str_attack`).
+# "On a successful save, the target has Disadvantage on the next attack roll
+# it makes until the start of your next turn" (`enfeeble_glanced`). A minute
+# of concentration. Its save is the `spell_save` event's
+action "ray_of_enfeeblement" {
+  label   = "Ray of Enfeeblement at ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)} (DC ${spell_dc(self, casting(self, source))}${ability_note(self, source)})${free_note(self, source, input.level)}"
+  actor   = character
+  ability = ray_of_enfeeblement
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "save"
+    range = 60
+  }
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, setting.range))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "A beam of enervating energy shoots from ${self.name} at ${input.target.name}."
+
+  effect "emit" {
+    event  = spell_save
+    target = input.target
+    args {
+      source      = self
+      ability     = "CON"
+      dc          = spell_dc(self, casting(self, source))
+      parts       = []
+      half        = false
+      condition   = "enfeebled"
+      level       = cast_at(input.level, source.SPELL_LEVEL)
+      lasts       = 10
+      concentrate = true
+      saved       = "enfeeble_glanced"
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+status "enfeebled" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Ray of Enfeeblement"
+  description = "Enfeebled by ${source.name}'s Ray of Enfeeblement: Disadvantage on Strength checks, Strength saves and attacks using Strength, and 1d8 less on each of its damage rolls. A Constitution save against ${instance.ENFEEBLE_DC} at the end of each turn ends it."
+
+  stores {
+    ENFEEBLE_DC = 0
+  }
+
+  roll_modifier {
+    rolls = [str_check, str_save, str_attack]
+    flag  = disadvantage
+  }
+  roll_modifier {
+    rolls = [damage]
+    add   = "-1d8"
+  }
+
+  rule "recovers" {
+    on = engine.turn_ended
+
+    effect "save" "save" {
+      ability = "CON"
+      dc      = instance.ENFEEBLE_DC
+      spell   = true
+    }
+
+    message = "${self.name} ${call.save.held ? "throws off the enfeeblement" : "is still enfeebled"}: ${call.save.said} against ${instance.ENFEEBLE_DC}."
+
+    effect "end_status" {
+      when   = call.save.held
+      status = enfeebled
+      target = self
+    }
+  }
+}
+
+status "enfeeble_glanced" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Ray of Enfeeblement"
+  description = "Disadvantage on its next attack roll, until the start of ${source.name}'s next turn."
+  charges     = 1
+
+  ends_on {
+    turn_start = source
+  }
+  roll_modifier {
+    rolls = [attack]
+    flag  = disadvantage
+  }
+}
+
+# Magic Weapon (SRD 5.2.1): "You touch a nonmagical weapon. Until the spell
+# ends, that weapon becomes a magic weapon with a +1 bonus to attack rolls
+# and damage rolls. The spell ends early if you cast it again", +2 with a
+# level 3 to 5 slot and +3 with a level 6 or higher, for an hour, as a Bonus
+# Action. The weapon is one the caster or a creature of its side within
+# reach holds or carries in a pack, or one lying within reach; its bonus is the status's, which `magic_bonus` reads, so the
+# attack's label and the sheet say it. Casting it again ends the last, as
+# one use at a time of `magic_weapon_cast`, which the caster may also
+# dismiss (SRD 5.2.1, Duration: "you can dismiss it (no action required)")
+sustain "magic_weapon_cast" {
+  applies_to = creature
+  label      = "Magic Weapon"
+  limit      = 1
+}
+
+function "magic_weapon_bonus" {
+  param "level" {
+    type = number
+  }
+
+  value = param.level >= 6 ? 3 : (param.level >= 3 ? 2 : 1)
+}
+
+# The nonmagical weapons a creature holds, or has in its pack: the spell
+# touches "a nonmagical weapon", which need not be in a hand
+function "plain_weapons_held" {
+  param "who" {}
+
+  value = filter(concat(compact([param.who.main_hand, off_weapon(param.who)]), filter(param.who.pack, is_a(each, entity_type.weapon))), !each.MAGIC && each.BONUS == 0 && each.CATEGORY != "natural")
+}
+
+# The nonmagical weapons lying where `who` can touch them
+function "plain_weapons_near" {
+  param "who" {}
+
+  value = filter(contents(param.who.location), is_a(each, entity_type.weapon) && in_range(param.who, each, 5) && !each.MAGIC && each.BONUS == 0 && each.CATEGORY != "natural")
+}
+
+status "magic_weaponed" {
+  applies_to  = weapon
+  label       = "Magic Weapon +${self.BONUS}"
+  description = "A magic weapon by ${source.name}'s Magic Weapon: +${self.BONUS} to attack and damage rolls."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  stores {
+    BONUS = 1
+  }
+  values {
+    MAGIC = true
+  }
+}
+
+action "magic_weapon" {
+  label   = "Magic Weapon on ${input.who.name}'s ${input.weapon != null ? input.weapon.name : "weapon"}${slot_text(input.level, source.SPELL_LEVEL)}${input.level != null ? " (+${magic_weapon_bonus(cast_at(input.level, source.SPELL_LEVEL))})" : ""}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = magic_weapon
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = 5
+  }
+
+  input "who" {
+    label   = "Whose weapon?"
+    options = filter(allies_of(self), in_range(self, each, setting.range) && length(plain_weapons_held(each)) > 0)
+  }
+  input "weapon" {
+    label   = "Which weapon?"
+    options = plain_weapons_held(input.who)
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each} (+${magic_weapon_bonus(each)})"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    BONUS_ACTIONS   = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${input.who.name}'s ${input.weapon.name} glows with magic, +${magic_weapon_bonus(cast_at(input.level, source.SPELL_LEVEL))} to attack and damage rolls."
+
+  effect "status" {
+    status  = magic_weaponed
+    target  = input.weapon
+    lasts   = 600
+    sustain = magic_weapon_cast
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "set" {
+    attribute = input.weapon.BONUS
+    value     = magic_weapon_bonus(cast_at(input.level, source.SPELL_LEVEL))
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# The same, on a weapon lying where the caster can touch it: "You touch a
+# nonmagical weapon" needs no one to hold it
+action "magic_weapon_ground" {
+  label   = "Magic Weapon on the ${input.weapon != null ? input.weapon.name : "weapon"} on the ground${slot_text(input.level, source.SPELL_LEVEL)}${input.level != null ? " (+${magic_weapon_bonus(cast_at(input.level, source.SPELL_LEVEL))})" : ""}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = magic_weapon
+  when    = can_cast(self) && cast_offered(self, source) && self.position != null && length(plain_weapons_near(self)) > 0
+
+  settings {
+    kind  = "other"
+    range = 5
+  }
+
+  input "weapon" {
+    label   = "Which weapon?"
+    options = plain_weapons_near(self)
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each} (+${magic_weapon_bonus(each)})"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    BONUS_ACTIONS   = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "The ${input.weapon.name} on the ground glows with magic, +${magic_weapon_bonus(cast_at(input.level, source.SPELL_LEVEL))} to attack and damage rolls."
+
+  effect "status" {
+    status  = magic_weaponed
+    target  = input.weapon
+    lasts   = 600
+    sustain = magic_weapon_cast
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "set" {
+    attribute = input.weapon.BONUS
+    value     = magic_weapon_bonus(cast_at(input.level, source.SPELL_LEVEL))
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Enhance Ability (SRD 5.2.1): "You touch a creature and choose Strength,
+# Dexterity, Intelligence, Wisdom, or Charisma. For the duration, the target
+# has Advantage on ability checks using the chosen ability", one more
+# creature for each slot level above the 2nd, "a different ability for each
+# target", an hour of concentration. An ability for each creature is an
+# option for each pair (see `pick_each`). Initiative is a Dexterity check.
+# Passive scores with Advantage (5 more) are the GM's
+function "enhance_names" {
+  value = ["Strength", "Dexterity", "Intelligence", "Wisdom", "Charisma"]
+}
+
+function "enhance_status" {
+  param "n" {
+    type = number
+  }
+
+  value = [status.enhanced_strength, status.enhanced_dexterity, status.enhanced_intelligence, status.enhanced_wisdom, status.enhanced_charisma][param.n]
+}
+
+status "enhanced_strength" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Enhance Ability (Strength)"
+  description = "Advantage on Strength checks, from ${source.name}'s Enhance Ability."
+
+  roll_modifier {
+    rolls = [str_check]
+    flag  = advantage
+  }
+}
+
+status "enhanced_dexterity" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Enhance Ability (Dexterity)"
+  description = "Advantage on Dexterity checks, Initiative among them, from ${source.name}'s Enhance Ability."
+
+  roll_modifier {
+    rolls = [dex_check, initiative]
+    flag  = advantage
+  }
+}
+
+status "enhanced_intelligence" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Enhance Ability (Intelligence)"
+  description = "Advantage on Intelligence checks, from ${source.name}'s Enhance Ability."
+
+  roll_modifier {
+    rolls = [int_check]
+    flag  = advantage
+  }
+}
+
+status "enhanced_wisdom" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Enhance Ability (Wisdom)"
+  description = "Advantage on Wisdom checks, from ${source.name}'s Enhance Ability."
+
+  roll_modifier {
+    rolls = [wis_check]
+    flag  = advantage
+  }
+}
+
+status "enhanced_charisma" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Enhance Ability (Charisma)"
+  description = "Advantage on Charisma checks, from ${source.name}'s Enhance Ability."
+
+  roll_modifier {
+    rolls = [cha_check]
+    flag  = advantage
+  }
+}
+
+action "enhance_ability" {
+  label   = "Enhance Ability${slot_text(input.level, source.SPELL_LEVEL)}${more_targets(input.level, source.SPELL_LEVEL, "creature")}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = enhance_ability
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = 5
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}${more_targets(each, source.SPELL_LEVEL, "creature")}"
+  }
+  input "who" {
+    label   = "Whom to touch?"
+    options = filter(allies_of(self), in_range(self, each, setting.range) && each.HP > 0)
+    min     = 1
+    max     = 1 + cast_at(input.level, source.SPELL_LEVEL) - source.SPELL_LEVEL
+  }
+  input "abilities" {
+    label        = "Which ability?"
+    options      = range(0, 5 * length(input.who))
+    option_label = "${length(input.who) > 1 ? "${input.who[floor(each / 5)].name}: " : ""}${enhance_names()[each % 5]}"
+    count        = length(input.who)
+  }
+
+  require {
+    condition = pick_each(input.abilities, 5, length(input.who))
+    reason    = "Choose one ability for each creature."
+  }
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} enhances ${join([for a in input.abilities : "${input.who[floor(a / 5)].name}'s ${enhance_names()[a % 5]}"], ", ")}."
+
+  effect "status" {
+    for_each = input.abilities
+    status   = enhance_status(each % 5)
+    target   = input.who[floor(each / 5)]
+    lasts    = 600
+    sustain  = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}

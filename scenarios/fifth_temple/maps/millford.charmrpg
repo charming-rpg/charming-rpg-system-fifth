@@ -1,0 +1,173 @@
+# Millford, the market town the party sets out from (its site is on the
+# Greywater Fens, in greywater.charmrpg): the square, the inn, the smithy,
+# cottages, and the mill by the ford the town is named for. 180 by 140
+# feet, by day. The fen road comes in at the north-east corner, where the
+# party arrives and leaves
+
+map "millford" {
+  type        = place
+  name        = "Millford"
+  description = "A market town where the fen road comes in from the north-east: a cobbled square with a well and market stalls, the Lantern and Eel on its north side, a smithy, cottages, and the mill by the ford over the stream to the west."
+  grid        = "square"
+  columns     = 36
+  rows        = 28
+  scale       = 5
+  # How it looks: grass, the square cobbles, the roads gravel, the stream
+  # river water, the well dark water, drawn over the cobbles, gardens dug
+  # earth and the green wildflowers; the inn floorboards, the smithy earth,
+  # the stalls' awnings clay tiles, and the cottages' and the mill's roofs
+  # thatch, shingles and slate. The inn is timber, the smithy, the mill and
+  # the well's parapet stone
+  tilesets = ["plains", "jungle", "buildings", "swamp"]
+  base     = "grass"
+
+  ground "river" {
+    cells = [rect(point(1, 0), point(2, 12)), rect(point(1, 16), point(2, 27))]
+  }
+  ground "gravel" {
+    cells = [
+      # The fen road, from the north-east corner down into the square
+      rect(point(26, 3), point(35, 4)), rect(point(26, 5), point(27, 8)),
+      # The lane west to the ford, and over it
+      rect(point(0, 13), point(9, 15)),
+      # The road south
+      rect(point(11, 21), point(12, 27)),
+    ]
+  }
+  ground "dug_earth" {
+    cells = [rect(point(4, 4), point(7, 6)), rect(point(4, 22), point(7, 23))]
+  }
+  ground "wildflowers" {
+    cells = [rect(point(27, 19), point(34, 26))]
+  }
+  ground "cobbles" {
+    cells = [rect(point(10, 7), point(25, 20))]
+  }
+  ground "murky_water" {
+    cells = [rect(point(17, 13), point(18, 14))]
+  }
+  # The inn's floor
+  ground "planks" {
+    cells = [rect(point(11, 2), point(20, 6))]
+  }
+  # The market's stalls, under their awnings
+  ground "clay_tiles" {
+    cells = [
+      rect(point(12, 10), point(13, 11)), rect(point(22, 10), point(23, 11)),
+      rect(point(12, 17), point(13, 18)), rect(point(22, 17), point(23, 18)),
+    ]
+  }
+  ground "earth" {
+    cells = [rect(point(28, 10), point(32, 15))]
+  }
+  ground "thatch" {
+    cells = [
+      rect(point(4, 8), point(7, 11)), rect(point(4, 17), point(7, 20)),
+      rect(point(22, 2), point(24, 5)),
+    ]
+  }
+  ground "shingles" {
+    cells = [rect(point(14, 22), point(18, 25)), rect(point(20, 22), point(24, 25))]
+  }
+  ground "slate" {
+    cells = [rect(point(4, 24), point(8, 27))]
+  }
+
+  # Arriving on the fen road, at the town's north-east corner; coming out
+  # here leaves for the Greywater Fens
+  entry {
+    at = point(34, 4)
+  }
+
+  ## The square and its well, a stone parapet to see over but not walk
+  ## through
+
+  wall {
+    points = [point(17, 13), point(19, 13), point(19, 15), point(17, 15), point(17, 13)]
+    stops  = ["move"]
+    look   = "stone"
+  }
+
+  ## The Lantern and Eel, the inn on the square's north side, its door on
+  ## the square
+
+  wall {
+    points = [point(15, 7), point(11, 7), point(11, 2), point(21, 2), point(21, 7), point(17, 7)]
+    look   = "timber"
+  }
+
+  ## The smithy, open to the square
+
+  wall {
+    points = [point(28, 12), point(28, 10), point(33, 10), point(33, 16), point(28, 16), point(28, 14)]
+    look   = "stone"
+  }
+
+  ## The cottages, each with its door on the lane or the square
+
+  wall {
+    points = [point(8, 9), point(8, 8), point(4, 8), point(4, 12), point(8, 12), point(8, 10)]
+    look   = "timber"
+  }
+  wall {
+    points = [point(8, 18), point(8, 17), point(4, 17), point(4, 21), point(8, 21), point(8, 19)]
+    look   = "timber"
+  }
+  wall {
+    points = [point(22, 5), point(22, 2), point(25, 2), point(25, 6), point(22, 6)]
+    look   = "timber"
+  }
+  wall {
+    points = [point(16, 22), point(14, 22), point(14, 26), point(19, 26), point(19, 22), point(17, 22)]
+    look   = "timber"
+  }
+  wall {
+    points = [point(22, 22), point(20, 22), point(20, 26), point(25, 26), point(25, 22), point(23, 22)]
+    look   = "timber"
+  }
+
+  ## The mill, on the stream's bank, its door to the road south
+
+  wall {
+    points = [point(9, 25), point(9, 24), point(4, 24), point(4, 28), point(9, 28), point(9, 26)]
+    look   = "stone"
+  }
+
+  # The stream: Fifth doubles a step's cost on terrain called difficult,
+  # but at the ford
+  terrain "difficult" {
+    label  = "The stream"
+    color  = "#4f7a8a"
+    ground = "river"
+    cells  = [rect(point(1, 0), point(2, 12)), rect(point(1, 16), point(2, 27))]
+  }
+
+  region "square" {
+    label = "The market square"
+    cells = [rect(point(10, 7), point(25, 20))]
+  }
+  region "well" {
+    label = "The well"
+    cells = [rect(point(17, 13), point(18, 14))]
+  }
+  region "inn" {
+    label = "The Lantern and Eel"
+    cells = [rect(point(11, 2), point(20, 6))]
+  }
+  region "smithy" {
+    label = "The smithy"
+    cells = [rect(point(28, 10), point(32, 15))]
+  }
+  region "mill" {
+    label = "The mill"
+    cells = [rect(point(4, 24), point(8, 27))]
+  }
+  region "ford" {
+    label = "The ford"
+    cells = [rect(point(1, 13), point(2, 15))]
+  }
+  region "green" {
+    label = "The green"
+    cells = [rect(point(27, 19), point(34, 26))]
+  }
+}

@@ -1,0 +1,106 @@
+# Eldritch Invocations (SRD 5.2.1): a warlock knows as many as its table
+# gives, chosen as it is made and as it gains levels, of a level it has
+# reached. Their text is the SRD's (invocations.csv). Agonizing Blast is
+# played (see agonizing); the others say what they do, and the GM applies
+# them, as the GM judges the prerequisites other than level, such as a pact.
+#
+# One which is Repeatable is taken each time for another cantrip, or another
+# Origin feat, so it is here once for each it can be taken for ("Repelling
+# Blast: Chill Touch"), each taken once, and the sheet says which it is for.
+# One for a cantrip is offered to a warlock who knows it (see
+# invocation_offered). Those whose ids name no cantrip are Eldritch Blast's.
+# True Strike is a warlock's cantrip which attacks and deals damage, though
+# the GM plays it
+entity_type "invocation" {
+  ability {
+    holder = character
+    label  = "Eldritch Invocations"
+  }
+
+  attribute "MIN_LEVEL" {
+    type    = number
+    default = 1
+    label   = "Warlock level"
+  }
+  attribute "NEEDS" {
+    type    = string
+    default = ""
+    label   = "Prerequisite"
+  }
+  # The invocation it needs, if it needs one (see replaceable_invocation)
+  attribute "REQUIRES" {
+    type    = definition(invocation)
+    default = null
+    hidden  = true
+  }
+  # The cantrip it is for, if it is for one
+  attribute "CANTRIP" {
+    type    = definition(cantrip)
+    default = null
+    hidden  = true
+  }
+}
+
+table "invocations" {
+  source = "classes/invocations.csv"
+  key    = "id"
+  type   = invocation
+
+  column "REQUIRES" {
+    type    = definition(invocation)
+    default = null
+  }
+  column "CANTRIP" {
+    type    = definition(cantrip)
+    default = null
+  }
+}
+
+definition "invocation" {
+  for_each   = table.invocations
+  type       = invocation
+  attributes = row
+}
+
+# Agonizing Blast: the Charisma modifier on the damage of a cantrip it was
+# taken for
+function "agonizing" {
+  param "who" {}
+  param "cantrip" {}
+
+  value = any([definition.agonizing_blast, definition.agonizing_blast_chill_touch, definition.agonizing_blast_poison_spray], each.CANTRIP == param.cantrip && has_feature(param.who, each)) ? param.who.CHA_MOD : 0
+}
+
+# Whether a warlock may take an invocation on gaining a level: of a level
+# reached, not had already, and for a cantrip known from being a warlock, if
+# it is for one ("Choose one of your known Warlock cantrips")
+function "invocation_offered" {
+  param "who" {}
+  param "invocation" {}
+  param "class" {}
+
+  value = (param.invocation.MIN_LEVEL <= param.who.WARLOCK_LEVEL + 1 && !knows(param.who, param.invocation)
+    && (param.invocation.CANTRIP == null || any(abilities(param.who), each.definition == param.invocation.CANTRIP && ability_source(each) == param.class)))
+}
+
+# How many invocations a warlock learns at its next level, by its table
+function "new_invocations" {
+  param "who" {}
+
+  value = (table.warlock[min(20, param.who.WARLOCK_LEVEL + 1)].INVOCATIONS
+    - (param.who.WARLOCK_LEVEL > 0 ? table.warlock[param.who.WARLOCK_LEVEL].INVOCATIONS : 0))
+}
+
+# Whether a warlock may replace an invocation on gaining a level: SRD 5.2.1,
+# Replacing and Gaining Invocations: "Whenever you gain a Warlock level, you
+# can replace one of your invocations with another one for which you
+# qualify. You can't replace an invocation if it's a prerequisite for
+# another invocation that you have." So not Pact of the Blade while Eldritch
+# Smite, Lifedrinker or Thirsting Blade is held, and not Thirsting Blade
+# while Devouring Blade is
+function "replaceable_invocation" {
+  param "who" {}
+  param "invocation" {}
+
+  value = !contains([for a in abilities(param.who) : a.REQUIRES if is_a(a, entity_type.invocation)], param.invocation.definition)
+}

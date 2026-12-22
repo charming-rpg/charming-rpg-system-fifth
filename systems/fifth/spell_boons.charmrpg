@@ -1,0 +1,328 @@
+# Expeditious Retreat, Flame Blade and Dragon's Breath (SRD 5.2.1): 1st and 2nd
+# level spells a party casts in a fight, each a spell cast by a Bonus Action
+# which lets its target (or its caster) do something more until it ends.
+
+# Expeditious Retreat: "You take the Dash action, and until the spell ends,
+# you can take that action again as a Bonus Action." Concentration, up to 10
+# minutes
+status "expeditious" {
+  applies_to  = creature
+  label       = "Expeditious Retreat"
+  description = "Dash as a Bonus Action on each turn, until the spell ends."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+}
+
+action "expeditious_retreat" {
+  label   = "Expeditious Retreat${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = expeditious_retreat
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind = "other"
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    BONUS_ACTIONS   = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} takes the Dash action, and can again as a Bonus Action."
+
+  effect "change" {
+    attribute = self.MOVE_LEFT
+    by        = dash_feet(self)
+  }
+  effect "status" {
+    status  = expeditious
+    target  = self
+    lasts   = 100
+    sustain = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0
+    spell = source
+  }
+}
+
+action "dash_expeditiously" {
+  label = "Dash (Expeditious Retreat)"
+  actor = creature
+  when  = has_status(self, status.expeditious)
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} dashes."
+
+  effect "change" {
+    attribute = self.MOVE_LEFT
+    by        = dash_feet(self)
+  }
+}
+
+# Flame Blade: "You evoke a fiery blade in your free hand ... As a Magic action,
+# you can make a melee spell attack with the fiery blade. On a hit, the target
+# takes Fire damage equal to 3d6 plus your spellcasting ability modifier",
+# 1d6 more for each slot level above the 2nd. Concentration, up to 10 minutes
+status "flame_blade" {
+  applies_to  = creature
+  label       = "Flame Blade"
+  description = "A fiery blade in its free hand: as a Magic action, a melee spell attack for ${self.BLADE_DICE}d6 Fire damage plus ${self.BLADE_MOD}."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  stores {
+    BLADE_DICE   = 0
+    BLADE_MOD    = 0
+    BLADE_ATTACK = 0
+  }
+}
+
+action "flame_blade" {
+  label   = "Flame Blade${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = flame_blade
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind = "other"
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each} (${3 + max(0, each - source.SPELL_LEVEL)}d6)"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    BONUS_ACTIONS   = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} evokes a fiery blade."
+
+  effect "status" {
+    status  = flame_blade
+    target  = self
+    lasts   = 100
+    sustain = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "set" {
+    attribute = self.BLADE_DICE
+    value     = 3 + max(0, cast_at(input.level, source.SPELL_LEVEL) - source.SPELL_LEVEL)
+  }
+  effect "set" {
+    attribute = self.BLADE_MOD
+    value     = spell_mod(self, casting(self, source))
+  }
+  effect "set" {
+    attribute = self.BLADE_ATTACK
+    value     = spell_attack(self, casting(self, source))
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0
+    spell = source
+  }
+}
+
+action "flame_blade_strike" {
+  label = "Flame Blade at ${input.target.name} (+${self.BLADE_ATTACK})"
+  actor = creature
+  when  = has_status(self, status.flame_blade)
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, 5) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} slashes at ${input.target.name} with the fiery blade: ${call.strike.said}. ${call.strike.crit ? "A critical hit!" : (call.strike.hit ? "A hit." : "A miss.")}"
+
+  effect "spell_attack" "strike" {
+    target  = input.target
+    ability = "STR"
+    ranged  = false
+    bonus   = self.BLADE_ATTACK
+  }
+  effect "deal" {
+    when   = call.strike.hit
+    target = input.target
+    dice   = dice(self.BLADE_DICE * (call.strike.crit ? 2 : 1), 6)
+    attack = true
+    crit   = call.strike.crit
+    plus   = self.BLADE_MOD
+    kind   = "fire"
+  }
+}
+
+# Dragon's Breath: "You touch one willing creature, and choose Acid, Cold, Fire,
+# Lightning, or Poison. Until the spell ends, the target can take a Magic action
+# to exhale a 15-foot Cone. Each creature in that area makes a Dexterity saving
+# throw, taking 3d6 damage of the chosen type on a failed save or half as much
+# damage on a successful one", 1d6 more for each slot level above the 2nd
+status "dragons_breath" {
+  applies_to  = creature
+  label       = "Dragon's Breath"
+  description = "As a Magic action, exhale a 15-foot Cone of ${self.BREATH_KIND}: ${self.BREATH_DICE}d6, a Dexterity save against ${self.BREATH_DC}."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  # What the casting sets. Started by the GM by hand, it is Fire, at the
+  # spell's own level, with the creature's own save DC
+  stores {
+    BREATH_KIND = "fire"
+    BREATH_DC   = best_dc(under)
+    BREATH_DICE = 3
+  }
+}
+
+action "dragons_breath" {
+  label   = "Dragon's Breath on ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor   = character
+  ability = dragons_breath
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = 5
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each} (${3 + max(0, each - source.SPELL_LEVEL)}d6)"
+  }
+  input "target" {
+    label   = "Whom?"
+    options = filter(concat([self], allies_of(self)), in_range(self, each, setting.range) && each.HP > 0)
+  }
+  input "kind" {
+    label   = "Which breath?"
+    options = ["acid", "cold", "fire", "lightning", "poison"]
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    BONUS_ACTIONS   = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${input.target.name} can breathe ${input.kind}."
+
+  effect "status" {
+    status  = dragons_breath
+    target  = input.target
+    source  = self
+    lasts   = 100
+    sustain = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "set" {
+    attribute = input.target.BREATH_KIND
+    value     = input.kind
+  }
+  effect "set" {
+    attribute = input.target.BREATH_DC
+    value     = spell_dc(self, casting(self, source))
+  }
+  effect "set" {
+    attribute = input.target.BREATH_DICE
+    value     = 3 + max(0, cast_at(input.level, source.SPELL_LEVEL) - source.SPELL_LEVEL)
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0
+    spell = source
+  }
+}
+
+action "exhale_dragons_breath" {
+  label = "Exhale ${self.BREATH_KIND} (DC ${self.BREATH_DC})"
+  actor = creature
+  when  = has_status(self, status.dragons_breath)
+  settings {
+    kind = "area"
+  }
+
+  input "area" {
+    area {
+      shape = cone(self, each, 15, 1)
+      range = 15
+      ask   = area_ask(self, caught, "Exhale")
+    }
+  }
+
+  roll "breath" {
+    label = "damage"
+    tags  = [roll_tag.damage]
+
+    term "dice" {
+      dice = dice(self.BREATH_DICE, 6)
+      tags = kind_tags(self.BREATH_KIND)
+    }
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} exhales ${self.BREATH_KIND}."
+
+  effect "emit" {
+    event   = spell_save
+    targets = creatures_in(self, input.area)
+    args {
+      source      = self
+      ability     = "DEX"
+      dc          = self.BREATH_DC
+      parts       = roll.breath.parts
+      half        = true
+      condition   = ""
+      lasts       = null
+      concentrate = false
+    }
+  }
+}

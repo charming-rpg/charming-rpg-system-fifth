@@ -1,0 +1,5 @@
+id,SPELL,SPELL_LEVEL,BUILDS,RANGE,LENGTH,LASTS,SAVE,DICE_COUNT,DICE_SIDES,UPCAST,DAMAGE_TYPE,TIMING,DIFFICULT,WALL_STOPS
+cast_wind_wall,wind_wall,3,wind_wall_wall,120,50,10,STR,4,8,0,bludgeoning,appear,false,
+cast_blade_barrier,blade_barrier,6,blade_barrier_wall,90,100,100,DEX,6,10,0,force,appear_enter_end,true,
+cast_wall_of_ice,wall_of_ice,6,wall_of_ice_wall,120,100,100,DEX,10,6,2,cold,appear,false,move
+cast_wall_of_thorns,wall_of_thorns,6,wall_of_thorns_wall,120,60,100,DEX,7,8,1,piercing,appear_enter_end,true,senses

@@ -1,0 +1,436 @@
+//! Attacks, weapons, armour and the plain actions of a fight.
+
+use super::*;
+
+/// SRD 5.2.1's grapple: an Unarmed Strike the target saves against, with
+/// the better of Strength and Dexterity. The grappler can let go, and a
+/// grapple ends once they are apart.
+#[test]
+fn a_grapple_is_an_unarmed_strike_saved_against() {
+    for seed in 1..=20 {
+        let mut game = crypt(seed);
+        let brannoc = id(&game, "brannoc");
+        let goblin = id(&game, "goblin_1");
+        stand(&mut game, brannoc, 6, 3);
+        // Brannoc's shield and sword leave no hand free
+        let given = unarmed(&game, brannoc, "Goblin", "Grapple");
+        let refused = take(&mut game, brannoc, "unarmed_strike", given);
+        assert!(matches!(refused, Outcome::Rejected { .. }), "{refused:?}");
+        let shield = id(&game, "brannoc_shield");
+        game.edit(Edit::Remove { entity: shield }, None).unwrap();
+        let given = unarmed(&game, brannoc, "Goblin", "Grapple");
+        accepted(take(&mut game, brannoc, "unarmed_strike", given));
+        if !has(&game, goblin, "grappled") {
+            continue;
+        }
+        assert_eq!(number(&game, goblin, "SPEED"), 0);
+        // Apart, the grapple slips as the round passes
+        stand(&mut game, brannoc, 12, 8);
+        game.advance_time(1).unwrap();
+        assert!(!has(&game, goblin, "grappled"));
+        return;
+    }
+    panic!("no goblin was ever caught");
+}
+
+/// Grappler (SRD 5.2.1): a punch which grapples on a hit, and advantage on
+/// attacks against a creature grappled.
+#[test]
+fn a_grappler_punches_and_grabs_and_attacks_with_advantage() {
+    for seed in 1..=30 {
+        let mut game = crypt(seed);
+        let brannoc = id(&game, "brannoc");
+        let goblin = id(&game, "goblin_1");
+        stand(&mut game, brannoc, 6, 3);
+        let shield = id(&game, "brannoc_shield");
+        game.edit(Edit::Remove { entity: shield }, None).unwrap();
+        // Not without the feat
+        let given = unarmed(&game, brannoc, "Goblin", "Punch and grab");
+        let refused = take(&mut game, brannoc, "unarmed_strike", given);
+        assert!(matches!(refused, Outcome::Rejected { .. }), "{refused:?}");
+        let feat = BTreeMap::from([("feat".to_string(), Value::String("Grappler".into()))]);
+        accepted(game.run_command("take_feat", &[brannoc], feat).unwrap());
+        let given = unarmed(&game, brannoc, "Goblin", "Punch and grab");
+        accepted(take(&mut game, brannoc, "unarmed_strike", given));
+        if !has(&game, goblin, "grappled") {
+            continue; // a miss, or the goblin slipped free
+        }
+        game.advance_time(1).unwrap();
+        let given = offer(&game, brannoc, "attack", "Attack Goblin");
+        let given = Inputs::from([("target".to_string(), given["target"].clone())]);
+        accepted(take(&mut game, brannoc, "attack", given));
+        let advantage: Vec<bool> = game
+            .timeline()
+            .unwrap()
+            .iter()
+            .filter_map(|e| match &e.kind {
+                EntryKind::Roll { record, .. } if record.tags.iter().any(|t| t == "attack") => {
+                    Some(record.flags.get("advantage").copied().unwrap_or(0) > 0)
+                }
+                _ => None,
+            })
+            .collect();
+        // The punch had none; the attack on the grappled goblin has it
+        assert_eq!(advantage, [false, true]);
+        return;
+    }
+    panic!("no goblin was ever caught");
+}
+
+/// Hide is a DC 15 Stealth check, and its total is what a search must reach.
+#[test]
+fn hiding_is_against_15_and_a_search_finds_by_the_total() {
+    for seed in 1..=20 {
+        let mut game = crypt(seed);
+        let wren = id(&game, "wren");
+        let given = offer(&game, wren, "hide", "Hide");
+        accepted(take(&mut game, wren, "hide", given));
+        if !has(&game, wren, "hidden") {
+            continue;
+        }
+        assert!(number(&game, wren, "HIDE_DC") >= 15);
+        return;
+    }
+    panic!("Wren never hid");
+}
+
+/// Cunning Action's Hide is the Hide action as a bonus action (SRD 5.2.1):
+/// DC 15 whatever the foes' Perception, and its total is what a search must reach.
+#[test]
+fn cunning_action_hide_is_against_15_and_sets_the_dc_to_find() {
+    for seed in 1..=20 {
+        let mut game = crypt(seed);
+        let wren = id(&game, "wren");
+        let given = offer(&game, wren, "cunning_hide", "Hide (Cunning Action)");
+        accepted(take(&mut game, wren, "cunning_hide", given));
+        if !has(&game, wren, "hidden") {
+            continue;
+        }
+        assert!(number(&game, wren, "HIDE_DC") >= 15);
+        return;
+    }
+    panic!("Wren never hid");
+}
+
+/// Stunned, in SRD 5.2.1, can still move.
+#[test]
+fn a_stunned_creature_can_move() {
+    let mut game = crypt(1);
+    let wren = id(&game, "wren");
+    start(&mut game, wren, "stunned");
+    assert_eq!(number(&game, wren, "SPEED"), 30);
+    start(&mut game, wren, "paralyzed");
+    assert_eq!(number(&game, wren, "SPEED"), 0);
+}
+
+/// Weapon Mastery (SRD 5.2.1): Brannoc has mastered the longsword, whose
+/// mastery is Sap, so a hit leaves the goblin with disadvantage on its next
+/// attack; Wren has not, so her hit with one does not.
+#[test]
+fn a_mastered_weapon_saps_on_a_hit() {
+    for seed in 1..=20 {
+        let mut game = crypt(seed);
+        let brannoc = id(&game, "brannoc");
+        let goblin = id(&game, "goblin_1");
+        stand(&mut game, brannoc, 6, 3);
+        let given = offer(&game, brannoc, "attack", "Attack Goblin");
+        let given = Inputs::from([("target".to_string(), given["target"].clone())]);
+        accepted(take(&mut game, brannoc, "attack", given));
+        let hit = game.timeline().unwrap().iter().any(|e| {
+            matches!(&e.kind, EntryKind::Roll { record, .. } if record.tags.iter().any(|t| t == "damage"))
+        });
+        // A hit which kills leaves no mark
+        if !hit || number(&game, goblin, "HP") <= 0 {
+            continue;
+        }
+        assert!(has(&game, goblin, "sapped"));
+        return;
+    }
+    panic!("Brannoc never hit");
+}
+
+/// The Log says what gave a roll its disadvantage, as it names what adds to
+/// one, and the Timeline names the status as it is used up, not "on ERROR".
+#[test]
+fn a_sapped_creatures_attack_says_why_it_has_disadvantage() {
+    let mut game = crypt(1);
+    let (wren, goblin, brannoc) = (
+        id(&game, "wren"),
+        id(&game, "goblin_1"),
+        id(&game, "brannoc"),
+    );
+    stand(&mut game, wren, 5, 3);
+    stand(&mut game, goblin, 5, 4);
+    let edit = Edit::StartStatus {
+        until: None,
+        entity: goblin,
+        status: "sapped".into(),
+        lasts: None,
+        anyway: false,
+        source: Some(brannoc),
+    };
+    accepted(game.edit(edit, None).unwrap());
+    let given = offer(&game, goblin, "attack", "Attack Wren");
+    let outcome = game
+        .submit_as(Some(goblin), "attack", &given, Answerer::Gm)
+        .unwrap();
+    assert!(!matches!(outcome, Outcome::Halted { .. }), "{outcome:?}");
+    let log = game.event_log();
+    let line = log
+        .iter()
+        .find(|l| l.contains("rolls with disadvantage"))
+        .unwrap_or_else(|| panic!("{log:?}"));
+    assert!(line.contains(", disadvantage (Sapped)"), "{line}");
+    assert!(!has(&game, goblin, "sapped"));
+    let explained = format!("{:?}", game.timeline().unwrap());
+    assert!(!explained.contains("on ERROR"), "{explained}");
+}
+
+/// A hit which kills leaves no Sapped on the dead.
+#[test]
+fn a_mastered_weapon_does_not_sap_what_it_kills() {
+    for seed in 1..=20 {
+        let mut game = crypt(seed);
+        let brannoc = id(&game, "brannoc");
+        let goblin = id(&game, "goblin_1");
+        stand(&mut game, brannoc, 6, 3);
+        set_level(&mut game, goblin, "HP", 1);
+        let given = offer(&game, brannoc, "attack", "Attack Goblin");
+        let given = Inputs::from([("target".to_string(), given["target"].clone())]);
+        accepted(take(&mut game, brannoc, "attack", given));
+        if number(&game, goblin, "HP") > 0 {
+            continue;
+        }
+        assert!(!has(&game, goblin, "sapped"));
+        return;
+    }
+    panic!("Brannoc never hit");
+}
+
+/// A versatile weapon held in both hands rolls its bigger die, and with
+/// Great Weapon Fighting (SRD 5.2.1), its dice count a 1 or 2 as 3, by
+/// Fifth's declared dice whose low faces show 3.
+#[test]
+fn a_versatile_sword_in_two_hands_and_great_weapon_fighting() {
+    for seed in 1..=30 {
+        let mut game = crypt(seed);
+        let brannoc = id(&game, "brannoc");
+        let shield = id(&game, "brannoc_shield");
+        game.edit(Edit::Remove { entity: shield }, None).unwrap();
+        stand(&mut game, brannoc, 6, 3);
+        let attack = |game: &mut Game<MemoryStorage>| {
+            let given = offer(game, brannoc, "attack", "Attack Goblin");
+            let given = Inputs::from([("target".to_string(), given["target"].clone())]);
+            accepted(take(game, brannoc, "attack", given));
+        };
+        attack(&mut game);
+        let rolled = damage_dice(&game);
+        if rolled.is_empty() {
+            continue; // a miss
+        }
+        // The +1 longsword, versatile, in both hands: a d10, or two on a
+        // critical hit
+        assert!(rolled.iter().all(|d| d.ends_with("d10")), "{rolled:?}");
+
+        // Defense swapped for Great Weapon Fighting
+        let style = id(&game, "brannoc_style");
+        game.edit(Edit::Remove { entity: style }, None).unwrap();
+        let gwf = Edit::Create {
+            description: None,
+            key: None,
+            name: "Great Weapon Fighting".into(),
+            entity_type: None,
+            definition: Some("great_weapon_fighting".into()),
+            location: None,
+            holder: None,
+            values: BTreeMap::new(),
+        };
+        game.edit(gwf, None).unwrap();
+        let made = game
+            .world()
+            .entities
+            .iter()
+            .rev()
+            .find(|e| e.definition.as_deref() == Some("great_weapon_fighting"))
+            .unwrap()
+            .id;
+        let into = Edit::Move {
+            entity: made,
+            to: brannoc,
+            holder: Some("style".into()),
+        };
+        game.edit(into, None).unwrap();
+        game.advance_time(1).unwrap();
+        let before = damage_dice(&game).len();
+        let goblin = id(&game, "goblin_1");
+        for _ in 0..10 {
+            // Whole again, so there is something to hit
+            let whole = Edit::Set {
+                entity: goblin,
+                attribute: "HP".into(),
+                value: Value::whole(10),
+            };
+            game.edit(whole, None).unwrap();
+            attack(&mut game);
+            game.advance_time(1).unwrap();
+            if damage_dice(&game).len() > before {
+                break;
+            }
+        }
+        let after = damage_dice(&game);
+        assert!(after.len() > before, "never hit again");
+        assert!(after[before].ends_with("d[gwf_d10]"), "{after:?}");
+        return;
+    }
+    panic!("Brannoc never hit");
+}
+
+/// Magic armour from magic_armour.csv, one row for each armour and bonus:
+/// Brannoc's chain mail swapped for chain mail +2 raises his AC by 2, and
+/// a magic item the GM applies is carried with what it does.
+#[test]
+fn chain_mail_plus_two_adds_two_to_ac() {
+    let mut game = crypt(1);
+    let brannoc = id(&game, "brannoc");
+    let before = number(&game, brannoc, "AC");
+    let mail = id(&game, "brannoc_mail");
+    game.edit(Edit::Remove { entity: mail }, None).unwrap();
+    let give = |game: &mut Game<MemoryStorage>, definition: &str, holder: &str| {
+        let made = Edit::Create {
+            description: None,
+            key: Some(definition.into()),
+            name: definition.into(),
+            entity_type: None,
+            definition: Some(definition.into()),
+            location: None,
+            holder: None,
+            values: BTreeMap::new(),
+        };
+        game.edit(made, None).unwrap();
+        let it = id(game, definition);
+        let into = Edit::Move {
+            entity: it,
+            to: brannoc,
+            holder: Some(holder.into()),
+        };
+        game.edit(into, None).unwrap();
+        it
+    };
+    give(&mut game, "chain_mail_plus_2", "armour");
+    assert_eq!(number(&game, brannoc, "AC"), before + 2);
+    let bag = give(&mut game, "bag_of_holding", "pack");
+    match game.attribute(bag, "RARITY").unwrap() {
+        Value::String(r) => assert_eq!(r, "uncommon"),
+        other => panic!("{other:?}"),
+    }
+}
+
+/// Heavy armour takes no Dexterity modifier, a low one included: SRD 5.2.1,
+/// Armor, "your AC is 16 in Chain Mail". Medium armour still takes a negative
+/// one ("Dex modifier (max 2)").
+#[test]
+fn heavy_armour_takes_no_low_dexterity() {
+    let mut game = crypt(1);
+    let brannoc = id(&game, "brannoc");
+    let before = number(&game, brannoc, "AC");
+    let dex = number(&game, brannoc, "DEX");
+    let base = number(&game, brannoc, "DEX_BASE");
+    let clumsy = Edit::Set {
+        entity: brannoc,
+        attribute: "DEX_BASE".into(),
+        value: Value::whole(base - (dex - 8)),
+    };
+    game.edit(clumsy, None).unwrap();
+    assert_eq!(number(&game, brannoc, "DEX"), 8);
+    assert_eq!(number(&game, brannoc, "AC"), before);
+}
+
+/// Armour's Stealth disadvantage (SRD 5.2.1, Armor Training: "Disadvantage
+/// on Dexterity (Stealth) checks"): a Stealth check in chain mail has it,
+/// and one without the armour, or another skill's in it, has not.
+#[test]
+fn armour_with_stealth_disadvantage_gives_it_on_stealth_checks() {
+    let mut game = crypt(1);
+    let brannoc = id(&game, "brannoc");
+    let check = |game: &mut Game<MemoryStorage>, skill: &str| {
+        let args = BTreeMap::from([
+            ("skill".to_string(), Value::String(skill.into())),
+            ("dc".to_string(), Value::whole(1)),
+        ]);
+        accepted(ask_and_answer(game, "check", brannoc, args));
+        last_roll(game, "check")
+            .flags
+            .get("disadvantage")
+            .copied()
+            .unwrap_or(0)
+    };
+    assert_eq!(check(&mut game, "Stealth"), 1);
+    assert_eq!(check(&mut game, "Athletics"), 0);
+    let mail = id(&game, "brannoc_mail");
+    game.edit(Edit::Remove { entity: mail }, None).unwrap();
+    assert_eq!(check(&mut game, "Stealth"), 0);
+}
+
+/// Ready (SRD 5.2.1: "You take the Ready action to wait for a particular
+/// circumstance before you act ... 'If the zombie steps next to me, I move
+/// away.'"): Fifth has circumstances to wait for, so a fighter, a rogue, a
+/// wizard and a cleric are each offered them, not "nothing to hold an action
+/// for", and a fighter holds an attack for a foe coming within 5 feet.
+#[test]
+fn ready_offers_what_a_creature_may_wait_for_and_holds_an_attack() {
+    let mut game = crypt(1);
+    for who in ["brannoc", "wren", "ilse", "tamsin"] {
+        let waits: Vec<String> = game
+            .ready_for(id(&game, who))
+            .into_iter()
+            .map(|r| r.label)
+            .collect();
+        assert_eq!(
+            waits,
+            [
+                "When a foe comes within 5 feet of me",
+                "When a foe moves within 30 feet of me",
+                "When a friend is hurt",
+                "When a foe is hurt"
+            ],
+            "{who}"
+        );
+    }
+    let (brannoc, goblin) = (id(&game, "brannoc"), id(&game, "goblin_2"));
+    // Held with every input, so the foe is one to hit now
+    stand(&mut game, brannoc, 4, 3);
+    stand(&mut game, goblin, 5, 3);
+    accepted(game.set_encounter(true, None).unwrap());
+    for _ in 0..30 {
+        if game.turn_of().contains(&brannoc) {
+            break;
+        }
+        if game.prompt().is_some() {
+            game.answer(false, Answerer::Gm).unwrap();
+        } else if game.time_request().is_some() {
+            game.approve_time().unwrap();
+        } else {
+            game.end_turn(None, Answerer::Gm).unwrap();
+        }
+    }
+    assert!(game.turn_of().contains(&brannoc), "never Brannoc's turn");
+    let at = Inputs::from([("target".to_string(), Input::Entity(goblin))]);
+    let outcome = game
+        .ready_action(
+            Some(brannoc),
+            Answerer::Player,
+            "attack",
+            &at,
+            "foe_comes_near",
+        )
+        .unwrap();
+    if matches!(outcome, Outcome::Waiting { .. }) {
+        accepted(game.answer(false, Answerer::Player).unwrap());
+    } else {
+        accepted(outcome);
+    }
+    let held = game.held();
+    assert_eq!(held.len(), 1, "{held:?}");
+    assert_eq!(held[0].waits_for, "When a foe comes within 5 feet of me");
+    assert!(held[0].label.starts_with("Attack"), "{}", held[0].label);
+}

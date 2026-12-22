@@ -1,0 +1,1040 @@
+# Gaining a level: the advancement (see Advancement in docs/engine/characters.md), run on a character made
+# by creation, once for each level. It chooses which class gains the level,
+# one held or a new one, asks what that class's level asks, and adds the
+# level's hit points, hit die and spell slots. What a level gives without
+# asking, its features, comes from each class's progression (see
+# classes.charmrpg and progressions.charmrpg). A ready-made character, such as the
+# crypt's, levels by the GM's edits of its class's level instead.
+#
+# To 20th level: cantrips, spells and slots by each class's table, and
+# feats at each class's feat levels.
+
+choice_process "advance" {
+  label       = "Gain a level"
+  advances    = character
+  sheet       = character_sheet
+  sheet_pages = [character, spells, features]
+  # In a world, the GM approves each level, which is due when the
+  # character has the experience for it (see levels.csv)
+  approval  = "gm"
+  available = self.XP >= xp_for(self.LEVEL + 1)
+
+  # Multiclassing (SRD 5.2.1): 13 in the new class's primary ability, and
+  # in each of the classes held already; a monk's, a paladin's and a
+  # ranger's is two abilities, each needing 13 (see prime_ok)
+  step "class" {
+    kind  = "advance"
+    label = "Class"
+    short = "Which class gains the level? One you have, or a new one."
+    from  = class
+    to    = self.classes
+
+    require {
+      condition = contains([for c in self.classes : c.KEY], this.option.KEY) || (prime_ok(self, this.option) && all(self.classes, prime_ok(self, each)))
+      reason    = multiclass_why(self, this.option)
+    }
+  }
+
+  # A new class's 1st level choices, as creation asks them, and a
+  # paladin's or ranger's fighting style at 2nd, if it has none: a paladin's
+  # may be Blessed Warrior and a ranger's Druidic Warrior, cantrips in place
+  # of a style, which the cantrips step then asks for
+  step "style" {
+    kind  = "choose"
+    label = "Fighting style"
+    short = "Choose one."
+    when  = (self.style == null && ((this.class.KEY == "fighter" && self.FIGHTER_LEVEL == 0)
+        || (this.class.KEY == "paladin" && self.PALADIN_LEVEL == 1) || (this.class.KEY == "ranger" && self.RANGER_LEVEL == 1)))
+    from  = fighting_style
+    to    = self.style
+    min   = 1
+    max   = 1
+    where = this.option.CLASS == "" || this.option.CLASS == this.class.KEY
+  }
+
+  # A class taken later which gives a skill of the player's choice: a
+  # bard's, a ranger's or a rogue's
+  step "class_skill" {
+    kind  = "choose"
+    label = "Skill"
+    short = "${this.class.name} trains you in a skill of your choice. Choose ${this.class.MULTI_SKILLS}."
+    when  = this.class.MULTI_SKILLS > 0 && class_level(self, this.class.KEY) == 0
+    from  = skill
+    to    = self.trained
+    min   = this.class.MULTI_SKILLS
+    max   = this.class.MULTI_SKILLS
+    where = contains(this.class.SKILL_FROM, this.option.SKILL) && !proficient_besides(self, this.option)
+  }
+
+  # Expertise (SRD 5.2.1): a rogue's at 1st level and again at its 6th, a
+  # bard's at 2nd and 9th, two skills each; a ranger's Deft Explorer at 2nd, one
+  # skill, and its Expertise at 9th, two. The class level is the one before
+  step "expertise" {
+    kind  = "choose"
+    label = "Expertise"
+    short = "Choose ${this.class.KEY == "ranger" && self.RANGER_LEVEL == 1 ? "one of your skills" : "two of your skills"}: you add twice your proficiency to ${this.class.KEY == "ranger" && self.RANGER_LEVEL == 1 ? "it" : "them"}."
+    when  = ((this.class.KEY == "rogue" && (self.ROGUE_LEVEL == 0 || self.ROGUE_LEVEL == 5))
+      || (this.class.KEY == "bard" && (self.BARD_LEVEL == 1 || self.BARD_LEVEL == 8))
+      || (this.class.KEY == "ranger" && (self.RANGER_LEVEL == 1 || self.RANGER_LEVEL == 8)))
+    from  = skill
+    to    = self.expert
+    min   = this.class.KEY == "ranger" && self.RANGER_LEVEL == 1 ? 1 : 2
+    max   = this.class.KEY == "ranger" && self.RANGER_LEVEL == 1 ? 1 : 2
+    where = this.option.SKILL != "Thieves' tools" && proficient(self, this.option.SKILL) && !expert_besides(self, this.option)
+  }
+
+  step "rogue_language" {
+    kind  = "choose"
+    label = "Thieves' Cant"
+    short = "You know Thieves' Cant. Choose one more language, standard or rare."
+    when  = this.class.KEY == "rogue" && self.ROGUE_LEVEL == 0
+    from  = language
+    to    = self.languages
+    min   = 1
+    max   = 1
+    where = this.option.name != "Common" && this.option.name != "Thieves' Cant" && !contains([for l in self.languages : l.name if l != this.option], this.option.name)
+  }
+
+  # A ranger's Deft Explorer at 2nd level (SRD 5.2.1): "You know two
+  # languages of your choice from the language tables", standard or rare,
+  # besides Common and those already known (Thieves' Cant too, if a rogue
+  # level gave it). The class level is the one before
+  step "deft_languages" {
+    kind  = "choose"
+    label = "Deft Explorer languages"
+    short = "Thanks to your travels, you know two more languages of your choice, standard or rare."
+    when  = this.class.KEY == "ranger" && self.RANGER_LEVEL == 1
+    from  = language
+    to    = self.languages
+    min   = 2
+    max   = 2
+    where = this.option.name != "Common" && !(this.option.name == "Thieves' Cant" && has_feature(self, definition.thieves_cant)) && !contains([for l in self.languages : l.name if l != this.option], this.option.name)
+  }
+
+  # A class taken later which gives a tool of the player's choice: a
+  # bard's one musical instrument
+  step "class_tool" {
+    kind      = "choose"
+    label     = "Class tool"
+    short     = "${this.class.name} trains you with a tool of your choice. Choose ${this.class.MULTI_TOOL_CHOICES}: ${join(this.class.TOOL_KINDS, " or ")}."
+    when      = this.class.MULTI_TOOL_CHOICES > 0 && class_level(self, this.class.KEY) == 0
+    from      = tool
+    to        = self.tools
+    min       = this.class.MULTI_TOOL_CHOICES
+    max       = this.class.MULTI_TOOL_CHOICES
+    filter_by = this.option.KIND
+    where     = contains(this.class.TOOL_KINDS, this.option.KIND) && !has_tool(self, this.option)
+  }
+
+  step "divine_order" {
+    kind   = "choose"
+    label  = "Divine order"
+    short  = "Protector, for battle, or Thaumaturge, for a cantrip more and lore."
+    when   = this.class.KEY == "cleric" && self.CLERIC_LEVEL == 0
+    from   = divine_order
+    source = this.class
+    min    = 1
+    max    = 1
+  }
+
+  step "primal_order" {
+    kind   = "choose"
+    label  = "Primal order"
+    short  = "Magician, for a cantrip more and lore, or Warden, for battle."
+    when   = this.class.KEY == "druid" && self.DRUID_LEVEL == 0
+    from   = primal_order
+    source = this.class
+    min    = 1
+    max    = 1
+  }
+
+  # A bard, a cleric, a druid, a sorcerer or a warlock may replace one cantrip
+  # on gaining a level, as the SRD says of each: "Whenever you gain a Bard
+  # level, you can replace one of your cantrips with another cantrip of your
+  # choice from the Bard spell list", and a Cleric's and a Druid's likewise,
+  # and a paladin's Blessed Warrior and a ranger's Druidic Warrior one of
+  # theirs (see cantrip_changes)
+  step "replace_cantrip" {
+    kind   = "forget"
+    label  = "Replace a cantrip"
+    short  = "You can replace one of your ${this.class.KEY} cantrips with another. Choose the one to forget, or none."
+    help   = "The one you choose to forget goes. Then you choose its replacement, with the cantrips the level adds."
+    when   = cantrip_changes(self, this.class) > 0
+    from   = cantrip
+    source = this.class
+    max    = 1
+  }
+
+  # A caster's cantrips: three at a new class's 1st level, and one more at
+  # its 4th and 10th, by its table, and one in place of a cantrip forgotten.
+  # Blessed Warrior's and Druidic Warrior's two come with the style
+  step "cantrips" {
+    kind   = "choose"
+    label  = "Cantrips"
+    short  = "Choose ${new_cantrips(self, this.class) + this.forgot.replace_cantrip}."
+    help   = "Cantrips are cast at will, with no spell slot. A Thaumaturge or a Magician knows one more."
+    when   = new_cantrips(self, this.class) + this.forgot.replace_cantrip > 0
+    from   = cantrip
+    source = this.class
+    min    = new_cantrips(self, this.class) + this.forgot.replace_cantrip
+    max    = new_cantrips(self, this.class) + this.forgot.replace_cantrip
+    where  = on_list(this.option, cantrip_list(self, this.class)) && !knows_from(self, this.option, this.class)
+  }
+
+  # Weapon Mastery: more kinds of weapon as the table gives them, and a
+  # new class's own
+  step "masteries" {
+    kind  = "choose"
+    label = "Weapon mastery"
+    short = "Choose ${new_masteries(self, this.class)} more kinds of weapon to master."
+    when  = new_masteries(self, this.class) > 0
+    from  = mastery
+    to    = self.masteries
+    min   = new_masteries(self, this.class)
+    max   = new_masteries(self, this.class)
+    where = ((mastery_allowed(self, this.option) || contains(["fighter", "paladin", "ranger"], this.class.KEY)
+        || (this.class.KEY == "barbarian" && !this.option.RANGED) || (this.class.KEY == "rogue" && (this.option.FINESSE || this.option.LIGHT)))
+      && !contains([for m in self.masteries : m.WEAPON if m != this.option], this.option.WEAPON))
+  }
+
+  # 3rd level: a subclass of the class
+  step "subclass" {
+    kind  = "choose"
+    label = "Subclass"
+    short = "Choose one: it grants more as the class gains levels."
+    when  = class_level(self, this.class.KEY) == 2
+    from  = subclass
+    to    = self.subclasses
+    min   = 1
+    max   = 1
+    where = this.option.CLASS == this.class.KEY
+  }
+
+  # A Circle of the Land druid's first land, as they take the circle: SRD
+  # 5.2.1, Circle of the Land Spells, "Whenever you finish a Long Rest,
+  # choose one type of land". The first is chosen here, so the level's
+  # spells steps know which the circle gives; another after a Long Rest by
+  # Choose a land (see choose_land and land_of). The subclass is chosen in
+  # this level, so its choice is read here
+  step "land" {
+    kind  = "choose"
+    label = "Land"
+    short = "Choose a type of land. Its circle spells are always prepared for you, and do not count against the spells you prepare. After each Long Rest you may choose another."
+    when  = this.class.KEY == "druid" && self.DRUID_LEVEL == 2 && contains(self.SUBCLASS, "Land")
+    from  = land_type
+    to    = self.land
+    min   = 1
+    max   = 1
+  }
+
+  # A feature's option, where the level gives a feature offering a choice:
+  # Hunter's Prey, Defensive Tactics, Elemental Affinity, Blessed Strikes
+  # and Elemental Fury (see subclass_features.charmrpg)
+  step "feature_option" {
+    kind  = "choose"
+    label = "Feature option"
+    short = "Choose one."
+    when  = any(table.feature_options, option_now(self, this.class.KEY, each))
+    from  = feature_option
+    to    = self.choices
+    min   = 1
+    max   = 1
+    where = option_now(self, this.class.KEY, this.option)
+  }
+
+  # A class's feat levels: Ability Score Improvement, or another general
+  # feat the character may take
+  step "feat" {
+    kind  = "choose"
+    label = "Feat"
+    short = "Choose an Ability Score Improvement, or another feat."
+    help  = "An Ability Score Improvement raises one score by 2 or two by 1, to at most 20."
+    when  = contains(this.class.FEAT_LEVELS, class_level(self, this.class.KEY) + 1)
+    from  = general_feat
+    to    = self.feats
+    min   = 1
+    max   = 1
+
+    require {
+      condition = feat_new(self, this.option)
+      reason    = "Taken already."
+    }
+    require {
+      condition = feat_needs_met(self, this.option)
+      reason    = "Needs 13 in ${join([for a in this.option.NEEDS : ability_name(a)], " or ")}."
+    }
+    require {
+      condition = feat_within_max(self, this.option)
+      reason    = "A score would go above ${this.option.MAX}."
+    }
+    require {
+      condition = self.LEVEL + 1 >= this.option.MIN_LEVEL
+      reason    = "Needs level ${this.option.MIN_LEVEL}."
+    }
+    require {
+      condition = this.option.KEY != "boon_spell_recall" || caster_level(self) > 0
+      reason    = "Needs the Spellcasting feature."
+    }
+  }
+
+  # A wizard copies six spells into a new spellbook, and two more at each
+  # level after, of a level they can cast
+  step "spellbook" {
+    kind      = "choose"
+    label     = "Spellbook"
+    short     = "Choose ${self.WIZARD_LEVEL == 0 ? 6 : 2} wizard spells for your spellbook."
+    help      = "Of a level you can cast. Spells found later are copied in by the GM, with \"Copy a spell\"."
+    when      = this.class.KEY == "wizard"
+    from      = spell
+    source    = this.class
+    min       = self.WIZARD_LEVEL == 0 ? 6 : 2
+    max       = self.WIZARD_LEVEL == 0 ? 6 : 2
+    where     = on_list(this.option, "wizard") && this.option.SPELL_LEVEL <= top_spell_level(self.WIZARD_LEVEL + 1) && !knows_from(self, this.option, this.class)
+    filter_by = spell_group(this.option.SPELL_LEVEL)
+  }
+
+  # An Evoker's Evocation Savant, at 3rd level: two Evocation spells of 2nd
+  # level or less, copied in free. The subclass is chosen in this level,
+  # so its choice is read here
+  step "evocation_savant" {
+    kind      = "choose"
+    label     = "Evocation Savant"
+    short     = "Choose two wizard Evocation spells of 2nd level or less. They go in your spellbook for free."
+    when      = this.class.KEY == "wizard" && self.WIZARD_LEVEL == 2 && contains(self.SUBCLASS, "Evoker")
+    from      = spell
+    source    = this.class
+    min       = 2
+    max       = 2
+    where     = on_list(this.option, "wizard") && this.option.SCHOOL == "evocation" && this.option.SPELL_LEVEL <= 2 && !knows_from(self, this.option, this.class)
+    filter_by = spell_group(this.option.SPELL_LEVEL)
+  }
+
+  # A spell the class prepared or learnt, which a subclass now gives always
+  # prepared (a Life cleric's Bless, a Fiend warlock's Command), is no
+  # longer the class's: SRD 5.2.1, "those spells don't count against the
+  # number of spells you can prepare". It goes from the class, which
+  # frees what it took of the number, and the step which prepares or learns
+  # asks for as many more. The subclass is chosen in this level, so its
+  # choice is read here
+  step "free_spells" {
+    kind   = "forget"
+    label  = "Spells your subclass gives"
+    short  = "Your subclass now gives you these ${this.class.name} spells always prepared, so they no longer count among those you prepare. Choose them here, and others in their place at the next step."
+    help   = "You had prepared them already as a ${this.class.name}. They go from your ${this.class.name} spells%{ if this.class.KEY == "druid" }, and come back after a Long Rest, to prepare if the land you choose then does not give them%{ endif }, and you choose as many others at the next step."
+    when   = length(subclass_overlap(self, this.class, new_prepared(self, this.class) > 0)) > 0
+    from   = spell
+    source = this.class
+    min    = length(subclass_overlap(self, this.class, new_prepared(self, this.class) > 0)) + this.forgot.free_spells
+    max    = length(subclass_overlap(self, this.class, new_prepared(self, this.class) > 0)) + this.forgot.free_spells
+    where  = contains(subclass_overlap(self, this.class, new_prepared(self, this.class) > 0), this.option)
+  }
+
+  # A cleric knows every cleric spell of a level they can cast, so a level
+  # which reaches a new spell level learns its spells. A Life cleric's
+  # domain spells are its domain's, always prepared, so not learnt as well:
+  # the domain grants them only once the level is gained, so its choice is
+  # read here. A Circle of the Land druid's land may change after a Long
+  # Rest, which gives back the druid's own copy of the old land's spells
+  # (see druid_spells_missing)
+  step "cleric_spells" {
+    kind   = "choose"
+    label  = "Spells of your class"
+    short  = "Every ${this.class.KEY} spell of a level you can cast."
+    when   = knows_whole_list(this.class.KEY)
+    from   = spell
+    source = this.class
+    all    = true
+    where  = (on_list(this.option, this.class.KEY) && this.option.SPELL_LEVEL <= class_top_spell(this.class.KEY, class_level(self, this.class.KEY) + 1)
+      && !knows_from(self, this.option, this.class) && !subclass_grants(self, this.option, this.class.KEY, class_level(self, this.class.KEY) + 1))
+    filter_by = spell_group(this.option.SPELL_LEVEL)
+  }
+
+  # A wizard, cleric or druid prepares the spells a level adds to the number
+  # its table allows, of those it knows and has not prepared
+  step "prepared" {
+    kind      = "choose"
+    label     = "Prepared spells"
+    short     = "Choose ${(new_prepared(self, this.class) > 0 ? new_prepared(self, this.class) + this.forgot.free_spells : 0)} more to prepare."
+    help      = "Your class prepares ${new_prepared(self, this.class)} more at this level%{ if this.forgot.free_spells > 0 }, and ${this.forgot.free_spells} for the spells your subclass gives you%{ endif }. You change which after a long rest."
+    when      = (new_prepared(self, this.class) > 0 ? new_prepared(self, this.class) + this.forgot.free_spells : 0) > 0
+    from      = spell
+    ready     = true
+    min       = (new_prepared(self, this.class) > 0 ? new_prepared(self, this.class) + this.forgot.free_spells : 0)
+    max       = (new_prepared(self, this.class) > 0 ? new_prepared(self, this.class) + this.forgot.free_spells : 0)
+    where     = !subclass_grants(self, this.option, this.class.KEY, class_level(self, this.class.KEY) + 1)
+    filter_by = spell_group(this.option.SPELL_LEVEL)
+  }
+
+  # A warlock may replace one invocation on gaining a level, as SRD 5.2.1
+  # says: "Whenever you gain a Warlock level, you can replace one of your
+  # invocations with another one for which you qualify. You can't replace an
+  # invocation if it's a prerequisite for another invocation that you
+  # have." The first half is here, and the second in `where`, from each
+  # invocation's REQUIRES (see replaceable_invocation)
+  step "replace_invocation" {
+    kind   = "forget"
+    label  = "Replace an invocation"
+    short  = "You can replace one of your invocations with another. Choose the one to forget, or none."
+    help   = "The one you choose to forget goes. Then you choose its replacement, with the invocations the level adds. One which another invocation of yours needs cannot be replaced."
+    when   = this.class.KEY == "warlock" && class_level(self, "warlock") > 0
+    from   = invocation
+    source = this.class
+    max    = 1
+    where  = replaceable_invocation(self, this.option)
+  }
+
+  # A warlock's new Eldritch Invocations, of the level it reaches, and one in
+  # place of an invocation forgotten above
+  step "invocations" {
+    kind   = "choose"
+    label  = "Eldritch Invocations"
+    short  = "Choose ${new_invocations(self) + this.forgot.replace_invocation}${this.forgot.replace_invocation > 0 ? ", the last in place of the one you forgot" : " more"}."
+    when   = this.class.KEY == "warlock" && new_invocations(self) + this.forgot.replace_invocation > 0
+    from   = invocation
+    source = this.class
+    min    = new_invocations(self) + this.forgot.replace_invocation
+    max    = new_invocations(self) + this.forgot.replace_invocation
+    where  = invocation_offered(self, this.option, this.class)
+  }
+
+  # A sorcerer's Metamagic options, two at 2nd level and two more at 10th
+  # and 17th
+  step "metamagic" {
+    kind   = "choose"
+    label  = "Metamagic"
+    short  = "Choose ${new_metamagic(self)}."
+    when   = this.class.KEY == "sorcerer" && new_metamagic(self) > 0
+    from   = metamagic
+    source = this.class
+    min    = new_metamagic(self)
+    max    = new_metamagic(self)
+    where  = !knows(self, this.option)
+  }
+
+  # A bard, a sorcerer or a warlock may replace one spell on its list on
+  # gaining a level, SRD 5.2.1's Changing Your Prepared Spells: "Whenever you
+  # gain a Bard level, you can replace one spell on your list with another
+  # Bard spell for which you have spell slots", and as much of a Sorcerer's
+  # and a Warlock's. The spell forgotten goes, and its replacement is chosen
+  # below, so the list stays as long as the table says (see level_changes)
+  step "replace_spell" {
+    kind   = "forget"
+    label  = "Replace a spell"
+    short  = "You can replace one spell on your ${this.class.KEY} list with another. Choose the one to forget, or none."
+    help   = "The one you choose to forget goes from your list. Then you choose its replacement, of a level you have spell slots for, with the spells the level adds."
+    when   = level_changes(self, this.class) > 0
+    from   = spell
+    source = this.class
+    max    = 1
+  }
+
+  # A bard, sorcerer, warlock, paladin or ranger learns as many more as its
+  # table prepares, of a level it can cast, and one in place of a spell
+  # forgotten above
+  step "known_spells" {
+    kind   = "choose"
+    label  = "Spells"
+    short  = "Choose ${new_known(self, this.class) + this.forgot.replace_spell + this.forgot.free_spells} ${this.class.KEY} spells${this.forgot.replace_spell + this.forgot.free_spells > 0 ? ", the last in place of those you forgot" : ""}."
+    when   = learns_spells(this.class.KEY) && new_known(self, this.class) + this.forgot.replace_spell + this.forgot.free_spells > 0
+    from   = spell
+    source = this.class
+    min    = new_known(self, this.class) + this.forgot.replace_spell + this.forgot.free_spells
+    max    = new_known(self, this.class) + this.forgot.replace_spell + this.forgot.free_spells
+    where  = (on_list(this.option, this.class.KEY) && this.option.SPELL_LEVEL <= class_top_spell(this.class.KEY, class_level(self, this.class.KEY) + 1)
+      && !knows_from(self, this.option, this.class) && !subclass_grants(self, this.option, this.class.KEY, class_level(self, this.class.KEY) + 1))
+    filter_by = spell_group(this.option.SPELL_LEVEL)
+  }
+
+  # 2nd level: Scholar, expertise in a skill the wizard is proficient in
+  step "scholar" {
+    kind  = "choose"
+    label = "Scholar"
+    short = "Choose one of Arcana, History, Investigation, Medicine, Nature or Religion, which you are proficient in."
+    when  = this.class.KEY == "wizard" && self.WIZARD_LEVEL == 1
+    from  = skill
+    to    = self.expert
+    min   = 1
+    max   = 1
+    where = contains(["Arcana", "History", "Investigation", "Medicine", "Nature", "Religion"], this.option.SKILL) && proficient(self, this.option.SKILL) && !expert_besides(self, this.option)
+  }
+
+  # Hit points: the average or a roll, chosen at the first level gained,
+  # and then for every level after
+  step "hp_method" {
+    kind  = "choose"
+    label = "Hit points"
+    short = "Take the average of your hit die at each level, or roll it."
+    when  = self.hp_method == null
+    from  = hit_point_method
+    to    = self.hp_method
+    min   = 1
+    max   = 1
+  }
+
+  step "hp_roll" {
+    kind      = "roll"
+    label     = "Roll hit points"
+    short     = "Roll your d${this.class.HIT_DIE}. Your Constitution modifier is added."
+    when      = is_a(self.hp_method, definition.rolled_hp)
+    dice      = "1d${this.class.HIT_DIE}"
+    attribute = self.HP_ROLL
+    revisit   = "never"
+  }
+
+  # Hit points are added, so a wounded character gains them without
+  # healing; spell slots by the caster level a multiclass adds up
+  finish {
+    LEVEL           = self.LEVEL + 1
+    XP              = max(self.XP, xp_for(self.LEVEL + 1))
+    FIGHTER_LEVEL   = self.FIGHTER_LEVEL + (this.class.KEY == "fighter" ? 1 : 0)
+    ROGUE_LEVEL     = self.ROGUE_LEVEL + (this.class.KEY == "rogue" ? 1 : 0)
+    WIZARD_LEVEL    = self.WIZARD_LEVEL + (this.class.KEY == "wizard" ? 1 : 0)
+    CLERIC_LEVEL    = self.CLERIC_LEVEL + (this.class.KEY == "cleric" ? 1 : 0)
+    BARBARIAN_LEVEL = self.BARBARIAN_LEVEL + (this.class.KEY == "barbarian" ? 1 : 0)
+    BARD_LEVEL      = self.BARD_LEVEL + (this.class.KEY == "bard" ? 1 : 0)
+    DRUID_LEVEL     = self.DRUID_LEVEL + (this.class.KEY == "druid" ? 1 : 0)
+    MONK_LEVEL      = self.MONK_LEVEL + (this.class.KEY == "monk" ? 1 : 0)
+    PALADIN_LEVEL   = self.PALADIN_LEVEL + (this.class.KEY == "paladin" ? 1 : 0)
+    RANGER_LEVEL    = self.RANGER_LEVEL + (this.class.KEY == "ranger" ? 1 : 0)
+    SORCERER_LEVEL  = self.SORCERER_LEVEL + (this.class.KEY == "sorcerer" ? 1 : 0)
+    WARLOCK_LEVEL   = self.WARLOCK_LEVEL + (this.class.KEY == "warlock" ? 1 : 0)
+    HP_MAX          = self.HP_MAX + level_hp(self, this.class)
+    HP              = self.HP + level_hp(self, this.class)
+    HIT_D6          = self.HIT_D6 + (this.class.HIT_DIE == 6 ? 1 : 0)
+    HIT_D8          = self.HIT_D8 + (this.class.HIT_DIE == 8 ? 1 : 0)
+    HIT_D10         = self.HIT_D10 + (this.class.HIT_DIE == 10 ? 1 : 0)
+    HIT_D12         = self.HIT_D12 + (this.class.HIT_DIE == 12 ? 1 : 0)
+    SLOTS           = [for r in table.spell_slots : self.SLOTS[r.LEVEL - 1] + new_slots(self, this.class, r.LEVEL)]
+  }
+
+  # Experience is a running total (SRD 5.2.1, Character Advancement): a
+  # level raises it to the level's threshold, if it is short of it, and
+  # leaves what the GM awarded, which the level's replay does not know
+  on_edit {
+    XP = "raise"
+  }
+}
+
+# Hit points for a level after the first: the average of the class's die,
+# or what was rolled, with Constitution, a dwarf's toughness and Draconic
+# Resilience
+function "level_hp" {
+  param "who" {}
+  param "class" {}
+
+  value = ((is_a(param.who.hp_method, definition.rolled_hp) ? param.who.HP_ROLL : param.class.HIT_DIE / 2 + 1)
+    + param.who.CON_MOD + default(param.who.species.HP_PER_LEVEL, 0) + draconic_hp(param.who, param.class))
+}
+
+# The cantrips a level of a class adds: what its table says at the new
+# level, less what it said before, and a Thaumaturge's or a Magician's
+# one more as the cleric or druid class is taken
+function "new_cantrips" {
+  param "who" {}
+  param "class" {}
+
+  value = style_cantrips(param.who, param.class) ? (class_level(param.who, param.class.KEY) == 1 ? 2 : 0) : (default(caster_row(param.class.KEY, class_level(param.who, param.class.KEY) + 1).CANTRIPS, 0)
+    - default(caster_row(param.class.KEY, class_level(param.who, param.class.KEY)).CANTRIPS, 0)
+    + (param.class.KEY == "cleric" && class_level(param.who, param.class.KEY) == 0 && has_feature(param.who, definition.thaumaturge) ? 1 : 0)
+    + (param.class.KEY == "druid" && class_level(param.who, param.class.KEY) == 0 && has_feature(param.who, definition.magician) ? 1 : 0))
+}
+
+# How hit points are gained, chosen once
+entity_type "hit_point_method" {}
+
+definition "average_hp" {
+  type        = hit_point_method
+  name        = "Average"
+  description = "Half your hit die, plus one: 4 on a d6, 5 on a d8, 6 on a d10, 7 on a d12."
+}
+
+definition "rolled_hp" {
+  type        = hit_point_method
+  name        = "Roll"
+  description = "Roll your hit die at each level. What you roll stays."
+}
+
+# The spells a level of a class adds to those it prepares, by its table,
+# for a class which knows spells it does not prepare all of: a wizard, and a
+# cleric or druid, which know the whole list
+function "new_prepared" {
+  param "who" {}
+  param "class" {}
+
+  value = (param.class.KEY == "wizard" || knows_whole_list(param.class.KEY)
+    ? default(caster_row(param.class.KEY, class_level(param.who, param.class.KEY) + 1).PREPARED, 0) - default(caster_row(param.class.KEY, class_level(param.who, param.class.KEY)).PREPARED, 0)
+    : 0)
+}
+
+# The spells a class holds which a subclass gives always prepared by
+# the level it reaches, so the class's copy of each is no longer wanted. A
+# class which prepares from its whole list is no longer asked to learn them
+# (see the cleric_spells step), and one which learns spells is no longer
+# offered them (see known_spells)
+function "subclass_overlap" {
+  param "who" {}
+  param "class" {}
+  param "ready" {
+    type = bool
+  }
+
+  value = filter(abilities(param.who, entity_type.spell), ability_source(each) == param.class && (!param.ready || contains(ready_abilities(param.who, entity_type.spell), each)) && subclass_grants(param.who, each, param.class.KEY, class_level(param.who, param.class.KEY) + 1))
+}
+
+# Spell slots a level adds: a full caster's level raises the caster level,
+# and with it the slots of each spell level (see levels.csv)
+function "new_slots" {
+  param "who" {}
+  param "class" {}
+  param "slot" {
+    type = number
+  }
+
+  value = (slots_max(caster_level_after(param.who, param.class.KEY), param.slot) - slots_max(caster_level(param.who), param.slot)
+    + (param.class.KEY == "warlock" ? pact_slots(param.who.WARLOCK_LEVEL + 1, param.slot) - pact_slots(param.who.WARLOCK_LEVEL, param.slot) : 0))
+}
+
+# The highest spell level a class of a level can cast: a full caster's, a
+# half caster's at half its level rounded up, and a warlock's pact level
+function "class_top_spell" {
+  param "class" {
+    type = string
+  }
+  param "level" {
+    type = number
+  }
+
+  value = switch(param.class, {
+      warlock = table.warlock[clamp(param.level, 1, 20)].PACT_LEVEL
+      paladin = top_spell_level(floor((param.level + 1) / 2))
+      ranger  = top_spell_level(floor((param.level + 1) / 2))
+    }, top_spell_level(param.level))
+}
+
+# How many spells a class which learns them learns at its next level
+function "new_known" {
+  param "who" {}
+  param "class" {}
+
+  value = max(0, default(caster_row(param.class.KEY, class_level(param.who, param.class.KEY) + 1).PREPARED, 0)
+    - default(caster_row(param.class.KEY, class_level(param.who, param.class.KEY)).PREPARED, 0))
+}
+
+# The highest spell level a full caster of a level can cast: 1st at 1st,
+# 2nd at 3rd, and so on to 9th
+function "top_spell_level" {
+  param "level" {
+    type = number
+  }
+
+  value = min(9, floor((param.level + 1) / 2))
+}
+
+# A class's level on a character, by its KEY
+function "class_level" {
+  param "who" {}
+  param "class" {
+    type = string
+  }
+
+  value = switch(param.class, {
+      fighter   = param.who.FIGHTER_LEVEL
+      rogue     = param.who.ROGUE_LEVEL
+      wizard    = param.who.WIZARD_LEVEL
+      cleric    = param.who.CLERIC_LEVEL
+      barbarian = param.who.BARBARIAN_LEVEL
+      bard      = param.who.BARD_LEVEL
+      druid     = param.who.DRUID_LEVEL
+      monk      = param.who.MONK_LEVEL
+      paladin   = param.who.PALADIN_LEVEL
+      ranger    = param.who.RANGER_LEVEL
+      sorcerer  = param.who.SORCERER_LEVEL
+      warlock   = param.who.WARLOCK_LEVEL
+    }, 0)
+}
+
+# Every class's key, in the order the SRD gives them, for what lists a
+# character's classes
+function "class_keys" {
+  value = ["barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard"]
+}
+
+# A class's name, by its key
+function "class_title" {
+  param "class" {
+    type = string
+  }
+
+  value = switch(param.class, {
+      fighter   = "Fighter"
+      rogue     = "Rogue"
+      wizard    = "Wizard"
+      cleric    = "Cleric"
+      barbarian = "Barbarian"
+      bard      = "Bard"
+      druid     = "Druid"
+      monk      = "Monk"
+      paladin   = "Paladin"
+      ranger    = "Ranger"
+      sorcerer  = "Sorcerer"
+      warlock   = "Warlock"
+    }, param.class)
+}
+
+# 13 or more in a class's primary abilities, for multiclassing: in each of
+# them for a class with PRIME_ALL, as a monk's Dexterity and Wisdom, and in
+# one of them otherwise, as a fighter's Strength or Dexterity
+function "prime_ok" {
+  param "who" {}
+  param "class" {}
+
+  value = param.class.PRIME_ALL ? all(param.class.PRIME, score_of(param.who, each) >= 13) : any(param.class.PRIME, score_of(param.who, each) >= 13)
+}
+
+# A class's primary abilities by name, as prime_ok needs them, e.g.
+# "Dexterity and Wisdom" or "Strength or Dexterity"
+function "prime_needs" {
+  param "class" {}
+
+  value = join([for a in param.class.PRIME : ability_name(a)], param.class.PRIME_ALL ? " and " : " or ")
+}
+
+# A class's primary abilities with the scores a character has in them,
+# e.g. "Strength 11, Dexterity 9"
+function "prime_has" {
+  param "who" {}
+  param "class" {}
+
+  value = join([for a in param.class.PRIME : "${ability_name(a)} ${score_of(param.who, a)}"], ", ")
+}
+
+# Why a character may not take a level in a new class, SRD 5.2.1's
+# Multiclassing, saying which score is short: the new class's, or that of a
+# class the character has, e.g. "A Monk needs 13 in Dexterity and Wisdom;
+# you have Dexterity 15, Wisdom 12."
+function "multiclass_why" {
+  param "who" {}
+  param "option" {}
+
+  let {
+    short = first(filter(param.who.classes, !prime_ok(param.who, each)))
+  }
+
+  value = !prime_ok(param.who, param.option) ? "Taking ${class_title(param.option.KEY)} needs 13 in ${prime_needs(param.option)}; you have ${prime_has(param.who, param.option)}." : "To take another class, your ${class_title(let.short.KEY)} needs 13 in ${prime_needs(let.short)}; you have ${prime_has(param.who, let.short)}."
+}
+
+# Whether a character is proficient in a skill, as `proficient` asks,
+# leaving out `option`, a skill a step is choosing: a step checks what it
+# chose as `this.option`, which is not counted as having it already
+function "proficient_besides" {
+  param "who" {}
+  param "option" {}
+
+  value = (contains(param.who.SKILLS, param.option.SKILL)
+    || contains(param.who.background.SKILLS, param.option.SKILL)
+    || any(param.who.trained, each.SKILL == param.option.SKILL && each != param.option))
+}
+
+# Whether a character has expertise in a skill, as `expert` asks, leaving
+# out `option`, likewise
+function "expert_besides" {
+  param "who" {}
+  param "option" {}
+
+  value = contains(param.who.EXPERTISE, param.option.SKILL) || any(param.who.expert, each.SKILL == param.option.SKILL && each != param.option)
+}
+
+# Whether a character knows a spell or other ability, by its definition,
+# from something else. A step checks what it chose as `this.option`, the
+# ability learnt, which is not counted as knowing it already
+function "knows" {
+  param "who" {}
+  param "ability" {}
+
+  value = any(abilities(param.who), each.definition == param.ability.definition && each != param.ability)
+}
+
+# Whether a character knows a spell from the same source already, such as
+# its class. The same spell from another source, such as a class's cantrip
+# taken again with Magic Initiate, is a second spell, as SRD 5.2.1 does not
+# forbid it: cast with that source's ability, and prepared by its rules
+function "knows_from" {
+  param "who" {}
+  param "ability" {}
+  param "source" {}
+
+  value = any(abilities(param.who), each.definition == param.ability.definition && each != param.ability && ability_source(each) == param.source)
+}
+
+# The wizard spells of 1st level or more, of a level a wizard can prepare,
+# which are not in their spellbook: one had from elsewhere, such as Magic
+# Initiate, is no copy of it there
+function "spells_to_copy" {
+  param "who" {}
+
+  value = [for d in definitions(entity_type.spell) : d if on_list(d, "wizard") && d.SPELL_LEVEL <= top_spell_level(param.who.WIZARD_LEVEL)
+    && !any(abilities(param.who, entity_type.spell), each.definition == d && ability_source(each) == class_named(param.who, "wizard"))]
+}
+
+# A wizard copies a spell into their spellbook which they found, on a scroll
+# or in another's book, besides those of their levels (the `spellbook` step):
+# any wizard spell of 1st level or more "of a level you can prepare" (SRD
+# 5.2.1, Wizard: Copying a Spell into the Book) which the book lacks. Its
+# source is the class, as a level's is, so it is cast as the wizard's
+# whichever class's list it is first on. The time and the gold are the GM's
+command "copy_spell" {
+  label = "Copy a spell into the spellbook"
+  for   = character
+  help  = "A wizard spell found on a scroll or in another spellbook, of a level they can prepare. Copying takes 2 hours and 50 GP for each level of the spell, which are yours to take."
+  when  = self.WIZARD_LEVEL > 0
+
+  param "spell" {
+    type         = definition(spell)
+    label        = "Spell"
+    options      = spells_to_copy(self)
+    option_label = "${each.name} (${spell_group(each.SPELL_LEVEL)})"
+  }
+
+  require {
+    condition = self.WIZARD_LEVEL > 0
+    reason    = "${self.name} is no wizard."
+  }
+
+  message = "${self.name} copies ${param.spell.name} into their spellbook."
+
+  effect "learn" {
+    ability = param.spell
+    source  = class_named(self, "wizard")
+  }
+}
+
+# Preparing spells after a long rest: one at a time, as the player's own
+# action, out of an Encounter. SRD 5.2.1 (Preparing Spells) lets a wizard, a
+# cleric and a druid change any of the list on finishing a Long Rest, and a
+# paladin and a ranger one: the rest sets SPELL_CHANGES, an Unprepare spends
+# one, and a fight ends what is left. A bard, a sorcerer and a warlock change
+# one on gaining a level, in the level review (see replace_spell), which
+# forgets the spell and learns another, so they change none out of a fight
+action "prepare_spell" {
+  label        = "Prepare ${input.spell.name}"
+  actor        = character
+  housekeeping = true
+  free         = true
+  takes        = 0
+  when         = !in_encounter(self) && prepared_by_table(self) > 0
+
+  # Not one always prepared, as a feat's: it is ready already, nor a class's
+  # copy of one a subclass gives always prepared
+  input "spell" {
+    options = filter(abilities(self, entity_type.spell), !contains(ready_abilities(self, entity_type.spell), each) && !always_prepared(self, each) && !covered_spell(self, each))
+  }
+
+  require {
+    condition = prepared_count(self) < prepared_by_table(self)
+    reason    = "${self.name} has ${prepared_by_table(self)} prepared already. Unprepare one first."
+  }
+  require {
+    condition = !prepared_held(self) || self.SPELL_CHANGES > 0
+    reason    = "${self.name} changes prepared spells on finishing a Long Rest, and a bard, a sorcerer or a warlock when gaining a level, in the level review, so has no change to make now."
+  }
+
+  effect "change" {
+    when      = prepared_held(self)
+    attribute = self.SPELL_CHANGES
+    by        = -1
+  }
+  effect "prepare" {
+    ability = input.spell
+  }
+}
+
+# A Circle of the Land druid chooses a land: "Whenever you finish a Long
+# Rest, choose one type of land" (SRD 5.2.1, Circle of the Land). The first
+# is chosen as they gain the level which gives the circle (the `land` step);
+# later ones wait for a rest, which sets LAND_CHANGES, as a fight ends it. A
+# character made before that step was asked chooses its first here, free.
+# The land's spells are the circle's, always prepared (see circle_has)
+action "choose_land" {
+  label        = "Choose a land: ${input.land}"
+  actor        = character
+  housekeeping = true
+  free         = true
+  takes        = 0
+  when         = !in_encounter(self) && self.DRUID_LEVEL >= 3 && contains(self.SUBCLASS, "Land")
+
+  input "land" {
+    options = ["arid", "polar", "temperate", "tropical"]
+  }
+
+  require {
+    condition = land_of(self) == "" || self.LAND_CHANGES > 0
+    reason    = "${self.name} chooses a land again on finishing a Long Rest."
+  }
+  require {
+    condition = input.land != land_of(self)
+    reason    = "${self.name}'s land is ${land_of(self)} already."
+  }
+
+  message = "${self.name} turns to ${input.land} land."
+
+  effect "change" {
+    when      = land_of(self) != ""
+    attribute = self.LAND_CHANGES
+    by        = -1
+  }
+  effect "set" {
+    attribute = self.LAND
+    value     = input.land
+  }
+}
+
+# The spells of the druid's list of a level the druid can cast which they
+# do not know as a druid's. A druid knows the whole list, and "Whenever you
+# finish a Long Rest, you can change your list of prepared spells,
+# replacing any of the spells with other Druid spells for which you have
+# spell slots" (SRD 5.2.1, Druid, Changing Your Prepared Spells), so a
+# Long Rest gives these back, unprepared. They are a Circle of the Land
+# druid's own copies of the circle's spells, which a level leaves out, or
+# puts away if they were prepared (the `cleric_spells` and `free_spells`
+# steps), as the land chosen gives them always prepared, and which another
+# land, chosen after the rest, does not. None for anyone else, as each
+# level learns them all
+function "druid_spells_missing" {
+  param "who" {}
+
+  value = (!contains(param.who.SUBCLASS, "Land") ? [] : [for d in definitions(entity_type.spell) : d if on_list(d, "druid") && d.SPELL_LEVEL <= class_top_spell("druid", param.who.DRUID_LEVEL)
+      && !any(abilities(param.who, entity_type.spell), each.definition == d && ability_source(each) == druid_class(param.who))])
+}
+
+# The druid class a character holds, or null
+function "druid_class" {
+  param "who" {}
+
+  value = first(filter(param.who.classes, each.KEY == "druid"))
+}
+
+action "unprepare_spell" {
+  label        = "Unprepare ${input.spell.name}"
+  actor        = character
+  housekeeping = true
+  free         = true
+  takes        = 0
+  when         = !in_encounter(self)
+
+  # Not one always prepared
+  input "spell" {
+    options = filter(ready_abilities(self, entity_type.spell), !always_prepared(self, each))
+  }
+
+  # As many as the Long Rest let it change, counting those put away already
+  require {
+    condition = !prepared_held(self) || max(0, prepared_by_table(self) - prepared_count(self)) < self.SPELL_CHANGES
+    reason    = "${self.name} changes prepared spells on finishing a Long Rest, and a bard, a sorcerer or a warlock when gaining a level, in the level review, so has no change to make now."
+  }
+
+  effect "prepare" {
+    ability = input.spell
+    ready   = false
+  }
+}
+
+# Experience: the GM awards it, and the thresholds say when a level is
+# due, which the player then gains by "Gain a level". After a prepared
+# encounter it starts with what the fight was worth, the XP of the creatures
+# it was made of (SRD 5.2.1, Monsters: "XP is awarded for defeating the
+# monster in combat or otherwise neutralizing it"), shared between those it
+# is given to. The SRD says no more of how a party divides it, only that the
+# GM awards it, so it is shared evenly, as a party shares gold, the GM
+# changing the number as they please
+command "award_xp" {
+  label    = "Award experience"
+  for      = character
+  party    = true
+  party_at = ["fight"]
+
+  param "amount" {
+    type    = number
+    label   = "XP"
+    default = last_encounter_worth()
+    share   = true
+  }
+
+  effect "gain_xp" {
+    who    = self
+    amount = param.amount
+  }
+}
+
+# Experience gained by a character: from the GM's award, or a scenario's
+# ending, which gives it to each character in a seat, or by a form (see
+# Procedures offered as rewards in docs/dsl/procedures.md)
+procedure "gain_xp" {
+  label = "Experience"
+
+  param "who" {
+    type  = character
+    label = "Who"
+  }
+  param "amount" {
+    type  = number
+    label = "XP"
+  }
+
+  effect "change" {
+    attribute = param.who.XP
+    by        = param.amount
+  }
+
+  # The Log says who gained what, whoever gave it: the GM's award or an
+  # ending's reward
+  effect "emit" {
+    event  = xp_gained
+    target = param.who
+    args {
+      amount = param.amount
+    }
+  }
+}
+
+event "xp_gained" {
+  param "amount" {
+    type = number
+  }
+}
+
+# Said once the experience is on the sheet, so a level due is one it
+# now reaches
+rule "say_xp_gained" {
+  applies_to = character
+  on         = xp_gained
+
+  message = "${self.name} gains ${trigger.amount} XP.%{ if self.XP >= xp_for(self.LEVEL + 1) } Enough for level ${self.LEVEL + 1}!%{ endif }"
+}
+
+# The experience a level needs (see levels.csv)
+function "xp_for" {
+  param "level" {
+    type = number
+  }
+
+  value = lookup(table.levels, param.level).XP
+}
+
+# Kinds of weapon a level adds to those mastered: the count with the level,
+# less the count without it
+function "new_masteries" {
+  param "who" {}
+  param "class" {}
+
+  value = max(0, mastery_count_after(param.who, param.class.KEY) - mastery_count(param.who))
+}
+
+# How many kinds of weapon a character masters once a class gains a level
+function "mastery_count_after" {
+  param "who" {}
+  param "class" {
+    type = string
+  }
+
+  value = max(0, [for k in class_keys() : class_masteries(k, class_level(param.who, k) + (k == param.class ? 1 : 0))])
+}

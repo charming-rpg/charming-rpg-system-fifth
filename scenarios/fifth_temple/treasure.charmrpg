@@ -1,0 +1,41 @@
+# What there is to find in The Drowned Temple, as items the GM gives with
+# Give an item, to a character or to the party's treasure, and the players
+# carry, share out and hand on: gear of Fifth's, kind "Treasure", found and
+# never for sale
+
+# In the ossuary, from the first night; below, in the egg chamber, from the
+# second. Sesk wants them back above all else
+definition "sesks_eggs" {
+  type        = gear
+  name        = "Sesk's clutch of eggs"
+  description = "Six leathery eggs, warm still, in a nest of wet reeds."
+  KIND        = "Treasure"
+  WEIGHT      = 6
+}
+
+# In Ovin's chest
+definition "ovins_letters" {
+  type        = gear
+  name        = "Ovin's letters"
+  description = "Letters in a neat hand, sealed with a drowned eye, from whoever sent Ovin to the fen."
+  KIND        = "Treasure"
+}
+
+# From the graves
+definition "jade_fish" {
+  type        = gear
+  name        = "A jade fish"
+  description = "A grave good: a fish carved from green jade, worth 25 gold."
+  KIND        = "Treasure"
+  COST        = 25
+}
+
+# Brother Maddoc's, from the drowned altar
+definition "maddocs_circlet" {
+  type        = gear
+  name        = "Maddoc's circlet"
+  description = "Bronze, green with age, set with river pearls, worth 120 gold."
+  KIND        = "Treasure"
+  COST        = 120
+  WEIGHT      = 1
+}

@@ -1,0 +1,24 @@
+id,name,CLASS,SUBCLASS,LEVEL,AFFINITY,description
+colossus_slayer,Colossus Slayer,ranger,Hunter,3,,"Your tenacity can wear down even the most resilient foes. When you hit a creature with a weapon, the weapon deals an extra 1d8 damage to the target if it’s missing any of its Hit Points. You can deal this extra damage only once per turn."
+horde_breaker,Horde Breaker,ranger,Hunter,3,,"Once on each of your turns when you make an attack with a weapon, you can make another attack with the same weapon against a different creature that is within 5 feet of the original target, that is within the weapon’s range, and that you haven’t attacked this turn."
+escape_the_horde,Escape the Horde,ranger,Hunter,7,,Opportunity Attacks have Disadvantage against you.
+multiattack_defense,Multiattack Defense,ranger,Hunter,7,,"When a creature hits you with an attack roll, that creature has Disadvantage on all other attack rolls against you this turn."
+affinity_acid,Elemental Affinity: Acid,sorcerer,Draconic,6,acid,"Your draconic magic has an affinity with a damage type associated with dragons. Choose one of those types: Acid, Cold, Fire, Lightning, or Poison.
+
+You have Resistance to that damage type, and when you cast a spell that deals damage of that type, you can add your Charisma modifier to one damage roll of that spell."
+affinity_cold,Elemental Affinity: Cold,sorcerer,Draconic,6,cold,"Your draconic magic has an affinity with a damage type associated with dragons. Choose one of those types: Acid, Cold, Fire, Lightning, or Poison.
+
+You have Resistance to that damage type, and when you cast a spell that deals damage of that type, you can add your Charisma modifier to one damage roll of that spell."
+affinity_fire,Elemental Affinity: Fire,sorcerer,Draconic,6,fire,"Your draconic magic has an affinity with a damage type associated with dragons. Choose one of those types: Acid, Cold, Fire, Lightning, or Poison.
+
+You have Resistance to that damage type, and when you cast a spell that deals damage of that type, you can add your Charisma modifier to one damage roll of that spell."
+affinity_lightning,Elemental Affinity: Lightning,sorcerer,Draconic,6,lightning,"Your draconic magic has an affinity with a damage type associated with dragons. Choose one of those types: Acid, Cold, Fire, Lightning, or Poison.
+
+You have Resistance to that damage type, and when you cast a spell that deals damage of that type, you can add your Charisma modifier to one damage roll of that spell."
+affinity_poison,Elemental Affinity: Poison,sorcerer,Draconic,6,poison,"Your draconic magic has an affinity with a damage type associated with dragons. Choose one of those types: Acid, Cold, Fire, Lightning, or Poison.
+
+You have Resistance to that damage type, and when you cast a spell that deals damage of that type, you can add your Charisma modifier to one damage roll of that spell."
+divine_strike,Divine Strike,cleric,,7,,"Once on each of your turns when you hit a creature with an attack roll using a weapon, you can cause the target to take an extra 1d8 Necrotic or Radiant damage (your choice)."
+cleric_potent_spellcasting,Potent Spellcasting,cleric,,7,,Add your Wisdom modifier to the damage you deal with any Cleric cantrip.
+primal_strike,Primal Strike,druid,,7,,"Once on each of your turns when you hit a creature with an attack roll using a weapon or a Beast form’s attack in Wild Shape, you can cause the target to take an extra 1d8 Cold, Fire, Lightning, or Thunder damage (choose when you hit)."
+druid_potent_spellcasting,Potent Spellcasting,druid,,7,,Add your Wisdom modifier to the damage you deal with any Druid cantrip.

@@ -1,0 +1,185 @@
+id,MONSTER,OPTION,description
+aboleth_multiattack_1,aboleth,1,The aboleth makes two Tentacle attacks and uses either Consume Memories or Dominate Mind if available.
+air_elemental_multiattack_1,air_elemental,1,The elemental makes two Thunderous Slam attacks.
+animated_armor_multiattack_1,animated_armor,1,The armor makes two Slam attacks.
+assassin_multiattack_1,assassin,1,"The assassin makes three attacks, using Shortsword or Light Crossbow in any combination."
+balor_multiattack_1,balor,1,The balor makes one Flame Whip attack and one Lightning Blade attack.
+bandit_captain_multiattack_1,bandit_captain,1,"The bandit makes two attacks, using Scimitar and Pistol in any combination."
+barbed_devil_multiattack_1,barbed_devil,1,"The devil makes one Claws attack and one Tail attack, or it makes two Hurl Flame attacks."
+barbed_devil_multiattack_2,barbed_devil,2,
+bearded_devil_multiattack_1,bearded_devil,1,The devil makes one Beard attack and one Infernal Glaive attack.
+black_dragon_wyrmling_multiattack_1,black_dragon_wyrmling,1,The dragon makes two Rend attacks.
+young_black_dragon_multiattack_1,young_black_dragon,1,The dragon makes three Rend attacks.
+adult_black_dragon_multiattack_1,adult_black_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Acid Arrow (level 3 version).
+ancient_black_dragon_multiattack_1,ancient_black_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Acid Arrow (level 4 version).
+blue_dragon_wyrmling_multiattack_1,blue_dragon_wyrmling,1,The dragon makes two Rend attacks.
+young_blue_dragon_multiattack_1,young_blue_dragon,1,The dragon makes three Rend attacks.
+adult_blue_dragon_multiattack_1,adult_blue_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Shatter.
+ancient_blue_dragon_multiattack_1,ancient_blue_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Shatter (level 3 version).
+bone_devil_multiattack_1,bone_devil,1,The devil makes two Claw attacks and one Infernal Sting attack.
+young_brass_dragon_multiattack_1,young_brass_dragon,1,The dragon makes three Rend attacks. It can replace two attacks with a use of Sleep Breath.
+adult_brass_dragon_multiattack_1,adult_brass_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of (A) Sleep Breath or (B) Spellcasting to cast Scorching Ray.
+ancient_brass_dragon_multiattack_1,ancient_brass_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of (A) Sleep Breath or (B) Spellcasting to cast Scorching Ray (level 3 version).
+bronze_dragon_wyrmling_multiattack_1,bronze_dragon_wyrmling,1,The dragon makes two Rend attacks.
+young_bronze_dragon_multiattack_1,young_bronze_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of Repulsion Breath.
+adult_bronze_dragon_multiattack_1,adult_bronze_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of (A) Repulsion Breath or (B) Spellcasting to cast Guiding Bolt (level 2 version).
+ancient_bronze_dragon_multiattack_1,ancient_bronze_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of (A) Repulsion Breath or (B) Spellcasting to cast Guiding Bolt (level 2 version).
+bugbear_stalker_multiattack_1,bugbear_stalker,1,The bugbear makes two Javelin or Morningstar attacks.
+bulette_multiattack_1,bulette,1,The bulette makes two Bite attacks.
+centaur_trooper_multiattack_1,centaur_trooper,1,"The centaur makes two attacks, using Pike or Longbow in any combination."
+chain_devil_multiattack_1,chain_devil,1,The devil makes two Chain attacks and uses Conjure Infernal Chain.
+chimera_multiattack_1,chimera,1,"The chimera makes one Ram attack, one Bite attack, and one Claw attack. It can replace the Claw attack with a use of Fire Breath if available."
+chuul_multiattack_1,chuul,1,The chuul makes two Pincer attacks and uses Paralyzing Tentacles.
+clay_golem_multiattack_1,clay_golem,1,"The golem makes two Slam attacks, or it makes three Slam attacks if it used Hasten this turn."
+clay_golem_multiattack_2,clay_golem,2,
+cloaker_multiattack_1,cloaker,1,The cloaker makes one Attach attack and two Tail attacks.
+cloud_giant_multiattack_1,cloud_giant,1,"The giant makes two attacks, using Thunderous Mace or Thundercloud in any combination. It can replace one attack with a use of Spellcasting to cast Fog Cloud."
+young_copper_dragon_multiattack_1,young_copper_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of Slowing Breath.
+adult_copper_dragon_multiattack_1,adult_copper_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of (A) Slowing Breath or (B) Spellcasting to cast Mind Spike (level 4 version).
+ancient_copper_dragon_multiattack_1,ancient_copper_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of (A) Slowing Breath or (B) Spellcasting to cast Mind Spike (level 5 version).
+death_dog_multiattack_1,death_dog,1,The death dog makes two Bite attacks.
+deva_multiattack_1,deva,1,The deva makes two Holy Mace attacks.
+djinni_multiattack_1,djinni,1,"The djinni makes three attacks, using Storm Blade or Storm Bolt in any combination."
+doppelganger_multiattack_1,doppelganger,1,The doppelganger makes two Slam attacks and uses Unsettling Visage if available.
+dragon_turtle_multiattack_1,dragon_turtle,1,The dragon makes three Bite attacks. It can replace one attack with a Tail attack.
+dragon_turtle_multiattack_2,dragon_turtle,2,
+drider_multiattack_1,drider,1,"The drider makes three attacks, using Foreleg or Poison Burst in any combination."
+druid_npc_multiattack_1,druid_npc,1,"The druid makes two attacks, using Vine Staff or Verdant Wisp in any combination."
+earth_elemental_multiattack_1,earth_elemental,1,"The elemental makes two attacks, using Slam or Rock Launch in any combination."
+efreeti_multiattack_1,efreeti,1,"The efreeti makes three attacks, using Heated Blade or Hurl Flame in any combination."
+erinyes_multiattack_1,erinyes,1,The erinyes makes three Withering Sword attacks and can use Entangling Rope.
+ettercap_multiattack_1,ettercap,1,The ettercap makes one Bite attack and one Claw attack.
+ettin_multiattack_1,ettin,1,The ettin makes one Battleaxe attack and one Morningstar attack.
+fire_elemental_multiattack_1,fire_elemental,1,The elemental makes two Burn attacks.
+fire_giant_multiattack_1,fire_giant,1,"The giant makes two attacks, using Flame Sword or Hammer Throw in any combination."
+flesh_golem_multiattack_1,flesh_golem,1,The golem makes two Slam attacks.
+frost_giant_multiattack_1,frost_giant,1,"The giant makes two attacks, using Frost Axe or Great Bow in any combination."
+violet_fungus_multiattack_1,violet_fungus,1,The fungus makes two Rotting Touch attacks.
+gargoyle_multiattack_1,gargoyle,1,The gargoyle makes two Claw attacks.
+ghost_multiattack_1,ghost,1,The ghost makes two Withering Touch attacks.
+ghoul_multiattack_1,ghoul,1,The ghoul makes two Bite attacks.
+glabrezu_multiattack_1,glabrezu,1,The glabrezu makes two Pincer attacks and uses Pummel or Spellcasting.
+gladiator_multiattack_1,gladiator,1,The gladiator makes three Spear attacks. It can replace one attack with a use of Shield Bash.
+goblin_boss_multiattack_1,goblin_boss,1,"The goblin makes two attacks, using Scimitar or Shortbow in any combination."
+gold_dragon_wyrmling_multiattack_1,gold_dragon_wyrmling,1,The dragon makes two Rend attacks.
+young_gold_dragon_multiattack_1,young_gold_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of Weakening Breath.
+adult_gold_dragon_multiattack_1,adult_gold_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of (A) Spellcasting to cast Guiding Bolt (level 2 version) or (B) Weakening Breath.
+ancient_gold_dragon_multiattack_1,ancient_gold_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of (A) Spellcasting to cast Guiding Bolt (level 4 version) or (B) Weakening Breath.
+green_dragon_wyrmling_multiattack_1,green_dragon_wyrmling,1,The dragon makes two Rend attacks.
+young_green_dragon_multiattack_1,young_green_dragon,1,The dragon makes three Rend attacks.
+adult_green_dragon_multiattack_1,adult_green_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Mind Spike (level 3 version).
+ancient_green_dragon_multiattack_1,ancient_green_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Mind Spike (level 5 version).
+green_hag_multiattack_1,green_hag,1,The hag makes two Claw attacks.
+grick_multiattack_1,grick,1,The grick makes one Beak attack and one Tentacles attack.
+griffon_multiattack_1,griffon,1,The griffon makes two Rend attacks.
+guardian_naga_multiattack_1,guardian_naga,1,The naga makes two Bite attacks. It can replace any attack with a use of Poisonous Spittle.
+guard_captain_multiattack_1,guard_captain,1,"The guard makes two attacks, using Javelin or Longsword in any combination."
+hell_hound_multiattack_1,hell_hound,1,The hound makes two Bite attacks.
+hezrou_multiattack_1,hezrou,1,The hezrou makes three Rend attacks.
+hill_giant_multiattack_1,hill_giant,1,"The giant makes two attacks, using Tree Club or Trash Lob in any combination."
+hippogriff_multiattack_1,hippogriff,1,The hippogriff makes two Rend attacks.
+hobgoblin_captain_multiattack_1,hobgoblin_captain,1,"The hobgoblin makes two attacks, using Greatsword or Longbow in any combination."
+horned_devil_multiattack_1,horned_devil,1,"The devil makes three attacks, using Searing Fork or Hurl Flame in any combination. It can replace one attack with a use of Infernal Tail."
+hydra_multiattack_1,hydra,1,The hydra makes as many Bite attacks as it has heads.
+ice_devil_multiattack_1,ice_devil,1,The devil makes three Ice Spear attacks. It can replace one attack with a Tail attack.
+ice_devil_multiattack_2,ice_devil,2,
+incubus_multiattack_1,incubus,1,The incubus makes two Restless Touch attacks.
+invisible_stalker_multiattack_1,invisible_stalker,1,The stalker makes three Wind Swipe attacks. It can replace one attack with a use of Vortex.
+iron_golem_multiattack_1,iron_golem,1,"The golem makes two attacks, using Bladed Arm or Fiery Bolt in any combination."
+knight_multiattack_1,knight,1,"The knight makes two attacks, using Greatsword or Heavy Crossbow in any combination."
+kraken_multiattack_1,kraken,1,"The kraken makes two Tentacle attacks and uses Fling, Lightning Strike, or Swallow."
+lamia_multiattack_1,lamia,1,The lamia makes two Claw attacks. It can replace one attack with a use of Corrupting Touch.
+lich_multiattack_1,lich,1,"The lich makes three attacks, using Eldritch Burst or Paralyzing Touch in any combination."
+mage_multiattack_1,mage,1,The mage makes three Arcane Burst attacks.
+archmage_multiattack_1,archmage,1,The archmage makes four Arcane Burst attacks.
+manticore_multiattack_1,manticore,1,"The manticore makes three attacks, using Rend or Tail Spike in any combination."
+marilith_multiattack_1,marilith,1,The marilith makes six Pact Blade attacks and uses Constrict.
+medusa_multiattack_1,medusa,1,"The medusa makes two Claw attacks and one Snake Hair attack, or it makes three Poison Ray attacks."
+medusa_multiattack_2,medusa,2,
+merrow_multiattack_1,merrow,1,"The merrow makes two attacks, using Bite, Claw, or Harpoon in any combination."
+mummy_multiattack_1,mummy,1,The mummy makes two Rotting Fist attacks and uses Dreadful Glare.
+nalfeshnee_multiattack_1,nalfeshnee,1,The nalfeshnee makes three Rend attacks.
+night_hag_multiattack_1,night_hag,1,The hag makes two Claw attacks.
+oni_multiattack_1,oni,1,The oni makes two Claw or Nightmare Ray attacks. It can replace one attack with a use of Spellcasting.
+otyugh_multiattack_1,otyugh,1,The otyugh makes one Bite attack and two Tentacle attacks.
+owlbear_multiattack_1,owlbear,1,The owlbear makes two Rend attacks.
+phase_spider_multiattack_1,phase_spider,1,The spider makes two Bite attacks.
+pirate_multiattack_1,pirate,1,The pirate makes two Dagger attacks. It can replace one attack with a use of Enthralling Panache.
+pirate_captain_multiattack_1,pirate_captain,1,"The pirate makes three attacks, using Rapier or Pistol in any combination."
+pit_fiend_multiattack_1,pit_fiend,1,"The pit fiend makes one Bite attack, two Devilish Claw attacks, and one Fiery Mace attack."
+planetar_multiattack_1,planetar,1,The planetar makes three Radiant Sword attacks or uses Holy Burst twice.
+planetar_multiattack_2,planetar,2,
+priest_multiattack_1,priest,1,"The priest makes two attacks, using Mace or Radiant Flame in any combination."
+pseudodragon_multiattack_1,pseudodragon,1,The pseudodragon makes two Bite attacks.
+purple_worm_multiattack_1,purple_worm,1,The worm makes one Bite attack and one Tail Stinger attack.
+rakshasa_multiattack_1,rakshasa,1,The rakshasa makes three Cursed Touch attacks.
+red_dragon_wyrmling_multiattack_1,red_dragon_wyrmling,1,The dragon makes two Rend attacks.
+young_red_dragon_multiattack_1,young_red_dragon,1,The dragon makes three Rend attacks.
+adult_red_dragon_multiattack_1,adult_red_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Scorching Ray.
+ancient_red_dragon_multiattack_1,ancient_red_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Scorching Ray (level 3 version).
+roc_multiattack_1,roc,1,The roc makes two Beak attacks. It can replace one attack with a Talons attack.
+roc_multiattack_2,roc,2,
+roper_multiattack_1,roper,1,"The roper makes two Tentacle attacks, uses Reel, and makes two Bite attacks."
+sahuagin_warrior_multiattack_1,sahuagin_warrior,1,The sahuagin makes two Claw attacks.
+salamander_multiattack_1,salamander,1,The salamander makes two Flame Spear attacks. It can replace one attack with a use of Constrict.
+scout_multiattack_1,scout,1,"The scout makes two attacks, using Shortsword and Longbow in any combination."
+shambling_mound_multiattack_1,shambling_mound,1,The shambling mound makes three Charged Tendril attacks. It can replace one attack with a use of Engulf.
+shield_guardian_multiattack_1,shield_guardian,1,The guardian makes two Fist attacks.
+silver_dragon_wyrmling_multiattack_1,silver_dragon_wyrmling,1,The dragon makes two Rend attacks.
+young_silver_dragon_multiattack_1,young_silver_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of Paralyzing Breath.
+adult_silver_dragon_multiattack_1,adult_silver_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of (A) Paralyzing Breath or (B) Spellcasting to cast Ice Knife.
+ancient_silver_dragon_multiattack_1,ancient_silver_dragon,1,The dragon makes three Rend attacks. It can replace one attack with a use of (A) Paralyzing Breath or (B) Spellcasting to cast Ice Knife (level 2 version).
+solar_multiattack_1,solar,1,The solar makes two Flying Sword attacks. It can replace one attack with a use of Slaying Bow.
+sphinx_of_lore_multiattack_1,sphinx_of_lore,1,The sphinx makes three Claw attacks.
+sphinx_of_valor_multiattack_1,sphinx_of_valor,1,The sphinx makes two Claw attacks and uses Roar.
+spirit_naga_multiattack_1,spirit_naga,1,"The naga makes three attacks, using Bite or Necrotic Ray in any combination."
+stone_giant_multiattack_1,stone_giant,1,"The giant makes two attacks, using Stone Club or Boulder in any combination."
+stone_golem_multiattack_1,stone_golem,1,"The golem makes two attacks, using Slam or Force Bolt in any combination."
+storm_giant_multiattack_1,storm_giant,1,"The giant makes two attacks, using Storm Sword or Thunderbolt in any combination."
+tarrasque_multiattack_1,tarrasque,1,"The tarrasque makes one Bite attack and three other attacks, using Claw or Tail in any combination."
+tough_boss_multiattack_1,tough_boss,1,"The tough makes two attacks, using Warhammer or Heavy Crossbow in any combination."
+treant_multiattack_1,treant,1,The treant makes two Slam attacks.
+troll_multiattack_1,troll,1,The troll makes three Rend attacks.
+unicorn_multiattack_1,unicorn,1,The unicorn makes one Hooves attack and one Radiant Horn attack.
+vampire_familiar_multiattack_1,vampire_familiar,1,The familiar makes two Umbral Dagger attacks.
+vampire_spawn_multiattack_1,vampire_spawn,1,The vampire makes two Claw attacks and uses Bite.
+vampire_multiattack_1,vampire,1,The vampire makes two Claw attacks and uses Bite.
+vrock_multiattack_1,vrock,1,The vrock makes two Shred attacks.
+warrior_veteran_multiattack_1,warrior_veteran,1,The warrior makes two Greatsword or Heavy Crossbow attacks.
+water_elemental_multiattack_1,water_elemental,1,The elemental makes two Slam attacks.
+werebear_multiattack_1,werebear,1,"The werebear makes two attacks, using Handaxe or Rend in any combination. It can replace one attack with a Bite attack."
+werebear_multiattack_2,werebear,2,
+wereboar_multiattack_1,wereboar,1,"The wereboar makes two attacks, using Javelin or Tusk in any combination. It can replace one attack with a Gore attack."
+wereboar_multiattack_2,wereboar,2,
+wererat_multiattack_1,wererat,1,"The wererat makes two attacks, using Scratch or Hand Crossbow in any combination. It can replace one attack with a Bite attack."
+wererat_multiattack_2,wererat,2,
+weretiger_multiattack_1,weretiger,1,"The weretiger makes two attacks, using Scratch or Longbow in any combination. It can replace one attack with a Bite attack."
+weretiger_multiattack_2,weretiger,2,
+werewolf_multiattack_1,werewolf,1,"The werewolf makes two attacks, using Scratch or Longbow in any combination. It can replace one attack with a Bite attack."
+werewolf_multiattack_2,werewolf,2,
+white_dragon_wyrmling_multiattack_1,white_dragon_wyrmling,1,The dragon makes two Rend attacks.
+young_white_dragon_multiattack_1,young_white_dragon,1,The dragon makes three Rend attacks.
+adult_white_dragon_multiattack_1,adult_white_dragon,1,The dragon makes three Rend attacks.
+ancient_white_dragon_multiattack_1,ancient_white_dragon,1,The dragon makes three Rend attacks.
+wight_multiattack_1,wight,1,"The wight makes two attacks, using Necrotic Sword or Necrotic Bow in any combination. It can replace one attack with a use of Life Drain."
+wyvern_multiattack_1,wyvern,1,The wyvern makes one Bite attack and one Sting attack.
+xorn_multiattack_1,xorn,1,The xorn makes one Bite attack and three Claw attacks.
+ankylosaurus_multiattack_1,ankylosaurus,1,The ankylosaurus makes two Tail attacks.
+ape_multiattack_1,ape,1,The ape makes two Fist attacks.
+archelon_multiattack_1,archelon,1,The archelon makes two Bite attacks.
+black_bear_multiattack_1,black_bear,1,The bear makes two Rend attacks.
+brown_bear_multiattack_1,brown_bear,1,The bear makes one Bite attack and one Claw attack.
+elephant_multiattack_1,elephant,1,The elephant makes two Gore attacks.
+giant_ape_multiattack_1,giant_ape,1,The ape makes two Fist attacks.
+giant_constrictor_snake_multiattack_1,giant_constrictor_snake,1,The snake makes one Bite attack and uses Constrict.
+giant_crocodile_multiattack_1,giant_crocodile,1,The crocodile makes one Bite attack and one Tail attack.
+giant_eagle_multiattack_1,giant_eagle,1,The eagle makes two Rend attacks.
+giant_scorpion_multiattack_1,giant_scorpion,1,The scorpion makes two Claw attacks and one Sting attack.
+giant_shark_multiattack_1,giant_shark,1,The shark makes two Bite attacks.
+hippopotamus_multiattack_1,hippopotamus,1,The hippopotamus makes two Bite attacks.
+lion_multiattack_1,lion,1,The lion makes two Rend attacks. It can replace one attack with a use of Roar.
+mammoth_multiattack_1,mammoth,1,The mammoth makes two Gore attacks.
+polar_bear_multiattack_1,polar_bear,1,The bear makes two Rend attacks.
+saber_toothed_tiger_multiattack_1,saber_toothed_tiger,1,The tiger makes two Rend attacks.
+triceratops_multiattack_1,triceratops,1,The triceratops makes two Gore attacks.
+tyrannosaurus_rex_multiattack_1,tyrannosaurus_rex,1,The tyrannosaurus makes one Bite attack and one Tail attack.

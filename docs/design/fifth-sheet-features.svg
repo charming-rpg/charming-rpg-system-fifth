@@ -1,0 +1,457 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-labelledby="title desc" font-family="system-ui, sans-serif">
+<title id="title">Wren Ashdown&#x27;s features, a Fifth character sheet</title>
+<desc id="desc">The Features page of a design for Fifth&#x27;s character sheet: what Wren has from being a high elf, a wizard and a sage, in full, with how Fifth uses each, and what level 2 will bring. Every value has a tooltip.</desc>
+<style>
+  :root, svg {
+    --paper: #f6f3ec; --panel: #fffdf8; --ink: #26221c; --quiet: #6f675a;
+    --line: #d9d1c1; --accent: #8a3b12; --info: #205f74; --gold: #a98228;
+    --hp: #a3201a; --wash: #f1e6d6; --teal-wash: #e3eef1; --hover: rgba(32, 95, 116, .08);
+    --on-accent: #fffdf8; --gold-wash: #f4ecd6;
+    --abj: #205f74; --con: #3d7a3a; --div: #9a7a1c; --enc: #7b3f8c; --evo: #a3201a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root, svg {
+      --paper: #191714; --panel: #23201b; --ink: #ece6da; --quiet: #a89f8f;
+      --line: #3e382f; --accent: #e0915f; --info: #73b6cc; --gold: #cfa94e;
+      --hp: #e0645c; --wash: #33281f; --teal-wash: #1d2c31; --hover: rgba(115, 182, 204, .1);
+      --on-accent: #191714; --gold-wash: #2e2818;
+      --abj: #73b6cc; --con: #8cc488; --div: #d6b552; --enc: #c08ad0; --evo: #e0645c;
+    }
+  }
+  .bg { fill: var(--paper); }
+  .card { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .cardhead, .tablehead { fill: var(--wash); }
+  .frame { fill: none; stroke: var(--accent); stroke-width: 2; }
+  .frame2 { fill: none; stroke: var(--accent); stroke-width: 0.75; opacity: .6; }
+  .flourish { fill: none; stroke: var(--gold); stroke-width: 1.6; stroke-linecap: round; }
+  .gemfill, .gem { fill: var(--gold); }
+  .rule { stroke: var(--gold); stroke-width: 1; fill: none; }
+  .hair { stroke: var(--line); stroke-width: 1; fill: none; }
+  .dash { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; fill: none; }
+  .why { stroke: var(--info); stroke-width: 1.2; stroke-dasharray: 1.5 2.5; fill: none; }
+  .prof { fill: var(--accent); }
+  .noprof { fill: none; stroke: var(--quiet); stroke-width: 1.2; }
+  .always { fill: var(--gold); }
+  .serif, .name, .big, .mid, .h2, .score, .value, .medal, .field, .mod, .title {
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, "Iowan Old Style", Georgia, serif;
+  }
+  .name { font-size: 50px; fill: var(--ink); letter-spacing: .5px; }
+  .title { font-size: 36px; fill: var(--ink); }
+  .h2 { font-size: 15px; fill: var(--accent); letter-spacing: 3px; font-weight: 600; }
+  .label { font-size: 11.5px; fill: var(--quiet); letter-spacing: 1.6px; text-transform: uppercase; }
+  .tiny { font-size: 9.5px; fill: var(--quiet); letter-spacing: 1.2px; text-transform: uppercase; }
+  .field { font-size: 22px; fill: var(--ink); }
+  .ability { font-size: 13px; fill: var(--ink); letter-spacing: 2.2px; font-weight: 600; }
+  .big { font-size: 46px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .mod { font-size: 36px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .mid { font-size: 30px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .score { font-size: 14px; fill: var(--ink); font-weight: 600; }
+  .row { font-size: 15px; fill: var(--ink); }
+  .row.quiet, .quiet { fill: var(--quiet); }
+  .value { font-size: 16px; fill: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .value.trained { fill: var(--accent); }
+  .small { font-size: 12.5px; fill: var(--quiet); }
+  .note { font-size: 13.5px; fill: var(--quiet); }
+  .body { font-size: 14.5px; fill: var(--ink); }
+  .prose { font-size: 16px; fill: var(--ink); }
+  .desc { font-size: 13.5px; fill: var(--ink); }
+  .item { font-size: 13px; fill: var(--ink); font-weight: 600; }
+  .bold { font-weight: 600; }
+  .link { font-size: 12.5px; fill: var(--info); }
+  .medal { font-size: 40px; fill: var(--ink); }
+  .medalring { fill: var(--panel); stroke: var(--accent); stroke-width: 2; }
+  .dialtrack { fill: none; stroke: var(--line); stroke-width: 7; }
+  .dial { fill: none; stroke: var(--gold); stroke-width: 7; stroke-linecap: round; }
+  .pill { fill: var(--paper); stroke: var(--line); stroke-width: 1.2; }
+  .shield { fill: var(--panel); stroke: var(--accent); stroke-width: 2; }
+  .bar, .track { fill: var(--line); opacity: .6; }
+  .thumb { fill: var(--quiet); opacity: .7; }
+  .barhp { fill: var(--hp); }
+  .barmove { fill: var(--info); }
+  .pip { fill: var(--info); }
+  .pipused { fill: none; stroke: var(--info); stroke-width: 1.5; }
+  .ok { fill: none; stroke: var(--info); stroke-width: 1.5; }
+  .bad { fill: none; stroke: var(--hp); stroke-width: 1.5; }
+  .hp { fill: var(--hp); }
+  .chip { stroke-width: 1; }
+  .chip.race { fill: var(--teal-wash); stroke: var(--info); }
+  .chip.background { fill: var(--wash); stroke: var(--accent); }
+  .chip.chosen { fill: var(--panel); stroke: var(--quiet); }
+  .chip.class { fill: var(--panel); stroke: var(--gold); }
+  .band.class { fill: var(--gold-wash); }
+  .chip.on { fill: var(--accent); stroke: var(--accent); }
+  .chip.off { fill: var(--panel); stroke: var(--line); }
+  .chiptext { font-size: 12.5px; }
+  .chiptext.race { fill: var(--info); }
+  .chiptext.background { fill: var(--accent); }
+  .chiptext.chosen, .chiptext.class, .chiptext.off { fill: var(--ink); }
+  .chiptext.on { fill: var(--on-accent); font-weight: 600; }
+  .slotbox { fill: var(--paper); stroke: var(--line); stroke-width: 1; }
+  .slotempty { fill: var(--panel); stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; }
+  .coin { fill: var(--gold); }
+  .coinring { fill: none; stroke: var(--panel); stroke-width: 1.2; opacity: .7; }
+  .figure { fill: var(--wash); stroke: var(--quiet); stroke-width: 1.3; stroke-linejoin: round; }
+  .aura { fill: var(--wash); fill-opacity: .5; stroke: var(--line); stroke-width: 1; stroke-dasharray: 1 4; }
+  .worn { fill: var(--accent); opacity: .22; stroke: var(--accent); stroke-width: 1; stroke-opacity: .5; }
+  .steel { fill: var(--panel); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
+  .lead { stroke: var(--quiet); stroke-width: 1; fill: none; stroke-dasharray: 1 3; }
+  .leaddot { fill: var(--panel); stroke: var(--accent); stroke-width: 1.5; }
+  .button { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .buttonmark { fill: none; stroke: var(--quiet); stroke-width: 1.5; stroke-linecap: round; }
+  .btn { fill: var(--panel); stroke: var(--accent); stroke-width: 1.2; }
+  .btn.primary { fill: var(--accent); }
+  .btn.off { fill: var(--panel); stroke: var(--line); }
+  .btntext { font-size: 13.5px; fill: var(--accent); font-weight: 600; }
+  .btntext.pri { fill: var(--on-accent); }
+  .btntext.off { fill: var(--quiet); font-weight: 400; }
+  .field-box { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+  .tab { font-size: 14.5px; fill: var(--quiet); letter-spacing: .4px; }
+  .tab.on { fill: var(--accent); font-weight: 600; }
+  .tabline { stroke: var(--accent); stroke-width: 2.5; }
+  .selected { fill: var(--hover); }
+  .selbar { fill: var(--accent); }
+  .dimmed { opacity: .5; }
+  .school { stroke-width: 1.4; }
+  .schooltext { font-size: 10.5px; font-weight: 700; letter-spacing: .5px; }
+  .s-abj { stroke: var(--abj); fill: var(--abj); } .t-abj { fill: var(--abj); }
+  .s-con { stroke: var(--con); fill: var(--con); } .t-con { fill: var(--con); }
+  .s-div { stroke: var(--div); fill: var(--div); } .t-div { fill: var(--div); }
+  .s-enc { stroke: var(--enc); fill: var(--enc); } .t-enc { fill: var(--enc); }
+  .s-evo { stroke: var(--evo); fill: var(--evo); } .t-evo { fill: var(--evo); }
+  .ring { fill-opacity: .1; }
+  .hit { fill: transparent; }
+  .tip { cursor: help; }
+  .tip:hover .hit { fill: var(--hover); }
+  .tip:hover .value, .tip:hover .mod, .tip:hover .big, .tip:hover .mid, .tip:hover .medal,
+  .tip:hover .row, .tip:hover .item, .tip:hover .field, .tip:hover .score { fill: var(--info); }
+  .tip:hover .card, .tip:hover .shield, .tip:hover .slotbox, .tip:hover .slotempty,
+  .tip:hover .button, .tip:hover .medalring { stroke: var(--info); }
+</style>
+<rect width="1920" height="1080" class="bg"/>
+<rect x="14" y="14" width="1892" height="1052" class="frame"/>
+<rect x="21" y="21" width="1878" height="1038" class="frame2"/>
+<path d="M28,86 V42 Q28,28 42,28 H86 M38,68 Q38,38 68,38" class="flourish"/>
+<path d="M44,50 L50,44 L56,50 L50,56 Z" class="gemfill"/>
+<path d="M1892,86 V42 Q1892,28 1878,28 H1834 M1882,68 Q1882,38 1852,38" class="flourish"/>
+<path d="M1864,50 L1870,44 L1876,50 L1870,56 Z" class="gemfill"/>
+<path d="M28,994 V1038 Q28,1052 42,1052 H86 M38,1012 Q38,1042 68,1042" class="flourish"/>
+<path d="M44,1030 L50,1024 L56,1030 L50,1036 Z" class="gemfill"/>
+<path d="M1892,994 V1038 Q1892,1052 1878,1052 H1834 M1882,1012 Q1882,1042 1852,1042" class="flourish"/>
+<path d="M1864,1030 L1870,1024 L1876,1030 L1870,1036 Z" class="gemfill"/>
+<g class="tip"><title>Wren Ashdown, a character of player@example.org, in The Crypt</title>
+<rect x="90" y="40" width="480" height="66" class="hit"/>
+<text x="96" y="92" class="name">Wren Ashdown</text>
+</g>
+<path d="M96,108 H560" class="rule"/>
+<path d="M560,108 q14,-10 28,0 q14,10 28,0" class="flourish"/>
+<path d="M622,104 L628,108 L622,112 L616,108 Z" class="gem"/>
+<g class="tip"><title>Everything at a glance.</title>
+<rect x="88" y="120" width="101.39999999999999" height="34" class="hit"/>
+<text x="96" y="143" class="tab">Character</text>
+</g>
+<g class="tip"><title>Every spell Wren knows, by level, with what each does.</title>
+<rect x="199.39999999999998" y="120" width="75.6" height="34" class="hit"/>
+<text x="207.39999999999998" y="143" class="tab">Spells</text>
+</g>
+<g class="tip"><title>Everything carried, with weight and value, and what is in the pack.</title>
+<rect x="285.0" y="120" width="101.39999999999999" height="34" class="hit"/>
+<text x="293.0" y="143" class="tab">Inventory</text>
+</g>
+<g class="tip"><title>This page: Every feature and trait in full, with where each came from.</title>
+<rect x="396.4" y="120" width="92.8" height="34" class="hit"/>
+<text x="404.4" y="143" class="tab on">Features</text>
+<path d="M404.4,151 H473.2" class="tabline"/>
+</g>
+<g class="tip"><title>Wren&#x27;s story, allies, and the player&#x27;s own notes.</title>
+<rect x="499.2" y="120" width="67.0" height="34" class="hit"/>
+<text x="507.2" y="143" class="tab">Notes</text>
+</g>
+<g class="tip"><title>High elf: +2 Dexterity, +1 Intelligence, darkvision, keen senses, fey ancestry, trance and a wizard cantrip.</title>
+<rect x="686" y="44" width="178" height="66" class="hit"/>
+<text x="690" y="62" class="label">Race</text>
+<text x="690" y="95" class="field">High elf</text>
+</g>
+<path d="M690,106 H860" class="hair"/>
+<g class="tip"><title>Sage: Arcana and History. Researcher: you know where to find out.</title>
+<rect x="876" y="44" width="158" height="66" class="hit"/>
+<text x="880" y="62" class="label">Background</text>
+<text x="880" y="95" class="field">Sage</text>
+</g>
+<path d="M880,106 H1030" class="hair"/>
+<g class="tip"><title>Wizard, level 1. Hit die d6; saves Intelligence and Wisdom; spellcasting with Intelligence.</title>
+<rect x="1046" y="44" width="168" height="66" class="hit"/>
+<text x="1050" y="62" class="label">Class</text>
+<text x="1050" y="95" class="field">Wizard 1</text>
+</g>
+<path d="M1050,106 H1210" class="hair"/>
+<g class="tip"><title>Playing in The Crypt, a world of Fifth 0.1.0.</title>
+<rect x="1226" y="44" width="208" height="66" class="hit"/>
+<text x="1230" y="62" class="label">World</text>
+<text x="1230" y="95" class="field">The Crypt</text>
+</g>
+<path d="M1230,106 H1430" class="hair"/>
+<g class="tip"><title>Proficiency bonus +2, from total level 1. Added to whatever Wren is trained in.</title>
+<polygon points="1560,40 1595,60 1595,100 1560,120 1525,100 1525,60" class="medalring"/>
+<text x="1560" y="90" class="mid" text-anchor="middle">+2</text>
+<text x="1560" y="150" class="label" text-anchor="middle">Proficiency</text>
+</g>
+<g class="tip"><title>Inspiration: none. The GM gives it; spend it for advantage on one roll.</title>
+<rect x="1622" y="50" width="60" height="60" class="hit"/>
+<path d="M1636,80 L1652,58 L1668,80 L1652,102 Z" class="noprof"/>
+<text x="1652" y="150" class="label" text-anchor="middle">Inspired</text>
+</g>
+<g class="tip"><title>Level 1. Experience 120 of 300: 180 more to reach level 2.</title>
+<circle cx="1760" cy="82" r="50" class="dialtrack"/>
+<path d="M1760,32 A50,50 0 0 1 1789.4,122.5" class="dial"/>
+<circle cx="1760" cy="82" r="44" class="medalring"/>
+<text x="1760" y="90" class="medal" text-anchor="middle">1</text>
+<text x="1760" y="110" class="small" text-anchor="middle">120 / 300</text>
+<text x="1760" y="150" class="label" text-anchor="middle">Level</text>
+</g>
+<text x="372.0" y="185" class="h2" text-anchor="middle">RACE</text>
+<path d="M66,180 H336.2" class="rule"/>
+<path d="M407.8,180 H678" class="rule"/>
+<path d="M55,180 L60,175 L65,180 L60,185 Z" class="gem"/>
+<path d="M679,180 L684,175 L689,180 L684,185 Z" class="gem"/>
+<path d="M62,204 H682 L692,214 V1020 L682,1030 H62 L52,1020 V214 Z" class="card"/>
+<g class="tip"><title>High elf: a race of Fifth, chosen when Wren was made.</title>
+<path d="M62,204 H682 L692,214 V268 H52 V214 Z" class="chip race band race" style="stroke:none"/>
+<text x="72" y="244" class="title" style="font-size:28px">High elf</text>
+<text x="672" y="230" class="tiny" text-anchor="end">Race</text>
+</g>
+<g class="tip"><title>Fifth&#x27;s own words for the high elf.</title>
+<text x="72" y="296" class="prose" style="font-style:italic">+2 Dexterity, +1 Intelligence. Darkvision, keen senses, fey ancestry,</text>
+<text x="72" y="318" class="prose" style="font-style:italic">trance, and a wizard cantrip.</text>
+</g>
+<g class="tip"><title>+2 to the Dexterity score, added when Wren was finished: 14 became 16.</title>
+<rect x="72.0" y="348" width="144.0" height="64" rx="6" class="slotbox"/>
+<text x="144.0" y="384" class="mid" text-anchor="middle" style="font-size:24px">+2</text>
+<text x="144.0" y="402" class="tiny" text-anchor="middle">Dexterity</text>
+</g>
+<g class="tip"><title>+1 to the Intelligence score: 15 became 16.</title>
+<rect x="224.0" y="348" width="144.0" height="64" rx="6" class="slotbox"/>
+<text x="296.0" y="384" class="mid" text-anchor="middle" style="font-size:24px">+1</text>
+<text x="296.0" y="402" class="tiny" text-anchor="middle">Intelligence</text>
+</g>
+<g class="tip"><title>Speed 30 ft, the usual: the high elf does not change it.</title>
+<rect x="376.0" y="348" width="144.0" height="64" rx="6" class="slotbox"/>
+<text x="448.0" y="384" class="mid" text-anchor="middle" style="font-size:24px">30 ft</text>
+<text x="448.0" y="402" class="tiny" text-anchor="middle">Speed</text>
+</g>
+<g class="tip"><title>Darkvision 60 ft: dim light as bright, darkness as dim. Drawn as a sense on the map, so Wren sees what others in the dark do not.</title>
+<rect x="528.0" y="348" width="144.0" height="64" rx="6" class="slotbox"/>
+<text x="600.0" y="384" class="mid" text-anchor="middle" style="font-size:24px">60 ft</text>
+<text x="600.0" y="402" class="tiny" text-anchor="middle">Darkvision</text>
+</g>
+<g class="tip"><title>Fey ancestry: Fifth&#x27;s Sleep spell leaves out any creature with it.</title>
+<rect x="72" y="436.0" width="600" height="134.5" rx="8" class="slotbox"/>
+<text x="88" y="466.0" class="serif" style="font-size:20px;fill:var(--ink)">Fey ancestry</text>
+<text x="656" y="464.0" class="tiny" text-anchor="end">Trait</text>
+<text x="88" y="490.0" class="body">Advantage on saves against being charmed, and magic can&#x27;t put you to sleep.</text>
+<path d="M88,536.5 H656" class="dash"/>
+<text x="88" y="557.5" class="small">Sleep passes Wren by, in Fifth&#x27;s rules.</text>
+</g>
+<g class="tip"><title>Trance: Fifth does not change the rest for it; the GM says when a long rest is done.</title>
+<rect x="72" y="582.5" width="600" height="134.5" rx="8" class="slotbox"/>
+<text x="88" y="612.5" class="serif" style="font-size:20px;fill:var(--ink)">Trance</text>
+<text x="656" y="610.5" class="tiny" text-anchor="end">Trait</text>
+<text x="88" y="636.5" class="body">Four hours of meditation is a long rest&#x27;s sleep.</text>
+<path d="M88,683.0 H656" class="dash"/>
+<text x="88" y="704.0" class="small">Words for the GM, who applies it.</text>
+</g>
+<g class="tip"><title>Keen senses: the high elf&#x27;s skills give Perception, so it is trained, +2.</title>
+<rect x="72" y="729.0" width="600" height="134.5" rx="8" class="slotbox"/>
+<text x="88" y="759.0" class="serif" style="font-size:20px;fill:var(--ink)">Keen senses</text>
+<text x="656" y="757.0" class="tiny" text-anchor="end">Skill</text>
+<text x="88" y="783.0" class="body">Trained in Perception.</text>
+<path d="M88,829.5 H656" class="dash"/>
+<text x="88" y="850.5" class="small">Perception +3, and passive 13.</text>
+</g>
+<g class="tip"><title>Fire Bolt, a cantrip the high elf learns. Always ready, with no slot.</title>
+<rect x="72" y="875.5" width="600" height="134.5" rx="8" class="slotbox"/>
+<text x="88" y="905.5" class="serif" style="font-size:20px;fill:var(--ink)">Fire Bolt</text>
+<text x="656" y="903.5" class="tiny" text-anchor="end">Cantrip</text>
+<text x="88" y="929.5" class="body">A mote of fire: a ranged spell attack, 1d10 fire damage, more at 5th level.</text>
+<path d="M88,976.0 H656" class="dash"/>
+<text x="88" y="997.0" class="small">Cast with Intelligence: +5 to hit.</text>
+</g>
+<g class="tip"><title>Open Spells, at Fire Bolt.</title>
+<text x="656" y="997.0" class="link" text-anchor="end">Spells ›</text>
+</g>
+<text x="1002.0" y="185" class="h2" text-anchor="middle">CLASS AND BACKGROUND</text>
+<path d="M726,180 H883.0" class="rule"/>
+<path d="M1121.0,180 H1278" class="rule"/>
+<path d="M715,180 L720,175 L725,180 L720,185 Z" class="gem"/>
+<path d="M1279,180 L1284,175 L1289,180 L1284,185 Z" class="gem"/>
+<path d="M722,204 H1282 L1292,214 V664 L1282,674 H722 L712,664 V214 Z" class="card"/>
+<g class="tip"><title>Wizard, level 1: given by the GM, with Gain a wizard level.</title>
+<path d="M722,204 H1282 L1292,214 V268 H712 V214 Z" class="chip class band class" style="stroke:none"/>
+<text x="732" y="244" class="title" style="font-size:28px">Wizard 1</text>
+<text x="1272" y="230" class="tiny" text-anchor="end">Class</text>
+</g>
+<g class="tip"><title>Hit die d6: 6 hit points at 1st level, and 1d6 more at each level after, with Constitution.</title>
+<rect x="732.0" y="288" width="174.66666666666666" height="64" rx="6" class="slotbox"/>
+<text x="819.3333333333334" y="324" class="mid" text-anchor="middle" style="font-size:24px">d6</text>
+<text x="819.3333333333334" y="342" class="tiny" text-anchor="middle">Hit die</text>
+</g>
+<g class="tip"><title>Trained in Intelligence and Wisdom saves, from the first wizard level.</title>
+<rect x="914.6666666666666" y="288" width="174.66666666666666" height="64" rx="6" class="slotbox"/>
+<text x="1002.0" y="324" class="mid" text-anchor="middle" style="font-size:24px">INT · WIS</text>
+<text x="1002.0" y="342" class="tiny" text-anchor="middle">Saves</text>
+</g>
+<g class="tip"><title>Wizards cast with Intelligence: save DC 13, attack +5.</title>
+<rect x="1097.3333333333333" y="288" width="174.66666666666666" height="64" rx="6" class="slotbox"/>
+<text x="1184.6666666666665" y="324" class="mid" text-anchor="middle" style="font-size:24px">INT</text>
+<text x="1184.6666666666665" y="342" class="tiny" text-anchor="middle">Casts with</text>
+</g>
+<g class="tip"><title>Arcane Recovery: a feature with uses, which come back on a long rest.</title>
+<rect x="732" y="372" width="540" height="142" rx="8" class="slotbox"/>
+<text x="748" y="402" class="serif" style="font-size:20px;fill:var(--ink)">Arcane Recovery</text>
+<text x="1256" y="400" class="tiny" text-anchor="end">Feature</text>
+<text x="748" y="426" class="body">Once a day, on a short rest, regain spell slots worth up to half</text>
+<text x="748" y="445" class="body">your wizard level.</text>
+<path d="M748,480 H1256" class="dash"/>
+<text x="748" y="501" class="small">One 1st level slot, at level 1.</text>
+</g>
+<path d="M1242,497 L1248,491 L1254,497 L1248,503 Z" class="pip"/>
+<text x="1218" y="501" class="small" text-anchor="end">back on a long rest</text>
+<g class="tip"><title>Spellcasting: Fifth&#x27;s spells are abilities, prepared up to a limit.</title>
+<rect x="732" y="530" width="540" height="120" rx="8" class="slotbox"/>
+<text x="748" y="560" class="serif" style="font-size:20px;fill:var(--ink)">Spellcasting</text>
+<text x="1256" y="558" class="tiny" text-anchor="end">Feature</text>
+<text x="748" y="584" class="body">Prepare spells from a spellbook, as many as Intelligence + wizard</text>
+<text x="748" y="603" class="body">level.</text>
+<path d="M748,616 H1256" class="dash"/>
+<text x="748" y="637" class="small">4 prepared of 6, from 8 known.</text>
+</g>
+<g class="tip"><title>Open Spells.</title>
+<text x="1256" y="637" class="link" text-anchor="end">Spells ›</text>
+</g>
+<path d="M722,688 H1282 L1292,698 V1020 L1282,1030 H722 L712,1020 V698 Z" class="card"/>
+<g class="tip"><title>Sage: a background of Fifth, chosen when Wren was made. Held in a slot, so its skills count while it is there.</title>
+<path d="M722,688 H1282 L1292,698 V752 H712 V698 Z" class="chip background band background" style="stroke:none"/>
+<text x="732" y="728" class="title" style="font-size:28px">Sage</text>
+<text x="1272" y="714" class="tiny" text-anchor="end">Background</text>
+</g>
+<text x="732" y="786" class="label">Skills</text>
+<g class="tip"><title>Trained in Arcana, from the Sage: +5.</title>
+<rect x="732" y="796" width="63.8" height="22" rx="11" class="chip background"/>
+<text x="763.9" y="811.5" class="chiptext background" text-anchor="middle">Arcana</text>
+</g>
+<g class="tip"><title>Trained in History, from the Sage: +5.</title>
+<rect x="803.8" y="796" width="71.1" height="22" rx="11" class="chip background"/>
+<text x="839.3499999999999" y="811.5" class="chiptext background" text-anchor="middle">History</text>
+</g>
+<g class="tip"><title>Researcher: Fifth keeps it in the Sage&#x27;s description, not as a rule of its own.</title>
+<rect x="732" y="836" width="540" height="120" rx="8" class="slotbox"/>
+<text x="748" y="866" class="serif" style="font-size:20px;fill:var(--ink)">Researcher</text>
+<text x="1256" y="864" class="tiny" text-anchor="end">Words for the GM</text>
+<text x="748" y="890" class="body">If you do not know something, you often know where to learn it.</text>
+<path d="M748,922 H1256" class="dash"/>
+<text x="748" y="943" class="small">Part of the Sage&#x27;s description; the GM applies it.</text>
+</g>
+<text x="1590.0" y="185" class="h2" text-anchor="middle">AT LEVEL 2</text>
+<path d="M1326,180 H1523.0" class="rule"/>
+<path d="M1657.0,180 H1854" class="rule"/>
+<path d="M1315,180 L1320,175 L1325,180 L1320,185 Z" class="gem"/>
+<path d="M1855,180 L1860,175 L1865,180 L1860,185 Z" class="gem"/>
+<path d="M1322,204 H1858 L1868,214 V1020 L1858,1030 H1322 L1312,1020 V214 Z" class="card"/>
+<g class="tip"><title>Experience 120 of 300: 180 more for level 2. Then the GM gives the level, with Gain a wizard level.</title>
+<rect x="1322" y="216" width="536" height="62" class="hit"/>
+<text x="1332" y="238" class="label">Experience</text>
+<text x="1848" y="238" class="small" text-anchor="end">120 / 300</text>
+<rect x="1332" y="252" width="516" height="8" rx="4" class="bar"/>
+<rect x="1332" y="252" width="206.4" height="8" rx="4" class="dial" style="fill:var(--gold);stroke:none"/>
+<text x="1332" y="282" class="note">The GM gives it, with Gain a wizard level.</text>
+</g>
+<path d="M1332,302 H1848" class="hair"/>
+<text x="1332" y="338" class="label">It brings</text>
+<g class="tip"><title>1d6, rolled, + Constitution +1.</title>
+<rect x="1322" y="350" width="536" height="30" class="hit"/>
+<text x="1332" y="370" class="row">Hit points</text>
+<text x="1848" y="370" class="value" text-anchor="end">+1d6 + 1</text>
+<path d="M1788,374 H1848" class="why"/>
+</g>
+<path d="M1332,381 H1848" class="dash"/>
+<g class="tip"><title>From Fifth&#x27;s level table: 3 slots at level 2.</title>
+<rect x="1322" y="382" width="536" height="30" class="hit"/>
+<text x="1332" y="402" class="row">1st level slots</text>
+<text x="1848" y="402" class="value" text-anchor="end">2 → 3</text>
+</g>
+<path d="M1332,413 H1848" class="dash"/>
+<g class="tip"><title>Intelligence +3 + wizard level 2.</title>
+<rect x="1322" y="414" width="536" height="30" class="hit"/>
+<text x="1332" y="434" class="row">Prepared</text>
+<text x="1848" y="434" class="value" text-anchor="end">4 → 5</text>
+</g>
+<path d="M1332,445 H1848" class="dash"/>
+<g class="tip"><title>Two spells copied in at each level. The GM copies them, with Copy a spell into the spellbook.</title>
+<rect x="1322" y="446" width="536" height="30" class="hit"/>
+<text x="1332" y="466" class="row">Spellbook</text>
+<text x="1848" y="466" class="value" text-anchor="end">+2 spells</text>
+</g>
+<path d="M1332,477 H1848" class="dash"/>
+<g class="tip"><title>Stays +2 until level 5.</title>
+<rect x="1322" y="478" width="536" height="30" class="hit"/>
+<text x="1332" y="498" class="row">Proficiency</text>
+<text x="1848" y="498" class="value" text-anchor="end">+2</text>
+</g>
+<path d="M1332,509 H1848" class="dash"/>
+<g class="tip"><title>School of Evocation: the wizard&#x27;s tradition in Fifth, taken at level 2.</title>
+<text x="1332" y="544" class="serif" style="font-size:22px;fill:var(--ink)">School of Evocation</text>
+<circle cx="1836" cy="537" r="12" class="school s-evo ring"/>
+<text x="1836" y="541" class="schooltext t-evo" text-anchor="middle">Ev</text>
+</g>
+<g class="dimmed">
+<g class="tip"><title>Evocation Savant: learnt at wizard level 2, from the School of Evocation.</title>
+<rect x="1332" y="560" width="516" height="136" rx="8" class="slotbox"/>
+<text x="1348" y="590" class="serif" style="font-size:20px;fill:var(--ink)">Evocation Savant</text>
+<text x="1832" y="588" class="tiny" text-anchor="end">Feature</text>
+<text x="1348" y="614" class="body">Copying evocation spells takes half the gold and time.</text>
+<path d="M1348,662 H1832" class="dash"/>
+<text x="1348" y="683" class="small">Words for the GM, when copying.</text>
+</g>
+</g>
+<g class="dimmed">
+<g class="tip"><title>Sculpt Spells: learnt at wizard level 2, from the School of Evocation.</title>
+<rect x="1332" y="708" width="516" height="136" rx="8" class="slotbox"/>
+<text x="1348" y="738" class="serif" style="font-size:20px;fill:var(--ink)">Sculpt Spells</text>
+<text x="1832" y="736" class="tiny" text-anchor="end">Feature</text>
+<text x="1348" y="762" class="body">Allies in an evocation spell&#x27;s area succeed on its save and take</text>
+<text x="1348" y="781" class="body">no damage.</text>
+<path d="M1348,810 H1832" class="dash"/>
+<text x="1348" y="831" class="small">Burning Hands spares allies.</text>
+</g>
+</g>
+<g class="tip"><title>At wizard level 3, from Fifth&#x27;s level table: 900 experience.</title>
+<text x="1332" y="866" class="label">Then, at level 3</text>
+</g>
+<g class="dimmed">
+<g class="tip"><title>4 slots of 1st level at level 3.</title>
+<rect x="1322" y="876" width="536" height="30" class="hit"/>
+<text x="1332" y="896" class="row">1st level slots</text>
+<text x="1848" y="896" class="value" text-anchor="end">3 → 4</text>
+</g>
+<g class="tip"><title>The first 2nd level slots, for Misty Step, Scorching Ray and the like.</title>
+<rect x="1322" y="906" width="536" height="30" class="hit"/>
+<text x="1332" y="926" class="row">2nd level slots</text>
+<text x="1848" y="926" class="value" text-anchor="end">— → 2</text>
+</g>
+</g>
+<path d="M91,1045 L96,1040 L101,1045 L96,1050 Z" class="pip"/>
+<text x="108" y="1050" class="small">Uses left</text>
+<path d="M193.1,1045 L198.1,1040 L203.1,1045 L198.1,1050 Z" class="pipused"/>
+<text x="210.1" y="1050" class="small">Used</text>
+<path d="M259.7,1053 H273.7" class="why"/>
+<text x="277.7" y="1050" class="small">Ask how it was worked out</text>
+<text x="484.2" y="1050" class="small">Came from</text>
+<rect x="558.2" y="1036" width="41.6" height="18" rx="9" class="chip race"/>
+<text x="579.0" y="1049.5" class="chiptext race" text-anchor="middle" style="font-size:11px">Race</text>
+<rect x="605.8000000000001" y="1036" width="80.0" height="18" rx="9" class="chip background"/>
+<text x="645.8000000000001" y="1049.5" class="chiptext background" text-anchor="middle" style="font-size:11px">Background</text>
+<rect x="691.8000000000001" y="1036" width="48.0" height="18" rx="9" class="chip class"/>
+<text x="715.8000000000001" y="1049.5" class="chiptext class" text-anchor="middle" style="font-size:11px">Class</text>
+<rect x="745.8000000000001" y="1036" width="54.400000000000006" height="18" rx="9" class="chip chosen"/>
+<text x="773.0000000000001" y="1049.5" class="chiptext chosen" text-anchor="middle" style="font-size:11px">Chosen</text>
+<text x="1824" y="1050" class="small" text-anchor="end">Fifth 0.1.0 · Wren Ashdown · Features · a design, not yet drawn by the page</text>
+</svg>

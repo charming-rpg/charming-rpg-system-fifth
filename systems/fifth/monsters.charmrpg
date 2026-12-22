@@ -1,0 +1,242 @@
+# Every monster of SRD 5.2.1, one row each of monsters.csv, from its stat
+# block: its numbers, and what it can do as abilities (see
+# monster_powers.charmrpg). A few hold a weapon, made with them
+table "monsters" {
+  source = "monsters/monsters.csv"
+  key    = "id"
+  type   = monster
+
+  # What each holds in its main hand, made with it (see Definitions in docs/dsl/definitions.md)
+  column "WEAPON" {
+    label   = "Weapon"
+    type    = definition(weapon)
+    section = "Actions"
+    default = null
+  }
+  # Its Fly and Climb Speeds and whether it hovers, from its stat block's
+  # Speed (see flying.charmrpg)
+  column "FLY_BASE" {
+    label   = "Fly Speed (feet)"
+    type    = number
+    section = "Movement and senses"
+    default = 0
+  }
+  column "CLIMB_BASE" {
+    label   = "Climb Speed (feet)"
+    type    = number
+    section = "Movement and senses"
+    default = 0
+  }
+  column "HOVER" {
+    label   = "Hovers (1 if it can)"
+    type    = number
+    section = "Movement and senses"
+    default = 0
+  }
+  # Its attacks and powers (see monster_powers.charmrpg)
+  column "ABILITIES" {
+    label   = "Attacks and powers"
+    type    = list(definition)
+    section = "Actions"
+    default = []
+  }
+}
+
+definition "monster" {
+  for_each   = table.monsters
+  type       = monster
+  attributes = row
+  ignore     = ["WEAPON", "ABILITIES"]
+  abilities  = row.ABILITIES
+
+  holds {
+    main_hand = row.WEAPON
+  }
+}
+
+# The half-dragon (SRD 5.2.1), written here, not as a row of monsters.csv,
+# as it is a kind of its own: the GM chooses its Draconic Origin, of which
+# its Claw, its Dragon's Breath and its Resistance are
+entity_type "half_dragon" {
+  extends = monster
+
+  attribute "DRACONIC_ORIGIN" {
+    type    = enum
+    section = "Kind and challenge"
+    values  = ["acid", "cold", "fire", "lightning", "poison"]
+    default = "fire"
+    label   = "Draconic origin (the GM's choice)"
+  }
+}
+
+definition "half_dragon" {
+  type            = half_dragon
+  name            = "Half-Dragon"
+  description     = "**Draconic Origin.** The half-dragon is related to a type of dragon associated with one of the following damage types (GM’s choice): Acid, Cold, Fire, Lightning, or Poison. This choice affects other aspects of the stat block."
+  KIND            = ["dragon"]
+  SIZE_BASE       = "Medium"
+  SIDE            = "monsters"
+  LEVEL           = 5
+  CR              = "5"
+  XP_VALUE        = 1800
+  HP              = 105
+  HP_MAX          = 105
+  NATURAL_AC      = 18
+  SPEED_BASE      = 40
+  STR_BASE        = 19
+  DEX_BASE        = 14
+  CON_BASE        = 16
+  INT_BASE        = 10
+  WIS_BASE        = 15
+  CHA_BASE        = 14
+  SAVES           = ["DEX", "WIS"]
+  SKILLS          = ["Athletics", "Perception", "Stealth"]
+  DARKVISION_BASE = 60
+  MULTIATTACK     = 2
+  TRAITS          = ["Draconic Origin"]
+  abilities       = [half_dragon_claw, half_dragon_dragons_breath, half_dragon_leap]
+}
+
+# The mimic (SRD 5.2.1), written here, not as a row of monsters.csv, as a
+# kind of its own with rules of its own: its Bite has Advantage on one it
+# grapples, and what its Pseudopod grapples escapes at Disadvantage (see
+# mimic_adhered in monster_powers.charmrpg)
+entity_type "mimic" {
+  extends = monster
+}
+
+definition "mimic" {
+  type                   = mimic
+  name                   = "Mimic"
+  description            = "**Adhesive (Object Form Only).** The mimic adheres to anything that touches it. A Huge or smaller creature adhered to the mimic has the Grappled condition (escape DC 13). Ability checks made to escape this grapple have Disadvantage."
+  KIND                   = ["monstrosity"]
+  SIZE_BASE              = "Medium"
+  SIDE                   = "monsters"
+  LEVEL                  = 1
+  CR                     = "2"
+  XP_VALUE               = 450
+  HP                     = 58
+  HP_MAX                 = 58
+  NATURAL_AC             = 12
+  SPEED_BASE             = 20
+  STR_BASE               = 17
+  DEX_BASE               = 12
+  CON_BASE               = 15
+  INT_BASE               = 5
+  WIS_BASE               = 13
+  CHA_BASE               = 8
+  SKILLS                 = ["Stealth"]
+  EXPERTISE              = ["Stealth"]
+  IMMUNE_BASE            = ["acid"]
+  IMMUNE_CONDITIONS_BASE = [status.prone]
+  DARKVISION_BASE        = 60
+  TRAITS                 = ["Adhesive"]
+  abilities              = [mimic_bite, mimic_pseudopod, mimic_shape_shift]
+}
+
+# Bite: with Advantage if the target is Grappled by the mimic
+roll_modifier "mimic_bite_holds" {
+  applies_to = mimic
+  rolls      = [attack]
+  when       = target != null && origin != null && origin.action == action.mimic_bite && has_status(target, status.grappled, self)
+  flag       = advantage
+}
+
+# The type of damage a monster's attack or power names: its own, or, for
+# "origin", the one the GM chose for a half-dragon's Draconic Origin
+function "damage_type_of" {
+  param "who" {}
+  param "kind" {
+    type = string
+  }
+
+  value = param.kind == "origin" ? draconic_origin(param.who) : param.kind
+}
+
+# A half-dragon's Draconic Origin, or "" for anything else
+function "draconic_origin" {
+  param "who" {}
+
+  value = is_a(param.who, entity_type.half_dragon) ? param.who.DRACONIC_ORIGIN : ""
+}
+
+definition "ogre_club" {
+  type        = weapon
+  name        = "Greatclub"
+  description = "2d8 bludgeoning."
+  DICE_COUNT  = 2
+  DICE_SIDES  = 8
+  DAMAGE_TYPE = "bludgeoning"
+  TWO_HANDED  = true
+}
+
+# What Undead Fortitude cannot stand up from: radiant damage, or a
+# critical hit
+function "undone" {
+  param "parts" {}
+  param "crit" {
+    type = bool
+  }
+
+  value = param.crit || has_kind(param.parts, [roll_tag.radiant])
+}
+
+# Undead Fortitude: dropped to 0 by anything but radiant damage or a
+# critical hit, a zombie makes a Constitution save, DC 5 + the damage, to
+# stay at 1 hit point
+rule "undead_fortitude" {
+  applies_to = monster
+  on         = hurt
+  when       = self.UNDEAD_FORTITUDE && self.HP <= 0 && !has_status(self, status.dead)
+
+  effect "save" "fort" {
+    when    = !undone(trigger.parts, trigger.crit)
+    ability = "CON"
+    dc      = 5 + trigger.amount
+  }
+
+  message = "${self.name} %{ if !undone(trigger.parts, trigger.crit) && call.fort.held }lurches up again.%{ else }falls for good.%{ endif }"
+
+  effect "set" {
+    when      = !undone(trigger.parts, trigger.crit) && call.fort.held
+    attribute = self.HP
+    value     = 1
+  }
+  effect "status" {
+    when   = undone(trigger.parts, trigger.crit) || !call.fort.held
+    status = dead
+    target = self
+  }
+}
+
+# A goblin warrior's hit with advantage does 1d4 more, a part of its damage
+# of the weapon's type
+rule "goblin_advantage" {
+  applies_to = monster
+  on         = engine.roll_made
+  rolls      = [attack_damage]
+  when       = self.definition == definition.goblin_warrior && contains(trigger.roll.tags, roll_tag.advantage)
+
+  effect "add_to_roll" {
+    roll = trigger.roll
+    add  = crit_dice(trigger.roll, 1, 4)
+  }
+}
+
+# Nimble Escape: a goblin which has attacked slips away, as its bonus action,
+# which is taken on its own turn, not as it makes an opportunity attack on
+# another's
+rule "nimble_escape" {
+  applies_to = monster
+  on         = hit
+  when       = self.definition == definition.goblin_warrior && self.BONUS_ACTIONS > 0 && (!in_encounter(self) || has_turn(self))
+
+  effect "status" {
+    status = disengaged
+    target = self
+  }
+  effect "change" {
+    attribute = self.BONUS_ACTIONS
+    by        = -1
+  }
+}

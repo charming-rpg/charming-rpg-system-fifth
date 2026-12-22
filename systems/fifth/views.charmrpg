@@ -1,0 +1,50 @@
+# Panels and views: the sheet, actions, the Event Log, the battle map and gear
+
+panel "sheet" {
+  kind = "attributes"
+}
+
+panel "actions" {
+  kind  = "actions"
+  actor = subject
+}
+
+panel "event_log" {
+  kind  = "log"
+  limit = 10
+}
+
+panel "battle_map" {
+  kind = "map"
+  map  = subject.map
+}
+
+panel "gear" {
+  kind  = "entity_list"
+  title = "Gear"
+
+  list "Wielded" {
+    items = compact([subject.main_hand, off_weapon(subject), subject.shield, subject.focus])
+  }
+  list "Worn" {
+    items = concat(compact([subject.armour, subject.cloak, subject.boots, subject.gloves, subject.bracers, subject.headwear]), subject.rings, subject.worn)
+  }
+  list "Pack" {
+    items = subject.pack
+  }
+}
+
+view "play" {
+  subject = viewer
+  panels  = [battle_map, actions, event_log]
+}
+
+view "character_sheet" {
+  subject = viewer
+  sheet   = character
+}
+
+view "creature" {
+  subject_type = creature
+  panels       = [sheet, gear]
+}

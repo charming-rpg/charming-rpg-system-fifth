@@ -1,0 +1,37 @@
+id,name,BASE_AC,MAX_DEX,STR_NEEDED,STEALTH_DISADVANTAGE,WEIGHT,COST,description,BONUS,MAGIC,CHARGES,RECHARGE,CURSED,RARITY
+padded_plus_1,Padded armour +1,11,,,true,8,4005,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,1,true,,,,rare
+leather_plus_1,Leather armour +1,11,,,,10,4010,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,1,true,,,,rare
+studded_leather_plus_1,Studded leather armour +1,12,,,,13,4045,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,1,true,,,,rare
+hide_plus_1,Hide armour +1,12,2,,,12,4010,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,1,true,,,,rare
+chain_shirt_plus_1,Chain shirt +1,13,2,,,20,4050,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,1,true,,,,rare
+scale_mail_plus_1,Scale mail +1,14,2,,true,45,4050,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,1,true,,,,rare
+breastplate_plus_1,Breastplate +1,14,2,,,20,4400,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,1,true,,,,rare
+half_plate_plus_1,Half plate armour +1,15,2,,true,40,4750,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,1,true,,,,rare
+ring_mail_plus_1,Ring mail +1,14,0,,true,40,4030,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,1,true,,,,rare
+chain_mail_plus_1,Chain mail +1,16,0,13,true,55,4075,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,1,true,,,,rare
+splint_plus_1,Splint armour +1,17,0,15,true,60,4200,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,1,true,,,,rare
+plate_plus_1,Plate armour +1,18,0,15,true,65,5500,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,1,true,,,,rare
+padded_plus_2,Padded armour +2,11,,,true,8,40005,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,2,true,,,,very rare
+leather_plus_2,Leather armour +2,11,,,,10,40010,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,2,true,,,,very rare
+studded_leather_plus_2,Studded leather armour +2,12,,,,13,40045,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,2,true,,,,very rare
+hide_plus_2,Hide armour +2,12,2,,,12,40010,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,2,true,,,,very rare
+chain_shirt_plus_2,Chain shirt +2,13,2,,,20,40050,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,2,true,,,,very rare
+scale_mail_plus_2,Scale mail +2,14,2,,true,45,40050,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,2,true,,,,very rare
+breastplate_plus_2,Breastplate +2,14,2,,,20,40400,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,2,true,,,,very rare
+half_plate_plus_2,Half plate armour +2,15,2,,true,40,40750,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,2,true,,,,very rare
+ring_mail_plus_2,Ring mail +2,14,0,,true,40,40030,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,2,true,,,,very rare
+chain_mail_plus_2,Chain mail +2,16,0,13,true,55,40075,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,2,true,,,,very rare
+splint_plus_2,Splint armour +2,17,0,15,true,60,40200,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,2,true,,,,very rare
+plate_plus_2,Plate armour +2,18,0,15,true,65,41500,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,2,true,,,,very rare
+padded_plus_3,Padded armour +3,11,,,true,8,200005,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,3,true,,,,legendary
+leather_plus_3,Leather armour +3,11,,,,10,200010,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,3,true,,,,legendary
+studded_leather_plus_3,Studded leather armour +3,12,,,,13,200045,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,3,true,,,,legendary
+hide_plus_3,Hide armour +3,12,2,,,12,200010,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,3,true,,,,legendary
+chain_shirt_plus_3,Chain shirt +3,13,2,,,20,200050,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,3,true,,,,legendary
+scale_mail_plus_3,Scale mail +3,14,2,,true,45,200050,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,3,true,,,,legendary
+breastplate_plus_3,Breastplate +3,14,2,,,20,200400,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,3,true,,,,legendary
+half_plate_plus_3,Half plate armour +3,15,2,,true,40,200750,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,3,true,,,,legendary
+ring_mail_plus_3,Ring mail +3,14,0,,true,40,200030,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,3,true,,,,legendary
+chain_mail_plus_3,Chain mail +3,16,0,13,true,55,200075,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,3,true,,,,legendary
+splint_plus_3,Splint armour +3,17,0,15,true,60,200200,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,3,true,,,,legendary
+plate_plus_3,Plate armour +3,18,0,15,true,65,201500,You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.,3,true,,,,legendary

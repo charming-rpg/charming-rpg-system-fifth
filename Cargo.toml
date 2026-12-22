@@ -1,0 +1,43 @@
+# Fifth's tests: the engine's tests of a big game, run against Charming's
+# crates from a checkout of Charming beside this one, at ../charming-rpg (see
+# README.md). Nothing here is published to crates.io; the package exists for
+# its tests.
+[package]
+name = "charming-rpg-system-fifth"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.96"
+license = "MIT"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dev-dependencies]
+charming-rpg-dsl = { path = "../charming-rpg/crates/charming-rpg-dsl" }
+charming-rpg-engine = { path = "../charming-rpg/crates/charming-rpg-engine" }
+charming-rpg-storage = { path = "../charming-rpg/crates/charming-rpg-storage", features = ["memory"] }
+serde = "1"
+serde_json = "1"
+tempfile = "3"
+
+# Charming's own rules for code (see AGENTS.md)
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "deny"
+disallowed_types = "deny"
+float_arithmetic = "deny"
+float_cmp = "deny"
+cast_precision_loss = "deny"
+redundant_clone = "warn"
+nonminimal_bool = "warn"
+
+# The engine and the language optimised a little in a debug build, as these
+# tests make and level characters, which unoptimised take four times as long
+[profile.dev.package.charming-rpg-engine]
+opt-level = 1
+
+[profile.dev.package.charming-rpg-dsl]
+opt-level = 1

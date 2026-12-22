@@ -1,0 +1,3 @@
+# Content files are HCL inside (see Files in Charming's docs/dsl/files.md), so GitHub
+# shows them highlighted as HCL
+*.charmrpg linguist-language=HCL

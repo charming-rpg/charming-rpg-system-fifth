@@ -1,0 +1,927 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-labelledby="title desc" font-family="system-ui, sans-serif">
+<title id="title">Wren Ashdown, a Fifth character sheet</title>
+<desc id="desc">The Character page of a design for Fifth&#x27;s character sheet: what is worn and wielded on a figure, abilities with their saves and skills, the fight, spellcasting, proficiencies, attacks, what is equipped, and features. Every value has a tooltip.</desc>
+<style>
+  :root, svg {
+    --paper: #f6f3ec; --panel: #fffdf8; --ink: #26221c; --quiet: #6f675a;
+    --line: #d9d1c1; --accent: #8a3b12; --info: #205f74; --gold: #a98228;
+    --hp: #a3201a; --wash: #f1e6d6; --teal-wash: #e3eef1; --hover: rgba(32, 95, 116, .08);
+    --on-accent: #fffdf8; --gold-wash: #f4ecd6;
+    --abj: #205f74; --con: #3d7a3a; --div: #9a7a1c; --enc: #7b3f8c; --evo: #a3201a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root, svg {
+      --paper: #191714; --panel: #23201b; --ink: #ece6da; --quiet: #a89f8f;
+      --line: #3e382f; --accent: #e0915f; --info: #73b6cc; --gold: #cfa94e;
+      --hp: #e0645c; --wash: #33281f; --teal-wash: #1d2c31; --hover: rgba(115, 182, 204, .1);
+      --on-accent: #191714; --gold-wash: #2e2818;
+      --abj: #73b6cc; --con: #8cc488; --div: #d6b552; --enc: #c08ad0; --evo: #e0645c;
+    }
+  }
+  .bg { fill: var(--paper); }
+  .card { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .cardhead, .tablehead { fill: var(--wash); }
+  .frame { fill: none; stroke: var(--accent); stroke-width: 2; }
+  .frame2 { fill: none; stroke: var(--accent); stroke-width: 0.75; opacity: .6; }
+  .flourish { fill: none; stroke: var(--gold); stroke-width: 1.6; stroke-linecap: round; }
+  .gemfill, .gem { fill: var(--gold); }
+  .rule { stroke: var(--gold); stroke-width: 1; fill: none; }
+  .hair { stroke: var(--line); stroke-width: 1; fill: none; }
+  .dash { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; fill: none; }
+  .why { stroke: var(--info); stroke-width: 1.2; stroke-dasharray: 1.5 2.5; fill: none; }
+  .prof { fill: var(--accent); }
+  .noprof { fill: none; stroke: var(--quiet); stroke-width: 1.2; }
+  .always { fill: var(--gold); }
+  .serif, .name, .big, .mid, .h2, .score, .value, .medal, .field, .mod, .title {
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, "Iowan Old Style", Georgia, serif;
+  }
+  .name { font-size: 50px; fill: var(--ink); letter-spacing: .5px; }
+  .title { font-size: 36px; fill: var(--ink); }
+  .h2 { font-size: 15px; fill: var(--accent); letter-spacing: 3px; font-weight: 600; }
+  .label { font-size: 11.5px; fill: var(--quiet); letter-spacing: 1.6px; text-transform: uppercase; }
+  .tiny { font-size: 9.5px; fill: var(--quiet); letter-spacing: 1.2px; text-transform: uppercase; }
+  .field { font-size: 22px; fill: var(--ink); }
+  .ability { font-size: 13px; fill: var(--ink); letter-spacing: 2.2px; font-weight: 600; }
+  .big { font-size: 46px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .mod { font-size: 36px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .mid { font-size: 30px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .score { font-size: 14px; fill: var(--ink); font-weight: 600; }
+  .row { font-size: 15px; fill: var(--ink); }
+  .row.quiet, .quiet { fill: var(--quiet); }
+  .value { font-size: 16px; fill: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .value.trained { fill: var(--accent); }
+  .small { font-size: 12.5px; fill: var(--quiet); }
+  .note { font-size: 13.5px; fill: var(--quiet); }
+  .body { font-size: 14.5px; fill: var(--ink); }
+  .prose { font-size: 16px; fill: var(--ink); }
+  .desc { font-size: 13.5px; fill: var(--ink); }
+  .item { font-size: 13px; fill: var(--ink); font-weight: 600; }
+  .bold { font-weight: 600; }
+  .link { font-size: 12.5px; fill: var(--info); }
+  .medal { font-size: 40px; fill: var(--ink); }
+  .medalring { fill: var(--panel); stroke: var(--accent); stroke-width: 2; }
+  .dialtrack { fill: none; stroke: var(--line); stroke-width: 7; }
+  .dial { fill: none; stroke: var(--gold); stroke-width: 7; stroke-linecap: round; }
+  .pill { fill: var(--paper); stroke: var(--line); stroke-width: 1.2; }
+  .shield { fill: var(--panel); stroke: var(--accent); stroke-width: 2; }
+  .bar, .track { fill: var(--line); opacity: .6; }
+  .thumb { fill: var(--quiet); opacity: .7; }
+  .barhp { fill: var(--hp); }
+  .barmove { fill: var(--info); }
+  .pip { fill: var(--info); }
+  .pipused { fill: none; stroke: var(--info); stroke-width: 1.5; }
+  .ok { fill: none; stroke: var(--info); stroke-width: 1.5; }
+  .bad { fill: none; stroke: var(--hp); stroke-width: 1.5; }
+  .hp { fill: var(--hp); }
+  .chip { stroke-width: 1; }
+  .chip.race { fill: var(--teal-wash); stroke: var(--info); }
+  .chip.background { fill: var(--wash); stroke: var(--accent); }
+  .chip.chosen { fill: var(--panel); stroke: var(--quiet); }
+  .chip.class { fill: var(--panel); stroke: var(--gold); }
+  .band.class { fill: var(--gold-wash); }
+  .chip.on { fill: var(--accent); stroke: var(--accent); }
+  .chip.off { fill: var(--panel); stroke: var(--line); }
+  .chiptext { font-size: 12.5px; }
+  .chiptext.race { fill: var(--info); }
+  .chiptext.background { fill: var(--accent); }
+  .chiptext.chosen, .chiptext.class, .chiptext.off { fill: var(--ink); }
+  .chiptext.on { fill: var(--on-accent); font-weight: 600; }
+  .slotbox { fill: var(--paper); stroke: var(--line); stroke-width: 1; }
+  .slotempty { fill: var(--panel); stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; }
+  .coin { fill: var(--gold); }
+  .coinring { fill: none; stroke: var(--panel); stroke-width: 1.2; opacity: .7; }
+  .figure { fill: var(--wash); stroke: var(--quiet); stroke-width: 1.3; stroke-linejoin: round; }
+  .aura { fill: var(--wash); fill-opacity: .5; stroke: var(--line); stroke-width: 1; stroke-dasharray: 1 4; }
+  .worn { fill: var(--accent); opacity: .22; stroke: var(--accent); stroke-width: 1; stroke-opacity: .5; }
+  .steel { fill: var(--panel); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
+  .lead { stroke: var(--quiet); stroke-width: 1; fill: none; stroke-dasharray: 1 3; }
+  .leaddot { fill: var(--panel); stroke: var(--accent); stroke-width: 1.5; }
+  .button { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .buttonmark { fill: none; stroke: var(--quiet); stroke-width: 1.5; stroke-linecap: round; }
+  .btn { fill: var(--panel); stroke: var(--accent); stroke-width: 1.2; }
+  .btn.primary { fill: var(--accent); }
+  .btn.off { fill: var(--panel); stroke: var(--line); }
+  .btntext { font-size: 13.5px; fill: var(--accent); font-weight: 600; }
+  .btntext.pri { fill: var(--on-accent); }
+  .btntext.off { fill: var(--quiet); font-weight: 400; }
+  .field-box { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+  .tab { font-size: 14.5px; fill: var(--quiet); letter-spacing: .4px; }
+  .tab.on { fill: var(--accent); font-weight: 600; }
+  .tabline { stroke: var(--accent); stroke-width: 2.5; }
+  .selected { fill: var(--hover); }
+  .selbar { fill: var(--accent); }
+  .dimmed { opacity: .5; }
+  .school { stroke-width: 1.4; }
+  .schooltext { font-size: 10.5px; font-weight: 700; letter-spacing: .5px; }
+  .s-abj { stroke: var(--abj); fill: var(--abj); } .t-abj { fill: var(--abj); }
+  .s-con { stroke: var(--con); fill: var(--con); } .t-con { fill: var(--con); }
+  .s-div { stroke: var(--div); fill: var(--div); } .t-div { fill: var(--div); }
+  .s-enc { stroke: var(--enc); fill: var(--enc); } .t-enc { fill: var(--enc); }
+  .s-evo { stroke: var(--evo); fill: var(--evo); } .t-evo { fill: var(--evo); }
+  .ring { fill-opacity: .1; }
+  .hit { fill: transparent; }
+  .tip { cursor: help; }
+  .tip:hover .hit { fill: var(--hover); }
+  .tip:hover .value, .tip:hover .mod, .tip:hover .big, .tip:hover .mid, .tip:hover .medal,
+  .tip:hover .row, .tip:hover .item, .tip:hover .field, .tip:hover .score { fill: var(--info); }
+  .tip:hover .card, .tip:hover .shield, .tip:hover .slotbox, .tip:hover .slotempty,
+  .tip:hover .button, .tip:hover .medalring { stroke: var(--info); }
+</style>
+<rect width="1920" height="1080" class="bg"/>
+<rect x="14" y="14" width="1892" height="1052" class="frame"/>
+<rect x="21" y="21" width="1878" height="1038" class="frame2"/>
+<path d="M28,86 V42 Q28,28 42,28 H86 M38,68 Q38,38 68,38" class="flourish"/>
+<path d="M44,50 L50,44 L56,50 L50,56 Z" class="gemfill"/>
+<path d="M1892,86 V42 Q1892,28 1878,28 H1834 M1882,68 Q1882,38 1852,38" class="flourish"/>
+<path d="M1864,50 L1870,44 L1876,50 L1870,56 Z" class="gemfill"/>
+<path d="M28,994 V1038 Q28,1052 42,1052 H86 M38,1012 Q38,1042 68,1042" class="flourish"/>
+<path d="M44,1030 L50,1024 L56,1030 L50,1036 Z" class="gemfill"/>
+<path d="M1892,994 V1038 Q1892,1052 1878,1052 H1834 M1882,1012 Q1882,1042 1852,1042" class="flourish"/>
+<path d="M1864,1030 L1870,1024 L1876,1030 L1870,1036 Z" class="gemfill"/>
+<g class="tip"><title>Wren Ashdown, a character of player@example.org, in The Crypt</title>
+<rect x="90" y="40" width="480" height="66" class="hit"/>
+<text x="96" y="92" class="name">Wren Ashdown</text>
+</g>
+<path d="M96,108 H560" class="rule"/>
+<path d="M560,108 q14,-10 28,0 q14,10 28,0" class="flourish"/>
+<path d="M622,104 L628,108 L622,112 L616,108 Z" class="gem"/>
+<g class="tip"><title>This page: Everything at a glance.</title>
+<rect x="88" y="120" width="101.39999999999999" height="34" class="hit"/>
+<text x="96" y="143" class="tab on">Character</text>
+<path d="M96,151 H173.39999999999998" class="tabline"/>
+</g>
+<g class="tip"><title>Every spell Wren knows, by level, with what each does.</title>
+<rect x="199.39999999999998" y="120" width="75.6" height="34" class="hit"/>
+<text x="207.39999999999998" y="143" class="tab">Spells</text>
+</g>
+<g class="tip"><title>Everything carried, with weight and value, and what is in the pack.</title>
+<rect x="285.0" y="120" width="101.39999999999999" height="34" class="hit"/>
+<text x="293.0" y="143" class="tab">Inventory</text>
+</g>
+<g class="tip"><title>Every feature and trait in full, with where each came from.</title>
+<rect x="396.4" y="120" width="92.8" height="34" class="hit"/>
+<text x="404.4" y="143" class="tab">Features</text>
+</g>
+<g class="tip"><title>Wren&#x27;s story, allies, and the player&#x27;s own notes.</title>
+<rect x="499.2" y="120" width="67.0" height="34" class="hit"/>
+<text x="507.2" y="143" class="tab">Notes</text>
+</g>
+<g class="tip"><title>High elf: +2 Dexterity, +1 Intelligence, darkvision, keen senses, fey ancestry, trance and a wizard cantrip.</title>
+<rect x="686" y="44" width="178" height="66" class="hit"/>
+<text x="690" y="62" class="label">Race</text>
+<text x="690" y="95" class="field">High elf</text>
+</g>
+<path d="M690,106 H860" class="hair"/>
+<g class="tip"><title>Sage: Arcana and History. Researcher: you know where to find out.</title>
+<rect x="876" y="44" width="158" height="66" class="hit"/>
+<text x="880" y="62" class="label">Background</text>
+<text x="880" y="95" class="field">Sage</text>
+</g>
+<path d="M880,106 H1030" class="hair"/>
+<g class="tip"><title>Wizard, level 1. Hit die d6; saves Intelligence and Wisdom; spellcasting with Intelligence.</title>
+<rect x="1046" y="44" width="168" height="66" class="hit"/>
+<text x="1050" y="62" class="label">Class</text>
+<text x="1050" y="95" class="field">Wizard 1</text>
+</g>
+<path d="M1050,106 H1210" class="hair"/>
+<g class="tip"><title>Playing in The Crypt, a world of Fifth 0.1.0.</title>
+<rect x="1226" y="44" width="208" height="66" class="hit"/>
+<text x="1230" y="62" class="label">World</text>
+<text x="1230" y="95" class="field">The Crypt</text>
+</g>
+<path d="M1230,106 H1430" class="hair"/>
+<g class="tip"><title>Proficiency bonus +2, from total level 1. Added to whatever Wren is trained in.</title>
+<polygon points="1560,40 1595,60 1595,100 1560,120 1525,100 1525,60" class="medalring"/>
+<text x="1560" y="90" class="mid" text-anchor="middle">+2</text>
+<text x="1560" y="150" class="label" text-anchor="middle">Proficiency</text>
+</g>
+<g class="tip"><title>Inspiration: none. The GM gives it; spend it for advantage on one roll.</title>
+<rect x="1622" y="50" width="60" height="60" class="hit"/>
+<path d="M1636,80 L1652,58 L1668,80 L1652,102 Z" class="noprof"/>
+<text x="1652" y="150" class="label" text-anchor="middle">Inspired</text>
+</g>
+<g class="tip"><title>Level 1. Experience 120 of 300: 180 more to reach level 2.</title>
+<circle cx="1760" cy="82" r="50" class="dialtrack"/>
+<path d="M1760,32 A50,50 0 0 1 1789.4,122.5" class="dial"/>
+<circle cx="1760" cy="82" r="44" class="medalring"/>
+<text x="1760" y="90" class="medal" text-anchor="middle">1</text>
+<text x="1760" y="110" class="small" text-anchor="middle">120 / 300</text>
+<text x="1760" y="150" class="label" text-anchor="middle">Level</text>
+</g>
+<text x="183.0" y="185" class="h2" text-anchor="middle">EQUIPPED</text>
+<path d="M66,180 H126.4" class="rule"/>
+<path d="M239.6,180 H300" class="rule"/>
+<path d="M55,180 L60,175 L65,180 L60,185 Z" class="gem"/>
+<path d="M301,180 L306,175 L311,180 L306,185 Z" class="gem"/>
+<path d="M62,204 H304 L314,214 V644 L304,654 H62 L52,644 V214 Z" class="card"/>
+<ellipse cx="183.0" cy="394" rx="74" ry="166" class="aura"/>
+<ellipse cx="183.0" cy="542" rx="40" ry="6" class="bar"/>
+<path d="M177.7,282.0 C175.4,283.5 176.8,288.7 174.2,291.0 C171.6,293.3 165.4,294.2 161.9,296.0 C158.4,297.8 155.1,298.7 153.1,302.0 C151.0,305.3 150.6,308.2 149.6,316.0 C148.5,323.8 147.8,338.0 146.9,349.0 C146.0,360.0 145.0,374.2 144.3,382.0 C143.5,389.8 142.2,391.8 142.5,396.0 C142.8,400.2 144.4,405.7 146.0,407.0 C147.7,408.3 151.0,406.8 152.2,404.0 C153.4,401.2 152.6,398.0 153.1,390.0 C153.5,382.0 154.1,366.0 154.8,356.0 C155.6,346.0 156.5,330.3 157.5,330.0 C158.5,329.7 159.8,345.3 161.0,354.0 C162.2,362.7 164.4,372.7 164.5,382.0 C164.7,391.3 162.2,398.8 161.9,410.0 C161.6,421.2 162.2,435.8 162.8,449.0 C163.3,462.2 164.5,476.5 165.4,489.0 C166.3,501.5 168.5,516.7 168.0,524.0 C167.6,531.3 163.3,530.2 162.8,533.0 C162.2,535.8 162.0,539.7 164.5,541.0 C167.0,542.3 175.5,543.2 177.7,541.0 C179.9,538.8 177.7,537.5 177.7,528.0 C177.7,518.5 177.6,498.0 177.7,484.0 C177.9,470.0 178.0,455.0 178.6,444.0 C179.2,433.0 180.5,423.0 181.2,418.0 C182.0,413.0 182.4,414.0 183.0,414.0 C183.6,414.0 184.0,413.0 184.8,418.0 C185.5,423.0 186.8,433.0 187.4,444.0 C188.0,455.0 188.1,470.0 188.3,484.0 C188.4,498.0 188.3,518.5 188.3,528.0 C188.3,537.5 186.1,538.8 188.3,541.0 C190.5,543.2 199.0,542.3 201.5,541.0 C204.0,539.7 203.8,535.8 203.2,533.0 C202.7,530.2 198.4,531.3 198.0,524.0 C197.5,516.7 199.7,501.5 200.6,489.0 C201.5,476.5 202.7,462.2 203.2,449.0 C203.8,435.8 204.4,421.2 204.1,410.0 C203.8,398.8 201.3,391.3 201.5,382.0 C201.6,372.7 203.8,362.7 205.0,354.0 C206.2,345.3 207.5,329.7 208.5,330.0 C209.5,330.3 210.4,346.0 211.2,356.0 C211.9,366.0 212.5,382.0 212.9,390.0 C213.4,398.0 212.6,401.2 213.8,404.0 C215.0,406.8 218.3,408.3 220.0,407.0 C221.6,405.7 223.2,400.2 223.5,396.0 C223.8,391.8 222.5,389.8 221.7,382.0 C221.0,374.2 220.0,360.0 219.1,349.0 C218.2,338.0 217.5,323.8 216.4,316.0 C215.4,308.2 215.0,305.3 212.9,302.0 C210.9,298.7 207.6,297.8 204.1,296.0 C200.6,294.2 194.4,293.3 191.8,291.0 C189.2,288.7 190.6,283.5 188.3,282.0 C185.9,280.5 180.1,280.5 177.7,282.0 Z" class="figure"/>
+<ellipse cx="183.0" cy="265" rx="15" ry="18" class="figure"/>
+<g class="tip"><title>Leather armour, worn: light, armour class 11 + Dexterity.</title>
+<path d="M161.0,298.0 C163.3,290.0 171.4,292.0 175.1,294.0 C178.7,296.0 180.4,310.0 183.0,310.0 C185.6,310.0 187.3,296.0 190.9,294.0 C194.6,292.0 202.7,290.0 205.0,298.0 C207.3,306.0 205.1,326.3 205.0,342.0 C204.9,357.7 207.8,383.0 204.1,392.0 C200.5,401.0 190.0,396.0 183.0,396.0 C176.0,396.0 165.5,401.0 161.9,392.0 C158.2,383.0 161.1,357.7 161.0,342.0 C160.9,326.3 158.7,306.0 161.0,298.0 Z" class="worn"/>
+<path d="M162.76,382 H203.24" class="steel" style="stroke-width:2.2;stroke:var(--accent)"/>
+<rect x="179.0" y="378" width="8" height="8" rx="1" class="steel" style="stroke:var(--accent)"/>
+</g>
+<g class="tip"><title>Cloak: nothing worn. Holds a wearable, such as a cloak of protection.</title>
+<rect x="62" y="244" width="70" height="44" rx="5" class="slotempty"/>
+<text x="70" y="260" class="tiny">Cloak</text>
+<text x="70" y="278" class="note">—</text>
+</g>
+<path d="M132,266.0 H140 L156.6,304" class="lead"/>
+<circle cx="156.6" cy="304" r="3" class="leaddot"/>
+<g class="tip"><title>Leather armour: light, armour class 11 + Dexterity. Worn.</title>
+<rect x="62" y="318" width="70" height="44" rx="5" class="slotbox"/>
+<text x="70" y="334" class="tiny">Armour</text>
+<text x="70" y="347" class="item" font-size="12">Leather</text>
+<text x="70" y="359" class="item" font-size="12">armour</text>
+</g>
+<path d="M132,340.0 H140 L172.44,344" class="lead"/>
+<circle cx="172.44" cy="344" r="3" class="leaddot"/>
+<g class="tip"><title>Dagger, in the main hand: 1d4 piercing; finesse, light, thrown (20/60).</title>
+<rect x="62" y="396" width="70" height="44" rx="5" class="slotbox"/>
+<text x="70" y="412" class="tiny">Main hand</text>
+<text x="70" y="430" class="item">Dagger</text>
+</g>
+<path d="M132,418.0 H140 L146.04,400" class="lead"/>
+<circle cx="146.04" cy="400" r="3" class="leaddot"/>
+<g class="tip"><title>Boots: nothing worn. Holds a wearable.</title>
+<rect x="62" y="496" width="70" height="44" rx="5" class="slotempty"/>
+<text x="70" y="512" class="tiny">Boots</text>
+<text x="70" y="530" class="note">—</text>
+</g>
+<path d="M132,518.0 H140 L170.68,536" class="lead"/>
+<circle cx="170.68" cy="536" r="3" class="leaddot"/>
+<g class="tip"><title>Focus: nothing held. An arcane focus can take the place of components.</title>
+<rect x="234" y="244" width="70" height="44" rx="5" class="slotempty"/>
+<text x="242" y="260" class="tiny">Focus</text>
+<text x="242" y="278" class="note">—</text>
+</g>
+<path d="M234,266.0 H226 L190.04,290" class="lead"/>
+<circle cx="190.04" cy="290" r="3" class="leaddot"/>
+<g class="tip"><title>Shield: none. +2 armour class with one.</title>
+<rect x="234" y="318" width="70" height="44" rx="5" class="slotempty"/>
+<text x="242" y="334" class="tiny">Shield</text>
+<text x="242" y="352" class="note">—</text>
+</g>
+<path d="M234,340.0 H226 L216.44,356" class="lead"/>
+<circle cx="216.44" cy="356" r="3" class="leaddot"/>
+<g class="tip"><title>Off hand: empty. Holds a weapon.</title>
+<rect x="234" y="396" width="70" height="44" rx="5" class="slotempty"/>
+<text x="242" y="412" class="tiny">Off hand</text>
+<text x="242" y="430" class="note">—</text>
+</g>
+<path d="M234,418.0 H226 L219.96,400" class="lead"/>
+<circle cx="219.96" cy="400" r="3" class="leaddot"/>
+<path d="M68,580 H298" class="hair"/>
+<g class="tip"><title>Carrying 19 lb of 120 before Wren is slowed: Strength 8 × 15.</title>
+<rect x="62" y="586" width="242" height="30" class="hit"/>
+<text x="72" y="604" class="tiny">Carrying</text>
+<text x="294" y="604" class="small" text-anchor="end">19 / 120 lb</text>
+<rect x="72" y="612" width="222" height="5" rx="2.5" class="bar"/>
+<rect x="72" y="612" width="35.1" height="5" rx="2.5" class="barmove"/>
+</g>
+<g class="tip"><title>Attuned to no magic items. At most three; a magic item which needs it works only once attuned.</title>
+<rect x="62" y="624" width="150" height="26" class="hit"/>
+<text x="72" y="642" class="tiny">Attuned</text>
+<path d="M131,638 L136,633 L141,638 L136,643 Z" class="noprof"/>
+<path d="M147,638 L152,633 L157,638 L152,643 Z" class="noprof"/>
+<path d="M163,638 L168,633 L173,638 L168,643 Z" class="noprof"/>
+</g>
+<g class="tip"><title>Open Inventory: the pack, and everything carried.</title>
+<text x="294" y="642" class="link" text-anchor="end">Inventory ›</text>
+</g>
+<text x="668.0" y="185" class="h2" text-anchor="middle">ABILITIES, SAVES AND SKILLS</text>
+<path d="M346,180 H512.6" class="rule"/>
+<path d="M823.4,180 H990" class="rule"/>
+<path d="M335,180 L340,175 L345,180 L340,185 Z" class="gem"/>
+<path d="M991,180 L996,175 L1001,180 L996,185 Z" class="gem"/>
+<path d="M342.0,204 H538.0 L548.0,214 V384 L538.0,394 H342.0 L332.0,384 V214 Z" class="card"/>
+<path d="M342.0,204 H538.0 L548.0,214 V262 H332.0 V214 Z" class="cardhead"/>
+<g class="tip"><title>Strength score 8: 8 chosen.</title>
+<rect x="336.0" y="208" width="120" height="50" class="hit"/>
+<text x="346.0" y="228" class="ability">STRENGTH</text>
+<rect x="346.0" y="236" width="40" height="20" rx="10" class="pill"/>
+<text x="366.0" y="251" class="score" text-anchor="middle">8</text>
+</g>
+<g class="tip"><title>Strength modifier −1: (8 − 10) ÷ 2, rounded down. Added to every Strength check, save and skill.</title>
+<rect x="478.0" y="208" width="66" height="52" class="hit"/>
+<text x="534.0" y="250" class="mod" text-anchor="end">−1</text>
+<path d="M492.0,256 H534.0" class="why"/>
+</g>
+<g class="tip"><title>Strength save −1: modifier −1, not trained.</title>
+<rect x="336.0" y="267" width="208.0" height="28" class="hit"/>
+<path d="M347.0,281 L352.0,276 L357.0,281 L352.0,286 Z" class="noprof"/>
+<text x="366.0" y="286" class="row bold">Save</text>
+<text x="532.0" y="286" class="value" text-anchor="end">−1</text>
+</g>
+<path d="M346.0,296 H534.0" class="hair"/>
+<g class="tip"><title>Athletics −1: Strength −1, not trained.</title>
+<rect x="336.0" y="301" width="208.0" height="28" class="hit"/>
+<path d="M347.0,315 L352.0,310 L357.0,315 L352.0,320 Z" class="noprof"/>
+<text x="366.0" y="320" class="row">Athletics</text>
+<text x="532.0" y="320" class="value" text-anchor="end">−1</text>
+</g>
+<path d="M570.0,204 H766.0 L776.0,214 V384 L766.0,394 H570.0 L560.0,384 V214 Z" class="card"/>
+<path d="M570.0,204 H766.0 L776.0,214 V262 H560.0 V214 Z" class="cardhead"/>
+<g class="tip"><title>Dexterity score 16: 14 chosen, +2 from High elf.</title>
+<rect x="564.0" y="208" width="120" height="50" class="hit"/>
+<text x="574.0" y="228" class="ability">DEXTERITY</text>
+<rect x="574.0" y="236" width="40" height="20" rx="10" class="pill"/>
+<text x="594.0" y="251" class="score" text-anchor="middle">16</text>
+</g>
+<g class="tip"><title>Dexterity modifier +3: (16 − 10) ÷ 2, rounded down. Added to every Dexterity check, save and skill.</title>
+<rect x="706.0" y="208" width="66" height="52" class="hit"/>
+<text x="762.0" y="250" class="mod" text-anchor="end">+3</text>
+<path d="M720.0,256 H762.0" class="why"/>
+</g>
+<g class="tip"><title>Dexterity save +3: modifier +3, not trained.</title>
+<rect x="564.0" y="267" width="208.0" height="28" class="hit"/>
+<path d="M575.0,281 L580.0,276 L585.0,281 L580.0,286 Z" class="noprof"/>
+<text x="594.0" y="286" class="row bold">Save</text>
+<text x="760.0" y="286" class="value" text-anchor="end">+3</text>
+</g>
+<path d="M574.0,296 H762.0" class="hair"/>
+<g class="tip"><title>Acrobatics +3: Dexterity +3, not trained.</title>
+<rect x="564.0" y="301" width="208.0" height="28" class="hit"/>
+<path d="M575.0,315 L580.0,310 L585.0,315 L580.0,320 Z" class="noprof"/>
+<text x="594.0" y="320" class="row">Acrobatics</text>
+<text x="760.0" y="320" class="value" text-anchor="end">+3</text>
+</g>
+<g class="tip"><title>Sleight of Hand +3: Dexterity +3, not trained.</title>
+<rect x="564.0" y="329" width="208.0" height="28" class="hit"/>
+<path d="M575.0,343 L580.0,338 L585.0,343 L580.0,348 Z" class="noprof"/>
+<text x="594.0" y="348" class="row">Sleight of Hand</text>
+<text x="760.0" y="348" class="value" text-anchor="end">+3</text>
+</g>
+<g class="tip"><title>Stealth +3: Dexterity +3, not trained.</title>
+<rect x="564.0" y="357" width="208.0" height="28" class="hit"/>
+<path d="M575.0,371 L580.0,366 L585.0,371 L580.0,376 Z" class="noprof"/>
+<text x="594.0" y="376" class="row">Stealth</text>
+<text x="760.0" y="376" class="value" text-anchor="end">+3</text>
+</g>
+<path d="M798.0,204 H994.0 L1004.0,214 V384 L994.0,394 H798.0 L788.0,384 V214 Z" class="card"/>
+<path d="M798.0,204 H994.0 L1004.0,214 V262 H788.0 V214 Z" class="cardhead"/>
+<g class="tip"><title>Constitution score 13: 13 chosen.</title>
+<rect x="792.0" y="208" width="120" height="50" class="hit"/>
+<text x="802.0" y="228" class="ability">CONSTITUTION</text>
+<rect x="802.0" y="236" width="40" height="20" rx="10" class="pill"/>
+<text x="822.0" y="251" class="score" text-anchor="middle">13</text>
+</g>
+<g class="tip"><title>Constitution modifier +1: (13 − 10) ÷ 2, rounded down. Added to every Constitution check, save and skill.</title>
+<rect x="934.0" y="208" width="66" height="52" class="hit"/>
+<text x="990.0" y="250" class="mod" text-anchor="end">+1</text>
+<path d="M948.0,256 H990.0" class="why"/>
+</g>
+<g class="tip"><title>Constitution save +1: modifier +1, not trained.</title>
+<rect x="792.0" y="267" width="208.0" height="28" class="hit"/>
+<path d="M803.0,281 L808.0,276 L813.0,281 L808.0,286 Z" class="noprof"/>
+<text x="822.0" y="286" class="row bold">Save</text>
+<text x="988.0" y="286" class="value" text-anchor="end">+1</text>
+</g>
+<text x="822.0" y="318" class="note">No skills. Adds to</text>
+<text x="822.0" y="336" class="note">hit points each level.</text>
+<path d="M342.0,408 H538.0 L548.0,418 V644 L538.0,654 H342.0 L332.0,644 V418 Z" class="card"/>
+<path d="M342.0,408 H538.0 L548.0,418 V466 H332.0 V418 Z" class="cardhead"/>
+<g class="tip"><title>Intelligence score 16: 15 chosen, +1 from High elf.</title>
+<rect x="336.0" y="412" width="120" height="50" class="hit"/>
+<text x="346.0" y="432" class="ability">INTELLIGENCE</text>
+<rect x="346.0" y="440" width="40" height="20" rx="10" class="pill"/>
+<text x="366.0" y="455" class="score" text-anchor="middle">16</text>
+</g>
+<g class="tip"><title>Intelligence modifier +3: (16 − 10) ÷ 2, rounded down. Added to every Intelligence check, save and skill.</title>
+<rect x="478.0" y="412" width="66" height="52" class="hit"/>
+<text x="534.0" y="454" class="mod" text-anchor="end">+3</text>
+<path d="M492.0,460 H534.0" class="why"/>
+</g>
+<g class="tip"><title>Intelligence save +5: modifier +3, trained +2 (Wizard).</title>
+<rect x="336.0" y="471" width="208.0" height="28" class="hit"/>
+<path d="M347.0,485 L352.0,480 L357.0,485 L352.0,490 Z" class="prof"/>
+<text x="366.0" y="490" class="row bold">Save</text>
+<text x="532.0" y="490" class="value trained" text-anchor="end">+5</text>
+</g>
+<path d="M346.0,500 H534.0" class="hair"/>
+<g class="tip"><title>Arcana +5: Intelligence +3, trained +2 (from Sage).</title>
+<rect x="336.0" y="505" width="208.0" height="28" class="hit"/>
+<path d="M347.0,519 L352.0,514 L357.0,519 L352.0,524 Z" class="prof"/>
+<text x="366.0" y="524" class="row">Arcana</text>
+<text x="532.0" y="524" class="value trained" text-anchor="end">+5</text>
+</g>
+<g class="tip"><title>History +5: Intelligence +3, trained +2 (from Sage).</title>
+<rect x="336.0" y="533" width="208.0" height="28" class="hit"/>
+<path d="M347.0,547 L352.0,542 L357.0,547 L352.0,552 Z" class="prof"/>
+<text x="366.0" y="552" class="row">History</text>
+<text x="532.0" y="552" class="value trained" text-anchor="end">+5</text>
+</g>
+<g class="tip"><title>Investigation +5: Intelligence +3, trained +2 (from chosen when made).</title>
+<rect x="336.0" y="561" width="208.0" height="28" class="hit"/>
+<path d="M347.0,575 L352.0,570 L357.0,575 L352.0,580 Z" class="prof"/>
+<text x="366.0" y="580" class="row">Investigation</text>
+<text x="532.0" y="580" class="value trained" text-anchor="end">+5</text>
+</g>
+<g class="tip"><title>Nature +3: Intelligence +3, not trained.</title>
+<rect x="336.0" y="589" width="208.0" height="28" class="hit"/>
+<path d="M347.0,603 L352.0,598 L357.0,603 L352.0,608 Z" class="noprof"/>
+<text x="366.0" y="608" class="row">Nature</text>
+<text x="532.0" y="608" class="value" text-anchor="end">+3</text>
+</g>
+<g class="tip"><title>Religion +3: Intelligence +3, not trained.</title>
+<rect x="336.0" y="617" width="208.0" height="28" class="hit"/>
+<path d="M347.0,631 L352.0,626 L357.0,631 L352.0,636 Z" class="noprof"/>
+<text x="366.0" y="636" class="row">Religion</text>
+<text x="532.0" y="636" class="value" text-anchor="end">+3</text>
+</g>
+<path d="M570.0,408 H766.0 L776.0,418 V644 L766.0,654 H570.0 L560.0,644 V418 Z" class="card"/>
+<path d="M570.0,408 H766.0 L776.0,418 V466 H560.0 V418 Z" class="cardhead"/>
+<g class="tip"><title>Wisdom score 12: 12 chosen.</title>
+<rect x="564.0" y="412" width="120" height="50" class="hit"/>
+<text x="574.0" y="432" class="ability">WISDOM</text>
+<rect x="574.0" y="440" width="40" height="20" rx="10" class="pill"/>
+<text x="594.0" y="455" class="score" text-anchor="middle">12</text>
+</g>
+<g class="tip"><title>Wisdom modifier +1: (12 − 10) ÷ 2, rounded down. Added to every Wisdom check, save and skill.</title>
+<rect x="706.0" y="412" width="66" height="52" class="hit"/>
+<text x="762.0" y="454" class="mod" text-anchor="end">+1</text>
+<path d="M720.0,460 H762.0" class="why"/>
+</g>
+<g class="tip"><title>Wisdom save +3: modifier +1, trained +2 (Wizard).</title>
+<rect x="564.0" y="471" width="208.0" height="28" class="hit"/>
+<path d="M575.0,485 L580.0,480 L585.0,485 L580.0,490 Z" class="prof"/>
+<text x="594.0" y="490" class="row bold">Save</text>
+<text x="760.0" y="490" class="value trained" text-anchor="end">+3</text>
+</g>
+<path d="M574.0,500 H762.0" class="hair"/>
+<g class="tip"><title>Animal Handling +1: Wisdom +1, not trained.</title>
+<rect x="564.0" y="505" width="208.0" height="28" class="hit"/>
+<path d="M575.0,519 L580.0,514 L585.0,519 L580.0,524 Z" class="noprof"/>
+<text x="594.0" y="524" class="row">Animal Handling</text>
+<text x="760.0" y="524" class="value" text-anchor="end">+1</text>
+</g>
+<g class="tip"><title>Insight +3: Wisdom +1, trained +2 (from chosen when made).</title>
+<rect x="564.0" y="533" width="208.0" height="28" class="hit"/>
+<path d="M575.0,547 L580.0,542 L585.0,547 L580.0,552 Z" class="prof"/>
+<text x="594.0" y="552" class="row">Insight</text>
+<text x="760.0" y="552" class="value trained" text-anchor="end">+3</text>
+</g>
+<g class="tip"><title>Medicine +1: Wisdom +1, not trained.</title>
+<rect x="564.0" y="561" width="208.0" height="28" class="hit"/>
+<path d="M575.0,575 L580.0,570 L585.0,575 L580.0,580 Z" class="noprof"/>
+<text x="594.0" y="580" class="row">Medicine</text>
+<text x="760.0" y="580" class="value" text-anchor="end">+1</text>
+</g>
+<g class="tip"><title>Perception +3: Wisdom +1, trained +2 (from High elf).</title>
+<rect x="564.0" y="589" width="208.0" height="28" class="hit"/>
+<path d="M575.0,603 L580.0,598 L585.0,603 L580.0,608 Z" class="prof"/>
+<text x="594.0" y="608" class="row">Perception</text>
+<text x="760.0" y="608" class="value trained" text-anchor="end">+3</text>
+</g>
+<g class="tip"><title>Survival +1: Wisdom +1, not trained.</title>
+<rect x="564.0" y="617" width="208.0" height="28" class="hit"/>
+<path d="M575.0,631 L580.0,626 L585.0,631 L580.0,636 Z" class="noprof"/>
+<text x="594.0" y="636" class="row">Survival</text>
+<text x="760.0" y="636" class="value" text-anchor="end">+1</text>
+</g>
+<path d="M798.0,408 H994.0 L1004.0,418 V644 L994.0,654 H798.0 L788.0,644 V418 Z" class="card"/>
+<path d="M798.0,408 H994.0 L1004.0,418 V466 H788.0 V418 Z" class="cardhead"/>
+<g class="tip"><title>Charisma score 10: 10 chosen.</title>
+<rect x="792.0" y="412" width="120" height="50" class="hit"/>
+<text x="802.0" y="432" class="ability">CHARISMA</text>
+<rect x="802.0" y="440" width="40" height="20" rx="10" class="pill"/>
+<text x="822.0" y="455" class="score" text-anchor="middle">10</text>
+</g>
+<g class="tip"><title>Charisma modifier +0: (10 − 10) ÷ 2, rounded down. Added to every Charisma check, save and skill.</title>
+<rect x="934.0" y="412" width="66" height="52" class="hit"/>
+<text x="990.0" y="454" class="mod" text-anchor="end">+0</text>
+<path d="M948.0,460 H990.0" class="why"/>
+</g>
+<g class="tip"><title>Charisma save +0: modifier +0, not trained.</title>
+<rect x="792.0" y="471" width="208.0" height="28" class="hit"/>
+<path d="M803.0,485 L808.0,480 L813.0,485 L808.0,490 Z" class="noprof"/>
+<text x="822.0" y="490" class="row bold">Save</text>
+<text x="988.0" y="490" class="value" text-anchor="end">+0</text>
+</g>
+<path d="M802.0,500 H990.0" class="hair"/>
+<g class="tip"><title>Deception +0: Charisma +0, not trained.</title>
+<rect x="792.0" y="505" width="208.0" height="28" class="hit"/>
+<path d="M803.0,519 L808.0,514 L813.0,519 L808.0,524 Z" class="noprof"/>
+<text x="822.0" y="524" class="row">Deception</text>
+<text x="988.0" y="524" class="value" text-anchor="end">+0</text>
+</g>
+<g class="tip"><title>Intimidation +0: Charisma +0, not trained.</title>
+<rect x="792.0" y="533" width="208.0" height="28" class="hit"/>
+<path d="M803.0,547 L808.0,542 L813.0,547 L808.0,552 Z" class="noprof"/>
+<text x="822.0" y="552" class="row">Intimidation</text>
+<text x="988.0" y="552" class="value" text-anchor="end">+0</text>
+</g>
+<g class="tip"><title>Performance +0: Charisma +0, not trained.</title>
+<rect x="792.0" y="561" width="208.0" height="28" class="hit"/>
+<path d="M803.0,575 L808.0,570 L813.0,575 L808.0,580 Z" class="noprof"/>
+<text x="822.0" y="580" class="row">Performance</text>
+<text x="988.0" y="580" class="value" text-anchor="end">+0</text>
+</g>
+<g class="tip"><title>Persuasion +0: Charisma +0, not trained.</title>
+<rect x="792.0" y="589" width="208.0" height="28" class="hit"/>
+<path d="M803.0,603 L808.0,598 L813.0,603 L808.0,608 Z" class="noprof"/>
+<text x="822.0" y="608" class="row">Persuasion</text>
+<text x="988.0" y="608" class="value" text-anchor="end">+0</text>
+</g>
+<text x="528.0" y="687" class="h2" text-anchor="middle">PROFICIENCIES, SENSES AND DEFENCES</text>
+<path d="M66,682 H336.2" class="rule"/>
+<path d="M719.8,682 H990" class="rule"/>
+<path d="M55,682 L60,677 L65,682 L60,687 Z" class="gem"/>
+<path d="M991,682 L996,677 L1001,682 L996,687 Z" class="gem"/>
+<path d="M62,706 H582 L592,716 V1020 L582,1030 H62 L52,1020 V716 Z" class="card"/>
+<text x="72" y="738" class="label">Saving throws</text>
+<g class="tip"><title>Trained in Intelligence saves, from Wizard.</title>
+<rect x="72" y="748" width="107.6" height="22" rx="11" class="chip class"/>
+<text x="125.8" y="763.5" class="chiptext class" text-anchor="middle">Intelligence</text>
+</g>
+<g class="tip"><title>Trained in Wisdom saves, from Wizard.</title>
+<rect x="187.6" y="748" width="63.8" height="22" rx="11" class="chip class"/>
+<text x="219.5" y="763.5" class="chiptext class" text-anchor="middle">Wisdom</text>
+</g>
+<text x="72" y="804" class="label">Skills</text>
+<g class="tip"><title>Trained in Arcana, from Sage.</title>
+<rect x="72" y="814" width="63.8" height="22" rx="11" class="chip background"/>
+<text x="103.9" y="829.5" class="chiptext background" text-anchor="middle">Arcana</text>
+</g>
+<g class="tip"><title>Trained in History, from Sage.</title>
+<rect x="143.8" y="814" width="71.1" height="22" rx="11" class="chip background"/>
+<text x="179.35000000000002" y="829.5" class="chiptext background" text-anchor="middle">History</text>
+</g>
+<g class="tip"><title>Trained in Perception, from High elf.</title>
+<rect x="222.9" y="814" width="93.0" height="22" rx="11" class="chip race"/>
+<text x="269.4" y="829.5" class="chiptext race" text-anchor="middle">Perception</text>
+</g>
+<g class="tip"><title>Trained in Investigation, from chosen when made.</title>
+<rect x="323.9" y="814" width="114.89999999999999" height="22" rx="11" class="chip chosen"/>
+<text x="381.34999999999997" y="829.5" class="chiptext chosen" text-anchor="middle">Investigation</text>
+</g>
+<g class="tip"><title>Trained in Insight, from chosen when made.</title>
+<rect x="446.79999999999995" y="814" width="71.1" height="22" rx="11" class="chip chosen"/>
+<text x="482.34999999999997" y="829.5" class="chiptext chosen" text-anchor="middle">Insight</text>
+</g>
+<text x="72" y="870" class="label">Weapons and armour</text>
+<g class="tip"><title>Weapons and armour: Fifth lets anyone use any of them, trained, for now. Armour needs only the Strength it asks for.</title>
+<rect x="66" y="878" width="400" height="26" class="hit"/>
+<text x="72" y="896" class="body">Any, as Fifth does not limit them yet</text>
+</g>
+<text x="72" y="936" class="label">Conditions</text>
+<g class="tip"><title>Conditions: none. Poisoned, prone, frightened and the rest show here, with how long each lasts and what ends it.</title>
+<rect x="66" y="944" width="300" height="26" class="hit"/>
+<text x="72" y="962" class="body">None</text>
+</g>
+<path d="M620,706 H994 L1004,716 V1020 L994,1030 H620 L610,1020 V716 Z" class="card"/>
+<g class="tip"><title>10 + Perception +3. What Wren notices without looking.</title>
+<rect x="618" y="721" width="378" height="32" class="hit"/>
+<text x="630" y="742" class="row">Passive Perception</text>
+<text x="984" y="742" class="value" text-anchor="end">13</text>
+</g>
+<path d="M630,753 H984" class="dash"/>
+<g class="tip"><title>10 + Investigation +5.</title>
+<rect x="618" y="755" width="378" height="32" class="hit"/>
+<text x="630" y="776" class="row">Passive Investigation</text>
+<text x="984" y="776" class="value" text-anchor="end">15</text>
+</g>
+<path d="M630,787 H984" class="dash"/>
+<g class="tip"><title>From High elf: dim light as bright within 60 ft, darkness as dim.</title>
+<rect x="618" y="789" width="378" height="32" class="hit"/>
+<text x="630" y="810" class="row">Darkvision</text>
+<text x="984" y="810" class="value" text-anchor="end">60 ft</text>
+</g>
+<path d="M630,821 H984" class="dash"/>
+<g class="tip"><title>Takes half damage from these. None.</title>
+<rect x="618" y="823" width="378" height="32" class="hit"/>
+<text x="630" y="844" class="row">Resistances</text>
+<text x="984" y="844" class="value" text-anchor="end">—</text>
+</g>
+<path d="M630,855 H984" class="dash"/>
+<g class="tip"><title>Takes no damage from these. None.</title>
+<rect x="618" y="857" width="378" height="32" class="hit"/>
+<text x="630" y="878" class="row">Immunities</text>
+<text x="984" y="878" class="value" text-anchor="end">—</text>
+</g>
+<path d="M630,889 H984" class="dash"/>
+<g class="tip"><title>Takes double damage from these. None.</title>
+<rect x="618" y="891" width="378" height="32" class="hit"/>
+<text x="630" y="912" class="row">Vulnerabilities</text>
+<text x="984" y="912" class="value" text-anchor="end">—</text>
+</g>
+<path d="M630,923 H984" class="dash"/>
+<text x="1243.0" y="185" class="h2" text-anchor="middle">IN A FIGHT</text>
+<path d="M1042,180 H1176.0" class="rule"/>
+<path d="M1310.0,180 H1444" class="rule"/>
+<path d="M1031,180 L1036,175 L1041,180 L1036,185 Z" class="gem"/>
+<path d="M1445,180 L1450,175 L1455,180 L1450,185 Z" class="gem"/>
+<g class="tip"><title>Armour class 14: leather armour 11 + Dexterity +3. What an attack must reach to hit.</title>
+<path d="M1095.0,204 L1150.0,218 V284 Q1150.0,306 1095.0,320 Q1040.0,306 1040.0,284 V218 Z" class="shield"/>
+<text x="1095.0" y="262" class="big" text-anchor="middle">14</text>
+<path d="M1073.0,270 H1117.0" class="why"/>
+<text x="1095.0" y="290" class="tiny" text-anchor="middle">Armour class</text>
+</g>
+<g class="tip"><title>Initiative +3: Dexterity +3. Rolled with a d20 as a fight starts.</title>
+<path d="M1198.0,208 H1288.0 L1302.0,222 V294 L1288.0,308 H1198.0 L1184.0,294 V222 Z" class="card"/>
+<text x="1243.0" y="262" class="big" text-anchor="middle">+3</text>
+<path d="M1221.0,270 H1265.0" class="why"/>
+<text x="1243.0" y="290" class="tiny" text-anchor="middle">Initiative</text>
+</g>
+<g class="tip"><title>Speed 30 ft a turn, walking. From High elf.</title>
+<path d="M1346.0,208 H1436.0 L1450.0,222 V294 L1436.0,308 H1346.0 L1332.0,294 V222 Z" class="card"/>
+<text x="1391.0" y="262" class="big" text-anchor="middle">30</text>
+<text x="1423.0" y="262" class="small">ft</text>
+<text x="1391.0" y="290" class="tiny" text-anchor="middle">Speed</text>
+</g>
+<path d="M1038,334 H1448 L1458,344 V512 L1448,522 H1038 L1028,512 V344 Z" class="card"/>
+<g class="tip"><title>Hit points 7 of 7: d6 at level 1, 6, + Constitution +1.</title>
+<rect x="1036" y="344" width="280" height="104" class="hit"/>
+<text x="1048" y="364" class="label">Hit points</text>
+<path d="M1048,373 c0,-6 6,-9 9,-3 c3,-6 9,-3 9,3 c0,6 -9,10 -9,13 c0,-3 -9,-7 -9,-13 Z" class="hp" transform="translate(96,-17)"/>
+<text x="1048" y="418" class="big">7</text>
+<text x="1080" y="418" class="mid quiet" font-size="22">of 7</text>
+<rect x="1048" y="432" width="250" height="8" rx="4" class="barhp"/>
+</g>
+<g class="tip"><title>Temporary hit points: none. Lost first, and they do not add up.</title>
+<rect x="1328" y="376" width="110" height="64" rx="6" class="slotbox"/>
+<text x="1383" y="419" class="mid" text-anchor="middle">0</text>
+<text x="1383" y="364" class="label" text-anchor="middle">Temporary</text>
+</g>
+<path d="M1048,454 H1438" class="hair"/>
+<g class="tip"><title>Hit dice: 1 d6 of 1. Spend on a short rest to heal; half come back on a long rest.</title>
+<rect x="1036" y="460" width="170" height="56" class="hit"/>
+<text x="1048" y="478" class="label">Hit dice</text>
+<text x="1048" y="500" class="value">1d6</text>
+<rect x="1092" y="488" width="13" height="13" rx="2" class="pip"/>
+<text x="1114" y="500" class="small">1 of 1</text>
+</g>
+<g class="tip"><title>Death saves: rolled at 0 hit points. Three saved and Wren is stable; three failed and Wren dies.</title>
+<rect x="1218" y="460" width="230" height="60" class="hit"/>
+<text x="1228" y="478" class="label">Death saves</text>
+<circle cx="1236" cy="495" r="7" class="ok"/>
+<circle cx="1318" cy="495" r="7" class="bad"/>
+<circle cx="1256" cy="495" r="7" class="ok"/>
+<circle cx="1338" cy="495" r="7" class="bad"/>
+<circle cx="1276" cy="495" r="7" class="ok"/>
+<circle cx="1358" cy="495" r="7" class="bad"/>
+<text x="1229" y="516" class="small">saved</text>
+<text x="1311" y="516" class="small">failed</text>
+</g>
+<path d="M1038,536 H1448 L1458,546 V622 L1448,632 H1038 L1028,622 V546 Z" class="card"/>
+<text x="1048" y="564" class="label">This turn</text>
+<text x="1438" y="564" class="small" text-anchor="end">In an Encounter</text>
+<g class="tip"><title>Action: not taken yet. Attack, cast a spell, dash, and more.</title>
+<rect x="1048" y="580" width="98" height="30" class="hit"/>
+<path d="M1056,596 L1064,588 L1072,596 L1064,604 Z" class="pip"/>
+<text x="1080" y="601" class="row">Action</text>
+</g>
+<g class="tip"><title>Bonus action: not taken yet. Only some features and spells use one.</title>
+<rect x="1152" y="580" width="98" height="30" class="hit"/>
+<path d="M1160,596 L1168,588 L1176,596 L1168,604 Z" class="pip"/>
+<text x="1184" y="601" class="row">Bonus</text>
+</g>
+<g class="tip"><title>Reaction: used this round, on Shield. Back as Wren&#x27;s turn starts.</title>
+<rect x="1256" y="580" width="98" height="30" class="hit"/>
+<path d="M1264,596 L1272,588 L1280,596 L1272,604 Z" class="pipused"/>
+<text x="1288" y="601" class="row quiet">Reaction</text>
+</g>
+<g class="tip"><title>Movement: 20 ft left of 30 this turn.</title>
+<rect x="1358" y="580" width="90" height="44" class="hit"/>
+<rect x="1048" y="614" width="390" height="5" rx="2.5" class="bar"/>
+<rect x="1048" y="614" width="260.0" height="5" rx="2.5" class="barmove"/>
+<text x="1438" y="601" class="small" text-anchor="end">20 of 30 ft</text>
+</g>
+<text x="1243.0" y="687" class="h2" text-anchor="middle">ATTACKS AND EQUIPMENT</text>
+<path d="M1042,682 H1118.8" class="rule"/>
+<path d="M1367.2,682 H1444" class="rule"/>
+<path d="M1031,682 L1036,677 L1041,682 L1036,687 Z" class="gem"/>
+<path d="M1445,682 L1450,677 L1455,682 L1450,687 Z" class="gem"/>
+<path d="M1038,706 H1448 L1458,716 V852 L1448,862 H1038 L1028,852 V716 Z" class="card"/>
+<path d="M1038,706 H1448 L1458,716 V738 H1028 V716 Z" class="tablehead"/>
+<text x="1048" y="728" class="label">Attack</text>
+<text x="1216" y="728" class="label" text-anchor="end">Hit</text>
+<text x="1240" y="728" class="label">Damage</text>
+<g class="tip"><title>Compact: attacks one line each, with no descriptions. Press again to open them.</title>
+<rect x="1424" y="711" width="22" height="22" rx="4" class="button"/>
+<path d="M1429,718 H1441 M1429,722 H1441 M1429,726 H1441" class="buttonmark" style="stroke-width:1.3"/>
+<path d="M1427,714 L1443,714 M1427,730 L1443,730" class="buttonmark" style="stroke-width:1;opacity:.5"/>
+</g>
+<clipPath id="attackclip"><rect x="1028" y="739" width="430" height="116"/></clipPath>
+<g clip-path="url(#attackclip)">
+<g class="tip"><title>Dagger: to hit +5, Dexterity +3 (finesse) + trained +2. Damage 1d4 + 3.</title>
+<rect x="1036" y="742" width="400" height="38" class="hit"/>
+<text x="1048" y="760" class="row bold">Dagger</text>
+<text x="1216" y="760" class="value" text-anchor="end">+5</text>
+<path d="M1194,764 H1216" class="why"/>
+<text x="1240" y="760" class="row">1d4+3 piercing</text>
+<text x="1240" y="776" class="small">Finesse, light, thrown 20/60</text>
+</g>
+<path d="M1048,781 H1434" class="dash"/>
+<g class="tip"><title>Fire Bolt: spell attack +5, Intelligence +3 + trained +2. 1d10 fire.</title>
+<rect x="1036" y="780" width="400" height="38" class="hit"/>
+<text x="1048" y="798" class="row bold">Fire Bolt</text>
+<text x="1216" y="798" class="value" text-anchor="end">+5</text>
+<path d="M1194,802 H1216" class="why"/>
+<text x="1240" y="798" class="row">1d10 fire</text>
+<text x="1240" y="814" class="small">Cantrip, 120 ft · High elf</text>
+</g>
+<path d="M1048,819 H1434" class="dash"/>
+<g class="tip"><title>Ray of Frost: spell attack +5. 1d8 cold, and 10 ft less speed until Wren&#x27;s next turn.</title>
+<rect x="1036" y="818" width="400" height="38" class="hit"/>
+<text x="1048" y="836" class="row bold">Ray of Frost</text>
+<text x="1216" y="836" class="value" text-anchor="end">+5</text>
+<path d="M1194,840 H1216" class="why"/>
+<text x="1240" y="836" class="row">1d8 cold</text>
+<text x="1240" y="852" class="small">Cantrip, 60 ft, −10 ft speed</text>
+</g>
+<path d="M1048,857 H1434" class="dash"/>
+</g>
+<path d="M1038,874 H1448 L1458,884 V1020 L1448,1030 H1038 L1028,1020 V884 Z" class="card"/>
+<text x="1048" y="900" class="label">Equipped</text>
+<g class="tip"><title>Purse: 88 gold, kept from the 100 gp for making Wren.</title>
+<rect x="1328" y="880" width="116" height="30" class="hit"/>
+<ellipse cx="1372" cy="898" rx="13" ry="5.5" class="coin"/>
+<ellipse cx="1372" cy="898" rx="9" ry="3.5" class="coinring"/>
+<ellipse cx="1372" cy="894" rx="13" ry="5.5" class="coin"/>
+<ellipse cx="1372" cy="894" rx="9" ry="3.5" class="coinring"/>
+<ellipse cx="1372" cy="890" rx="13" ry="5.5" class="coin"/>
+<ellipse cx="1372" cy="890" rx="9" ry="3.5" class="coinring"/>
+<text x="1414" y="902" class="value" text-anchor="end" font-size="20">88</text>
+<text x="1438" y="902" class="small" text-anchor="end">gp</text>
+</g>
+<g class="tip"><title>Dagger, main hand. 1 lb, 2 gp.</title>
+<rect x="1036" y="918" width="414" height="40" class="hit"/>
+<text x="1048" y="936" class="row bold">Dagger</text>
+<text x="1438" y="936" class="tiny" text-anchor="end">Main hand</text>
+<text x="1048" y="953" class="small">1d4 piercing · finesse, light, thrown</text>
+</g>
+<g class="tip"><title>Leather armour, worn. 10 lb, 10 gp. No disadvantage on Stealth.</title>
+<rect x="1036" y="964" width="414" height="40" class="hit"/>
+<text x="1048" y="982" class="row bold">Leather armour</text>
+<text x="1438" y="982" class="tiny" text-anchor="end">Armour</text>
+<text x="1048" y="999" class="small">Light · armour class 11 + Dexterity</text>
+</g>
+<text x="1674.0" y="185" class="h2" text-anchor="middle">SPELLCASTING</text>
+<path d="M1494,180 H1596.6" class="rule"/>
+<path d="M1751.4,180 H1854" class="rule"/>
+<path d="M1483,180 L1488,175 L1493,180 L1488,185 Z" class="gem"/>
+<path d="M1855,180 L1860,175 L1865,180 L1860,185 Z" class="gem"/>
+<path d="M1490,204 H1858 L1868,214 V494 L1858,504 H1490 L1480,494 V214 Z" class="card"/>
+<g class="tip"><title>Wizards cast with Intelligence.</title>
+<rect x="1500.0" y="222" width="110.66666666666667" height="72" rx="6" class="slotbox"/>
+<text x="1555.3333333333333" y="262" class="mid" text-anchor="middle" font-size="28">INT</text>
+<text x="1555.3333333333333" y="284" class="tiny" text-anchor="middle">Ability</text>
+</g>
+<g class="tip"><title>Spell save DC 13: 8 + Intelligence +3 + proficiency +2.</title>
+<rect x="1618.6666666666667" y="222" width="110.66666666666667" height="72" rx="6" class="slotbox"/>
+<text x="1674.0" y="262" class="mid" text-anchor="middle" font-size="28">13</text>
+<text x="1674.0" y="284" class="tiny" text-anchor="middle">Save DC</text>
+<path d="M1656.0,268 H1692.0" class="why"/>
+</g>
+<g class="tip"><title>Spell attack +5: Intelligence +3 + proficiency +2.</title>
+<rect x="1737.3333333333333" y="222" width="110.66666666666667" height="72" rx="6" class="slotbox"/>
+<text x="1792.6666666666665" y="262" class="mid" text-anchor="middle" font-size="28">+5</text>
+<text x="1792.6666666666665" y="284" class="tiny" text-anchor="middle">Attack</text>
+<path d="M1774.6666666666665,268 H1810.6666666666665" class="why"/>
+</g>
+<text x="1500" y="326" class="label">Slots</text>
+<g class="tip"><title>1st level slots: 2 of 2. Spent to cast; back on a long rest, or one by Arcane Recovery.</title>
+<rect x="1490" y="336" width="368" height="28" class="hit"/>
+<text x="1500" y="356" class="row">1st</text>
+<path d="M1554,351 L1563,342 L1572,351 L1563,360 Z" class="pip"/>
+<path d="M1580,351 L1589,342 L1598,351 L1589,360 Z" class="pip"/>
+<text x="1848" y="356" class="small" text-anchor="end">2 of 2</text>
+</g>
+<g class="tip"><title>2nd level slots: none until wizard level 3.</title>
+<rect x="1490" y="366" width="368" height="28" class="hit"/>
+<text x="1500" y="386" class="row quiet">2nd</text>
+<text x="1554" y="386" class="note">From level 3</text>
+</g>
+<path d="M1500,404 H1848" class="hair"/>
+<text x="1500" y="430" class="label">Ready</text>
+<g class="tip"><title>Prepared 4 of 4: Intelligence +3 + wizard level 1. Changed after a long rest.</title>
+<text x="1848" y="430" class="label" text-anchor="end">Prepared 4 of 4</text>
+</g>
+<g class="tip"><title>Fire Bolt. Cantrip, from High elf: 1d10 fire, 120 ft.</title>
+<rect x="1496" y="438" width="74.60000000000001" height="22" class="hit"/>
+<text x="1500" y="454" class="body">Fire Bolt</text>
+</g>
+<g class="tip"><title>Ray of Frost. Cantrip: 1d8 cold, 60 ft, slows.</title>
+<rect x="1580.6" y="438" width="96.80000000000001" height="22" class="hit"/>
+<text x="1584.6" y="454" class="body">Ray of Frost</text>
+</g>
+<g class="tip"><title>Magic Missile. 1st level: three darts, 1d4+1 force each, never miss.</title>
+<rect x="1687.3999999999999" y="438" width="104.2" height="22" class="hit"/>
+<text x="1691.3999999999999" y="454" class="body">Magic Missile</text>
+</g>
+<g class="tip"><title>Shield. 1st level, reaction: +5 armour class until your next turn.</title>
+<rect x="1496" y="462" width="52.400000000000006" height="22" class="hit"/>
+<text x="1500" y="478" class="body">Shield</text>
+</g>
+<g class="tip"><title>Sleep. 1st level: 5d8 hit points of creatures fall asleep.</title>
+<rect x="1558.4" y="462" width="45.0" height="22" class="hit"/>
+<text x="1562.4" y="478" class="body">Sleep</text>
+</g>
+<g class="tip"><title>Detect Magic. 1st level, ritual: sense magic within 30 ft.</title>
+<rect x="1613.4" y="462" width="96.80000000000001" height="22" class="hit"/>
+<text x="1617.4" y="478" class="body">Detect Magic</text>
+</g>
+<g class="tip"><title>Open Spells: every spell in the spellbook, by level.</title>
+<text x="1848" y="490" class="link" text-anchor="end">All spells ›</text>
+</g>
+<text x="1674.0" y="531" class="h2" text-anchor="middle">FEATURES AND TRAITS</text>
+<path d="M1494,526 H1560.2" class="rule"/>
+<path d="M1787.8,526 H1854" class="rule"/>
+<path d="M1483,526 L1488,521 L1493,526 L1488,531 Z" class="gem"/>
+<path d="M1855,526 L1860,521 L1865,526 L1860,531 Z" class="gem"/>
+<path d="M1490,548 H1858 L1868,558 V1020 L1858,1030 H1490 L1480,1020 V558 Z" class="card"/>
+<g class="tip"><title>Compact: features one line each, with no descriptions. Press again to open them.</title>
+<rect x="1834" y="556" width="22" height="22" rx="4" class="button"/>
+<path d="M1839,563 H1851 M1839,567 H1851 M1839,571 H1851" class="buttonmark" style="stroke-width:1.3"/>
+<path d="M1837,559 L1853,559 M1837,575 L1853,575" class="buttonmark" style="stroke-width:1;opacity:.5"/>
+</g>
+<clipPath id="featclip"><rect x="1480" y="552" width="388" height="474"/></clipPath>
+<g clip-path="url(#featclip)">
+<g class="tip"><title>Arcane Recovery, Wizard 1: once a day, after a short rest, regain slots totalling half your wizard level, rounded up. Unused today.</title>
+<rect x="1488" y="580" width="358" height="50" class="hit"/>
+<text x="1500" y="600" class="row bold">Arcane Recovery</text>
+<text x="1500" y="620" class="note">Regain slots on a short rest.</text>
+<rect x="1781.5" y="584" width="56.5" height="22" rx="11" class="chip class"/>
+<text x="1809.75" y="599.5" class="chiptext class" text-anchor="middle">Class</text>
+<path d="M1755.5,595 L1763.5,587 L1771.5,595 L1763.5,603 Z" class="pip"/>
+</g>
+<path d="M1500,634 H1840" class="dash"/>
+<g class="tip"><title>Spellcasting, Wizard 1: prepare spells from your spellbook after a long rest.</title>
+<rect x="1488" y="636" width="358" height="50" class="hit"/>
+<text x="1500" y="656" class="row bold">Spellcasting</text>
+<text x="1500" y="676" class="note">Cast from a spellbook, with Intelligence.</text>
+<rect x="1781.5" y="640" width="56.5" height="22" rx="11" class="chip class"/>
+<text x="1809.75" y="655.5" class="chiptext class" text-anchor="middle">Class</text>
+</g>
+<path d="M1500,690 H1840" class="dash"/>
+<g class="tip"><title>Fey ancestry, High elf: advantage on saves against being charmed, and magic cannot put you to sleep.</title>
+<rect x="1488" y="692" width="358" height="50" class="hit"/>
+<text x="1500" y="712" class="row bold">Fey ancestry</text>
+<text x="1500" y="732" class="note">Advantage against charm; no magical sleep.</text>
+<rect x="1788.8" y="696" width="49.2" height="22" rx="11" class="chip race"/>
+<text x="1813.4" y="711.5" class="chiptext race" text-anchor="middle">Race</text>
+</g>
+<path d="M1500,746 H1840" class="dash"/>
+<g class="tip"><title>Trance, High elf: meditate four hours in place of eight hours&#x27; sleep.</title>
+<rect x="1488" y="748" width="358" height="50" class="hit"/>
+<text x="1500" y="768" class="row bold">Trance</text>
+<text x="1500" y="788" class="note">Four hours of meditation is a long rest.</text>
+<rect x="1788.8" y="752" width="49.2" height="22" rx="11" class="chip race"/>
+<text x="1813.4" y="767.5" class="chiptext race" text-anchor="middle">Race</text>
+</g>
+<path d="M1500,802 H1840" class="dash"/>
+<g class="tip"><title>Keen senses, High elf: trained in Perception.</title>
+<rect x="1488" y="804" width="358" height="50" class="hit"/>
+<text x="1500" y="824" class="row bold">Keen senses</text>
+<text x="1500" y="844" class="note">Trained in Perception.</text>
+<rect x="1788.8" y="808" width="49.2" height="22" rx="11" class="chip race"/>
+<text x="1813.4" y="823.5" class="chiptext race" text-anchor="middle">Race</text>
+</g>
+<path d="M1500,858 H1840" class="dash"/>
+<g class="tip"><title>Darkvision, High elf: 60 ft.</title>
+<rect x="1488" y="860" width="358" height="50" class="hit"/>
+<text x="1500" y="880" class="row bold">Darkvision</text>
+<text x="1500" y="900" class="note">See in dim light and darkness, 60 ft.</text>
+<rect x="1788.8" y="864" width="49.2" height="22" rx="11" class="chip race"/>
+<text x="1813.4" y="879.5" class="chiptext race" text-anchor="middle">Race</text>
+</g>
+<path d="M1500,914 H1840" class="dash"/>
+<g class="tip"><title>Cantrip, High elf: one wizard cantrip, Fire Bolt, cast with Intelligence.</title>
+<rect x="1488" y="916" width="358" height="50" class="hit"/>
+<text x="1500" y="936" class="row bold">Cantrip</text>
+<text x="1500" y="956" class="note">Fire Bolt, cast with Intelligence.</text>
+<rect x="1788.8" y="920" width="49.2" height="22" rx="11" class="chip race"/>
+<text x="1813.4" y="935.5" class="chiptext race" text-anchor="middle">Race</text>
+</g>
+<path d="M1500,970 H1840" class="dash"/>
+<g class="tip"><title>Researcher, from the Sage&#x27;s description: you know where to find out. The GM applies it.</title>
+<rect x="1488" y="972" width="358" height="50" class="hit"/>
+<text x="1500" y="992" class="row bold">Researcher</text>
+<text x="1500" y="1012" class="note">You know where to find out.</text>
+<rect x="1745.0" y="976" width="93.0" height="22" rx="11" class="chip background"/>
+<text x="1791.5" y="991.5" class="chiptext background" text-anchor="middle">Background</text>
+</g>
+<path d="M1500,1026 H1840" class="dash"/>
+</g>
+<rect x="1854" y="588" width="5" height="430" rx="2.5" class="track"/>
+<rect x="1854" y="588" width="5" height="387.0" rx="2.5" class="thumb"/>
+<path d="M91,1045 L96,1040 L101,1045 L96,1050 Z" class="prof"/>
+<text x="108" y="1050" class="small">Trained</text>
+<path d="M179.3,1045 L184.3,1040 L189.3,1045 L184.3,1050 Z" class="noprof"/>
+<text x="196.3" y="1050" class="small">Not trained</text>
+<path d="M294.20000000000005,1053 H308.20000000000005" class="why"/>
+<text x="312.20000000000005" y="1050" class="small">Ask how it was worked out</text>
+<text x="518.7" y="1050" class="small">Came from</text>
+<rect x="592.7" y="1036" width="41.6" height="18" rx="9" class="chip race"/>
+<text x="613.5" y="1049.5" class="chiptext race" text-anchor="middle" style="font-size:11px">Race</text>
+<rect x="640.3000000000001" y="1036" width="80.0" height="18" rx="9" class="chip background"/>
+<text x="680.3000000000001" y="1049.5" class="chiptext background" text-anchor="middle" style="font-size:11px">Background</text>
+<rect x="726.3000000000001" y="1036" width="48.0" height="18" rx="9" class="chip class"/>
+<text x="750.3000000000001" y="1049.5" class="chiptext class" text-anchor="middle" style="font-size:11px">Class</text>
+<rect x="780.3000000000001" y="1036" width="54.400000000000006" height="18" rx="9" class="chip chosen"/>
+<text x="807.5000000000001" y="1049.5" class="chiptext chosen" text-anchor="middle" style="font-size:11px">Chosen</text>
+<text x="1824" y="1050" class="small" text-anchor="end">Fifth 0.1.0 · Wren Ashdown · Character · a design, not yet drawn by the page</text>
+</svg>

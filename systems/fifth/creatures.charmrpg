@@ -1,0 +1,1806 @@
+# What can hold treasure: a pack of items, and gold, in gold pieces. Every
+# creature, and the party's treasure (see treasure.charmrpg)
+entity_type "holder" {
+  abstract = true
+
+  attribute "GOLD" {
+    type    = number
+    default = 0
+    label   = "Gold"
+  }
+  # What is carried grants, as some magic items work while on one's
+  # person; a magic item's grant holds only while it is worn or held, or
+  # carried where it says so (`while_worn` in magic_items.charmrpg)
+  container "pack" {
+    holds  = item
+    grants = true
+  }
+}
+
+# Creatures: everything which fights, player characters and monsters alike.
+# Six ability scores, each with its modifier, proficiency from level, armour
+# class from what is worn, and the action economy as numbers refilled each
+# turn (Budgets are not a declared form yet; see BACKLOG.md).
+entity_type "creature" {
+  abstract = true
+  extends  = holder
+  # The escape DC of the grapple it holds, from the attack which grappled,
+  # as a stat block gives it; 0 for 8 + Proficiency Bonus + Strength
+  attribute "GRAPPLE_ESCAPE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # The DC of the save Confusion repeats at the end of each of its turns,
+  # kept by the confused layer
+  attribute "CONFUSED_DC" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # and Hideous Laughter's, kept as the spell's save fails
+  attribute "LAUGH_DC" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # and Slow's
+  attribute "SLOW_DC" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # and Blindness/Deafness's, one for each condition it may give
+  attribute "BLIND_SPELL_DC" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "DEAF_SPELL_DC" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # and Bestow Curse's Dodge
+  attribute "CURSE_DC" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # and Ray of Enfeeblement's
+  attribute "ENFEEBLE_DC" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # Flame Blade's, with what its blade is struck with: the dice of its damage,
+  # what is added to them and to the attack
+  attribute "BLADE_DICE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "BLADE_MOD" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "BLADE_ATTACK" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # Heat Metal's: the dice of its damage and its save DC, for the Bonus
+  # Action which burns again
+  attribute "HEAT_DICE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "HEAT_DC" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # Call Lightning's: where its storm cloud hangs, a point above the caster
+  # when it was cast, and the dice and save DC of each bolt
+  attribute "CLOUD_AT" {
+    type    = point
+    default = null
+    hidden  = true
+  }
+  attribute "CALL_DICE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "CALL_DC" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # and Dragon's Breath's: the type, save DC and dice of its breath
+  attribute "BREATH_KIND" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+  attribute "BREATH_DC" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "BREATH_DICE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # and Hold Person's
+  attribute "HOLD_DC" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # and Ensnaring Strike's, with the dice its vines pierce for
+  attribute "ENSNARE_DC" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "ENSNARE_DICE" {
+    type    = number
+    default = 1
+    hidden  = true
+  }
+  # Who gives it orders, as a summon's caster does: its seat takes its
+  # actions, turns and Prompts (see Commanded entities in docs/dsl/maps.md)
+  commanded_by = self.COMMANDER
+  # What it cannot have, from its stat block (see Immunity in docs/dsl/statuses.md)
+  immune_to = self.IMMUNE_CONDITIONS
+  # Whether it can act at all: every action and reaction of it needs this,
+  # but for those which say `unable` (see Who cannot act in docs/dsl/entity-types.md)
+  acts = !incapacitated(self)
+
+  attribute "SIDE" {
+    label   = "Side"
+    type    = string
+    section = "Kind and challenge"
+    default = "party"
+    hidden  = true
+  }
+  attribute "COMMANDER" {
+    type    = creature
+    default = null
+    hidden  = true
+  }
+  # A wizard's or warlock's familiar (see spell_summons.charmrpg)
+  attribute "FAMILIAR" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  # What kind of creature: "undead", "humanoid" and so on
+  attribute "KIND" {
+    type    = set(string)
+    values  = ["aberration", "beast", "celestial", "construct", "dragon", "elemental", "fey", "fiend", "giant", "humanoid", "monstrosity", "ooze", "plant", "undead"]
+    section = "Kind and challenge"
+    default = ["humanoid"]
+    label   = "Kind"
+  }
+  attribute "LEVEL" {
+    type    = number
+    section = "Kind and challenge"
+    default = 1
+    label   = "Level"
+    short   = "Character level, or for a monster, what sets its proficiency."
+  }
+
+  # Each ability score as given when the character was made, or as a
+  # monster has it. The score itself, below, adds what the background
+  # raises it by, so it is on the sheet as soon as that is chosen, and
+  # nothing changes on finishing
+  attribute "STR_BASE" {
+    type    = number
+    section = "Abilities"
+    default = 10
+    label   = "Base Strength"
+    short   = "Melee attacks, Athletics, carrying."
+  }
+  attribute "DEX_BASE" {
+    type    = number
+    section = "Abilities"
+    default = 10
+    label   = "Base Dexterity"
+    short   = "Armour class, finesse and ranged attacks, Stealth."
+  }
+  attribute "CON_BASE" {
+    type    = number
+    section = "Abilities"
+    default = 10
+    label   = "Base Constitution"
+    short   = "Hit points, and holding concentration."
+  }
+  attribute "INT_BASE" {
+    type    = number
+    section = "Abilities"
+    default = 10
+    label   = "Base Intelligence"
+    short   = "A wizard's spells, Arcana, Investigation."
+  }
+  attribute "WIS_BASE" {
+    type    = number
+    section = "Abilities"
+    default = 10
+    label   = "Base Wisdom"
+    short   = "A cleric's spells, Perception, Insight."
+  }
+  attribute "CHA_BASE" {
+    type    = number
+    section = "Abilities"
+    default = 10
+    label   = "Base Charisma"
+    short   = "Persuasion, Deception, presence."
+  }
+
+  # What a background raises each score by: 2 and 1, or 1 to three, among
+  # its three (see backgrounds.charmrpg)
+  attribute "STR_BG" {
+    type    = number
+    default = 0
+    label   = "Strength increase"
+    short   = "What your background adds to Strength."
+  }
+  attribute "DEX_BG" {
+    type    = number
+    default = 0
+    label   = "Dexterity increase"
+    short   = "What your background adds to Dexterity."
+  }
+  attribute "CON_BG" {
+    type    = number
+    default = 0
+    label   = "Constitution increase"
+    short   = "What your background adds to Constitution."
+  }
+  attribute "INT_BG" {
+    type    = number
+    default = 0
+    label   = "Intelligence increase"
+    short   = "What your background adds to Intelligence."
+  }
+  attribute "WIS_BG" {
+    type    = number
+    default = 0
+    label   = "Wisdom increase"
+    short   = "What your background adds to Wisdom."
+  }
+  attribute "CHA_BG" {
+    type    = number
+    default = 0
+    label   = "Charisma increase"
+    short   = "What your background adds to Charisma."
+  }
+
+  derived "STR" {
+    label = "Strength"
+    short = "Melee attacks, Athletics, carrying."
+    value = self.STR_BASE + self.STR_BG + feat_bonus(self, "STR") + capstone_bonus(self, "STR", self.STR_BASE + self.STR_BG + feat_bonus(self, "STR")) - self.STR_LOST
+  }
+  # Strength drained, as a shadow's Draining Swipe takes it, until the GM
+  # gives it back
+  attribute "STR_LOST" {
+    type    = number
+    default = 0
+    label   = "Strength drained"
+  }
+  derived "STR_MOD" {
+    label = "Strength modifier"
+    value = floor((self.STR - 10) / 2)
+  }
+  derived "DEX" {
+    label = "Dexterity"
+    short = "Armour class, finesse and ranged attacks, Stealth."
+    value = self.DEX_BASE + self.DEX_BG + feat_bonus(self, "DEX") + capstone_bonus(self, "DEX", self.DEX_BASE + self.DEX_BG + feat_bonus(self, "DEX"))
+  }
+  derived "DEX_MOD" {
+    label = "Dexterity modifier"
+    value = floor((self.DEX - 10) / 2)
+  }
+  derived "CON" {
+    label = "Constitution"
+    short = "Hit points, and holding concentration."
+    value = self.CON_BASE + self.CON_BG + feat_bonus(self, "CON") + capstone_bonus(self, "CON", self.CON_BASE + self.CON_BG + feat_bonus(self, "CON"))
+  }
+  derived "CON_MOD" {
+    label = "Constitution modifier"
+    value = floor((self.CON - 10) / 2)
+  }
+  derived "INT" {
+    label = "Intelligence"
+    short = "A wizard's spells, Arcana, Investigation."
+    value = self.INT_BASE + self.INT_BG + feat_bonus(self, "INT")
+  }
+  derived "INT_MOD" {
+    label = "Intelligence modifier"
+    value = floor((self.INT - 10) / 2)
+  }
+  derived "WIS" {
+    label = "Wisdom"
+    short = "A cleric's spells, Perception, Insight."
+    value = self.WIS_BASE + self.WIS_BG + feat_bonus(self, "WIS") + capstone_bonus(self, "WIS", self.WIS_BASE + self.WIS_BG + feat_bonus(self, "WIS"))
+  }
+  derived "WIS_MOD" {
+    label = "Wisdom modifier"
+    value = floor((self.WIS - 10) / 2)
+  }
+  derived "CHA" {
+    label = "Charisma"
+    short = "Persuasion, Deception, presence."
+    value = self.CHA_BASE + self.CHA_BG + feat_bonus(self, "CHA")
+  }
+  derived "CHA_MOD" {
+    label = "Charisma modifier"
+    value = floor((self.CHA - 10) / 2)
+  }
+  # The six saving throws, each its own value (SRD 5.2.1, Saving Throws):
+  # the ability's modifier, and the proficiency bonus if proficient. A
+  # status can give a bonus to one, as a Cloak of Protection's does; what
+  # counts only for a moment, as Aura of Protection, is added to the roll
+  derived "STR_SAVE" {
+    label = "Strength saving throw"
+    value = self.STR_MOD + (save_proficient(self, "STR") ? self.PROF : 0)
+  }
+  derived "DEX_SAVE" {
+    label = "Dexterity saving throw"
+    value = self.DEX_MOD + (save_proficient(self, "DEX") ? self.PROF : 0)
+  }
+  derived "CON_SAVE" {
+    label = "Constitution saving throw"
+    value = self.CON_MOD + (save_proficient(self, "CON") ? self.PROF : 0)
+  }
+  derived "INT_SAVE" {
+    label = "Intelligence saving throw"
+    value = self.INT_MOD + (save_proficient(self, "INT") ? self.PROF : 0)
+  }
+  derived "WIS_SAVE" {
+    label = "Wisdom saving throw"
+    value = self.WIS_MOD + (save_proficient(self, "WIS") ? self.PROF : 0)
+  }
+  derived "CHA_SAVE" {
+    label = "Charisma saving throw"
+    value = self.CHA_MOD + (save_proficient(self, "CHA") ? self.PROF : 0)
+  }
+
+  # A monster's traits, by their names in its stat block (see
+  # monster_traits.charmrpg), and the hit points Regeneration gives back
+  attribute "TRAITS" {
+    type    = set(string)
+    section = "Traits"
+    default = []
+    label   = "Traits"
+  }
+  attribute "REGENERATION" {
+    label   = "Regeneration"
+    type    = number
+    section = "Defences"
+    default = 0
+    hidden  = true
+  }
+  # Legendary Resistance: how many failed saves a day it can turn into
+  # successes (the lair's one more is the GM's), and how many it has
+  attribute "LEGENDARY_RESISTANCE" {
+    label   = "Legendary Resistance"
+    type    = number
+    section = "Defences"
+    default = 0
+    hidden  = true
+  }
+  attribute "LEGENDARY_RESISTED" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # Fire Aura: how far, and its damage, at the end of the monster's turn;
+  # Death Burst: its save, DC, size and damage as it dies
+  attribute "AURA_SIZE" {
+    label   = "Aura reach"
+    type    = number
+    section = "Traits"
+    default = 0
+    hidden  = true
+  }
+  attribute "AURA_DICE" {
+    label   = "Aura damage dice"
+    type    = string
+    section = "Traits"
+    default = ""
+    hidden  = true
+  }
+  attribute "AURA_TYPE" {
+    label   = "Aura damage type"
+    type    = string
+    section = "Traits"
+    default = ""
+    hidden  = true
+  }
+  attribute "BURST_SAVE" {
+    label   = "Death Burst save"
+    type    = string
+    section = "Actions"
+    default = ""
+    hidden  = true
+  }
+  attribute "BURST_DC" {
+    label   = "Death Burst DC"
+    type    = number
+    section = "Actions"
+    default = 0
+    hidden  = true
+  }
+  attribute "BURST_SIZE" {
+    label   = "Death Burst reach"
+    type    = number
+    section = "Actions"
+    default = 0
+    hidden  = true
+  }
+  attribute "BURST_DICE" {
+    label   = "Death Burst damage dice"
+    type    = string
+    section = "Actions"
+    default = ""
+    hidden  = true
+  }
+  attribute "BURST_TYPE" {
+    label   = "Death Burst damage type"
+    type    = string
+    section = "Actions"
+    default = ""
+    hidden  = true
+  }
+
+  # A level in each class, 0 for none: a monster has none (see classes.charmrpg)
+  # Attacks left of an Attack action with Extra Attack, or of a monster's
+  # Multiattack, and whether the Attack action has been taken this turn
+  attribute "ATTACKS_LEFT" {
+    type    = number
+    default = 0
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
+  # Whether a gust of wind was cast this turn, which may not be turned until
+  # a later one (see Gust of Wind in spell_hazards.charmrpg)
+  attribute "GUST_FRESH" {
+    type    = number
+    default = 0
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
+  # A run, for a charge (see `charged`): where this turn's walking began,
+  # and how far it has gone, again each turn, and after an attack
+  attribute "RUN_FROM" {
+    type    = point
+    default = null
+    hidden  = true
+  }
+  attribute "RUN_FEET" {
+    type    = number
+    default = 0
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
+  attribute "ATTACKING" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
+  # Haste's one attack was made this turn, the Attack action too, which a
+  # Light weapon's extra attack may follow (see off_hand_attack)
+  attribute "HASTE_ATTACKED" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
+  # The actions its turn has given it: one, and one more for Action Surge,
+  # so a slowed creature which has taken one has no Bonus Action (see
+  # slowed_spent_action)
+  attribute "ACTIONS_GIVEN" {
+    type    = number
+    default = 1
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
+  # Whether a slowed creature took its Bonus Action before an action, so an
+  # action Action Surge gives is as lost as the one it had (see
+  # slowed_spent_bonus_action)
+  attribute "SLOW_BONUS_FIRST" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
+  # Weapons equipped or unequipped as part of an Attack action's attacks,
+  # one to each attack (see weapon_swap_free in doors.charmrpg)
+  attribute "WEAPON_SWAPS" {
+    type    = number
+    default = 0
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
+
+  # Rages spent since a long rest (see barbarian.charmrpg), and a monk's Focus
+  # Points, a paladin's Lay On Hands and a bard's Bardic Inspiration spent
+  # (see class_features.charmrpg)
+  attribute "RAGES_USED" {
+    type    = number
+    default = 0
+    hidden  = true
+    refill {
+      recovery = [short_rest]
+      by       = 1
+    }
+  }
+  # Wild Shape: uses spent, and the beast taken, by key in table.monsters
+  attribute "WILD_SHAPE_USED" {
+    type    = number
+    default = 0
+    hidden  = true
+    refill {
+      recovery = [short_rest]
+      by       = 1
+    }
+  }
+  attribute "WILD_FORM" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+  attribute "FOCUS_USED" {
+    type    = number
+    default = 0
+    hidden  = true
+    refill {
+      recovery = [short_rest, long_rest]
+    }
+  }
+  attribute "LAY_ON_HANDS_USED" {
+    type    = number
+    default = 0
+    hidden  = true
+    refill {
+      recovery = [long_rest]
+    }
+  }
+  # Relentless Rage's DC, which rises with each use; Stunning Strike used
+  # this turn; Innate Sorcery, Sorcery Points and Indomitable spent
+  attribute "RELENTLESS_DC" {
+    type    = number
+    default = 10
+    hidden  = true
+    refill {
+      recovery = [short_rest, long_rest]
+    }
+  }
+  attribute "STUNNING_USED" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
+  attribute "INNATE_USED" {
+    type    = number
+    default = 0
+    hidden  = true
+    refill {
+      recovery = [long_rest]
+    }
+  }
+  attribute "SORCERY_SPENT" {
+    type    = number
+    default = 0
+    hidden  = true
+    refill {
+      recovery = [long_rest]
+    }
+  }
+  # Stroke of Luck and Tireless spent, and whether Sorcerous Restoration
+  # has been used since a long rest
+  # Damage taken less, from Deflect Attacks, for the attack it was rolled
+  # against
+  attribute "DEFLECT_BY" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # Stone's Endurance's amount, taken off the next damage of any kind
+  attribute "ENDURE_BY" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # Persistent Rage used since a long rest
+  attribute "PERSISTENT_USED" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      recovery = [long_rest]
+    }
+  }
+  # Uncanny Metabolism, Magical Cunning and Paladin's Smite used since a
+  # long rest, and Favored Enemy's casts without a slot
+  attribute "METABOLISM_USED" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      recovery = [long_rest]
+    }
+  }
+  attribute "CUNNING_USED" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      recovery = [long_rest]
+    }
+  }
+  # The save a creature must make before it attacks one this creature
+  # warded with Sanctuary (see the status in spells.charmrpg)
+  attribute "SANCTUARY_DC" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "SMITE_USED" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      recovery = [long_rest]
+    }
+  }
+  attribute "FAVORED_USED" {
+    type    = number
+    default = 0
+    hidden  = true
+    refill {
+      recovery = [long_rest]
+    }
+  }
+  # Elemental Affinity: the casting it was last added to, by its origin's
+  # id, as it is added to one damage roll of a casting
+  attribute "AFFINITY_CAST" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # Once a turn: Colossus Slayer, Divine or Primal Strike, Frenzy, and Wild
+  # Resurgence's slot for a Wild Shape
+  attribute "COLOSSUS_USED" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
+  attribute "STRIKE_USED" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
+  attribute "FRENZY_USED" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
+  attribute "RESURGED" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
+  # Once a long rest: Wild Resurgence's slot, and Wholeness of Body's uses
+  attribute "RESURGENCE_USED" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      recovery = [long_rest]
+    }
+  }
+  attribute "WHOLENESS_USED" {
+    type    = number
+    default = 0
+    hidden  = true
+    refill {
+      recovery = [long_rest]
+    }
+  }
+  # The Cunning Strike chosen for the next Sneak Attack, or ""
+  attribute "CUNNING_STRIKE" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+  attribute "LUCK_USED" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      recovery = [short_rest, long_rest]
+    }
+  }
+  attribute "TIRELESS_USED" {
+    type    = number
+    default = 0
+    hidden  = true
+    refill {
+      recovery = [long_rest]
+    }
+  }
+  attribute "RESTORED" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      recovery = [long_rest]
+    }
+  }
+  attribute "INDOMITABLE_USED" {
+    type    = number
+    default = 0
+    hidden  = true
+    refill {
+      recovery = [long_rest]
+    }
+  }
+  attribute "BARDIC_USED" {
+    type    = number
+    default = 0
+    hidden  = true
+    refill {
+      recovery = [long_rest]
+    }
+  }
+  # The die of Bardic Inspiration a creature has been given, by its sides,
+  # or 0
+  attribute "BARDIC_DIE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "FIGHTER_LEVEL" {
+    type    = number
+    default = 0
+    label   = "Fighter"
+  }
+  attribute "ROGUE_LEVEL" {
+    type    = number
+    default = 0
+    label   = "Rogue"
+  }
+  attribute "WIZARD_LEVEL" {
+    type    = number
+    default = 0
+    label   = "Wizard"
+  }
+  attribute "CLERIC_LEVEL" {
+    type    = number
+    default = 0
+    label   = "Cleric"
+  }
+  attribute "BARBARIAN_LEVEL" {
+    type    = number
+    default = 0
+    label   = "Barbarian"
+  }
+  attribute "BARD_LEVEL" {
+    type    = number
+    default = 0
+    label   = "Bard"
+  }
+  attribute "DRUID_LEVEL" {
+    type    = number
+    default = 0
+    label   = "Druid"
+  }
+  attribute "MONK_LEVEL" {
+    type    = number
+    default = 0
+    label   = "Monk"
+  }
+  attribute "PALADIN_LEVEL" {
+    type    = number
+    default = 0
+    label   = "Paladin"
+  }
+  attribute "RANGER_LEVEL" {
+    type    = number
+    default = 0
+    label   = "Ranger"
+  }
+  attribute "SORCERER_LEVEL" {
+    type    = number
+    default = 0
+    label   = "Sorcerer"
+  }
+  attribute "WARLOCK_LEVEL" {
+    type    = number
+    default = 0
+    label   = "Warlock"
+  }
+
+  derived "PROF" {
+    label = "Proficiency bonus"
+    # A character's from SRD 5.2.1's table by level; a monster's LEVEL is
+    # set to give the bonus its challenge rating does, up to +9
+    value = is_a(self, entity_type.character) ? lookup(table.levels, self.LEVEL).PROF : 2 + floor((max(self.LEVEL, 1) - 1) / 4)
+  }
+
+  # Held between 0 and its maximum, whatever changes it (see An
+  # attribute's `max` and `min` in DSL.md)
+  attribute "HP" {
+    type    = number
+    section = "Defences"
+    default = 10
+    label   = "Hit points"
+    logged  = self.SIDE == "party"
+    max     = self.HP_MAX - self.HP_LOST
+    min     = 0
+  }
+  attribute "HP_MAX" {
+    type    = number
+    section = "Defences"
+    default = 10
+    label   = "Hit point maximum"
+  }
+  # What its Hit Point maximum has lost, as a specter's Life Drain takes it,
+  # back on a Long Rest unless a curse keeps it (see `keeps_loss`)
+  attribute "HP_LOST" {
+    type    = number
+    section = "Defences"
+    default = 0
+    label   = "Hit point maximum lost"
+    logged  = self.SIDE == "party"
+  }
+  attribute "TEMP_HP" {
+    type    = number
+    default = 0
+    label   = "Temporary hit points"
+    logged  = self.SIDE == "party"
+    refill {
+      recovery = [long_rest]
+    }
+  }
+
+  # A monster's own armour, e.g. 15 for natural armour and a shield. 0 means
+  # worked out from what it wears
+  attribute "NATURAL_AC" {
+    label   = "Natural armour"
+    type    = number
+    section = "Defences"
+    default = 0
+    hidden  = true
+  }
+  derived "AC" {
+    label = "Armour class"
+    short = "What an attack must reach to hit."
+    value = ((self.NATURAL_AC > 0 ? self.NATURAL_AC : (
+        self.armour == null ? 10 + self.DEX_MOD + unarmored_bonus(self) : self.armour.BASE_AC + magic_bonus(self.armour, self) - self.armour.WORN + (self.armour.MAX_DEX > 0 ? min(self.DEX_MOD, self.armour.MAX_DEX) : 0)))
+      + (self.shield != null ? 2 + magic_bonus(self.shield, self) : 0)
+      + (self.armour != null && has_feature(self, definition.defense_style) ? 1 : 0))
+  }
+
+  # Speed is the species', or its lineage's if that changes it, so it is
+  # on the sheet as soon as they are chosen. Anything with no species, such
+  # as a monster, has its own. Heavy armour too heavy for its wearer's
+  # Strength costs 10 feet
+  attribute "SPEED_BASE" {
+    type    = number
+    section = "Movement and senses"
+    default = 30
+    label   = "Speed with no species"
+  }
+  derived "SPEED" {
+    label = "Speed"
+    value = natural_speed(self)
+  }
+
+  # Speeds other than walking (SRD 5.2.1, Speed; see flying.charmrpg): a Fly
+  # Speed and a Climb Speed a creature has of itself, a monster's from its
+  # stat block, and 1 if it can hover. Spells and traits give more by
+  # changing these; each speed then follows its Speed as the SRD says
+  attribute "FLY_BASE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "CLIMB_BASE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # 1 where the speed is equal to its Speed, as a spell or a trait says, so
+  # it follows it
+  attribute "FLY_AS_SPEED" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "CLIMB_AS_SPEED" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "HOVER" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # How far it is above the ground, in feet: a flyer's, or a climber's up
+  # a wall (see the token's `height`)
+  attribute "HEIGHT" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  derived "FLY_SPEED" {
+    label = "Fly Speed"
+    value = max(special_speed(self, self.FLY_BASE), self.FLY_AS_SPEED > 0 ? self.SPEED : 0)
+  }
+  derived "CLIMB_SPEED" {
+    label = "Climb Speed"
+    value = max(special_speed(self, self.CLIMB_BASE), self.CLIMB_AS_SPEED > 0 ? self.SPEED : 0)
+  }
+  # The most it can go in a turn, by any of its speeds: what its movement
+  # is refilled to, and what a speed is counted against
+  derived "TOP_SPEED" {
+    value = max(self.SPEED, self.FLY_SPEED, self.CLIMB_SPEED)
+  }
+  # Jumping (SRD 5.2.1): a long jump of its Strength score in feet, and a
+  # high jump of 3 + its Strength modifier, each with a 10-foot run-up;
+  # half as far from standing
+  derived "LONG_JUMP" {
+    label = "Long jump (feet)"
+    value = self.STR
+  }
+  derived "HIGH_JUMP" {
+    label = "High jump (feet)"
+    value = max(0, 3 + self.STR_MOD)
+  }
+
+  # Its size: the one chosen, or the species', or a monster's own
+  attribute "SIZE_BASE" {
+    type    = enum
+    section = "Kind and challenge"
+    values  = ["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"]
+    default = "Medium"
+    label   = "Size with no species"
+  }
+  derived "SIZE" {
+    label = "Size"
+    value = (self.size != null ? self.size.name : (self.species == null ? self.SIZE_BASE : (
+        contains(self.species.SIZES, "Medium") ? "Medium" : "Small")))
+  }
+  # A hidden creature's Stealth total, which a search must reach to find it
+  attribute "HIDE_DC" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+
+  # The action economy, refilled as each turn starts (see combat.charmrpg)
+  attribute "ACTIONS" {
+    type    = number
+    default = 1
+    label   = "Actions"
+    refill {
+      on = [each_turn]
+    }
+  }
+  # Haste's extra action, one each turn it lasts, for the Attack action (one
+  # attack only), Dash, Disengage, Hide or Utilize alone: those actions say
+  # `instead "hasted"` to pay from it when no action is left (see Costs in
+  # DSL.md, and the status `hasted`). Each creature has one a turn, and only a
+  # hasted one can pay for it (`hasted_cost`), so a Haste begun by the GM's
+  # edit, which runs nothing, gives it at once
+  attribute "HASTED_ACTION" {
+    type    = number
+    default = 1
+    label   = "Hasted action"
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
+  # A spell cast with a slot is one a turn, whichever action casts it (SRD
+  # 5.2.1, Casting Spells: One Spell with a Spell Slot per Turn). A reaction's
+  # spell on another's turn is a turn of its own, held by the one Reaction
+  attribute "SLOT_SPELL_LEFT" {
+    type    = number
+    default = 1
+    label   = "Spells with a slot left this turn"
+    hidden  = true
+    # What a cost of it says when it cannot be paid (see Costs in docs/dsl/abilities.md)
+    unpaid = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+    refill {
+      on = [each_turn]
+    }
+  }
+  attribute "BONUS_ACTIONS" {
+    type    = number
+    default = 1
+    label   = "Bonus actions"
+    refill {
+      on = [each_turn]
+    }
+  }
+  attribute "REACTIONS" {
+    type    = number
+    default = 1
+    label   = "Reactions"
+    refill {
+      on = [each_turn]
+    }
+  }
+  # One object interaction free each turn, when time is short (SRD 5.2.1,
+  # Time-Limited Object Interactions): another takes the Utilize action
+  # (see object_interaction in doors.charmrpg)
+  attribute "INTERACTIONS" {
+    type    = number
+    default = 1
+    label   = "Free object interactions"
+    refill {
+      on = [each_turn]
+    }
+  }
+  attribute "MOVE_LEFT" {
+    type    = number
+    default = 30
+    label   = "Movement left"
+    refill {
+      on = [each_turn]
+      to = self.TOP_SPEED
+    }
+  }
+
+  # Proficiencies, by name: saves as "STR" and so on, skills as "Stealth"
+  attribute "SAVES" {
+    type    = set(string)
+    values  = ["STR", "DEX", "CON", "INT", "WIS", "CHA"]
+    section = "Defences"
+    default = []
+    label   = "Saving throws"
+  }
+  attribute "SKILLS" {
+    type    = set(string)
+    values  = ["Acrobatics", "Animal Handling", "Arcana", "Athletics", "Deception", "History", "Insight", "Intimidation", "Investigation", "Medicine", "Nature", "Perception", "Performance", "Persuasion", "Religion", "Sleight of Hand", "Stealth", "Survival"]
+    section = "Skills"
+    default = []
+    label   = "Skills"
+  }
+  attribute "EXPERTISE" {
+    type    = set(string)
+    values  = ["Acrobatics", "Animal Handling", "Arcana", "Athletics", "Deception", "History", "Insight", "Intimidation", "Investigation", "Medicine", "Nature", "Perception", "Performance", "Persuasion", "Religion", "Sleight of Hand", "Stealth", "Survival"]
+    section = "Skills"
+    default = []
+    label   = "Expertise"
+  }
+
+  # Damage types, by name, e.g. "fire". Resistances are its own, its
+  # species' and its lineage's
+  attribute "RESIST_BASE" {
+    type    = set(string)
+    values  = ["acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"]
+    section = "Defences"
+    default = []
+    label   = "Own resistances"
+  }
+  # From each source it has any from, each type once ("Multiple instances of
+  # Resistance ... count as only one instance", SRD 5.2.1, No Stacking): its
+  # own, Rage's, its species', lineage's and choices', what it wears, a
+  # half-dragon's, a potion's, a spell's, and Warding Bond's, to all damage
+  derived "RESIST" {
+    label = "Resistances"
+    value = union(concat(
+        self.RESIST_BASE,
+        has_status(self, status.raging) ? ["bludgeoning", "piercing", "slashing"] : [],
+        self.species.RESIST,
+        self.lineage.RESIST,
+        [for o in self.choices : o.AFFINITY if o.AFFINITY != ""],
+        item_resists(self),
+        filter([draconic_origin(self)], each != ""),
+        self.POTION_RESIST,
+        self.SPELL_RESIST,
+        has_status(self, status.bonded) ? ["acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"] : []
+        ), [])
+  }
+  # The damage type Protection from Energy gives Resistance to, while it
+  # lasts (see energy_warded in spells.charmrpg)
+  attribute "SPELL_RESIST" {
+    type    = set(string)
+    values  = ["acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"]
+    default = []
+    hidden  = true
+  }
+  # The illusory duplicates Mirror Image has left it, up to three
+  attribute "IMAGES" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # The Game Time a creature died at, for Revivify's minute
+  attribute "DIED_AT" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # The damage type a Potion of Resistance gives Resistance to, while it
+  # lasts (see resistant in magic_items.charmrpg)
+  attribute "POTION_RESIST" {
+    type    = set(string)
+    values  = ["acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"]
+    default = []
+    hidden  = true
+  }
+  # Its own Immunities, to damage types and to conditions, e.g.
+  # [status.poisoned], with what it wears
+  attribute "IMMUNE_BASE" {
+    type    = set(string)
+    values  = ["acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"]
+    section = "Defences"
+    default = []
+    label   = "Own immunities"
+  }
+  derived "IMMUNE" {
+    label = "Immunities"
+    value = concat(self.IMMUNE_BASE, without(item_immunities(self), self.IMMUNE_BASE))
+  }
+  attribute "IMMUNE_CONDITIONS_BASE" {
+    type    = set(status)
+    section = "Defences"
+    default = []
+    label   = "Own condition immunities"
+  }
+  derived "IMMUNE_CONDITIONS" {
+    label = "Condition immunities"
+    value = concat(self.IMMUNE_CONDITIONS_BASE,
+      without(item_condition_immunities(self), self.IMMUNE_CONDITIONS_BASE))
+  }
+  attribute "VULNERABLE" {
+    type    = set(string)
+    values  = ["acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"]
+    section = "Defences"
+    default = []
+    label   = "Vulnerabilities"
+  }
+
+  # The furthest of its own darkvision, its species' and its lineage's
+  attribute "DARKVISION_BASE" {
+    type    = number
+    section = "Movement and senses"
+    default = 0
+    label   = "Own darkvision"
+  }
+  derived "DARKVISION" {
+    label = "Darkvision"
+    value = max(max(self.DARKVISION_BASE, default(self.species.DARKVISION, 0)), default(self.lineage.DARKVISION, 0))
+  }
+
+  # The d6s Searing Smite's burning deals, by the slot it was cast with
+  attribute "SEAR_DICE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # Once a turn, for Sneak Attack and Savage Attacker
+  attribute "SNEAK_USED" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
+  attribute "SAVAGE_USED" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
+  # Spirit Guardians as last cast: its dice, by the slot, and its DC
+  attribute "SPIRIT_DICE" {
+    type    = number
+    default = 3
+    hidden  = true
+  }
+  attribute "SPIRIT_DC" {
+    type    = number
+    default = 10
+    hidden  = true
+  }
+  # How many prepared spells the rules let a character change now: set by a
+  # Long Rest, and ended by a fight (see rest_changes)
+  # The land a Circle of the Land druid has chosen after a Long Rest, which
+  # gives the circle's spells in place of the one first chosen, in the `land`
+  # slot (see choose_land and land_of), and whether a Long Rest lets them
+  # choose again
+  attribute "LAND" {
+    type    = string
+    default = ""
+    label   = "Land"
+    hidden  = true
+  }
+  attribute "LAND_CHANGES" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "SPELL_CHANGES" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # Whether a Long Rest lets a wizard replace one of their wizard cantrips,
+  # and a high elf their lineage's, once each; a fight ends the chance, as it
+  # does for prepared spells (see replace_wizard_cantrip)
+  attribute "WIZARD_CANTRIP_CHANGE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "LINEAGE_CANTRIP_CHANGE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # Whether a high elf has replaced the cantrip their lineage gave: it is
+  # then not given any more, and what they chose in its place is theirs
+  attribute "LINEAGE_CANTRIP_REPLACED" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  # Whether its caster was evil, which makes its damage necrotic
+  attribute "SPIRIT_EVIL" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+
+  # The lowest natural roll which is a critical hit: a Champion's 19, then
+  # 18 (see progressions.charmrpg)
+  derived "CRIT_ON" {
+    hidden = true
+    value  = has_feature(self, definition.superior_critical) ? 18 : (has_feature(self, definition.improved_critical) ? 19 : 20)
+  }
+
+  # Options chosen of features which offer a choice (see
+  # subclass_features.charmrpg)
+  container "choices" {
+    holds  = feature_option
+    record = true
+  }
+  # The land a Circle of the Land druid chose as they took the circle (see
+  # land_of)
+  slot "land" {
+    holds  = land_type
+    record = true
+  }
+  # A two-handed weapon fills the off hand as well, and a shield (below)
+  # does, so the sheet and a move refuse a second thing there at once. The
+  # off hand reads as holding it, so read it by `off_weapon`, not
+  # `off_hand` (see Filling several slots in docs/dsl/containers.md). A
+  # Versatile weapon held in two hands is a choice, not a size, and is not
+  # a span (see two_handed_grip); a held focus may be in either hand, and
+  # is not either (see hands_used)
+  slot "main_hand" {
+    holds = weapon
+    spans = default(each.TWO_HANDED, false) ? ["off_hand"] : []
+  }
+  # A shield has a slot of its own, as the checker does not follow `is_a`
+  # in an action's `when`; it fills this one by `spans`,
+  # and a shield cannot be put in it
+  slot "off_hand" {
+    holds = weapon
+  }
+  slot "shield" {
+    holds = shield
+    spans = ["off_hand"]
+  }
+  slot "armour" {
+    holds = armour
+  }
+  # What is worn, one of each kind (SRD 5.2.1, Multiple Items of the Same
+  # Kind: "one pair of footwear, one pair of gloves or gauntlets, one pair
+  # of bracers, one suit of armor, one item of headwear, or one cloak"),
+  # rings on fingers, as many as there are, and whatever else is worn, an
+  # amulet, a belt or a robe, of which any number may be. A magic item's
+  # WORN_ON says which (see Put on in magic_items.charmrpg)
+  slot "cloak" {
+    holds = wondrous
+  }
+  slot "boots" {
+    holds = wondrous
+  }
+  slot "gloves" {
+    holds = wondrous
+  }
+  slot "bracers" {
+    holds = wondrous
+  }
+  slot "headwear" {
+    holds = wondrous
+  }
+  container "rings" {
+    holds  = wondrous
+    grants = true
+  }
+  container "worn" {
+    holds  = wondrous
+    grants = true
+  }
+  # A magic item held, as a wand, a staff or a rod is: "A weapon must be
+  # held" too, so a magic weapon which is not one of Fifth's weapons is
+  # held here
+  slot "focus" {
+    holds = wondrous
+  }
+  # Each holder from here to `expert`, and `choices`, `languages` and
+  # `tools`, is a `record`: what a character was made by, not what it
+  # carries, which the GM's Give an item lists after the gear, still given
+  # Monsters leave these empty. A character's origin: its species, with
+  # the lineage, size and spellcasting ability it chose, and its
+  # background, with its origin feat, the kit or gold it gives, and a
+  # human's second origin feat (see species.charmrpg and backgrounds.charmrpg)
+  slot "species" {
+    holds  = species
+    record = true
+  }
+  slot "lineage" {
+    holds  = lineage
+    record = true
+  }
+  slot "origin_casting" {
+    label  = "Origin spellcasting"
+    holds  = casting_ability
+    record = true
+  }
+  slot "size" {
+    holds  = size
+    record = true
+  }
+  slot "background" {
+    holds  = background
+    record = true
+  }
+  slot "alignment" {
+    holds  = alignment
+    record = true
+  }
+  slot "origin_feat" {
+    holds  = origin_feat
+    record = true
+  }
+  slot "versatile_feat" {
+    holds  = origin_feat
+    record = true
+  }
+  # General feats, taken as it gains levels, each granting its feat (see
+  # feats.charmrpg)
+  container "feats" {
+    holds  = general_feat
+    grants = true
+    record = true
+  }
+  slot "class_kit" {
+    holds  = class_kit
+    record = true
+  }
+  slot "kit_choice" {
+    holds  = kit_choice
+    record = true
+  }
+  # How its ability scores were given, chosen as it is made (see creation.charmrpg)
+  slot "method" {
+    label  = "Ability score method"
+    holds  = ability_method
+    record = true
+  }
+  # Skills chosen as a character is made, one entity each, as a set
+  # attribute cannot be chosen into by a choice process (see Limits of Charming's language in PLAN.md)
+  container "trained" {
+    holds  = skill
+    record = true
+  }
+  # The kinds of weapon it has mastered (see mastery.charmrpg)
+  container "masteries" {
+    holds  = mastery
+    record = true
+  }
+
+  # Its classes, each granting its features by its level, and their
+  # subclasses (see Advancement in docs/engine/characters.md). The first is the one it was made with
+  container "classes" {
+    holds  = class
+    grants = true
+    record = true
+  }
+  container "subclasses" {
+    holds  = subclass
+    grants = true
+    record = true
+  }
+  slot "style" {
+    holds  = fighting_style
+    record = true
+  }
+  # How it gains hit points at each level, chosen at the first gained (see
+  # levels.charmrpg)
+  slot "hp_method" {
+    label  = "Hit point method"
+    holds  = hit_point_method
+    record = true
+  }
+  # Expertise chosen as the character is made or gains a level, a rogue's
+  # or a wizard's Scholar: skills it has twice its proficiency in
+  container "expert" {
+    holds  = skill
+    record = true
+  }
+
+  token {
+    # How far up it is: a flyer is not beside what it flies over (see flying.charmrpg)
+    height = self.HEIGHT
+    # The party blue, the foes' red, and ochre for those on no side, a
+    # prisoner or a villager standing by, which are no foe (see side_note)
+    color = self.SIDE == "party" ? "#3b6ea5" : self.SIDE == "monsters" ? "#a53b3b" : "#a08a3c"
+    # A foe's space is in the way, but a creature a cell above it flies over it
+    blocks = mover.SIDE != self.SIDE && self.HP > 0 && height_apart(mover, self) < 5
+    # A hex of a region is miles across, so a party shares it, travelling
+    # or arriving (see Travel in travel.charmrpg)
+    crowds = !has_status(self, status.dead) && !(self.map != null && is_a(self.map, entity_type.region)) && height_apart(mover, self) < 5
+    # At 0 hit points, or dead: drawn beneath the rest, crossed
+    down = self.HP <= 0 || has_status(self, status.dead)
+
+    bar "hp" {
+      value   = self.HP
+      max     = self.HP_MAX
+      visible = self.SIDE == "party"
+    }
+    # Faerie Fire (SRD 5.2.1): "Each affected object ... sheds Dim Light in
+    # a 10-foot radius", and so does each creature it outlines
+    # and Shining Smite (SRD 5.2.1): "the target sheds Bright Light in a
+    # 5-foot radius"; with both, Faerie Fire's Dim Light, which reaches further.
+    # A creature carrying an object which Light touched sheds its Bright Light
+    # in 20 feet, which reaches further than either (see light_shed), and its
+    # Dim Light for 20 feet more is the second light below
+    light {
+      level  = has_status(self, status.light_shed) || (has_status(self, status.shining) && !has_status(self, status.faerie_fire_lit)) ? 2 : 1
+      radius = has_status(self, status.light_shed) ? 20 : (has_status(self, status.faerie_fire_lit) ? 10 : (has_status(self, status.shining) ? 5 : 0))
+    }
+    # Light (SRD 5.2.1): "Bright Light in a 20-foot radius and Dim Light for an
+    # additional 20 feet", 40 feet from the object
+    light {
+      level  = 1
+      radius = has_status(self, status.light_shed) ? 40 : 0
+    }
+    # Across a region's map, as far as its land lets anyone see (see
+    # travel.charmrpg)
+    sees "sight" {
+      range = self.map != null && is_a(self.map, entity_type.region) ? self.map.SIGHT_MILES * 5280 : null
+    }
+    sees "darkvision" {
+      range = self.DARKVISION
+      when  = self.DARKVISION > 0
+    }
+  }
+}
+
+entity_type "character" {
+  extends = creature
+
+  # Its subclasses, by name, from those it holds
+  derived "SUBCLASS" {
+    label = "Subclasses"
+    value = [for s in self.subclasses : s.KEY]
+  }
+
+  # Travel on a region (see travel.charmrpg): the pace the party keeps,
+  # the rounds of the journey under way, and those travelled since the
+  # last Long Rest, for a forced march
+  attribute "TRAVEL_PACE" {
+    type    = string
+    default = "normal"
+    label   = "Travel pace"
+  }
+  attribute "TRAVEL_DONE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "TRAVEL_TODAY" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+
+  # The last hit die rolled for a level, if hit points are rolled
+  attribute "HP_ROLL" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+
+  # Hit dice left of each size, HIT_D6 to HIT_D12: a level of a class
+  # gives one of its die (see hit_dice_max in features.charmrpg). SRD 5.2.1
+  # calls them Hit Point Dice, or Hit Dice for short
+  attribute "hit_dice" {
+    for_each = table.hit_dice
+    type     = number
+    default  = 0
+    label    = "Hit Dice (d${row.SIZE}) left"
+  }
+
+  # Spell slots left, of each level from 1st to 9th, spent a level at a
+  # time (see Abilities in docs/dsl/abilities.md). The most of each is worked out from
+  # the caster level (see slots_max in functions.charmrpg)
+  attribute "SLOTS" {
+    type    = list(number)
+    default = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+    label   = "Spell slots"
+  }
+  # How many spells may be ready at once, as the spell kind counts them:
+  # those chosen, by each class's table (see prepared_by_table), and an
+  # origin feat's, which is learnt ready, on top. A Life cleric's domain
+  # spells are granted, which the kind does not count
+  derived "PREPARED_MAX" {
+    label = "Spells prepared"
+    value = prepared_by_table(self) + count(abilities(self, entity_type.spell), from_feat(each))
+  }
+
+  # Heroic inspiration: 1 if the character has it, to reroll a failed d20
+  # test (see conditions.charmrpg)
+  attribute "HEROIC_INSPIRATION" {
+    type    = number
+    default = 0
+    label   = "Heroic inspiration"
+  }
+
+  # The Game Time at which the last Long Rest finished, or 16 hours before the
+  # start for none: "After you finish a Long Rest, you must wait at least 16
+  # hours before starting another one" (see features.charmrpg)
+  attribute "LONG_REST_ENDED" {
+    type    = number
+    default = -9600
+    hidden  = true
+  }
+  # A Long Rest under way, or broken off (see resting_long in
+  # features.charmrpg): when this part of it started, when it is to end,
+  # the rounds rested before, the interruptions, and the spell slots left
+  # as it started
+  attribute "REST_STARTED" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "REST_ENDS" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "REST_DONE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "REST_INTERRUPTIONS" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "REST_SLOTS" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+
+  # The Magic Initiate feats whose spell has been cast without a slot since
+  # the last Long Rest, by their list (see initiate_ready)
+  attribute "INITIATE_USED" {
+    type    = list(string)
+    default = []
+    hidden  = true
+    refill {
+      recovery = [long_rest]
+    }
+  }
+
+  # Relentless endurance, once each long rest (see species.charmrpg)
+  attribute "ENDURANCE_USED" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      recovery = [long_rest]
+    }
+  }
+
+  attribute "DEATH_SUCCESSES" {
+    type    = number
+    default = 0
+    label   = "Death save successes"
+    refill {
+      recovery = [long_rest]
+    }
+  }
+  attribute "DEATH_FAILURES" {
+    type    = number
+    default = 0
+    label   = "Death save failures"
+    refill {
+      recovery = [long_rest]
+    }
+  }
+
+  attribute "NOTES" {
+    type       = string
+    default    = ""
+    label      = "Notes"
+    hidden     = true
+    written_by = "player"
+    visible    = viewer == self
+  }
+  # Who the character was before a life of adventure, in its player's own
+  # words, asked for as it is made (see creation.charmrpg) and written on
+  # the sheet's Notes page after. Its player's and the GM's, as notes are
+  attribute "BACKSTORY" {
+    type       = string
+    default    = ""
+    label      = "Backstory"
+    hidden     = true
+    written_by = "player"
+    visible    = viewer == self
+  }
+  attribute "XP" {
+    type    = number
+    default = 0
+    label   = "Experience"
+  }
+
+  # Ability scores rolled as the character is made, 4d6 dropping the
+  # lowest, six times, highest first, to give out (see creation.charmrpg)
+  attribute "ROLLED" {
+    type    = list(number)
+    default = []
+    hidden  = true
+  }
+  # Languages chosen besides Common, and tools chosen besides the class's
+  # and background's, one entity each (see languages.charmrpg and
+  # backgrounds.charmrpg)
+  container "languages" {
+    holds  = language
+    record = true
+  }
+  container "tools" {
+    holds  = tool
+    record = true
+  }
+}
+
+entity_type "monster" {
+  extends = creature
+  # A monster stands with the monsters unless it says otherwise, as one
+  # made in the workshop with no side given; a creature's is the party's
+  defaults = { SIDE = "monsters" }
+
+  # What SRD 5.2.1's Experience Points by Challenge Rating gives the
+  # default challenge, CR 1, so a monster made with neither agrees with
+  # itself (see CR, below)
+  attribute "XP_VALUE" {
+    label   = "XP"
+    type    = number
+    section = "Kind and challenge"
+    default = 200
+    hidden  = true
+  }
+  # Zombies get up again (see monsters.charmrpg)
+  attribute "UNDEAD_FORTITUDE" {
+    label   = "Undead Fortitude"
+    type    = bool
+    section = "Defences"
+    default = false
+    hidden  = true
+  }
+  attribute "CR" {
+    type    = string
+    section = "Kind and challenge"
+    default = "1"
+    label   = "Challenge rating"
+  }
+  # How many attacks its Multiattack makes, and how many of them are left
+  # this turn (see monster_powers.charmrpg)
+  attribute "MULTIATTACK" {
+    type    = number
+    section = "Actions"
+    default = 0
+    label   = "Multiattack"
+  }
+  # Legendary actions: how many uses it has, and how many are left until
+  # its next turn
+  attribute "LEGENDARY_MAX" {
+    type    = number
+    section = "Legendary"
+    default = 0
+    label   = "Legendary actions"
+  }
+  attribute "LEGENDARY_LEFT" {
+    type    = number
+    default = 0
+    hidden  = true
+    max     = self.LEGENDARY_MAX
+    refill {
+      on = [each_turn]
+    }
+  }
+}
+
+# What the GM is shown where a place's kind is chosen: SRD 5.2.1, Exploration
+# in Playing the Game ("delving into places that are dangerous and full of
+# mystery")
+entity_type "place" {
+  label  = "Place"
+  short  = "Somewhere to explore, such as a room or a street, where the party goes in and fights."
+  help   = "Exploration is delving into places that are dangerous and full of mystery (SRD 5.2.1). A fight there is played out on its map, a creature at a time."
+  is_map = true
+}
+
+# Each step of a walk adds to a creature's run, which a charge reads (see
+# `charged`); one which starts a run says where. Being moved another way,
+# pushed or placed, starts it again from there
+rule "running" {
+  applies_to = creature
+  on         = engine.moved
+
+  effect "set" {
+    when      = trigger.how != "walk" || self.RUN_FEET == 0
+    attribute = self.RUN_FROM
+    value     = trigger.how == "walk" ? trigger.from : trigger.to
+  }
+  effect "set" {
+    attribute = self.RUN_FEET
+    value     = trigger.how == "walk" && trigger.from != null && distance(trigger.from, trigger.to) != null ? self.RUN_FEET + distance(trigger.from, trigger.to) : 0
+  }
+}

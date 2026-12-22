@@ -1,0 +1,392 @@
+# Class and subclass features of the middle levels, played by hooks Fifth
+# has (SRD 5.2.1): the options of Hunter's Prey, Defensive Tactics,
+# Elemental Affinity, Blessed Strikes and Elemental Fury, chosen as the
+# level is gained (feature_options.csv); Frenzy, Mindless Rage and Primal
+# Knowledge; Open Hand Technique, Wholeness of Body and Empowered Strikes;
+# Cunning Strike; Wild Resurgence; Aura of Devotion; and Sorcery
+# Incarnate. Their text is the SRD's. What each leaves to the GM is said
+# beside it; swapping an option on a rest is the GM's.
+
+# An option of a feature which offers a choice, held in `choices`
+entity_type "feature_option" {
+  attribute "CLASS" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+  # The subclass's KEY, or "" for the class's own
+  attribute "SUBCLASS" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+  attribute "LEVEL" {
+    type    = number
+    default = 1
+    label   = "Level"
+  }
+  # Elemental Affinity's damage type
+  attribute "AFFINITY" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+}
+
+table "feature_options" {
+  source = "classes/feature_options.csv"
+  key    = "id"
+  type   = feature_option
+}
+
+definition "feature_option" {
+  for_each   = table.feature_options
+  type       = feature_option
+  attributes = row
+}
+
+# Whether a creature has chosen an option
+function "has_option" {
+  param "who" {}
+  param "option" {}
+
+  value = any(param.who.choices, each.definition == param.option)
+}
+
+# Whether an option comes with the next level of a class, for a creature
+# with these subclasses
+function "option_now" {
+  param "who" {}
+  param "class" {
+    type = string
+  }
+  param "option" {}
+
+  value = (param.option.CLASS == param.class && param.option.LEVEL == class_level(param.who, param.class) + 1
+    && (param.option.SUBCLASS == "" || contains(param.who.SUBCLASS, param.option.SUBCLASS)))
+}
+
+# What a spell adds to its damage: Potent Spellcasting's Wisdom on a
+# cleric's or druid's cantrip, and Agonizing Blast's Charisma on a
+# warlock's (see agonizing). Elemental Affinity is added to one roll of
+# a casting (see elemental_affinity)
+function "spell_damage_bonus" {
+  param "who" {}
+  param "spell" {}
+  param "kind" {
+    type = string
+  }
+
+  value = (param.spell.SPELL_LEVEL == 0 && ((has_option(param.who, definition.cleric_potent_spellcasting) && on_list(param.spell, "cleric"))
+      || (has_option(param.who, definition.druid_potent_spellcasting) && on_list(param.spell, "druid"))) ? max(0, param.who.WIS_MOD) : 0) + (param.spell.SPELL_LEVEL == 0 ? agonizing(param.who, param.spell.definition) : 0)
+}
+
+# Elemental Affinity: the sorcerer's Charisma modifier, as a part of the
+# affinity's type, on the first damage roll of that type of each casting
+# of a spell, whichever ray or target it is for. A casting is told by its
+# origin, so a ray which misses leaves it to the next
+rule "elemental_affinity" {
+  applies_to = character
+  on         = engine.roll_made
+  rolls      = [damage]
+  when       = (trigger.roll.origin != null && self.AFFINITY_CAST != trigger.roll.origin.id
+    && (is_a(trigger.roll.origin.source, entity_type.spell) || is_a(trigger.roll.origin.source, entity_type.cantrip))
+    && affinity_for(self, trigger.roll) != null)
+
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = max(0, self.CHA_MOD)
+    tags   = kind_tags(affinity_for(self, trigger.roll).AFFINITY)
+    source = affinity_for(self, trigger.roll)
+  }
+  effect "set" {
+    attribute = self.AFFINITY_CAST
+    value     = trigger.roll.origin.id
+  }
+}
+
+# The Elemental Affinity a creature chose whose damage type a roll has, or
+# null
+function "affinity_for" {
+  param "who" {}
+  param "roll" {}
+
+  value = first(filter(param.who.choices, each.AFFINITY != "" && contains(param.roll.tags, roll_tag_named(each.AFFINITY))))
+}
+
+# Colossus Slayer: 1d8 more on a weapon hit, once a turn, on a creature
+# missing hit points, a part of the hit's damage of the weapon's type
+rule "colossus_slayer" {
+  applies_to = character
+  on         = engine.roll_made
+  rolls      = [weapon_hit]
+  when       = (has_option(self, definition.colossus_slayer) && !self.COLOSSUS_USED
+    && trigger.roll.against.HP < trigger.roll.against.HP_MAX)
+
+  message = "${self.name} wears ${trigger.roll.against.name} down."
+
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = crit_dice(trigger.roll, 1, 8)
+    source = own_ability(self, definition.colossus_slayer)
+  }
+  effect "set" {
+    attribute = self.COLOSSUS_USED
+    value     = true
+  }
+}
+
+# Divine Strike and Primal Strike: 1d8 more on a weapon hit, once a turn, of
+# a type chosen as it lands. Primal Strike in a beast's shape is the GM's
+reaction "divine_strike" {
+  actor    = character
+  actor_is = "rolling"
+  on       = engine.roll_made
+  rolls    = [weapon_hit]
+  when     = (self.main_hand != null
+    && (has_option(self, definition.divine_strike) || has_option(self, definition.primal_strike)) && !self.STRIKE_USED)
+
+  input "kind" {
+    label        = "Which damage?"
+    options      = has_option(self, definition.divine_strike) ? ["radiant", "necrotic"] : ["cold", "fire", "lightning", "thunder"]
+    option_label = "${crit_dice(trigger.roll, 1, 8)} ${each}"
+  }
+
+  label   = "${has_option(self, definition.divine_strike) ? "Divine" : "Primal"} Strike on ${trigger.roll.against.name}?"
+  message = "${self.name}'s blow carries ${input.kind} power."
+
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = crit_dice(trigger.roll, 1, 8)
+    tags   = [roll_tag_named(input.kind)]
+    source = own_ability(self, has_option(self, definition.divine_strike) ? definition.divine_strike : definition.primal_strike)
+  }
+  effect "set" {
+    attribute = self.STRIKE_USED
+    value     = true
+  }
+}
+
+# Frenzy: raging and reckless, the first Strength hit of a turn deals the
+# Rage Damage in d6s more, a part of its damage of the weapon's type
+rule "frenzy" {
+  applies_to = character
+  on         = engine.roll_made
+  rolls      = [strength_damage]
+  when       = (has_feature(self, definition.frenzy) && has_status(self, status.raging)
+    && has_status(self, status.reckless) && !self.FRENZY_USED)
+
+  message = "${self.name} strikes in a frenzy."
+
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = crit_dice(trigger.roll, rage_damage(self), 6)
+    source = own_ability(self, definition.frenzy)
+  }
+  effect "set" {
+    attribute = self.FRENZY_USED
+    value     = true
+  }
+}
+
+# Mindless Rage: Immunity to Charmed and Frightened while raging (see
+# charmed and frightened in conditions.charmrpg)
+function "raging_mind" {
+  param "who" {}
+
+  value = has_status(param.who, status.raging) && has_feature(param.who, definition.mindless_rage)
+}
+
+# Aura of Devotion: Immunity to Charmed for the paladin's side within its
+# aura, unless the paladin is incapacitated
+function "devotion_aura" {
+  param "who" {}
+
+  value = any(contents(param.who.location), is_a(each, entity_type.character) && has_feature(each, definition.aura_of_devotion)
+    && each.SIDE == param.who.SIDE && !incapacitated(each) && in_range(each, param.who, (each.PALADIN_LEVEL >= 18 ? 30 : 10)))
+}
+
+# Open Hand Technique, on each Flurry of Blows hit: Topple, a Dexterity
+# save or prone; Push, a Strength save or pushed 15 feet; Addle, no
+# opportunity attacks until its next turn
+# (see flurry_of_blows in class_features.charmrpg)
+procedure "open_hand" {
+  param "target" {}
+  param "technique" {}
+
+  effect "save_or_status" {
+    when    = contains(param.technique, "Topple")
+    targets = [param.target]
+    ability = "DEX"
+    dc      = 8 + self.WIS_MOD + self.PROF
+    status  = status.prone
+    lasts   = null
+  }
+  effect "emit" {
+    when   = contains(param.technique, "Push")
+    event  = unarmed_save
+    target = param.target
+    args {
+      dc    = 8 + self.WIS_MOD + self.PROF
+      how   = "Shove away"
+      steps = 3
+    }
+  }
+  effect "status" {
+    when   = contains(param.technique, "Addle")
+    status = addled
+    target = param.target
+    source = self
+  }
+}
+
+status "addled" {
+  applies_to  = creature
+  label       = "Addled"
+  description = "No opportunity attacks until the start of its next turn."
+
+  ends_on {
+    turn_start = target
+  }
+}
+
+# Wholeness of Body: a bonus action heals the Martial Arts die and the
+# Wisdom modifier (at least 1), the Wisdom modifier's times a long rest
+function "wholeness_left" {
+  param "who" {}
+
+  value = max(1, param.who.WIS_MOD) - param.who.WHOLENESS_USED
+}
+
+action "wholeness_of_body" {
+  label = "Wholeness of Body (${wholeness_left(self)} left)"
+  actor = character
+  when  = has_feature(self, definition.wholeness_of_body) && wholeness_left(self) > 0
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} breathes, and mends."
+
+  effect "change" {
+    attribute = self.WHOLENESS_USED
+    by        = 1
+  }
+  effect "heal_dice" {
+    target = self
+    dice   = "1d${martial_arts_die(self)}"
+    plus   = max(1, self.WIS_MOD)
+  }
+}
+
+# Cunning Strike: chosen before the attack, for the next Sneak Attack, one
+# die fewer for a Trip (a Dexterity save or prone, Large or smaller),
+# Poison (a Constitution save or poisoned for a minute; its save each turn,
+# and the Poisoner's Kit, are the GM's), or Withdraw (a move of half its
+# Speed after the attack, provoking no opportunity attacks; see
+# sneak_attack in features.charmrpg)
+action "cunning_strike" {
+  label = "Cunning Strike: ${input.how} on the next Sneak Attack"
+  actor = character
+  free  = true
+  when  = has_feature(self, definition.cunning_strike) && self.CUNNING_STRIKE == "" && !self.SNEAK_USED
+
+  input "how" {
+    options = ["Trip", "Poison", "Withdraw"]
+  }
+
+  message = "${self.name} looks for an opening."
+
+  effect "set" {
+    attribute = self.CUNNING_STRIKE
+    value     = input.how
+  }
+}
+
+# Withdraw: a move given by Cunning Strike, offered until it is taken or the
+# turn ends. Moving this way provokes no opportunity attacks (see
+# opportunity_attack in combat.charmrpg)
+status "withdrawing" {
+  applies_to  = creature
+  label       = "Withdrawing"
+  description = "May move up to half its Speed, without provoking Opportunity Attacks."
+
+  ends_on {
+    turn_end = target
+  }
+}
+
+action "withdraw" {
+  label = "Withdraw (${floor(self.SPEED / 2)} feet)"
+  actor = creature
+  free  = true
+  takes = 0
+  when  = has_status(self, status.withdrawing) && self.position != null
+
+  input "route" {
+    path {
+      limit = floor(self.SPEED / 2)
+      cost  = step_cost(self, each)
+    }
+  }
+
+  message = "${self.name} withdraws."
+
+  effect "walk" {
+    entity = self
+    path   = input.route
+    cost   = step_cost(self, each)
+    then   = withdrawn
+  }
+}
+
+event "withdrawn" {}
+
+# Ended once the move is over, so it is there at each step
+rule "withdrawn" {
+  applies_to = creature
+  on         = withdrawn
+
+  effect "end_status" {
+    status = withdrawing
+    target = self
+  }
+}
+
+# Wild Resurgence: once a turn, with no Wild Shape left, a spell slot for
+# one; and once a long rest, a use for a level 1 slot. The lowest slot is
+# spent; a higher one is the GM's
+action "resurgence_shape" {
+  label = "Wild Resurgence: a level ${lowest_slot(self)} slot for a Wild Shape"
+  actor = character
+  free  = true
+  when  = has_feature(self, definition.wild_resurgence) && wild_shape_left(self) <= 0 && lowest_slot(self) > 0 && !self.RESURGED
+
+  message = "${self.name} turns a spell into the wild."
+
+  effect "set" {
+    values {
+      SLOTS           = [for r in table.spell_slots : self.SLOTS[r.LEVEL - 1] - (r.LEVEL == lowest_slot(self) ? 1 : 0)]
+      WILD_SHAPE_USED = self.WILD_SHAPE_USED - 1
+      RESURGED        = true
+    }
+  }
+}
+
+action "resurgence_slot" {
+  label = "Wild Resurgence: a Wild Shape for a level 1 slot"
+  actor = character
+  free  = true
+  when  = has_feature(self, definition.wild_resurgence) && wild_shape_left(self) > 0 && !self.RESURGENCE_USED
+
+  message = "${self.name} turns the wild into a spell."
+
+  effect "set" {
+    values {
+      SLOTS           = [for r in table.spell_slots : self.SLOTS[r.LEVEL - 1] + (r.LEVEL == 1 ? 1 : 0)]
+      WILD_SHAPE_USED = self.WILD_SHAPE_USED + 1
+      RESURGENCE_USED = true
+    }
+  }
+}

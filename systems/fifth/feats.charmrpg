@@ -1,0 +1,529 @@
+# Feats (SRD 5.2.1, Feats). A feat is an ability. The Origin feats are
+# given by a definition held in the character's origin_feat slot, from its
+# background, or its versatile_feat slot, a human's second: it grants the
+# feat, and for Magic Initiate says which list it draws on and which
+# ability its spells are cast with. The spells and skills each asks for
+# are steps of creation (see creation.charmrpg).
+#
+# General feats are taken at a class's feat levels, held in the
+# character's `feats` container (see the end of this file).
+#
+# Magic Initiate's spell is cast once each Long Rest with no slot as a cast
+# at level 0 (see cast_levels in spell_patterns.charmrpg), but for Shield,
+# a reaction. Not yet: Skilled's tools in place of skills (see Where Fifth differs from the SRD in PLAN.md).
+entity_type "feat" {
+  ability {
+    holder = character
+    label  = "Feats"
+  }
+}
+
+definition "alert" {
+  type        = feat
+  name        = "Alert"
+  description = <<-EOT
+    You gain the following benefits.
+
+    **Initiative Proficiency.** When you roll Initiative, you can add your Proficiency Bonus to the roll.
+
+    **Initiative Swap.** Immediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat. You can’t make this swap if you or the ally has the Incapacitated condition.
+  EOT
+}
+
+definition "magic_initiate" {
+  type        = feat
+  name        = "Magic Initiate"
+  description = <<-EOT
+    You gain the following benefits.
+
+    **Two Cantrips.** You learn two cantrips of your choice from the Cleric, Druid, or Wizard spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for this feat’s spells (choose when you select this feat).
+
+    **Level 1 Spell.** Choose a level 1 spell from the same list you selected for this feat’s cantrips. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have.
+
+    **Spell Change.** Whenever you gain a new level, you can replace one of the spells you chose for this feat with a different spell of the same level from the chosen spell list.
+
+    **Repeatable.** You can take this feat more than once, but you must choose a different spell list each time.
+  EOT
+}
+
+definition "savage_attacker" {
+  type        = feat
+  name        = "Savage Attacker"
+  description = "You’ve trained to deal particularly damaging strikes. Once per turn when you hit a target with a weapon, you can roll the weapon’s damage dice twice and use either roll against the target."
+}
+
+definition "skilled" {
+  type        = feat
+  name        = "Skilled"
+  description = <<-EOT
+    You gain proficiency in any combination of three skills or tools of your choice.
+
+    **Repeatable.** You can take this feat more than once.
+  EOT
+}
+
+# Alert's Proficiency Bonus on Initiative. Swapping with a willing ally is
+# the GM's, with an edit to the turn order
+roll_modifier "alert" {
+  applies_to = feat
+  rolls      = [initiative]
+  when       = self.definition == definition.alert
+  add        = roller.PROF
+}
+
+# What a creature adds to its Initiative roll, as its sheet shows it: its
+# Dexterity, and Alert's Proficiency Bonus
+function "initiative_bonus" {
+  param "who" {}
+
+  value = param.who.DEX_MOD + (has_feature(param.who, definition.alert) ? param.who.PROF : 0)
+}
+
+# An origin feat, as a background or a human's Versatile gives it
+entity_type "origin_feat" {
+  # What a background's FEAT names it by
+  attribute "KEY" {
+    type   = string
+    hidden = true
+  }
+  # One line for its card in the character maker, ahead of the SRD's text
+  # when that opens with "You gain the following benefits."; empty if the
+  # text's first paragraph says enough
+  attribute "BRIEF" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+  # Magic Initiate's list, and the ability its spells are cast with
+  attribute "LIST" {
+    type    = string
+    default = ""
+    label   = "Spell list"
+  }
+  attribute "LIST_NAME" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+  attribute "CASTING" {
+    type    = enum
+    values  = ["INT", "WIS", "CHA"]
+    default = "INT"
+    label   = "Spellcasting ability"
+  }
+}
+
+definition "feat_alert" {
+  type        = origin_feat
+  name        = "Alert"
+  image       = "feat_alert.webp"
+  image_focus = 35
+  description = <<-EOT
+    You gain the following benefits.
+
+    **Initiative Proficiency.** When you roll Initiative, you can add your Proficiency Bonus to the roll.
+
+    **Initiative Swap.** Immediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat. You can’t make this swap if you or the ally has the Incapacitated condition.
+  EOT
+  KEY    = "alert"
+  BRIEF  = "Quicker to react: add your Proficiency Bonus to Initiative, and swap Initiative with an ally."
+  grants = [alert]
+}
+
+definition "feat_savage_attacker" {
+  type        = origin_feat
+  name        = "Savage Attacker"
+  image       = "feat_savage_attacker.webp"
+  image_focus = 40
+  description = "You’ve trained to deal particularly damaging strikes. Once per turn when you hit a target with a weapon, you can roll the weapon’s damage dice twice and use either roll against the target."
+  KEY         = "savage_attacker"
+  grants      = [savage_attacker]
+}
+
+definition "feat_skilled" {
+  type        = origin_feat
+  name        = "Skilled"
+  image       = "feat_skilled.webp"
+  image_focus = 55
+  description = <<-EOT
+    You gain proficiency in any combination of three skills or tools of your choice.
+
+    **Repeatable.** You can take this feat more than once.
+  EOT
+  KEY    = "skilled"
+  grants = [skilled]
+}
+
+# Magic Initiate: one feat for each of three spell lists and each of three
+# spellcasting abilities, the SRD's text written once. A background's FEAT
+# names the list (`KEY`), and the character chooses the ability
+table "magic_initiates" {
+  key  = "id"
+  rows = [
+    { id = "feat_mi_cleric_int", name = "Magic Initiate (Cleric), with Intelligence", KEY = "magic_initiate_cleric", LIST = "cleric", LIST_NAME = "Cleric", CASTING = "INT" },
+    { id = "feat_mi_cleric_wis", name = "Magic Initiate (Cleric), with Wisdom", KEY = "magic_initiate_cleric", LIST = "cleric", LIST_NAME = "Cleric", CASTING = "WIS" },
+    { id = "feat_mi_cleric_cha", name = "Magic Initiate (Cleric), with Charisma", KEY = "magic_initiate_cleric", LIST = "cleric", LIST_NAME = "Cleric", CASTING = "CHA" },
+    { id = "feat_mi_druid_int", name = "Magic Initiate (Druid), with Intelligence", KEY = "magic_initiate_druid", LIST = "druid", LIST_NAME = "Druid", CASTING = "INT" },
+    { id = "feat_mi_druid_wis", name = "Magic Initiate (Druid), with Wisdom", KEY = "magic_initiate_druid", LIST = "druid", LIST_NAME = "Druid", CASTING = "WIS" },
+    { id = "feat_mi_druid_cha", name = "Magic Initiate (Druid), with Charisma", KEY = "magic_initiate_druid", LIST = "druid", LIST_NAME = "Druid", CASTING = "CHA" },
+    { id = "feat_mi_wizard_int", name = "Magic Initiate (Wizard), with Intelligence", KEY = "magic_initiate_wizard", LIST = "wizard", LIST_NAME = "Wizard", CASTING = "INT" },
+    { id = "feat_mi_wizard_wis", name = "Magic Initiate (Wizard), with Wisdom", KEY = "magic_initiate_wizard", LIST = "wizard", LIST_NAME = "Wizard", CASTING = "WIS" },
+    { id = "feat_mi_wizard_cha", name = "Magic Initiate (Wizard), with Charisma", KEY = "magic_initiate_wizard", LIST = "wizard", LIST_NAME = "Wizard", CASTING = "CHA" },
+  ]
+
+  column "id" {
+    type = string
+  }
+  column "name" {
+    type = string
+  }
+  column "KEY" {
+    type = string
+  }
+  column "LIST" {
+    type = string
+  }
+  column "LIST_NAME" {
+    type = string
+  }
+  column "CASTING" {
+    type   = enum
+    values = ["INT", "WIS", "CHA"]
+  }
+}
+
+definition "feat_mi" {
+  for_each    = table.magic_initiates
+  type        = origin_feat
+  name        = row.name
+  image       = "feat_magic_initiate.webp"
+  image_focus = 40
+  description = <<-EOT
+    You gain the following benefits.
+
+    **Two Cantrips.** You learn two cantrips of your choice from the Cleric, Druid, or Wizard spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for this feat’s spells (choose when you select this feat).
+
+    **Level 1 Spell.** Choose a level 1 spell from the same list you selected for this feat’s cantrips. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have.
+
+    **Spell Change.** Whenever you gain a new level, you can replace one of the spells you chose for this feat with a different spell of the same level from the chosen spell list.
+
+    **Repeatable.** You can take this feat more than once, but you must choose a different spell list each time.
+  EOT
+  KEY       = row.KEY
+  BRIEF     = "Learn two cantrips and a 1st level spell from the Cleric, Druid or Wizard list (your choice), and cast the spell once without a slot."
+  LIST      = row.LIST
+  LIST_NAME = row.LIST_NAME
+  CASTING   = row.CASTING
+  grants    = [magic_initiate]
+}
+
+# Whether a creature's weapon damage is savage now: once a turn
+function "savage_now" {
+  param "who" {}
+
+  value = has_feature(param.who, definition.savage_attacker) && !param.who.SAVAGE_USED
+}
+
+# The GM gives a feat in play, e.g. to a ready-made character, which
+# cannot gain a level by the advancement. A general feat's increase is the
+# GM's edit
+command "take_feat" {
+  label = "Take a feat"
+  for   = character
+
+  param "feat" {
+    type    = string
+    label   = "Feat"
+    options = ["Alert", "Savage Attacker", "Grappler"]
+  }
+
+  message = "${self.name} takes ${param.feat}."
+
+  effect "learn" {
+    when    = param.feat == "Alert"
+    ability = definition.alert
+  }
+  effect "learn" {
+    when    = param.feat == "Savage Attacker"
+    ability = definition.savage_attacker
+  }
+  effect "learn" {
+    when    = param.feat == "Grappler"
+    ability = definition.grappler
+  }
+}
+
+# General feats (SRD 5.2.1), taken at a class's feat levels in place of
+# an Ability Score Improvement, which is one of them. Each is held in the
+# character's granting `feats` container, and raises its scores, which the
+# character adds up (see creatures.charmrpg). A feat raising one score of two
+# is a definition for each, as Magic Initiate is for each list, so
+# Ability Score Improvement is one for each score raised by 2 and each
+# pair raised by 1 (see general_feats.csv).
+#
+# The Epic Boons, at 19th level, are general feats too, raising a score to
+# at most 30, and play as the GM applies them.
+#
+# Not yet: an origin or fighting style feat in place of a general one
+entity_type "general_feat" {
+  # The feat, the same for each of its choices of score, e.g. "grappler"
+  attribute "KEY" {
+    type   = string
+    hidden = true
+  }
+  # One line for its card in the character maker, ahead of the SRD's text
+  # when that opens with "You gain the following benefits."; empty if the
+  # text's first paragraph says enough
+  attribute "BRIEF" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+  # What each ability score is raised by
+  attribute "UP" {
+    for_each = ["STR_UP", "DEX_UP", "CON_UP", "INT_UP", "WIS_UP", "CHA_UP"]
+    type     = number
+    default  = 0
+    hidden   = true
+  }
+  # Whether it may be taken more than once
+  attribute "REPEATABLE" {
+    type    = bool
+    default = false
+    label   = "Repeatable"
+  }
+  # 13 in one of these is needed to take it, if any are named
+  attribute "NEEDS" {
+    type    = set(string)
+    default = []
+    label   = "Needs 13 in one of"
+  }
+  # The level a character needs to take it: 4 for a general feat, 19 for
+  # an Epic Boon
+  attribute "MIN_LEVEL" {
+    type    = number
+    default = 4
+    label   = "Needs level"
+  }
+  # The most it can raise a score to: 20, or an Epic Boon's 30
+  attribute "MAX" {
+    type    = number
+    default = 20
+    label   = "Raises a score to at most"
+  }
+}
+
+table "general_feats" {
+  source = "character/general_feats.csv"
+  key    = "id"
+  type   = general_feat
+
+  column "grants" {
+    type    = list(definition)
+    default = null
+  }
+  # How far down its picture the feat's subject is (see `image_focus` in
+  # Definitions in docs/dsl/definitions.md)
+  column "image_focus" {
+    type = number
+  }
+}
+
+definition "general_feat" {
+  for_each   = table.general_feats
+  type       = general_feat
+  attributes = row
+  # One picture for each feat, whichever score it raises
+  image       = "feat_${row.KEY}.webp"
+  image_focus = row.image_focus
+}
+
+definition "ability_score_improvement" {
+  type        = feat
+  name        = "Ability Score Improvement"
+  description = <<-EOT
+    Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.
+
+    **Repeatable.** You can take this feat more than once.
+  EOT
+}
+
+definition "grappler" {
+  type        = feat
+  name        = "Grappler"
+  description = <<-EOT
+    You gain the following benefits.
+
+    **Ability Score Increase.** Increase your Strength or Dexterity score by 1, to a maximum of 20.
+
+    **Punch and Grab.** When you hit a creature with an Unarmed Strike as part of the Attack action on your turn, you can use both the Damage and the Grapple option. You can use this benefit only once per turn.
+
+    **Attack Advantage.** You have Advantage on attack rolls against a creature Grappled by you.
+
+    **Fast Wrestler.** You don’t have to spend extra movement to move a creature Grappled by you if the creature is your size or smaller.
+  EOT
+}
+
+# Grappler's Attack Advantage, against a creature it grapples
+roll_modifier "grappler" {
+  applies_to = feat
+  rolls      = [attack]
+  when       = self.definition == definition.grappler && has_status(target, status.grappled, roller)
+  flag       = advantage
+}
+
+# What a character's general feats add to one of its ability scores
+function "feat_bonus" {
+  param "who" {}
+  param "ability" {
+    type = string
+  }
+
+  value = sum([for f in param.who.feats : feat_up(f, param.ability)])
+}
+
+# What a general feat raises an ability score by, by its short name (see
+# mod_of)
+function "feat_up" {
+  param "feat" {}
+  param "ability" {
+    type = string
+  }
+
+  value = switch(param.ability, {
+      STR = param.feat.STR_UP
+      DEX = param.feat.DEX_UP
+      CON = param.feat.CON_UP
+      INT = param.feat.INT_UP
+      WIS = param.feat.WIS_UP
+      CHA = param.feat.CHA_UP
+    }, null)
+}
+
+# Whether a character may take a general feat, as the advancement asks.
+# The step checks what it chose as `this.option`, held already, whose own
+# increase is in the scores, so each takes it out.
+#
+# Not held already, unless it is repeatable
+function "feat_new" {
+  param "who" {}
+  param "feat" {}
+
+  value = param.feat.REPEATABLE || !contains([for f in param.who.feats : f.KEY if f != param.feat], param.feat.KEY)
+}
+
+# 13 in one of the abilities it needs, if it needs any
+function "feat_needs_met" {
+  param "who" {}
+  param "feat" {}
+
+  value = length(param.feat.NEEDS) == 0 || any(param.feat.NEEDS, score_before(param.who, param.feat, each) >= 13)
+}
+
+# No ability score raised above the feat's most: 20, or an Epic Boon's 30
+function "feat_within_max" {
+  param "who" {}
+  param "feat" {}
+
+  value = all(table.abilities, score_before(param.who, param.feat, each.KEY) + feat_up(param.feat, each.KEY) <= param.feat.MAX || feat_up(param.feat, each.KEY) == 0)
+}
+
+# An ability score without what a feat being chosen adds to it
+function "score_before" {
+  param "who" {}
+  param "feat" {}
+  param "ability" {
+    type = string
+  }
+
+  value = score_of(param.who, param.ability) - (contains(param.who.feats, param.feat) ? feat_up(param.feat, param.ability) : 0)
+}
+
+# The Epic Boons' benefits, which the GM applies (SRD 5.2.1)
+definition "boon_combat_prowess" {
+  type        = feat
+  name        = "Boon of Combat Prowess"
+  description = <<-EOT
+    You gain the following benefits.
+
+    **Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+    **Peerless Aim.** When you miss with an attack roll, you can hit instead. Once you use this benefit, you can’t use it again until the start of your next turn.
+  EOT
+}
+
+definition "boon_dimensional_travel" {
+  type        = feat
+  name        = "Boon of Dimensional Travel"
+  description = <<-EOT
+    You gain the following benefits.
+
+    **Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+    **Blink Steps.** Immediately after you take the Attack action or the Magic action, you can teleport up to 30 feet to an unoccupied space you can see.
+  EOT
+}
+
+definition "boon_fate" {
+  type        = feat
+  name        = "Boon of Fate"
+  description = <<-EOT
+    You gain the following benefits.
+
+    **Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+    **Improve Fate.** When you or another creature within 60 feet of you succeeds on or fails a D20 Test, you can roll 2d4 and apply the total rolled as a bonus or penalty to the d20 roll. Once you use this benefit, you can’t use it again until you roll Initiative or finish a Short or Long Rest.
+  EOT
+}
+
+definition "boon_irresistible_offense" {
+  type        = feat
+  name        = "Boon of Irresistible Offense"
+  description = <<-EOT
+    You gain the following benefits.
+
+    **Ability Score Increase.** Increase your Strength or Dexterity score by 1, to a maximum of 30.
+
+    **Overcome Defenses.** The Bludgeoning, Piercing, and Slashing damage you deal always ignores Resistance.
+
+    **Overwhelming Strike.** When you roll a 20 on the d20 for an attack roll, you can deal extra damage to the target equal to the ability score increased by this feat. The extra damage’s type is the same as the attack’s type.
+  EOT
+}
+
+definition "boon_spell_recall" {
+  type        = feat
+  name        = "Boon of Spell Recall"
+  description = <<-EOT
+    You gain the following benefits.
+
+    **Ability Score Increase.** Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 30.
+
+    **Free Casting.** Whenever you cast a spell with a level 1–4 spell slot, roll 1d4. If the number you roll is the same as the slot’s level, the slot isn’t expended.
+  EOT
+}
+
+definition "boon_night_spirit" {
+  type        = feat
+  name        = "Boon of the Night Spirit"
+  description = <<-EOT
+    You gain the following benefits.
+
+    **Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+    **Merge with Shadows.** While within Dim Light or Darkness, you can give yourself the Invisible condition as a Bonus Action. The condition ends on you immediately after you take an action, a Bonus Action, or a Reaction.
+
+    **Shadowy Form.** While within Dim Light or Darkness, you have Resistance to all damage except Psychic and Radiant.
+  EOT
+}
+
+definition "boon_truesight" {
+  type        = feat
+  name        = "Boon of Truesight"
+  description = <<-EOT
+    You gain the following benefits.
+
+    **Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.
+
+    **Truesight.** You have Truesight with a range of 60 feet.
+  EOT
+}

@@ -1,0 +1,314 @@
+# How the workshop's Editor lists what a scenario may add to Fifth: in
+# groups, each kind with a sentence for a GM new to it, and those a GM
+# makes most often first, and kinds within kinds, such as Dragon within
+# Monster (see The workshop block in docs/dsl/workshop.md). The kinds no
+# group names, such as a single spell's area, are under "Everything the
+# game has".
+workshop "fifth" {
+  group "creatures" {
+    kind "monsters" {
+      label = "Monster"
+      help  = "A creature the party may meet, fight or talk to, with its stat block: Armor Class, Hit Points, Challenge Rating and what it can do."
+      often = true
+
+      kind "aberration" {
+        label = "Aberration"
+        where = { KIND = "aberration" }
+      }
+      kind "beast" {
+        label = "Beast"
+        where = { KIND = "beast" }
+      }
+      kind "celestial" {
+        label = "Celestial"
+        where = { KIND = "celestial" }
+      }
+      kind "construct" {
+        label = "Construct"
+        where = { KIND = "construct" }
+      }
+      kind "dragon" {
+        label = "Dragon"
+        where = { KIND = "dragon" }
+      }
+      kind "elemental" {
+        label = "Elemental"
+        where = { KIND = "elemental" }
+      }
+      kind "fey" {
+        label = "Fey"
+        where = { KIND = "fey" }
+      }
+      kind "fiend" {
+        label = "Fiend"
+        where = { KIND = "fiend" }
+      }
+      kind "giant" {
+        label = "Giant"
+        where = { KIND = "giant" }
+      }
+      kind "humanoid" {
+        label = "Humanoid"
+        where = { KIND = "humanoid" }
+      }
+      kind "monstrosity" {
+        label = "Monstrosity"
+        where = { KIND = "monstrosity" }
+      }
+      kind "ooze" {
+        label = "Ooze"
+        where = { KIND = "ooze" }
+      }
+      kind "plant" {
+        label = "Plant"
+        where = { KIND = "plant" }
+      }
+      kind "undead" {
+        label = "Undead"
+        where = { KIND = "undead" }
+      }
+    }
+
+    kind "monster_attacks" {
+      label = "Monster attack"
+      help  = "One attack a monster makes, such as a bite or a longbow shot: its bonus to hit, its reach or range, and its damage."
+    }
+
+    kind "monster_powers" {
+      label = "Monster trait or action"
+      help  = "Something a monster can do or always has beyond its attacks, such as Pack Tactics or a breath, read from its stat block."
+    }
+
+    kind "monster_recharges" {
+      label = "Monster power that recharges"
+      help  = "A monster's power used once, then back on a roll of the die at the start of its turn, such as Recharge 5–6."
+    }
+
+    kind "monster_area_recharges" {
+      label = "Monster area power that recharges"
+      help  = "A monster's power over an area which recharges on a roll, such as a dragon's breath, with its save and damage."
+    }
+
+    kind "monster_spell_powers" {
+      label = "Monster spell"
+      help  = "A spell a monster casts, at will or a number of times a day."
+    }
+  }
+
+  group "items" {
+    kind "magic_items" {
+      label = "Magic item"
+      help  = "A wondrous item, ring, wand, potion or the like: what it does, its rarity, and whether it needs Attunement."
+      often = true
+
+      kind "wondrous_item" {
+        label = "Wondrous item"
+        where = { CATEGORY = "wondrous item" }
+      }
+      kind "potion" {
+        label = "Potion"
+        where = { CATEGORY = "potion" }
+      }
+      kind "ring" {
+        label = "Ring"
+        where = { CATEGORY = "ring" }
+      }
+      kind "rod" {
+        label = "Rod"
+        where = { CATEGORY = "rod" }
+      }
+      kind "scroll" {
+        label = "Scroll"
+        where = { CATEGORY = "scroll" }
+      }
+      kind "staff" {
+        label = "Staff"
+        where = { CATEGORY = "staff" }
+      }
+      kind "wand" {
+        label = "Wand"
+        where = { CATEGORY = "wand" }
+      }
+    }
+
+    kind "special_weapons" {
+      label = "Magic weapon"
+      help  = "A named magic weapon, such as a Flame Tongue or a Berserker Axe, made from a plain weapon of its kind."
+      often = true
+    }
+
+    kind "magic_weapons" {
+      label = "Weapon +1, +2 or +3"
+      help  = "A plain weapon with a bonus to attack and damage rolls, such as a Dagger +1."
+      often = true
+    }
+
+    kind "special_armour" {
+      label = "Magic armour"
+      help  = "Named magic armour, such as Adamantine Armor or Armor of Resistance, made from a plain armour of its kind."
+    }
+
+    kind "magic_armour" {
+      label = "Armour +1, +2 or +3"
+      help  = "A plain armour with a bonus to Armor Class, such as Chain Mail +1."
+    }
+
+    kind "special_shields" {
+      label = "Magic shield"
+      help  = "A magic Shield, such as an Animated Shield."
+    }
+
+    kind "weapons" {
+      label = "Weapon"
+      help  = "A plain weapon, such as a Longsword: its damage, its properties and its mastery."
+    }
+
+    kind "armour" {
+      label = "Armour"
+      help  = "A plain armour, such as Leather or Plate: its Armor Class, and what it asks of its wearer."
+    }
+
+    kind "gear" {
+      label = "Adventuring gear"
+      help  = "Something a character carries and uses, such as a rope, a torch or a healer's kit."
+    }
+
+    kind "potion" {
+      label = "Potion"
+      help  = "A potion drunk to heal, such as a Potion of Healing, with the dice it heals."
+    }
+
+    kind "tool" {
+      label = "Tool"
+      help  = "A set of tools a character may be proficient with, such as Thieves' Tools."
+    }
+  }
+
+  group "spells" {
+    kind "spells" {
+      label = "Spell"
+      help  = "A spell of level 1 or more: its school, casting time, range, components, duration and what it does."
+      often = true
+    }
+
+    kind "cantrips" {
+      label = "Cantrip"
+      help  = "A spell of level 0, cast at will without a spell slot."
+    }
+
+    kind "hazard" {
+      label = "Spell's lasting area"
+      help  = "An area a spell leaves on the map, such as a Web or a Cloudkill, and what it does to those in it."
+    }
+
+    kind "invocations" {
+      label = "Eldritch Invocation"
+      help  = "A warlock's invocation, a power chosen as the warlock goes up in level."
+    }
+
+    kind "metamagic" {
+      label = "Metamagic"
+      help  = "A sorcerer's way of changing a spell as it is cast, for Sorcery Points."
+    }
+  }
+
+  group "characters" {
+    label = "Making a character"
+
+    kind "class" {
+      help = "A character's class, such as Fighter or Wizard, with what it gives at each level."
+    }
+
+    kind "subclass" {
+      help = "A path within a class, chosen at 3rd level, such as the Champion."
+    }
+
+    kind "species" {
+      help = "A character's species, such as Elf or Dwarf, with its traits."
+    }
+
+    kind "lineages" {
+      label = "Lineage"
+      help  = "A choice within a species, such as a High Elf, with what it gives."
+
+      kind "dragonborn" {
+        label = "Dragonborn"
+        where = { SPECIES = "dragonborn" }
+      }
+      kind "elf" {
+        label = "Elf"
+        where = { SPECIES = "elf" }
+      }
+      kind "gnome" {
+        label = "Gnome"
+        where = { SPECIES = "gnome" }
+      }
+      kind "goliath" {
+        label = "Goliath"
+        where = { SPECIES = "goliath" }
+      }
+      kind "tiefling" {
+        label = "Tiefling"
+        where = { SPECIES = "tiefling" }
+      }
+    }
+
+    kind "background" {
+      help = "A character's background, such as Soldier: its skills, its feat and its starting kit."
+    }
+
+    kind "general_feats" {
+      label = "Feat"
+      help  = "A feat taken in place of an Ability Score Improvement, from 4th level."
+    }
+
+    kind "magic_initiates" {
+      label = "Origin feat"
+      help  = "A feat a background gives at 1st level, such as Magic Initiate."
+    }
+
+    kind "feat" {
+      label = "Feat with rules of its own"
+      help  = "A feat whose rules are written out for it, such as Alert, Grappler or an Epic Boon."
+    }
+
+    kind "class_features" {
+      label = "Class feature"
+      help  = "A feature a class gives at a level, such as a barbarian's Rage."
+    }
+
+    kind "features" {
+      label = "Feature"
+      help  = "A feature more than one class or feat can give, such as a Fighting Style."
+    }
+
+    kind "feature_options" {
+      label = "Feature option"
+      help  = "One of the choices a feature offers, such as a hunter's Colossus Slayer."
+    }
+
+    kind "fighting_style" {
+      label = "Fighting style"
+      help  = "A fighting style a class offers, such as Archery or Defense."
+    }
+
+    kind "masteries" {
+      label = "Weapon mastery"
+      help  = "A weapon's mastery property, such as Topple or Vex, used by those who have mastered it."
+    }
+
+    kind "skills" {
+      label = "Skill"
+      help  = "A skill, such as Stealth, with the ability it uses."
+    }
+
+    kind "language" {
+      help = "A language a character may know."
+    }
+
+    kind "trait" {
+      label = "Species trait"
+      help  = "A trait a species gives, such as Darkvision."
+    }
+  }
+}

@@ -1,0 +1,120 @@
+# Dispel Magic (SRD 5.2.1): "Choose one creature, object, or magical effect
+# within range. Any ongoing spell of level 3 or lower on the target ends. For
+# each ongoing spell of level 4 or higher on the target, make an ability check
+# using your spellcasting ability (DC 10 plus that spell's level). On a
+# success, the spell ends. Using a Higher-Level Spell Slot: You automatically
+# end a spell on the target if the spell's level is equal to or less than the
+# level of the spell slot you use."
+#
+# An ongoing spell is a status which declares a `level` param, given the level
+# of the slot the spell was cast with as it starts (see A status's own params
+# in docs/dsl/statuses.md). A save's event carries it (`spell_save`, `commanded`,
+# `hold_person`), and a condition every game gives, which a spell may give,
+# declares `level` with a default of null: one no spell gave (a dragon's
+# Frightful Presence, a poison) has none, and is left be. A creature is the
+# target; an object or a magical effect of its own (a zone, a wall) is the
+# GM's to say, and so are what a spell leaves behind (Haste's lethargy), a
+# ritual's wait, and the marker of a spell the GM applies.
+
+# The spells on a creature whose level is known, each an instance
+function "dispellable" {
+  param "who" {}
+
+  value = filter(statuses(param.who), each.level != null)
+}
+
+# A spell of level 4 or higher, which the slot used does not end of itself:
+# the caster makes an ability check with the spellcasting ability, against
+# 10 plus its level
+event "dispel_attempt" {
+  param "victim" {}
+  param "spell" {}
+  param "level" {
+    type = number
+  }
+  param "source" {}
+  param "ability" {
+    type = string
+  }
+}
+
+rule "dispel_attempt" {
+  applies_to = creature
+  on         = dispel_attempt
+  when       = !has_status(self, status.dead)
+
+  effect "check" "check" {
+    ability = trigger.ability
+    dc      = 10 + trigger.level
+  }
+
+  message = "${self.name} tries to dispel ${trigger.spell.label} on ${trigger.victim.name}: ${call.check.said} against ${10 + trigger.level}. ${call.check.success ? "It ends." : "It holds."}"
+
+  effect "end_status" {
+    when   = call.check.success
+    status = trigger.spell
+    target = trigger.victim
+    source = trigger.source
+  }
+}
+
+action "dispel_magic" {
+  label   = "Dispel Magic on ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)}${free_note(self, source, input.level)}${ability_tag(self, source)}"
+  actor   = character
+  ability = dispel_magic
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "other"
+    range = 120
+  }
+
+  input "target" {
+    label       = "On whom?"
+    options     = filter(concat([self], foes_and_friends(self)), in_range(self, each, setting.range) && can_see(self, each) && length(dispellable(each)) > 0)
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}${each > source.SPELL_LEVEL ? " (ends spells up to level ${each})" : ""}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} casts Dispel Magic on ${input.target.name}."
+
+  # Those of the slot's level or lower end
+  effect "end_status" {
+    for_each = filter(dispellable(input.target), each.level <= cast_at(input.level, source.SPELL_LEVEL))
+    status   = each.status
+    target   = input.target
+    source   = each.source
+  }
+  # Each of a higher level is a check
+  effect "emit" {
+    for_each = filter(dispellable(input.target), each.level > cast_at(input.level, source.SPELL_LEVEL))
+    event    = dispel_attempt
+    target   = self
+    args {
+      victim  = input.target
+      spell   = each.status
+      level   = each.level
+      source  = each.source
+      ability = casting(self, source)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}

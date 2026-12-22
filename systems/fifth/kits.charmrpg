@@ -1,0 +1,239 @@
+# A class's starting equipment (SRD 5.2.1, each class's Core Traits):
+# choice A, a kit with a little gold, or a fighter's A or B, and the last
+# choice, the class's gold alone (classes.charmrpg's GOLD). A kit names its
+# gear by KEY and its weapons by name, once for each one it gives, so
+# "4 Handaxes" is four. A bard's instrument and a monk's tool are the
+# proficiencies chosen, not items in the kit, as a soldier's gaming set is
+entity_type "class_kit" {
+  # The class's KEY, or "" for gold in place of a kit, which every class
+  # offers
+  attribute "CLASS" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+  attribute "GEAR" {
+    type    = list(string)
+    default = []
+    label   = "Gear"
+  }
+  attribute "WEAPONS" {
+    type    = list(string)
+    default = []
+    label   = "Weapons"
+  }
+  # Its armour, by name, or ""
+  attribute "ARMOUR" {
+    type    = string
+    default = ""
+    label   = "Armour"
+  }
+  attribute "SHIELD" {
+    type    = bool
+    default = false
+    label   = "Shield"
+  }
+  attribute "GOLD" {
+    type    = number
+    default = 0
+    label   = "Gold with the kit"
+  }
+}
+
+definition "class_gold" {
+  type        = class_kit
+  name        = "Gold"
+  description = "Your class's starting gold to spend, in place of a kit."
+}
+
+definition "barbarian_kit" {
+  type        = class_kit
+  name        = "Barbarian's kit"
+  description = "Greataxe, 4 Handaxes, Explorer’s Pack, and 15 GP"
+  CLASS       = "barbarian"
+  GEAR        = ["explorers_pack"]
+  WEAPONS     = ["Greataxe", "Handaxe", "Handaxe", "Handaxe", "Handaxe"]
+  GOLD        = 15
+}
+
+definition "bard_kit" {
+  type        = class_kit
+  name        = "Bard's kit"
+  description = "Leather Armor, 2 Daggers, Musical Instrument of your choice, Entertainer’s Pack, and 19 GP"
+  CLASS       = "bard"
+  GEAR        = ["entertainers_pack"]
+  WEAPONS     = ["Dagger", "Dagger"]
+  ARMOUR      = "Leather armour"
+  GOLD        = 19
+}
+
+definition "cleric_kit" {
+  type        = class_kit
+  name        = "Cleric's kit"
+  description = "Chain Shirt, Shield, Mace, Holy Symbol, Priest’s Pack, and 7 GP"
+  CLASS       = "cleric"
+  GEAR        = ["holy_symbol", "priests_pack"]
+  WEAPONS     = ["Mace"]
+  ARMOUR      = "Chain shirt"
+  SHIELD      = true
+  GOLD        = 7
+}
+
+definition "druid_kit" {
+  type        = class_kit
+  name        = "Druid's kit"
+  description = "Leather Armor, Shield, Sickle, Druidic Focus (Quarterstaff), Explorer’s Pack, Herbalism Kit, and 9 GP"
+  CLASS       = "druid"
+  GEAR        = ["explorers_pack", "herbalism_kit"]
+  WEAPONS     = ["Sickle", "Quarterstaff"]
+  ARMOUR      = "Leather armour"
+  SHIELD      = true
+  GOLD        = 9
+}
+
+definition "fighter_kit_a" {
+  type        = class_kit
+  name        = "Fighter's kit A"
+  description = "Chain Mail, Greatsword, Flail, 8 Javelins, Dungeoneer’s Pack, and 4 GP"
+  CLASS       = "fighter"
+  GEAR        = ["dungeoneers_pack"]
+  WEAPONS     = ["Greatsword", "Flail", "Javelin", "Javelin", "Javelin", "Javelin", "Javelin", "Javelin", "Javelin", "Javelin"]
+  ARMOUR      = "Chain mail"
+  GOLD        = 4
+}
+
+definition "fighter_kit_b" {
+  type        = class_kit
+  name        = "Fighter's kit B"
+  description = "Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Dungeoneer’s Pack, and 11 GP"
+  CLASS       = "fighter"
+  GEAR        = ["arrows", "quiver", "dungeoneers_pack"]
+  WEAPONS     = ["Scimitar", "Shortsword", "Longbow"]
+  ARMOUR      = "Studded leather armour"
+  GOLD        = 11
+}
+
+definition "monk_kit" {
+  type        = class_kit
+  name        = "Monk's kit"
+  description = "Spear, 5 Daggers, Artisan’s Tools or Musical Instrument chosen for the tool proficiency above, Explorer’s Pack, and 11 GP"
+  CLASS       = "monk"
+  GEAR        = ["explorers_pack"]
+  WEAPONS     = ["Spear", "Dagger", "Dagger", "Dagger", "Dagger", "Dagger"]
+  GOLD        = 11
+}
+
+definition "paladin_kit" {
+  type        = class_kit
+  name        = "Paladin's kit"
+  description = "Chain Mail, Shield, Longsword, 6 Javelins, Holy Symbol, Priest’s Pack, and 9 GP"
+  CLASS       = "paladin"
+  GEAR        = ["holy_symbol", "priests_pack"]
+  WEAPONS     = ["Longsword", "Javelin", "Javelin", "Javelin", "Javelin", "Javelin", "Javelin"]
+  ARMOUR      = "Chain mail"
+  SHIELD      = true
+  GOLD        = 9
+}
+
+definition "ranger_kit" {
+  type        = class_kit
+  name        = "Ranger's kit"
+  description = "Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Druidic Focus (sprig of mistletoe), Explorer’s Pack, and 7 GP"
+  CLASS       = "ranger"
+  GEAR        = ["arrows", "quiver", "mistletoe", "explorers_pack"]
+  WEAPONS     = ["Scimitar", "Shortsword", "Longbow"]
+  ARMOUR      = "Studded leather armour"
+  GOLD        = 7
+}
+
+definition "rogue_kit" {
+  type        = class_kit
+  name        = "Rogue's kit"
+  description = "Leather Armor, 2 Daggers, Shortsword, Shortbow, 20 Arrows, Quiver, Thieves’ Tools, Burglar’s Pack, and 8 GP"
+  CLASS       = "rogue"
+  GEAR        = ["arrows", "quiver", "thieves_tools", "burglars_pack"]
+  WEAPONS     = ["Dagger", "Dagger", "Shortsword", "Shortbow"]
+  ARMOUR      = "Leather armour"
+  GOLD        = 8
+}
+
+definition "sorcerer_kit" {
+  type        = class_kit
+  name        = "Sorcerer's kit"
+  description = "Spear, 2 Daggers, Arcane Focus (crystal), Dungeoneer’s Pack, and 28 GP"
+  CLASS       = "sorcerer"
+  GEAR        = ["arcane_focus", "dungeoneers_pack"]
+  WEAPONS     = ["Spear", "Dagger", "Dagger"]
+  GOLD        = 28
+}
+
+definition "warlock_kit" {
+  type        = class_kit
+  name        = "Warlock's kit"
+  description = "Leather Armor, Sickle, 2 Daggers, Arcane Focus (orb), Book (occult lore), Scholar’s Pack, and 15 GP"
+  CLASS       = "warlock"
+  GEAR        = ["orb", "book", "scholars_pack"]
+  WEAPONS     = ["Sickle", "Dagger", "Dagger"]
+  ARMOUR      = "Leather armour"
+  GOLD        = 15
+}
+
+definition "wizard_kit" {
+  type        = class_kit
+  name        = "Wizard's kit"
+  description = "2 Daggers, Arcane Focus (Quarterstaff), Robe, Spellbook, Scholar’s Pack, and 5 GP"
+  CLASS       = "wizard"
+  GEAR        = ["robe", "spellbook", "scholars_pack"]
+  WEAPONS     = ["Dagger", "Dagger", "Quarterstaff"]
+  GOLD        = 5
+}
+
+# How many times a kit's list names one thing
+function "kit_count" {
+  param "list" {}
+  param "name" {
+    type = string
+  }
+
+  value = count(default(param.list, []), each == param.name)
+}
+
+# Whether the character takes a class's kit, not its gold
+function "class_kit" {
+  param "who" {}
+
+  value = param.who.class_kit != null && param.who.class_kit.CLASS != ""
+}
+
+# The gold a class gives: its kit's, or the class's own in its place
+function "class_gold" {
+  param "who" {}
+
+  value = class_kit(param.who) ? param.who.class_kit.GOLD : default(class_of(param.who).GOLD, 0)
+}
+
+# How many of a piece of gear the kits give: the class's and background's
+function "kit_gear" {
+  param "who" {}
+  param "gear" {}
+
+  value = ((class_kit(param.who) ? kit_count(param.who.class_kit.GEAR, param.gear.KEY) : 0)
+    + (background_kit(param.who) ? kit_count(param.who.background.KIT, param.gear.KEY) : 0))
+}
+
+# How many of a weapon the kits give: the class's and background's
+function "kit_weapons" {
+  param "who" {}
+  param "weapon" {}
+
+  value = ((class_kit(param.who) ? kit_count(param.who.class_kit.WEAPONS, param.weapon.name) : 0)
+    + (background_kit(param.who) ? kit_count(param.who.background.KIT_WEAPONS, param.weapon.name) : 0))
+}
+
+# How many of a weapon the character holds in its hands
+function "in_hands" {
+  param "who" {}
+  param "weapon" {}
+
+  value = count([param.who.main_hand, off_weapon(param.who)], each != null && each.name == param.weapon.name)
+}

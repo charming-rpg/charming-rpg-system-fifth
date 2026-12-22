@@ -1,0 +1,297 @@
+# Chromatic Orb and Ice Knife (SRD 5.2.1), 1st-level spells a party casts in a
+# fight, each an action of its own.
+
+# Chromatic Orb: "Choose Acid, Cold, Fire, Lightning, Poison, or Thunder for
+# the type of orb you create, and then make a ranged spell attack against the
+# target. On a hit, the target takes 3d8 damage of the chosen type. If you roll
+# the same number on two or more of the d8s, the orb leaps to a different
+# target of your choice within 30 feet of the target. Make an attack roll
+# against the new target, and make a new damage roll." A higher slot adds 1d8
+# for each level above the 1st, and "The orb can leap a maximum number of times
+# equal to the level of the slot expended, and a creature can be targeted only
+# once by each casting of this spell". The caster chooses where it leaps when
+# the dice are rolled, by a reaction to `orb_leaps`
+event "orb_leaps" {
+  param "kind" {
+    type = string
+  }
+  param "count" {
+    type = number
+  }
+  # The leaps still to make
+  param "leaps" {
+    type = number
+  }
+  # Everyone the orb has struck: each only once
+  param "struck" {}
+  param "from" {}
+  param "spell" {}
+}
+
+# Whom an orb may leap to: a creature the caster sees within 30 feet of the one
+# it struck, not struck already
+function "orb_leap_options" {
+  param "who" {}
+  param "from" {}
+  param "struck" {}
+
+  value = filter(foes_of(param.who), in_range(param.from, each, 30) && can_see(param.who, each) && !contains(param.struck, each))
+}
+
+# One attack of the orb, on a creature: on a hit, the dice rolled for damage,
+# and the orb leaps if two of them show the same number
+procedure "orb_strike" {
+  param "target" {}
+  param "kind" {
+    type = string
+  }
+  param "count" {
+    type = number
+  }
+  param "leaps" {
+    type = number
+  }
+  param "struck" {}
+  param "spell" {}
+
+  effect "spell_attack" "attack" {
+    target  = param.target
+    ability = casting(self, param.spell)
+    ranged  = true
+  }
+  effect "orb_damage" {
+    when   = call.attack.hit
+    target = param.target
+    kind   = param.kind
+    count  = param.count
+    crit   = call.attack.crit
+    leaps  = param.leaps
+    struck = param.struck
+    spell  = param.spell
+  }
+
+  result {
+    said = "${call.attack.said} ${call.attack.crit ? "A critical hit!" : (call.attack.hit ? "A hit." : "A miss.")}"
+  }
+}
+
+procedure "orb_damage" {
+  param "target" {}
+  param "kind" {
+    type = string
+  }
+  param "count" {
+    type = number
+  }
+  param "crit" {
+    type = bool
+  }
+  param "leaps" {
+    type = number
+  }
+  param "struck" {}
+  param "spell" {}
+
+  roll "damage" {
+    label   = "damage"
+    tags    = [roll_tag.damage]
+    against = param.target
+
+    term "dice" {
+      dice = dice(param.count * (param.crit ? 2 : 1), 8)
+      tags = kind_tags(param.kind)
+    }
+    term "plus" {
+      dice = spell_damage_bonus(self, param.spell, param.kind)
+      tags = kind_tags(param.kind)
+    }
+  }
+
+  let {
+    faces = roll.damage.terms.dice.rolled
+  }
+
+  effect "take_parts" {
+    target = param.target
+    parts  = roll.damage.parts
+    crit   = param.crit
+  }
+  effect "emit" {
+    when   = param.leaps > 0 && length(union(let.faces, [])) < length(let.faces)
+    event  = orb_leaps
+    target = self
+    args {
+      kind   = param.kind
+      count  = param.count
+      leaps  = param.leaps
+      struck = param.struck
+      from   = param.target
+      spell  = param.spell
+    }
+  }
+}
+
+action "chromatic_orb" {
+  label   = "Chromatic Orb at ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)} (+${spell_attack(self, casting(self, source))}${ability_note(self, source)})${free_note(self, source, input.level)}"
+  actor   = character
+  ability = chromatic_orb
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "attack"
+    range = source.RANGE
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "kind" {
+    label   = "Which kind of orb?"
+    options = ["acid", "cold", "fire", "lightning", "poison", "thunder"]
+  }
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} hurls ${input.kind} orb at ${input.target.name}: ${call.strike.said}"
+
+  effect "orb_strike" "strike" {
+    target = input.target
+    kind   = input.kind
+    count  = spell_dice(self, source.DICE_COUNT, source.UPCAST, source.SPELL_LEVEL, input.level)
+    leaps  = cast_at(input.level, source.SPELL_LEVEL)
+    struck = [input.target]
+    spell  = source
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0
+    spell = source
+  }
+}
+
+# The orb leaps on, to whom its caster chooses (no Reaction is used)
+reaction "orb_leap" {
+  actor    = character
+  actor_is = "target"
+  on       = orb_leaps
+  when     = length(orb_leap_options(self, trigger.from, trigger.struck)) > 0
+
+  input "target" {
+    label   = "Leap to whom?"
+    options = orb_leap_options(self, trigger.from, trigger.struck)
+  }
+
+  label   = "Leap the ${trigger.kind} orb on from ${trigger.from.name}?"
+  message = "The orb leaps from ${trigger.from.name} to ${input.target.name}: ${call.strike.said}"
+
+  effect "orb_strike" "strike" {
+    target = input.target
+    kind   = trigger.kind
+    count  = trigger.count
+    leaps  = trigger.leaps - 1
+    struck = concat(trigger.struck, [input.target])
+    spell  = trigger.spell
+  }
+}
+
+# Ice Knife: "Make a ranged spell attack against the target. On a hit, the
+# target takes 1d10 Piercing damage. Hit or miss, the shard then explodes. The
+# target and each creature within 5 feet of it must succeed on a Dexterity
+# saving throw or take 2d6 Cold damage", 1d6 more for each slot level above
+# the 1st. The caster is caught too, if within 5 feet of the target
+action "ice_knife" {
+  label   = "Ice Knife at ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)} (+${spell_attack(self, casting(self, source))}, DC ${spell_dc(self, casting(self, source))}${ability_note(self, source)})${free_note(self, source, input.level)}"
+  actor   = character
+  ability = ice_knife
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind  = "attack"
+    range = source.RANGE
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  roll "frost" {
+    label = "damage"
+    tags  = [roll_tag.damage]
+
+    term "dice" {
+      dice = dice(spell_dice(self, source.DICE_COUNT, source.UPCAST, source.SPELL_LEVEL, input.level), 6)
+      tags = kind_tags("cold")
+    }
+    term "plus" {
+      dice = spell_damage_bonus(self, source, "cold")
+      tags = kind_tags("cold")
+    }
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} flings a shard of ice at ${input.target.name}: ${call.attack.said} ${call.attack.crit ? "A critical hit!" : (call.attack.hit ? "A hit." : "A miss.")} It explodes."
+
+  effect "spell_attack" "attack" {
+    target  = input.target
+    ability = casting(self, source)
+    ranged  = true
+  }
+  effect "deal" {
+    when   = call.attack.hit
+    target = input.target
+    dice   = "${call.attack.crit ? 2 : 1}d10"
+    attack = true
+    crit   = call.attack.crit
+    plus   = spell_damage_bonus(self, source, "piercing")
+    kind   = "piercing"
+  }
+  # Hit or miss, the target and whoever is within 5 feet of it
+  effect "emit" {
+    event   = spell_save
+    targets = filter(contents(input.target.location), is_a(each, entity_type.creature) && !has_status(each, status.dead) && in_range(input.target, each, 5))
+    args {
+      source      = self
+      ability     = "DEX"
+      dc          = spell_dc(self, casting(self, source))
+      parts       = roll.frost.parts
+      half        = false
+      condition   = ""
+      lasts       = null
+      concentrate = false
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0
+    spell = source
+  }
+}

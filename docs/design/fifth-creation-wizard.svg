@@ -1,0 +1,737 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-labelledby="title desc" font-family="system-ui, sans-serif">
+<title id="title">Making a character, a Fifth creation wizard</title>
+<desc id="desc">A design for making a Fifth character with the sheet beside the steps: the Ability scores step, half done, with 15 for Intelligence pointed at and previewed on the sheet, the group the step fills lit, and what finishing will add. Every value has a tooltip.</desc>
+<style>
+  :root, svg {
+    --paper: #f6f3ec; --panel: #fffdf8; --ink: #26221c; --quiet: #6f675a;
+    --line: #d9d1c1; --accent: #8a3b12; --info: #205f74; --gold: #a98228;
+    --hp: #a3201a; --wash: #f1e6d6; --teal-wash: #e3eef1; --hover: rgba(32, 95, 116, .08);
+    --on-accent: #fffdf8; --gold-wash: #f4ecd6;
+    --abj: #205f74; --con: #3d7a3a; --div: #9a7a1c; --enc: #7b3f8c; --evo: #a3201a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root, svg {
+      --paper: #191714; --panel: #23201b; --ink: #ece6da; --quiet: #a89f8f;
+      --line: #3e382f; --accent: #e0915f; --info: #73b6cc; --gold: #cfa94e;
+      --hp: #e0645c; --wash: #33281f; --teal-wash: #1d2c31; --hover: rgba(115, 182, 204, .1);
+      --on-accent: #191714; --gold-wash: #2e2818;
+      --abj: #73b6cc; --con: #8cc488; --div: #d6b552; --enc: #c08ad0; --evo: #e0645c;
+    }
+  }
+  .bg { fill: var(--paper); }
+  .card { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .cardhead, .tablehead { fill: var(--wash); }
+  .frame { fill: none; stroke: var(--accent); stroke-width: 2; }
+  .frame2 { fill: none; stroke: var(--accent); stroke-width: 0.75; opacity: .6; }
+  .flourish { fill: none; stroke: var(--gold); stroke-width: 1.6; stroke-linecap: round; }
+  .gemfill, .gem { fill: var(--gold); }
+  .rule { stroke: var(--gold); stroke-width: 1; fill: none; }
+  .hair { stroke: var(--line); stroke-width: 1; fill: none; }
+  .dash { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; fill: none; }
+  .why { stroke: var(--info); stroke-width: 1.2; stroke-dasharray: 1.5 2.5; fill: none; }
+  .prof { fill: var(--accent); }
+  .noprof { fill: none; stroke: var(--quiet); stroke-width: 1.2; }
+  .always { fill: var(--gold); }
+  .serif, .name, .big, .mid, .h2, .score, .value, .medal, .field, .mod, .title {
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, "Iowan Old Style", Georgia, serif;
+  }
+  .name { font-size: 50px; fill: var(--ink); letter-spacing: .5px; }
+  .title { font-size: 36px; fill: var(--ink); }
+  .h2 { font-size: 15px; fill: var(--accent); letter-spacing: 3px; font-weight: 600; }
+  .label { font-size: 11.5px; fill: var(--quiet); letter-spacing: 1.6px; text-transform: uppercase; }
+  .tiny { font-size: 9.5px; fill: var(--quiet); letter-spacing: 1.2px; text-transform: uppercase; }
+  .field { font-size: 22px; fill: var(--ink); }
+  .ability { font-size: 13px; fill: var(--ink); letter-spacing: 2.2px; font-weight: 600; }
+  .big { font-size: 46px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .mod { font-size: 36px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .mid { font-size: 30px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .score { font-size: 14px; fill: var(--ink); font-weight: 600; }
+  .row { font-size: 15px; fill: var(--ink); }
+  .row.quiet, .quiet { fill: var(--quiet); }
+  .value { font-size: 16px; fill: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .value.trained { fill: var(--accent); }
+  .small { font-size: 12.5px; fill: var(--quiet); }
+  .note { font-size: 13.5px; fill: var(--quiet); }
+  .body { font-size: 14.5px; fill: var(--ink); }
+  .prose { font-size: 16px; fill: var(--ink); }
+  .desc { font-size: 13.5px; fill: var(--ink); }
+  .item { font-size: 13px; fill: var(--ink); font-weight: 600; }
+  .bold { font-weight: 600; }
+  .link { font-size: 12.5px; fill: var(--info); }
+  .medal { font-size: 40px; fill: var(--ink); }
+  .medalring { fill: var(--panel); stroke: var(--accent); stroke-width: 2; }
+  .dialtrack { fill: none; stroke: var(--line); stroke-width: 7; }
+  .dial { fill: none; stroke: var(--gold); stroke-width: 7; stroke-linecap: round; }
+  .pill { fill: var(--paper); stroke: var(--line); stroke-width: 1.2; }
+  .shield { fill: var(--panel); stroke: var(--accent); stroke-width: 2; }
+  .bar, .track { fill: var(--line); opacity: .6; }
+  .thumb { fill: var(--quiet); opacity: .7; }
+  .barhp { fill: var(--hp); }
+  .barmove { fill: var(--info); }
+  .pip { fill: var(--info); }
+  .pipused { fill: none; stroke: var(--info); stroke-width: 1.5; }
+  .ok { fill: none; stroke: var(--info); stroke-width: 1.5; }
+  .bad { fill: none; stroke: var(--hp); stroke-width: 1.5; }
+  .hp { fill: var(--hp); }
+  .chip { stroke-width: 1; }
+  .chip.race { fill: var(--teal-wash); stroke: var(--info); }
+  .chip.background { fill: var(--wash); stroke: var(--accent); }
+  .chip.chosen { fill: var(--panel); stroke: var(--quiet); }
+  .chip.class { fill: var(--panel); stroke: var(--gold); }
+  .band.class { fill: var(--gold-wash); }
+  .chip.on { fill: var(--accent); stroke: var(--accent); }
+  .chip.off { fill: var(--panel); stroke: var(--line); }
+  .chiptext { font-size: 12.5px; }
+  .chiptext.race { fill: var(--info); }
+  .chiptext.background { fill: var(--accent); }
+  .chiptext.chosen, .chiptext.class, .chiptext.off { fill: var(--ink); }
+  .chiptext.on { fill: var(--on-accent); font-weight: 600; }
+  .slotbox { fill: var(--paper); stroke: var(--line); stroke-width: 1; }
+  .slotempty { fill: var(--panel); stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; }
+  .coin { fill: var(--gold); }
+  .coinring { fill: none; stroke: var(--panel); stroke-width: 1.2; opacity: .7; }
+  .figure { fill: var(--wash); stroke: var(--quiet); stroke-width: 1.3; stroke-linejoin: round; }
+  .aura { fill: var(--wash); fill-opacity: .5; stroke: var(--line); stroke-width: 1; stroke-dasharray: 1 4; }
+  .worn { fill: var(--accent); opacity: .22; stroke: var(--accent); stroke-width: 1; stroke-opacity: .5; }
+  .steel { fill: var(--panel); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
+  .lead { stroke: var(--quiet); stroke-width: 1; fill: none; stroke-dasharray: 1 3; }
+  .leaddot { fill: var(--panel); stroke: var(--accent); stroke-width: 1.5; }
+  .button { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .buttonmark { fill: none; stroke: var(--quiet); stroke-width: 1.5; stroke-linecap: round; }
+  .btn { fill: var(--panel); stroke: var(--accent); stroke-width: 1.2; }
+  .btn.primary { fill: var(--accent); }
+  .btn.off { fill: var(--panel); stroke: var(--line); }
+  .btntext { font-size: 13.5px; fill: var(--accent); font-weight: 600; }
+  .btntext.pri { fill: var(--on-accent); }
+  .btntext.off { fill: var(--quiet); font-weight: 400; }
+  .field-box { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+  .tab { font-size: 14.5px; fill: var(--quiet); letter-spacing: .4px; }
+  .tab.on { fill: var(--accent); font-weight: 600; }
+  .tabline { stroke: var(--accent); stroke-width: 2.5; }
+  .selected { fill: var(--hover); }
+  .selbar { fill: var(--accent); }
+  .dimmed { opacity: .5; }
+  .school { stroke-width: 1.4; }
+  .schooltext { font-size: 10.5px; font-weight: 700; letter-spacing: .5px; }
+  .s-abj { stroke: var(--abj); fill: var(--abj); } .t-abj { fill: var(--abj); }
+  .s-con { stroke: var(--con); fill: var(--con); } .t-con { fill: var(--con); }
+  .s-div { stroke: var(--div); fill: var(--div); } .t-div { fill: var(--div); }
+  .s-enc { stroke: var(--enc); fill: var(--enc); } .t-enc { fill: var(--enc); }
+  .s-evo { stroke: var(--evo); fill: var(--evo); } .t-evo { fill: var(--evo); }
+  .ring { fill-opacity: .1; }
+  .hit { fill: transparent; }
+  .tip { cursor: help; }
+  .tip:hover .hit { fill: var(--hover); }
+  .tip:hover .value, .tip:hover .mod, .tip:hover .big, .tip:hover .mid, .tip:hover .medal,
+  .tip:hover .row, .tip:hover .item, .tip:hover .field, .tip:hover .score { fill: var(--info); }
+  .tip:hover .card, .tip:hover .shield, .tip:hover .slotbox, .tip:hover .slotempty,
+  .tip:hover .button, .tip:hover .medalring { stroke: var(--info); }
+</style>
+<rect width="1920" height="1080" class="bg"/>
+<rect x="14" y="14" width="1892" height="1052" class="frame"/>
+<rect x="21" y="21" width="1878" height="1038" class="frame2"/>
+<path d="M28,86 V42 Q28,28 42,28 H86 M38,68 Q38,38 68,38" class="flourish"/>
+<path d="M44,50 L50,44 L56,50 L50,56 Z" class="gemfill"/>
+<path d="M1892,86 V42 Q1892,28 1878,28 H1834 M1882,68 Q1882,38 1852,38" class="flourish"/>
+<path d="M1864,50 L1870,44 L1876,50 L1870,56 Z" class="gemfill"/>
+<path d="M28,994 V1038 Q28,1052 42,1052 H86 M38,1012 Q38,1042 68,1042" class="flourish"/>
+<path d="M44,1030 L50,1024 L56,1030 L50,1036 Z" class="gemfill"/>
+<path d="M1892,994 V1038 Q1892,1052 1878,1052 H1834 M1882,1012 Q1882,1042 1852,1042" class="flourish"/>
+<path d="M1864,1030 L1870,1024 L1876,1030 L1870,1036 Z" class="gemfill"/>
+<text x="96" y="54" class="label">Making a character · Fifth 0.1.0</text>
+<g class="tip"><title>The name, from the Name step. Press to change it.</title>
+<rect x="90" y="62" width="420" height="50" class="hit"/>
+<text x="96" y="100" class="name" style="font-size:44px">Wren Ashdown</text>
+</g>
+<path d="M96,116 H520" class="rule"/>
+<path d="M520,116 q14,-10 28,0 q14,10 28,0" class="flourish"/>
+<g class="tip"><title>Gold: 100 of 100 gp left, for weapons and armour. What is left is carried over when you finish.</title>
+<rect x="892" y="40" width="436" height="70" class="hit"/>
+<text x="900" y="58" class="label">Gold</text>
+<text x="1320" y="58" class="small" text-anchor="end">100 of 100 gp</text>
+<rect x="900" y="70" width="420" height="10" rx="5" class="bar"/>
+<rect x="900" y="70" width="420" height="10" rx="5" class="coin"/>
+<text x="900" y="102" class="note">For weapons and armour. What is left you keep.</text>
+</g>
+<g class="tip"><title>Every choice is saved as it is made. Leave at any time, and carry on from Home, under Unfinished.</title>
+<rect x="1460" y="40" width="260" height="70" class="hit"/>
+<circle cx="1478" cy="66" r="9" class="ok" style="stroke-width:2"/>
+<path d="M1473,66 L1477,70 L1484,62" class="buttonmark" style="stroke:var(--info);stroke-width:2"/>
+<text x="1496" y="71" class="row bold">Saved</text>
+<text x="1460" y="100" class="note">Leave any time; carry on from Home.</text>
+</g>
+<g class="tip"><title>Throw this draft away. You will be asked once, here.</title>
+<rect x="1740" y="52" width="120" height="30" rx="6" class="btn"/>
+<text x="1800.0" y="72" class="btntext" text-anchor="middle">Throw away</text>
+</g>
+<text x="187.0" y="185" class="h2" text-anchor="middle">STEPS</text>
+<path d="M66,180 H146.0" class="rule"/>
+<path d="M228.0,180 H308" class="rule"/>
+<path d="M55,180 L60,175 L65,180 L60,185 Z" class="gem"/>
+<path d="M309,180 L314,175 L319,180 L314,185 Z" class="gem"/>
+<path d="M62,204 H312 L322,214 V1020 L312,1030 H62 L52,1020 V214 Z" class="card"/>
+<g class="tip"><title>Name: done, Wren Ashdown. Press to change it; later choices are kept.</title>
+<rect x="58" y="224" width="258" height="52" class="hit"/>
+<circle cx="84" cy="250" r="12" class="pip"/>
+<path d="M78,250 L82,254 L90,245" class="buttonmark" style="stroke:var(--panel);stroke-width:2"/>
+<text x="108" y="248" class="row">Name</text>
+<text x="108" y="266" class="small">Wren Ashdown</text>
+</g>
+<g class="tip"><title>Race: done, High elf. Press to change it; later choices are kept.</title>
+<rect x="58" y="282" width="258" height="52" class="hit"/>
+<circle cx="84" cy="308" r="12" class="pip"/>
+<path d="M78,308 L82,312 L90,303" class="buttonmark" style="stroke:var(--panel);stroke-width:2"/>
+<text x="108" y="306" class="row">Race</text>
+<text x="108" y="324" class="small">High elf</text>
+</g>
+<g class="tip"><title>Background: done, Sage. Press to change it; later choices are kept.</title>
+<rect x="58" y="340" width="258" height="52" class="hit"/>
+<circle cx="84" cy="366" r="12" class="pip"/>
+<path d="M78,366 L82,370 L90,361" class="buttonmark" style="stroke:var(--panel);stroke-width:2"/>
+<text x="108" y="364" class="row">Background</text>
+<text x="108" y="382" class="small">Sage</text>
+</g>
+<g class="tip"><title>Ability scores: the step on screen. 3 of 6 given.</title>
+<rect x="54" y="398" width="266" height="52" class="selected"/>
+<rect x="54" y="398" width="4" height="52" class="selbar"/>
+<rect x="58" y="398" width="258" height="52" class="hit"/>
+<circle cx="84" cy="424" r="12" class="medalring"/>
+<text x="84" y="428.5" class="score" text-anchor="middle" style="font-size:12.5px">4</text>
+<text x="108" y="422" class="row bold">Ability scores</text>
+<text x="108" y="440" class="small">3 of 6 given</text>
+</g>
+<g class="tip"><title>Skills: next. Choose two.</title>
+<rect x="58" y="456" width="258" height="52" class="hit"/>
+<circle cx="84" cy="482" r="12" class="noprof"/>
+<text x="84" y="486.5" class="score" text-anchor="middle" style="font-size:12.5px">5</text>
+<text x="108" y="480" class="row">Skills</text>
+<text x="108" y="498" class="small">Choose two</text>
+</g>
+<g class="tip"><title>Weapon: not reached yet. Steps are done in order.</title>
+<rect x="58" y="514" width="258" height="52" class="hit"/>
+<circle cx="84" cy="540" r="12" class="noprof"/>
+<text x="84" y="544.5" class="small" text-anchor="middle" style="font-size:12.5px">6</text>
+<text x="108" y="545" class="row quiet">Weapon</text>
+</g>
+<g class="tip"><title>Armour: not reached yet. Steps are done in order.</title>
+<rect x="58" y="572" width="258" height="52" class="hit"/>
+<circle cx="84" cy="598" r="12" class="noprof"/>
+<text x="84" y="602.5" class="small" text-anchor="middle" style="font-size:12.5px">7</text>
+<text x="108" y="603" class="row quiet">Armour</text>
+</g>
+<g class="tip"><title>Shield: not reached yet. Steps are done in order.</title>
+<rect x="58" y="630" width="258" height="52" class="hit"/>
+<circle cx="84" cy="656" r="12" class="noprof"/>
+<text x="84" y="660.5" class="small" text-anchor="middle" style="font-size:12.5px">8</text>
+<text x="108" y="661" class="row quiet">Shield</text>
+</g>
+<g class="tip"><title>Review: not reached yet. Steps are done in order.</title>
+<rect x="58" y="688" width="258" height="52" class="hit"/>
+<circle cx="84" cy="714" r="12" class="noprof"/>
+<text x="84" y="718.5" class="small" text-anchor="middle" style="font-size:12.5px">9</text>
+<text x="108" y="712" class="row quiet">Review</text>
+<text x="108" y="730" class="small">Check, then finish</text>
+</g>
+<path d="M72,760 H302" class="hair"/>
+<g class="tip"><title>The sheet and the steps find each other: pointing at a group on the sheet lights the step which fills it.</title>
+<text x="72" y="788" class="note">Press a group on the sheet</text>
+<text x="72" y="806" class="note">to open the step which fills it.</text>
+</g>
+<text x="682.0" y="185" class="h2" text-anchor="middle">STEP 4 OF 9</text>
+<path d="M356,180 H609.8" class="rule"/>
+<path d="M754.2,180 H1008" class="rule"/>
+<path d="M345,180 L350,175 L355,180 L350,185 Z" class="gem"/>
+<path d="M1009,180 L1014,175 L1019,180 L1014,185 Z" class="gem"/>
+<path d="M352,204 H1012 L1022,214 V1020 L1012,1030 H352 L342,1020 V214 Z" class="card"/>
+<text x="366" y="256" class="title">Ability scores</text>
+<text x="366" y="284" class="body">Give out the standard array: 15, 14, 13, 12, 10 and 8.</text>
+<g class="tip"><title>Help from Fifth, worked out from the draft: it names the high elf&#x27;s bonuses.</title>
+<rect x="366" y="298" width="632" height="34" rx="6" class="chip race" style="stroke:none"/>
+<text x="380" y="320" class="small" style="fill:var(--info)">Your race adds to these when you finish: the high elf gives +2 Dexterity and +1 Intelligence.</text>
+</g>
+<text x="366" y="366" class="label">Left to give</text>
+<g class="tip"><title>15: still to give. Choose it on a row below.</title>
+<rect x="474" y="349" width="40" height="24" rx="12" class="chip class"/>
+<text x="494" y="366" class="chiptext class" text-anchor="middle" style="font-weight:700">15</text>
+</g>
+<g class="tip"><title>12: still to give. Choose it on a row below.</title>
+<rect x="522" y="349" width="40" height="24" rx="12" class="chip class"/>
+<text x="542" y="366" class="chiptext class" text-anchor="middle" style="font-weight:700">12</text>
+</g>
+<g class="tip"><title>10: still to give. Choose it on a row below.</title>
+<rect x="570" y="349" width="40" height="24" rx="12" class="chip class"/>
+<text x="590" y="366" class="chiptext class" text-anchor="middle" style="font-weight:700">10</text>
+</g>
+<g class="tip"><title>14: given already. Choosing it on another row swaps the two.</title>
+<rect x="618" y="349" width="40" height="24" rx="12" class="chip off" opacity=".5"/>
+<text x="638" y="366" class="chiptext off" text-anchor="middle" style="text-decoration:line-through">14</text>
+</g>
+<g class="tip"><title>13: given already. Choosing it on another row swaps the two.</title>
+<rect x="666" y="349" width="40" height="24" rx="12" class="chip off" opacity=".5"/>
+<text x="686" y="366" class="chiptext off" text-anchor="middle" style="text-decoration:line-through">13</text>
+</g>
+<g class="tip"><title>8: given already. Choosing it on another row swaps the two.</title>
+<rect x="714" y="349" width="40" height="24" rx="12" class="chip off" opacity=".5"/>
+<text x="734" y="366" class="chiptext off" text-anchor="middle" style="text-decoration:line-through">8</text>
+</g>
+<text x="672" y="408" class="tiny">Score</text>
+<text x="998" y="408" class="tiny" text-anchor="end">On finishing</text>
+<g class="tip"><title>Strength: Lifting, hitting, carrying.</title>
+<rect x="352" y="426" width="290" height="50" class="hit"/>
+<text x="366" y="450" class="row bold">Strength</text>
+<text x="366" y="470" class="small">Lifting, hitting, carrying.</text>
+</g>
+<g class="tip"><title>Strength 8, given. Choose another value to swap it with the row which has it.</title>
+<rect x="672" y="434" width="52" height="30" rx="15" class="pill"/>
+<text x="698" y="455" class="score" text-anchor="middle" style="font-size:16px">8</text>
+<text x="736" y="454" class="small">modifier −1</text>
+</g>
+<text x="998" y="454" class="note" text-anchor="end">—</text>
+<path d="M362,496 H1002" class="dash"/>
+<g class="tip"><title>Dexterity: Aim, balance, armour class.</title>
+<rect x="352" y="502" width="290" height="50" class="hit"/>
+<text x="366" y="526" class="row bold">Dexterity</text>
+<text x="366" y="546" class="small">Aim, balance, armour class.</text>
+</g>
+<g class="tip"><title>Dexterity 14, given. Choose another value to swap it with the row which has it.</title>
+<rect x="672" y="510" width="52" height="30" rx="15" class="pill"/>
+<text x="698" y="531" class="score" text-anchor="middle" style="font-size:16px">14</text>
+<text x="736" y="530" class="small">modifier +2</text>
+</g>
+<g class="tip"><title>On finishing, the high elf adds +2 Dexterity: 14 becomes 16.</title>
+<rect x="905.6" y="512" width="92.39999999999999" height="26" rx="13" class="chip race"/>
+<text x="951.8" y="530" class="chiptext race serif" text-anchor="middle" style="font-weight:600;font-size:14px">+2, to 16</text>
+</g>
+<path d="M362,572 H1002" class="dash"/>
+<g class="tip"><title>Constitution: Hit points and staying power.</title>
+<rect x="352" y="578" width="290" height="50" class="hit"/>
+<text x="366" y="602" class="row bold">Constitution</text>
+<text x="366" y="622" class="small">Hit points and staying power.</text>
+</g>
+<g class="tip"><title>Constitution 13, given. Choose another value to swap it with the row which has it.</title>
+<rect x="672" y="586" width="52" height="30" rx="15" class="pill"/>
+<text x="698" y="607" class="score" text-anchor="middle" style="font-size:16px">13</text>
+<text x="736" y="606" class="small">modifier +1</text>
+</g>
+<text x="998" y="606" class="note" text-anchor="end">—</text>
+<path d="M362,648 H1002" class="dash"/>
+<rect x="344" y="648" width="676" height="96" class="selected"/>
+<g class="tip"><title>Intelligence: Learning, and a wizard&#x27;s spells.</title>
+<rect x="352" y="654" width="290" height="50" class="hit"/>
+<text x="366" y="678" class="row bold">Intelligence</text>
+<text x="366" y="698" class="small">Learning, and a wizard&#x27;s spells.</text>
+</g>
+<g class="tip"><title>Give Intelligence 15: modifier +2. Pointed at: the sheet shows what it would make.</title>
+<rect x="672" y="664" width="44" height="28" rx="14" class="chip race" style="stroke-width:2"/>
+<text x="694" y="683" class="chiptext race" text-anchor="middle" style="font-weight:700;font-size:14px">15</text>
+</g>
+<g class="tip"><title>Give Intelligence 12: modifier +1.</title>
+<rect x="724" y="664" width="44" height="28" rx="14" class="chip off"/>
+<text x="746" y="683" class="chiptext off" text-anchor="middle" style="font-weight:700;font-size:14px">12</text>
+</g>
+<g class="tip"><title>Give Intelligence 10: modifier +0.</title>
+<rect x="776" y="664" width="44" height="28" rx="14" class="chip off"/>
+<text x="798" y="683" class="chiptext off" text-anchor="middle" style="font-weight:700;font-size:14px">10</text>
+</g>
+<g class="tip"><title>On finishing, the high elf adds +1 Intelligence: 15 becomes 16.</title>
+<rect x="905.6" y="664" width="92.39999999999999" height="26" rx="13" class="chip race"/>
+<text x="951.8" y="682" class="chiptext race serif" text-anchor="middle" style="font-weight:600;font-size:14px">+1, to 16</text>
+</g>
+<g class="tip"><title>What 15 would change, in words, as the sheet shows it.</title>
+<text x="366" y="728" class="small" style="fill:var(--info)">Would make: Intelligence +2 · Save +2 · Arcana +4 · History +4 · Investigation, Nature and Religion +2</text>
+</g>
+<path d="M362,744 H1002" class="dash"/>
+<g class="tip"><title>Wisdom: Noticing, and a cleric&#x27;s spells.</title>
+<rect x="352" y="750" width="290" height="50" class="hit"/>
+<text x="366" y="774" class="row bold">Wisdom</text>
+<text x="366" y="794" class="small">Noticing, and a cleric&#x27;s spells.</text>
+</g>
+<g class="tip"><title>Give Wisdom 15: modifier +2.</title>
+<rect x="672" y="760" width="44" height="28" rx="14" class="chip off"/>
+<text x="694" y="779" class="chiptext off" text-anchor="middle" style="font-weight:700;font-size:14px">15</text>
+</g>
+<g class="tip"><title>Give Wisdom 12: modifier +1.</title>
+<rect x="724" y="760" width="44" height="28" rx="14" class="chip off"/>
+<text x="746" y="779" class="chiptext off" text-anchor="middle" style="font-weight:700;font-size:14px">12</text>
+</g>
+<g class="tip"><title>Give Wisdom 10: modifier +0.</title>
+<rect x="776" y="760" width="44" height="28" rx="14" class="chip off"/>
+<text x="798" y="779" class="chiptext off" text-anchor="middle" style="font-weight:700;font-size:14px">10</text>
+</g>
+<text x="998" y="778" class="note" text-anchor="end">—</text>
+<path d="M362,820 H1002" class="dash"/>
+<g class="tip"><title>Charisma: Persuading and performing.</title>
+<rect x="352" y="826" width="290" height="50" class="hit"/>
+<text x="366" y="850" class="row bold">Charisma</text>
+<text x="366" y="870" class="small">Persuading and performing.</text>
+</g>
+<g class="tip"><title>Give Charisma 15: modifier +2.</title>
+<rect x="672" y="836" width="44" height="28" rx="14" class="chip off"/>
+<text x="694" y="855" class="chiptext off" text-anchor="middle" style="font-weight:700;font-size:14px">15</text>
+</g>
+<g class="tip"><title>Give Charisma 12: modifier +1.</title>
+<rect x="724" y="836" width="44" height="28" rx="14" class="chip off"/>
+<text x="746" y="855" class="chiptext off" text-anchor="middle" style="font-weight:700;font-size:14px">12</text>
+</g>
+<g class="tip"><title>Give Charisma 10: modifier +0.</title>
+<rect x="776" y="836" width="44" height="28" rx="14" class="chip off"/>
+<text x="798" y="855" class="chiptext off" text-anchor="middle" style="font-weight:700;font-size:14px">10</text>
+</g>
+<text x="998" y="854" class="note" text-anchor="end">—</text>
+<path d="M362,896 H1002" class="dash"/>
+<g class="tip"><title>Back to Background. Nothing is lost.</title>
+<rect x="366" y="970" width="100" height="30" rx="6" class="btn"/>
+<text x="416.0" y="990" class="btntext" text-anchor="middle">Back</text>
+</g>
+<g class="tip"><title>Next is not yet: give out 3 more, to Intelligence, Wisdom and Charisma.</title>
+<rect x="878" y="970" width="120" height="30" rx="6" class="btn off" style="stroke-dasharray:4 3"/>
+<text x="938" y="990" class="btntext off" text-anchor="middle">Next</text>
+<text x="866" y="990" class="note" text-anchor="end">Give 3 more: Intelligence, Wisdom, Charisma</text>
+</g>
+<text x="1455.0" y="185" class="h2" text-anchor="middle">YOUR SHEET</text>
+<path d="M1056,180 H1388.0" class="rule"/>
+<path d="M1522.0,180 H1854" class="rule"/>
+<path d="M1045,180 L1050,175 L1055,180 L1050,185 Z" class="gem"/>
+<path d="M1855,180 L1860,175 L1865,180 L1860,185 Z" class="gem"/>
+<path d="M1052,204 H1858 L1868,214 V1020 L1858,1030 H1052 L1042,1020 V214 Z" class="card"/>
+<g class="tip"><title>The sheet&#x27;s Character page, as in play.</title>
+<text x="1064" y="234" class="tab on">Character</text>
+<path d="M1064,242 H1141.4" class="tabline"/>
+</g>
+<g class="tip"><title>The Spells page: shown while making, as Fifth&#x27;s choice process names it.</title>
+<text x="1171.4" y="234" class="tab">Spells</text>
+</g>
+<g class="tip"><title>Pointing at 15 for Intelligence: blue shows what it would make.</title>
+<text x="1846" y="234" class="small" text-anchor="end" style="fill:var(--info)">Previewing Intelligence 15</text>
+</g>
+<path d="M1066,258 H1844 L1852,266 V342 L1844,350 H1066 L1058,342 V266 Z" class="card"/>
+<g class="tip"><title>Chosen so far: a group with `when = drafting`, so it shows only while making.</title>
+<text x="1076" y="284" class="label">Chosen so far</text>
+</g>
+<g class="tip"><title>Race: High elf. Press to open the Race step.</title>
+<rect x="1076" y="298" width="78.4" height="22" rx="11" class="chip race"/>
+<text x="1115.2" y="313.5" class="chiptext race" text-anchor="middle">High elf</text>
+</g>
+<g class="tip"><title>Background: Sage. Press to open the step.</title>
+<rect x="1162.4" y="298" width="49.2" height="22" rx="11" class="chip background"/>
+<text x="1187.0" y="313.5" class="chiptext background" text-anchor="middle">Sage</text>
+</g>
+<g class="tip"><title>Arcana, from the Sage.</title>
+<rect x="1219.6000000000001" y="298" width="63.8" height="22" rx="11" class="chip background"/>
+<text x="1251.5000000000002" y="313.5" class="chiptext background" text-anchor="middle">Arcana</text>
+</g>
+<g class="tip"><title>History, from the Sage.</title>
+<rect x="1291.4" y="298" width="71.1" height="22" rx="11" class="chip background"/>
+<text x="1326.95" y="313.5" class="chiptext background" text-anchor="middle">History</text>
+</g>
+<g class="tip"><title>Perception, from the high elf&#x27;s keen senses.</title>
+<rect x="1370.5" y="298" width="93.0" height="22" rx="11" class="chip race"/>
+<text x="1417.0" y="313.5" class="chiptext race" text-anchor="middle">Perception</text>
+</g>
+<g class="tip"><title>Two more skills come from the Skills step, next.</title>
+<rect x="1471.5" y="298" width="150" height="22" rx="11" class="slotempty"/>
+<text x="1546.5" y="313.5" class="chiptext off" text-anchor="middle">2 skills to choose</text>
+</g>
+<text x="1076" y="340" class="small">Level 0: a class, and hit points, come from the GM after you finish.</text>
+<g class="tip"><title>Abilities, saves and skills: filled by the Ability scores step, on screen. Press to open it.</title>
+<rect x="1054" y="362" width="802" height="430" rx="10" style="fill:none;stroke:var(--info);stroke-width:2;stroke-dasharray:6 4"/>
+<rect x="1630" y="351" width="210" height="22" rx="11" class="chip race"/>
+<text x="1735" y="366" class="chiptext race" text-anchor="middle">Filled by Ability scores</text>
+</g>
+<path d="M1070.0,374 H1306.6666666666667 L1314.6666666666667,382 V536 L1306.6666666666667,544 H1070.0 L1062.0,536 V382 Z" class="card"/>
+<path d="M1070.0,374 H1306.6666666666667 L1314.6666666666667,382 V426 H1062.0 V382 Z" class="cardhead"/>
+<g class="tip"><title>Strength: score 8, not counting the race&#x27;s bonus until you finish.</title>
+<text x="1074.0" y="396" class="ability" style="font-size:11.5px">STRENGTH</text>
+<rect x="1074.0" y="403" width="36" height="18" rx="9" class="pill"/>
+<text x="1092.0" y="417" class="score" text-anchor="middle" style="font-size:12.5px">8</text>
+</g>
+<g class="tip"><title>Strength modifier −1.</title>
+<text x="1302.6666666666667" y="416" class="mod" text-anchor="end" style="font-size:30px">−1</text>
+<path d="M1268.6666666666667,421 H1302.6666666666667" class="why"/>
+</g>
+<g class="tip"><title>Save: −1, Strength −1.</title>
+<rect x="1066.0" y="432" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1073.5,443 L1078.0,438.5 L1082.5,443 L1078.0,447.5 Z" class="noprof"/>
+<text x="1090.0" y="448" class="row bold" style="font-size:13.5px">Save</text>
+<text x="1302.6666666666667" y="448" class="value" text-anchor="end" style="font-size:14px">−1</text>
+</g>
+<path d="M1072.0,456 H1304.6666666666667" class="hair"/>
+<g class="tip"><title>Athletics: −1, Strength −1.</title>
+<rect x="1066.0" y="460" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1073.5,471 L1078.0,466.5 L1082.5,471 L1078.0,475.5 Z" class="noprof"/>
+<text x="1090.0" y="476" class="row" style="font-size:13.5px">Athletics</text>
+<text x="1302.6666666666667" y="476" class="value" text-anchor="end" style="font-size:14px">−1</text>
+</g>
+<path d="M1332.6666666666665,374 H1569.3333333333333 L1577.3333333333333,382 V536 L1569.3333333333333,544 H1332.6666666666665 L1324.6666666666665,536 V382 Z" class="card"/>
+<path d="M1332.6666666666665,374 H1569.3333333333333 L1577.3333333333333,382 V426 H1324.6666666666665 V382 Z" class="cardhead"/>
+<g class="tip"><title>Dexterity: score 14, not counting the race&#x27;s bonus until you finish.</title>
+<text x="1336.6666666666665" y="396" class="ability" style="font-size:11.5px">DEXTERITY</text>
+<rect x="1336.6666666666665" y="403" width="36" height="18" rx="9" class="pill"/>
+<text x="1354.6666666666665" y="417" class="score" text-anchor="middle" style="font-size:12.5px">14</text>
+<g class="tip"><title>On finishing: +2 from the high elf, 14 becomes 16.</title>
+<rect x="1378.6666666666665" y="403" width="54" height="18" rx="9" class="chip race" style="fill:none;stroke-dasharray:2 2"/>
+<text x="1405.6666666666665" y="416" class="chiptext race serif" text-anchor="middle" style="font-size:12.5px;font-weight:600">to 16</text>
+</g>
+</g>
+<g class="tip"><title>Dexterity modifier +2.</title>
+<text x="1565.3333333333333" y="416" class="mod" text-anchor="end" style="font-size:30px">+2</text>
+<path d="M1531.3333333333333,421 H1565.3333333333333" class="why"/>
+</g>
+<g class="tip"><title>Save: +2, Dexterity +2.</title>
+<rect x="1328.6666666666665" y="432" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1336.1666666666665,443 L1340.6666666666665,438.5 L1345.1666666666665,443 L1340.6666666666665,447.5 Z" class="noprof"/>
+<text x="1352.6666666666665" y="448" class="row bold" style="font-size:13.5px">Save</text>
+<text x="1565.3333333333333" y="448" class="value" text-anchor="end" style="font-size:14px">+2</text>
+</g>
+<path d="M1334.6666666666665,456 H1567.3333333333333" class="hair"/>
+<g class="tip"><title>Acrobatics: +2, Dexterity +2.</title>
+<rect x="1328.6666666666665" y="460" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1336.1666666666665,471 L1340.6666666666665,466.5 L1345.1666666666665,471 L1340.6666666666665,475.5 Z" class="noprof"/>
+<text x="1352.6666666666665" y="476" class="row" style="font-size:13.5px">Acrobatics</text>
+<text x="1565.3333333333333" y="476" class="value" text-anchor="end" style="font-size:14px">+2</text>
+</g>
+<g class="tip"><title>Sleight of Hand: +2, Dexterity +2.</title>
+<rect x="1328.6666666666665" y="484" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1336.1666666666665,495 L1340.6666666666665,490.5 L1345.1666666666665,495 L1340.6666666666665,499.5 Z" class="noprof"/>
+<text x="1352.6666666666665" y="500" class="row" style="font-size:13.5px">Sleight of Hand</text>
+<text x="1565.3333333333333" y="500" class="value" text-anchor="end" style="font-size:14px">+2</text>
+</g>
+<g class="tip"><title>Stealth: +2, Dexterity +2.</title>
+<rect x="1328.6666666666665" y="508" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1336.1666666666665,519 L1340.6666666666665,514.5 L1345.1666666666665,519 L1340.6666666666665,523.5 Z" class="noprof"/>
+<text x="1352.6666666666665" y="524" class="row" style="font-size:13.5px">Stealth</text>
+<text x="1565.3333333333333" y="524" class="value" text-anchor="end" style="font-size:14px">+2</text>
+</g>
+<path d="M1595.3333333333333,374 H1832.0 L1840.0,382 V536 L1832.0,544 H1595.3333333333333 L1587.3333333333333,536 V382 Z" class="card"/>
+<path d="M1595.3333333333333,374 H1832.0 L1840.0,382 V426 H1587.3333333333333 V382 Z" class="cardhead"/>
+<g class="tip"><title>Constitution: score 13, not counting the race&#x27;s bonus until you finish.</title>
+<text x="1599.3333333333333" y="396" class="ability" style="font-size:11.5px">CONSTITUTION</text>
+<rect x="1599.3333333333333" y="403" width="36" height="18" rx="9" class="pill"/>
+<text x="1617.3333333333333" y="417" class="score" text-anchor="middle" style="font-size:12.5px">13</text>
+</g>
+<g class="tip"><title>Constitution modifier +1.</title>
+<text x="1828.0" y="416" class="mod" text-anchor="end" style="font-size:30px">+1</text>
+<path d="M1794.0,421 H1828.0" class="why"/>
+</g>
+<g class="tip"><title>Save: +1, Constitution +1.</title>
+<rect x="1591.3333333333333" y="432" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1598.8333333333333,443 L1603.3333333333333,438.5 L1607.8333333333333,443 L1603.3333333333333,447.5 Z" class="noprof"/>
+<text x="1615.3333333333333" y="448" class="row bold" style="font-size:13.5px">Save</text>
+<text x="1828.0" y="448" class="value" text-anchor="end" style="font-size:14px">+1</text>
+</g>
+<text x="1615.3333333333333" y="474" class="note">No skills.</text>
+<path d="M1070.0,556 H1306.6666666666667 L1314.6666666666667,564 V774 L1306.6666666666667,782 H1070.0 L1062.0,774 V564 Z" class="card"/>
+<path d="M1070.0,556 H1306.6666666666667 L1314.6666666666667,564 V608 H1062.0 V564 Z" class="cardhead"/>
+<g class="tip"><title>Intelligence: score 15, not counting the race&#x27;s bonus until you finish.</title>
+<text x="1074.0" y="578" class="ability" style="font-size:11.5px">INTELLIGENCE</text>
+<rect x="1074.0" y="585" width="36" height="18" rx="9" class="chip race"/>
+<text x="1092.0" y="599" class="score" text-anchor="middle" style="font-size:12.5px;fill:var(--info)">15</text>
+<g class="tip"><title>On finishing: +1 from the high elf, 15 becomes 16.</title>
+<rect x="1116.0" y="585" width="54" height="18" rx="9" class="chip race" style="fill:none;stroke-dasharray:2 2"/>
+<text x="1143.0" y="598" class="chiptext race serif" text-anchor="middle" style="font-size:12.5px;font-weight:600">to 16</text>
+</g>
+</g>
+<g class="tip"><title>Intelligence modifier +2.</title>
+<text x="1268.6666666666667" y="598" class="note" text-anchor="end" style="text-decoration:line-through">—</text>
+<text x="1302.6666666666667" y="598" class="mod" text-anchor="end" style="font-size:30px;fill:var(--info)">+2</text>
+</g>
+<g class="tip"><title>Save: +2, Intelligence +2.</title>
+<rect x="1066.0" y="614" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1073.5,625 L1078.0,620.5 L1082.5,625 L1078.0,629.5 Z" class="noprof"/>
+<text x="1090.0" y="630" class="row bold" style="font-size:13.5px">Save</text>
+<text x="1274.6666666666667" y="630" class="note" text-anchor="end" style="text-decoration:line-through">—</text>
+<text x="1302.6666666666667" y="630" class="value" text-anchor="end" style="font-size:14px;fill:var(--info)">+2</text>
+</g>
+<path d="M1072.0,638 H1304.6666666666667" class="hair"/>
+<g class="tip"><title>Arcana: +4, Intelligence +2, trained +2 from the Sage.</title>
+<rect x="1066.0" y="642" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1073.5,653 L1078.0,648.5 L1082.5,653 L1078.0,657.5 Z" class="prof"/>
+<text x="1090.0" y="658" class="row" style="font-size:13.5px">Arcana</text>
+<text x="1274.6666666666667" y="658" class="note" text-anchor="end" style="text-decoration:line-through">—</text>
+<text x="1302.6666666666667" y="658" class="value" text-anchor="end" style="font-size:14px;fill:var(--info)">+4</text>
+</g>
+<g class="tip"><title>History: +4, Intelligence +2, trained +2 from the Sage.</title>
+<rect x="1066.0" y="666" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1073.5,677 L1078.0,672.5 L1082.5,677 L1078.0,681.5 Z" class="prof"/>
+<text x="1090.0" y="682" class="row" style="font-size:13.5px">History</text>
+<text x="1274.6666666666667" y="682" class="note" text-anchor="end" style="text-decoration:line-through">—</text>
+<text x="1302.6666666666667" y="682" class="value" text-anchor="end" style="font-size:14px;fill:var(--info)">+4</text>
+</g>
+<g class="tip"><title>Investigation: +2, Intelligence +2.</title>
+<rect x="1066.0" y="690" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1073.5,701 L1078.0,696.5 L1082.5,701 L1078.0,705.5 Z" class="noprof"/>
+<text x="1090.0" y="706" class="row" style="font-size:13.5px">Investigation</text>
+<text x="1274.6666666666667" y="706" class="note" text-anchor="end" style="text-decoration:line-through">—</text>
+<text x="1302.6666666666667" y="706" class="value" text-anchor="end" style="font-size:14px;fill:var(--info)">+2</text>
+</g>
+<g class="tip"><title>Nature: +2, Intelligence +2.</title>
+<rect x="1066.0" y="714" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1073.5,725 L1078.0,720.5 L1082.5,725 L1078.0,729.5 Z" class="noprof"/>
+<text x="1090.0" y="730" class="row" style="font-size:13.5px">Nature</text>
+<text x="1274.6666666666667" y="730" class="note" text-anchor="end" style="text-decoration:line-through">—</text>
+<text x="1302.6666666666667" y="730" class="value" text-anchor="end" style="font-size:14px;fill:var(--info)">+2</text>
+</g>
+<g class="tip"><title>Religion: +2, Intelligence +2.</title>
+<rect x="1066.0" y="738" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1073.5,749 L1078.0,744.5 L1082.5,749 L1078.0,753.5 Z" class="noprof"/>
+<text x="1090.0" y="754" class="row" style="font-size:13.5px">Religion</text>
+<text x="1274.6666666666667" y="754" class="note" text-anchor="end" style="text-decoration:line-through">—</text>
+<text x="1302.6666666666667" y="754" class="value" text-anchor="end" style="font-size:14px;fill:var(--info)">+2</text>
+</g>
+<path d="M1332.6666666666665,556 H1569.3333333333333 L1577.3333333333333,564 V774 L1569.3333333333333,782 H1332.6666666666665 L1324.6666666666665,774 V564 Z" class="card"/>
+<path d="M1332.6666666666665,556 H1569.3333333333333 L1577.3333333333333,564 V608 H1324.6666666666665 V564 Z" class="cardhead"/>
+<g class="tip"><title>Wisdom: to choose, at Ability scores.</title>
+<text x="1336.6666666666665" y="578" class="ability" style="font-size:11.5px">WISDOM</text>
+</g>
+<g class="tip"><title>Wisdom modifier: to choose.</title>
+<g class="tip"><title>Open Ability scores, to give Wisdom a value.</title>
+<text x="1565.3333333333333" y="596" class="link" text-anchor="end">To choose ›</text>
+</g>
+</g>
+<g class="tip"><title>Save: to come, with the score.</title>
+<rect x="1328.6666666666665" y="614" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1336.1666666666665,625 L1340.6666666666665,620.5 L1345.1666666666665,625 L1340.6666666666665,629.5 Z" class="noprof"/>
+<text x="1352.6666666666665" y="630" class="row bold" style="font-size:13.5px">Save</text>
+<text x="1565.3333333333333" y="630" class="note" text-anchor="end">—</text>
+</g>
+<path d="M1334.6666666666665,638 H1567.3333333333333" class="hair"/>
+<g class="tip"><title>Animal Handling: to come, with the score.</title>
+<rect x="1328.6666666666665" y="642" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1336.1666666666665,653 L1340.6666666666665,648.5 L1345.1666666666665,653 L1340.6666666666665,657.5 Z" class="noprof"/>
+<text x="1352.6666666666665" y="658" class="row" style="font-size:13.5px">Animal Handling</text>
+<text x="1565.3333333333333" y="658" class="note" text-anchor="end">—</text>
+</g>
+<g class="tip"><title>Insight: to come, with the score.</title>
+<rect x="1328.6666666666665" y="666" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1336.1666666666665,677 L1340.6666666666665,672.5 L1345.1666666666665,677 L1340.6666666666665,681.5 Z" class="noprof"/>
+<text x="1352.6666666666665" y="682" class="row" style="font-size:13.5px">Insight</text>
+<text x="1565.3333333333333" y="682" class="note" text-anchor="end">—</text>
+</g>
+<g class="tip"><title>Medicine: to come, with the score.</title>
+<rect x="1328.6666666666665" y="690" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1336.1666666666665,701 L1340.6666666666665,696.5 L1345.1666666666665,701 L1340.6666666666665,705.5 Z" class="noprof"/>
+<text x="1352.6666666666665" y="706" class="row" style="font-size:13.5px">Medicine</text>
+<text x="1565.3333333333333" y="706" class="note" text-anchor="end">—</text>
+</g>
+<g class="tip"><title>Perception: to come, with the score, trained +2 from the high elf.</title>
+<rect x="1328.6666666666665" y="714" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1336.1666666666665,725 L1340.6666666666665,720.5 L1345.1666666666665,725 L1340.6666666666665,729.5 Z" class="prof"/>
+<text x="1352.6666666666665" y="730" class="row" style="font-size:13.5px">Perception</text>
+<text x="1565.3333333333333" y="730" class="note" text-anchor="end">—</text>
+</g>
+<g class="tip"><title>Survival: to come, with the score.</title>
+<rect x="1328.6666666666665" y="738" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1336.1666666666665,749 L1340.6666666666665,744.5 L1345.1666666666665,749 L1340.6666666666665,753.5 Z" class="noprof"/>
+<text x="1352.6666666666665" y="754" class="row" style="font-size:13.5px">Survival</text>
+<text x="1565.3333333333333" y="754" class="note" text-anchor="end">—</text>
+</g>
+<path d="M1595.3333333333333,556 H1832.0 L1840.0,564 V774 L1832.0,782 H1595.3333333333333 L1587.3333333333333,774 V564 Z" class="card"/>
+<path d="M1595.3333333333333,556 H1832.0 L1840.0,564 V608 H1587.3333333333333 V564 Z" class="cardhead"/>
+<g class="tip"><title>Charisma: to choose, at Ability scores.</title>
+<text x="1599.3333333333333" y="578" class="ability" style="font-size:11.5px">CHARISMA</text>
+</g>
+<g class="tip"><title>Charisma modifier: to choose.</title>
+<g class="tip"><title>Open Ability scores, to give Charisma a value.</title>
+<text x="1828.0" y="596" class="link" text-anchor="end">To choose ›</text>
+</g>
+</g>
+<g class="tip"><title>Save: to come, with the score.</title>
+<rect x="1591.3333333333333" y="614" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1598.8333333333333,625 L1603.3333333333333,620.5 L1607.8333333333333,625 L1603.3333333333333,629.5 Z" class="noprof"/>
+<text x="1615.3333333333333" y="630" class="row bold" style="font-size:13.5px">Save</text>
+<text x="1828.0" y="630" class="note" text-anchor="end">—</text>
+</g>
+<path d="M1597.3333333333333,638 H1830.0" class="hair"/>
+<g class="tip"><title>Deception: to come, with the score.</title>
+<rect x="1591.3333333333333" y="642" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1598.8333333333333,653 L1603.3333333333333,648.5 L1607.8333333333333,653 L1603.3333333333333,657.5 Z" class="noprof"/>
+<text x="1615.3333333333333" y="658" class="row" style="font-size:13.5px">Deception</text>
+<text x="1828.0" y="658" class="note" text-anchor="end">—</text>
+</g>
+<g class="tip"><title>Intimidation: to come, with the score.</title>
+<rect x="1591.3333333333333" y="666" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1598.8333333333333,677 L1603.3333333333333,672.5 L1607.8333333333333,677 L1603.3333333333333,681.5 Z" class="noprof"/>
+<text x="1615.3333333333333" y="682" class="row" style="font-size:13.5px">Intimidation</text>
+<text x="1828.0" y="682" class="note" text-anchor="end">—</text>
+</g>
+<g class="tip"><title>Performance: to come, with the score.</title>
+<rect x="1591.3333333333333" y="690" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1598.8333333333333,701 L1603.3333333333333,696.5 L1607.8333333333333,701 L1603.3333333333333,705.5 Z" class="noprof"/>
+<text x="1615.3333333333333" y="706" class="row" style="font-size:13.5px">Performance</text>
+<text x="1828.0" y="706" class="note" text-anchor="end">—</text>
+</g>
+<g class="tip"><title>Persuasion: to come, with the score.</title>
+<rect x="1591.3333333333333" y="714" width="244.66666666666666" height="24" class="hit"/>
+<path d="M1598.8333333333333,725 L1603.3333333333333,720.5 L1607.8333333333333,725 L1603.3333333333333,729.5 Z" class="noprof"/>
+<text x="1615.3333333333333" y="730" class="row" style="font-size:13.5px">Persuasion</text>
+<text x="1828.0" y="730" class="note" text-anchor="end">—</text>
+</g>
+<g class="tip"><title>Armour class 12: no armour yet, 10 + Dexterity +2. Armour is chosen later.</title>
+<path d="M1068.0,816 H1237.5 L1247.5,826 V890 L1237.5,900 H1068.0 L1058.0,890 V826 Z" class="card"/>
+<text x="1152.75" y="864" class="big" text-anchor="middle" style="font-size:40px">12</text>
+<text x="1152.75" y="888" class="tiny" text-anchor="middle">Armour class</text>
+<path d="M1134.75,871 H1170.75" class="why"/>
+</g>
+<g class="tip"><title>Initiative +2: Dexterity +2.</title>
+<path d="M1269.5,816 H1439.0 L1449.0,826 V890 L1439.0,900 H1269.5 L1259.5,890 V826 Z" class="card"/>
+<text x="1354.25" y="864" class="big" text-anchor="middle" style="font-size:40px">+2</text>
+<text x="1354.25" y="888" class="tiny" text-anchor="middle">Initiative</text>
+<path d="M1336.25,871 H1372.25" class="why"/>
+</g>
+<g class="tip"><title>Speed 30 ft: the high elf&#x27;s, set on finishing.</title>
+<path d="M1471.0,816 H1640.5 L1650.5,826 V890 L1640.5,900 H1471.0 L1461.0,890 V826 Z" class="card"/>
+<text x="1555.75" y="864" class="big" text-anchor="middle" style="font-size:40px">30</text>
+<text x="1555.75" y="888" class="tiny" text-anchor="middle">Speed</text>
+</g>
+<g class="tip"><title>Hit points come with a class, from the GM, after finishing.</title>
+<path d="M1672.5,816 H1842.0 L1852.0,826 V890 L1842.0,900 H1672.5 L1662.5,890 V826 Z" class="card"/>
+<text x="1757.25" y="864" class="big" text-anchor="middle" style="font-size:40px;fill:var(--quiet)">—</text>
+<text x="1757.25" y="888" class="tiny" text-anchor="middle">Hit points</text>
+</g>
+<g class="tip"><title>Equipment: filled by the Weapon, Armour and Shield steps, later.</title>
+<text x="1064" y="920" class="label">Equipped</text>
+</g>
+<g class="tip"><title>Main hand: empty until the Weapon step.</title>
+<rect x="1058.0" y="930" width="189.5" height="50" rx="6" class="slotempty"/>
+<text x="1070.0" y="950" class="tiny">Main hand</text>
+<text x="1070.0" y="970" class="note">Weapon, step 6</text>
+</g>
+<g class="tip"><title>Armour: none until the Armour step. Some need Strength.</title>
+<rect x="1259.5" y="930" width="189.5" height="50" rx="6" class="slotempty"/>
+<text x="1271.5" y="950" class="tiny">Armour</text>
+<text x="1271.5" y="970" class="note">Armour, step 7</text>
+</g>
+<g class="tip"><title>Shield: none until the Shield step.</title>
+<rect x="1461.0" y="930" width="189.5" height="50" rx="6" class="slotempty"/>
+<text x="1473.0" y="950" class="tiny">Shield</text>
+<text x="1473.0" y="970" class="note">Shield, step 8</text>
+</g>
+<g class="tip"><title>Purse: what is left of the gold budget, carried over when you finish. Read from the draft&#x27;s budget, so it is never 0 beside a budget of 100.</title>
+<ellipse cx="1686.5" cy="960" rx="15" ry="6" class="coin"/>
+<ellipse cx="1686.5" cy="955" rx="15" ry="6" class="coin"/>
+<ellipse cx="1686.5" cy="950" rx="15" ry="6" class="coin"/>
+<text x="1710.5" y="966" class="value" style="font-size:20px">100</text>
+<text x="1748.5" y="966" class="small">gp</text>
+<text x="1666.5" y="920" class="label">Purse</text>
+</g>
+<path d="M91,1045 L96,1040 L101,1045 L96,1050 Z" class="prof"/>
+<text x="108" y="1050" class="small">Trained</text>
+<path d="M179.3,1045 L184.3,1040 L189.3,1045 L184.3,1050 Z" class="noprof"/>
+<text x="196.3" y="1050" class="small">Not trained</text>
+<text x="300.20000000000005" y="1050" class="value" text-anchor="middle" style="font-size:13px;fill:var(--info)">+2</text>
+<text x="312.20000000000005" y="1050" class="small">Would be</text>
+<rect x="386.40000000000003" y="1037" width="18" height="15" rx="7.5" class="chip race" style="fill:none;stroke-dasharray:2 2"/>
+<text x="407.40000000000003" y="1050" class="small">On finishing</text>
+<path d="M512.2,1053 H526.2" class="why"/>
+<text x="530.2" y="1050" class="small">Ask how it was worked out</text>
+<text x="736.7" y="1050" class="small">Came from</text>
+<rect x="810.7" y="1036" width="41.6" height="18" rx="9" class="chip race"/>
+<text x="831.5" y="1049.5" class="chiptext race" text-anchor="middle" style="font-size:11px">Race</text>
+<rect x="858.3000000000001" y="1036" width="80.0" height="18" rx="9" class="chip background"/>
+<text x="898.3000000000001" y="1049.5" class="chiptext background" text-anchor="middle" style="font-size:11px">Background</text>
+<rect x="944.3000000000001" y="1036" width="48.0" height="18" rx="9" class="chip class"/>
+<text x="968.3000000000001" y="1049.5" class="chiptext class" text-anchor="middle" style="font-size:11px">Class</text>
+<rect x="998.3000000000001" y="1036" width="54.400000000000006" height="18" rx="9" class="chip chosen"/>
+<text x="1025.5" y="1049.5" class="chiptext chosen" text-anchor="middle" style="font-size:11px">Chosen</text>
+<text x="1824" y="1050" class="small" text-anchor="end">Fifth 0.1.0 · Wren Ashdown · Making a character · a design, not yet drawn by the page</text>
+</svg>

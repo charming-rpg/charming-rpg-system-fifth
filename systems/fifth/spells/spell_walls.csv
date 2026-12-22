@@ -1,0 +1,4 @@
+id,SPELL,SPELL_LEVEL,BUILDS,RANGE,LENGTH,LASTS
+cast_wall_of_fire,wall_of_fire,4,wall_of_fire_wall,120,60,10
+cast_wall_of_force,wall_of_force,5,wall_of_force_wall,120,100,100
+cast_wall_of_stone,wall_of_stone,5,wall_of_stone_wall,120,100,100

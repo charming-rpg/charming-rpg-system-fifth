@@ -1,0 +1,1310 @@
+# Combat (SRD 5.2.1, Playing the Game): the actions anyone can take, the
+# action economy, dropping to 0 hit points, death saves, and opportunity
+# attacks.
+
+# The Attack action: with Extra Attack, the first attack takes the action
+# and gives the others, each of which spends one of them (SRD 5.2.1)
+action "attack" {
+  label = "Attack ${input.target.name} with ${self.main_hand.name} (+${attack_bonus(self, self.main_hand)}${self.ATTACKS_LEFT > 0 ? ", ${self.ATTACKS_LEFT} ${self.ATTACKS_LEFT == 1 ? "attack" : "attacks"} left" : ""})"
+  actor = creature
+  when  = self.main_hand != null
+
+  input "target" {
+    options     = in_reach(self, self.main_hand)
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  require {
+    condition = !has_status(self, status.charmed, input.target)
+    reason    = "${self.name} is charmed by ${input.target.name}."
+  }
+  require {
+    condition = hands_used(self) <= 2
+    reason    = "${self.name} holds more than two hands can: ${self.main_hand.name} needs ${self.main_hand.TWO_HANDED ? "both hands" : "one"}."
+  }
+  require {
+    condition = can_shoot(self, self.main_hand)
+    reason    = "${self.name} has no ${lower(self.main_hand.AMMUNITION)}s left for ${self.main_hand.name}."
+  }
+
+  costs {
+    ACTIONS      = self.ATTACKS_LEFT > 0 ? 0 : 1
+    ATTACKS_LEFT = self.ATTACKS_LEFT > 0 ? 1 : 0
+  }
+  # Haste's action is one attack of the Attack action alone, with none of
+  # Extra Attack's
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+
+  message = "${self.name} attacks ${input.target.name}: ${call.blow.said} against AC ${input.target.AC}. %{ if call.blow.crit }A critical hit!%{ else }%{ if call.blow.hit }A hit.%{ else }A miss.%{ endif }%{ endif }"
+
+  # The first attack of the action gives the others, but not Haste's one
+  effect "set" {
+    when = !self.ATTACKING && paid == ""
+    values {
+      ATTACKING    = true
+      ATTACKS_LEFT = extra_attacks(self)
+    }
+  }
+  effect "set" {
+    when      = paid == "hasted"
+    attribute = self.HASTE_ATTACKED
+    value     = true
+  }
+  effect "weapon_attack" "blow" {
+    target = input.target
+    weapon = self.main_hand
+  }
+}
+
+# Thrown weapons (SRD 5.2.1, Thrown property): a weapon with it can be thrown
+# to make a ranged attack, from either hand. The Attack action's weapon is
+# the main hand's, so a dagger held in the off hand is thrown by this one, at
+# a foe beyond reach, as far as its long range (beyond its normal range the
+# attack has Disadvantage, see `weapon_attack`)
+action "throw_off_hand" {
+  label = "Throw ${off_weapon(self).name} at ${input.target.name} (+${attack_bonus(self, off_weapon(self))})"
+  actor = creature
+  when  = off_weapon(self) != null && off_weapon(self).THROWN && !off_weapon(self).RANGED
+
+  input "target" {
+    options     = filter(in_reach(self, off_weapon(self)), !in_range(self, each, 5))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  require {
+    condition = !has_status(self, status.charmed, input.target)
+    reason    = "${self.name} is charmed by ${input.target.name}."
+  }
+
+  costs {
+    ACTIONS      = self.ATTACKS_LEFT > 0 ? 0 : 1
+    ATTACKS_LEFT = self.ATTACKS_LEFT > 0 ? 1 : 0
+  }
+  # Haste's action is one attack of the Attack action alone, with none of
+  # Extra Attack's
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+
+  message = "${self.name} throws ${off_weapon(self).name} at ${input.target.name}: ${call.blow.said} against AC ${input.target.AC}. %{ if call.blow.crit }A critical hit!%{ else }%{ if call.blow.hit }A hit.%{ else }A miss.%{ endif }%{ endif }"
+
+  effect "set" {
+    when = !self.ATTACKING && paid == ""
+    values {
+      ATTACKING    = true
+      ATTACKS_LEFT = extra_attacks(self)
+    }
+  }
+  effect "set" {
+    when      = paid == "hasted"
+    attribute = self.HASTE_ATTACKED
+    value     = true
+  }
+  effect "weapon_attack" "blow" {
+    target = input.target
+    weapon = off_weapon(self)
+  }
+}
+
+# Extra Attack: the attacks more than one an Attack action makes, by the
+# features which give them (fighter, barbarian, monk, paladin, ranger). A
+# slowed creature "can make only one attack if it takes the Attack action"
+# (SRD 5.2.1, Slow)
+function "extra_attacks" {
+  param "who" {}
+
+  value = (has_status(param.who, status.slowed) ? 0 : (has_feature(param.who, definition.three_extra_attacks) ? 3 : (
+      has_feature(param.who, definition.two_extra_attacks) ? 2 : (
+      has_feature(param.who, definition.extra_attack) ? 1 : 0))))
+}
+
+# Two-weapon fighting: a light weapon in each hand, the second as a bonus
+# action, without the ability modifier to its damage unless the fighting
+# style gives it
+action "off_hand_attack" {
+  label = "Off-hand attack on ${input.target.name} with ${off_weapon(self).name}"
+  actor = creature
+  # After the Attack action with a light weapon, this turn, Haste's one
+  # attack too (SRD 5.2.1, Light: "When you take the Attack action on your
+  # turn and attack with a Light weapon")
+  when = off_weapon(self) != null && default(self.main_hand.LIGHT, false) && (self.ATTACKING || self.HASTE_ATTACKED)
+
+  input "target" {
+    options     = in_reach(self, off_weapon(self))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  require {
+    condition = can_shoot(self, off_weapon(self))
+    reason    = "${self.name} has no ${lower(off_weapon(self).AMMUNITION)}s left for ${off_weapon(self).name}."
+  }
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} strikes with the other hand: ${call.blow.said}. %{ if call.blow.crit }A critical hit!%{ else }%{ if call.blow.hit }A hit.%{ else }A miss.%{ endif }%{ endif }"
+
+  effect "weapon_attack" "blow" {
+    target  = input.target
+    weapon  = off_weapon(self)
+    add_mod = has_feature(self, definition.two_weapon_style)
+  }
+}
+
+action "dash" {
+  label = "Dash"
+  actor = creature
+
+  costs {
+    ACTIONS = 1
+  }
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+
+  message = "${self.name} dashes."
+
+  # "If you have a special speed, such as a Fly Speed or Swim Speed, you can
+  # use that speed instead of your Speed when you take this action": the one
+  # it moves by now
+  effect "change" {
+    attribute = self.MOVE_LEFT
+    by        = dash_feet(self)
+  }
+}
+
+action "disengage" {
+  label = "Disengage"
+  actor = creature
+
+  costs {
+    ACTIONS = 1
+  }
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+
+  message = "${self.name} disengages."
+
+  effect "status" {
+    status = disengaged
+    target = self
+  }
+}
+
+action "dodge" {
+  label = "Dodge"
+  actor = creature
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} dodges."
+
+  effect "status" {
+    status = dodging
+    target = self
+  }
+}
+
+# Help (SRD 5.2.1): an ally's next ability check with advantage, or a foe
+# within 5 feet distracted, so an ally's next attack on it has advantage.
+# Which skill the ally is helped with is the GM's
+action "help" {
+  label = "Help ${input.ally.name} with a check"
+  actor = creature
+
+  input "ally" {
+    options = filter(allies_of(self), each != self && in_range(self, each, 5) && !has_status(each, status.dead))
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} helps ${input.ally.name}."
+
+  effect "status" {
+    status = helped
+    target = input.ally
+    source = self
+  }
+}
+
+action "help_attack" {
+  label = "Distract ${input.foe.name}"
+  actor = creature
+
+  input "foe" {
+    options     = filter(foes_of(self), in_range(self, each, 5))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} distracts ${input.foe.name}."
+
+  effect "status" {
+    status = distracted
+    target = input.foe
+    source = self
+  }
+}
+
+# Hide (SRD 5.2.1): a DC 15 Stealth check, out of sight. Hidden, the
+# creature is invisible, and the check's total is the DC to find it.
+# Being out of sight is the GM's: SRD 5.2.1 asks the creature to be Heavily
+# Obscured or behind Three-Quarters or Total Cover, which the map cannot
+# tell (as it cannot tell cover for armour, see environment.charmrpg), so
+# the button and its line say what is asked. The Hide action and a rogue's Cunning
+# Action both make it, so both have the same DC and set the same HIDE_DC
+procedure "hide_attempt" {
+  effect "check" "sneak" {
+    skill = "Stealth"
+    dc    = 15
+  }
+  effect "set" {
+    when      = call.sneak.success
+    attribute = self.HIDE_DC
+    value     = call.sneak.total
+  }
+  effect "status" {
+    when   = call.sneak.success
+    status = hidden
+    target = self
+  }
+
+  result {
+    success = call.sneak.success
+    said    = call.sneak.said
+  }
+}
+
+action "hide" {
+  label = "Hide (needs cover or heavy obscurity)"
+  actor = creature
+  when  = !has_status(self, status.hidden)
+
+  costs {
+    ACTIONS = 1
+  }
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+
+  message = "${self.name} tries to hide, in cover or heavy obscurity as the GM judges: ${call.hide.said} against 15. ${call.hide.success ? "Unseen." : "Not hidden."}"
+
+  effect "hide_attempt" "hide" {}
+}
+
+# Search (SRD 5.2.1): a Perception check against each hidden foe in sight
+# of the place: one beaten is found. Other searches are the GM's
+action "search" {
+  label = "Search for hidden foes"
+  actor = creature
+  when  = any(foes_of(self), has_status(each, status.hidden))
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} searches: ${call.look.said}."
+
+  effect "check" "look" {
+    skill = "Perception"
+    dc    = 0
+  }
+  effect "emit" {
+    event   = searched
+    targets = filter(foes_of(self), has_status(each, status.hidden))
+    args {
+      total = call.look.total
+    }
+  }
+}
+
+event "searched" {
+  param "total" {
+    type = number
+  }
+}
+
+rule "found" {
+  applies_to = creature
+  on         = searched
+  when       = has_status(self, status.hidden) && trigger.total >= self.HIDE_DC
+
+  message = "${default(actor_of(trigger.origin).name, "Someone")} finds ${self.name}."
+
+  effect "end_status" {
+    status = hidden
+    target = self
+  }
+}
+
+# Walking. In a fight, a turn's movement is spent as it goes. Outside one,
+# walking costs nothing, as at a table where nobody counts squares between
+# fights: a walk goes as far as the walker likes, with no round passing and no
+# speed to spend. It is still by the rules, so doors, traps and
+# reminders on the way go off, as a free move's would not (see Free move in
+# docs/engine/maps.md). It still needs a speed, which Steady Aim or a grapple holds at 0
+action "walk" {
+  label = in_encounter(self) ? "Move (${speed_left(self, self.SPEED)} feet left)" : "Move"
+  actor = creature
+  free  = true
+  takes = 0
+  # Out of a fight it costs no part of the turn, which would fold it under Other
+  in_sight = true
+  when     = self.position != null && self.HEIGHT <= 0 && speed_left(self, self.SPEED) > 0 && !is_a(self.map, entity_type.region)
+
+  # Difficult Terrain costs a foot more for each foot, and so does moving into the wind of a gust (`step_cost`; see Zones in docs/dsl/maps.md)
+  input "route" {
+    path {
+      limit = in_encounter(self) ? speed_left(self, self.SPEED) : 100000
+      cost  = step_cost(self, each)
+    }
+  }
+
+  effect "walk" {
+    when   = in_encounter(self)
+    entity = self
+    path   = input.route
+    spends = self.MOVE_LEFT
+    cost   = step_cost(self, each)
+  }
+  effect "walk" {
+    when   = !in_encounter(self)
+    entity = self
+    path   = input.route
+    cost   = step_cost(self, each)
+  }
+}
+
+action "stand_up" {
+  label = "Stand up"
+  actor = creature
+  free  = true
+  takes = 0
+  when  = has_status(self, status.prone) && !has_status(self, status.hideously_laughing)
+
+  costs {
+    MOVE_LEFT = floor(self.SPEED / 2)
+  }
+
+  message = "${self.name} stands up."
+
+  effect "end_status" {
+    status = prone
+    target = self
+  }
+}
+
+action "drop_prone" {
+  label = "Drop prone"
+  actor = creature
+  free  = true
+  takes = 0
+  when  = !has_status(self, status.prone)
+
+  message = "${self.name} drops prone."
+
+  effect "status" {
+    status = prone
+    target = self
+  }
+}
+
+# Unarmed Strike (SRD 5.2.1): a punch for 1 + Strength bludgeoning, or a
+# grapple or a shove, which the target resists with the better of its
+# Strength and Dexterity saves, against 8 + Strength modifier + proficiency
+# bonus. Grappling needs a free hand, and neither works on anything more
+# than one size larger. Fifth has one attack an action, so it takes one.
+# Grappler's Punch and Grab is a punch which, on a hit, grapples too: once
+# a turn, as each takes the action
+action "unarmed_strike" {
+  label = "Unarmed strike on ${input.target.name}"
+  actor = creature
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, 5))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+  input "how" {
+    label   = "How?"
+    options = compact([
+        "Punch",
+        hand_free(self) && size_rank(input.target) <= size_rank(self) + 1 ? "Grapple" : null,
+        has_feature(self, definition.grappler) && hand_free(self) && size_rank(input.target) <= size_rank(self) + 1 ? "Punch and grab" : null,
+        size_rank(input.target) <= size_rank(self) + 1 ? "Shove down" : null,
+        size_rank(input.target) <= size_rank(self) + 1 ? "Shove away" : null,
+      ])
+  }
+
+  require {
+    condition = !has_status(self, status.charmed, input.target)
+    reason    = "${self.name} is charmed by ${input.target.name}."
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+  # Haste's action is one attack of the Attack action, a punch or a grapple
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+
+  message = "${self.name} ${input.how == "Punch" || input.how == "Punch and grab" ? "punches" : (input.how == "Grapple" ? "grabs at" : "shoves")} ${input.target.name}."
+
+  effect "punch" "punch" {
+    when   = input.how == "Punch" || input.how == "Punch and grab"
+    target = input.target
+  }
+  effect "emit" {
+    when   = input.how == "Punch and grab" && call.punch.hit
+    event  = unarmed_save
+    target = input.target
+    args {
+      dc  = 8 + self.STR_MOD + self.PROF
+      how = "Grapple"
+    }
+  }
+  effect "emit" {
+    when   = input.how != "Punch" && input.how != "Punch and grab"
+    event  = unarmed_save
+    target = input.target
+    args {
+      dc  = 8 + self.STR_MOD + self.PROF
+      how = input.how
+    }
+  }
+}
+
+# The punch: Strength and proficiency to hit, 1 + Strength bludgeoning
+procedure "punch" {
+  param "target" {}
+
+  # Martial Arts: Dexterity if it is better, and the monk's die for damage
+  let {
+    mod = martial_arts_die(self) > 0 ? max(self.STR_MOD, self.DEX_MOD) : self.STR_MOD
+  }
+
+  roll "hit" {
+    label = "your attack"
+    term "d20" {
+      dice = d20(this.flags)
+    }
+    term "bonus" {
+      dice = let.mod + self.PROF
+    }
+    tags     = concat([roll_tag.d20_test, roll_tag.attack, roll_tag.melee], let.mod == self.STR_MOD ? [roll_tag.str_attack] : [])
+    against  = param.target
+    succeeds = this.natural != 1 && (this.natural >= self.CRIT_ON || this.total >= param.target.AC)
+  }
+
+  effect "take_damage" {
+    when   = roll.hit.succeeded && martial_arts_die(self) == 0
+    target = param.target
+    amount = max(0, 1 + self.STR_MOD)
+    kind   = "bludgeoning"
+  }
+  effect "deal" {
+    when   = roll.hit.succeeded && martial_arts_die(self) > 0
+    target = param.target
+    dice   = "1d${martial_arts_die(self)}"
+    plus   = max(self.STR_MOD, self.DEX_MOD)
+    # Empowered Strikes: force, where bludgeoning would be resisted
+    kind = (has_feature(self, definition.empowered_strikes) && (contains(param.target.RESIST, "bludgeoning") || contains(param.target.IMMUNE, "bludgeoning"))
+      ? "force" : "bludgeoning")
+  }
+
+  result {
+    hit   = roll.hit.succeeded
+    total = roll.hit.total
+    said  = roll_said(roll.hit.rolled, roll.hit.natural, roll.hit.total)
+  }
+}
+
+event "unarmed_save" {
+  param "dc" {
+    type = number
+  }
+  param "how" {
+    type = string
+  }
+  # How far a shove away pushes, in 5-foot steps
+  param "steps" {
+    type    = number
+    default = 1
+  }
+}
+
+rule "unarmed_save" {
+  applies_to = creature
+  on         = unarmed_save
+  when       = !has_status(self, status.dead)
+
+  effect "save" "hold" {
+    ability = save_bonus(self, "STR") >= save_bonus(self, "DEX") ? "STR" : "DEX"
+    dc      = trigger.dc
+  }
+
+  message = "${self.name} resists: ${call.hold.said} against ${trigger.dc}. ${call.hold.held ? "It holds." : (trigger.how == "Grapple" ? "Caught." : (trigger.how == "Shove down" ? "Down it goes." : "Pushed back."))}"
+
+  effect "status" {
+    when   = !call.hold.held && trigger.how == "Grapple"
+    status = grappled
+    target = self
+    source = default(actor_of(trigger.origin), self)
+  }
+  effect "status" {
+    when   = !call.hold.held && trigger.how == "Shove down"
+    status = prone
+    target = self
+    source = default(actor_of(trigger.origin), self)
+  }
+  # Straight away from the one shoving; a wall or a creature stops it
+  effect "walk" {
+    when   = !call.hold.held && trigger.how == "Shove away"
+    entity = self
+    path   = away_from(self, actor_of(trigger.origin), trigger.steps)
+    forced = true
+  }
+}
+
+# The weapon in a creature's off hand, if it has one. A two-handed weapon in
+# the main hand and a shield fill the off hand by `spans`, so `off_hand`
+# reads them too: this reads only a weapon of its own
+function "off_weapon" {
+  param "who" {}
+
+  value = first(filter(compact([param.who.off_hand]), is_a(each, entity_type.weapon) && each != param.who.main_hand))
+}
+
+# The hands a creature has full, of its two: its main hand's weapon, both
+# if it is two-handed, its off hand's, its shield, strapped to an arm, and
+# what it holds, a wand or a staff (SRD 5.2.1: a Two-Handed weapon "requires
+# two hands when you attack with it", and a Shield is "strapped to the arm")
+function "hands_used" {
+  param "who" {}
+
+  value = ((param.who.main_hand == null ? 0 : (default(param.who.main_hand.TWO_HANDED, false) ? 2 : 1))
+    + (off_weapon(param.who) == null ? 0 : 1) + (param.who.shield == null ? 0 : 1) + (param.who.focus == null ? 0 : 1))
+}
+
+# Whether a creature has a hand free
+function "hand_free" {
+  param "who" {}
+
+  value = hands_used(param.who) < 2
+}
+
+# Sizes in order, for grappling and shoving
+function "size_rank" {
+  param "who" {}
+
+  value = index_of(["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"], param.who.SIZE)
+}
+
+# A grappler can let go at any time
+action "release" {
+  label = "Let go of ${input.target.name}"
+  actor = creature
+  free  = true
+  takes = 0
+
+  input "target" {
+    options = filter(foes_of(self), has_status(each, status.grappled, self))
+  }
+
+  message = "${self.name} lets go of ${input.target.name}."
+
+  effect "end_status" {
+    status = grappled
+    target = input.target
+  }
+}
+
+# The GM grapples a creature by another, as a monster's attack says, whose
+# rider Fifth gives in words: held by `by`, and with `restrains`,
+# Restrained until the grapple ends, as a crocodile's bite or a kraken's
+# tentacle. Escaping, or the grapple slipping, ends both
+command "grapple" {
+  label   = "Grapple"
+  for     = creature
+  message = "${self.name} is grappled by ${param.by.name}${param.restrains ? ", and restrained until it ends" : ""}."
+
+  param "by" {
+    type  = creature
+    label = "By"
+  }
+  param "restrains" {
+    type    = bool
+    label   = "Restrained until it ends"
+    default = false
+  }
+
+  effect "status" {
+    status = grappled
+    target = self
+    source = param.by
+  }
+  effect "status" {
+    when   = param.restrains
+    status = restrained
+    target = self
+    source = param.by
+  }
+}
+
+# A grapple ends when the grappler is incapacitated, or out of reach
+rule "grapple_slips" {
+  applies_to = creature
+  on         = round_passes
+  when       = has_status(self, status.grappled) && !any(grapplers(self), !incapacitated(each) && in_range(self, each, 5))
+
+  message = "${self.name} slips free."
+
+  effect "end_status" {
+    status = grappled
+    target = self
+  }
+}
+
+action "escape_grapple" {
+  label = "Escape the grapple"
+  actor = creature
+  when  = has_status(self, status.grappled)
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} struggles: ${call.escape.said}. ${call.escape.success ? "Free!" : "Still held."}"
+
+  effect "check" "escape" {
+    skill = skill_bonus(self, "Athletics") >= skill_bonus(self, "Acrobatics") ? "Athletics" : "Acrobatics"
+    dc    = max([for c in grapplers(self) : c.GRAPPLE_ESCAPE > 0 ? c.GRAPPLE_ESCAPE : 8 + c.PROF + c.STR_MOD])
+  }
+  effect "end_status" {
+    when   = call.escape.success
+    status = grappled
+    target = self
+  }
+}
+
+# Drawing a weapon is an interaction with an object: "Time-Limited Object
+# Interactions" (SRD 5.2.1) gives one free in a turn in a fight, the next
+# taking the Utilize action; but "You can either equip or unequip one weapon
+# when you make an attack as part of this action" (Attack), so one between
+# the attacks of an Attack action costs nothing (see weapon_swap_free).
+# Out of a fight each is free. It is not housekeeping: a fight wants it, to
+# draw a bow or change weapons between attacks, so it is not folded away from
+# the fight's list
+action "wield" {
+  label = "Wield ${input.item.name}${interaction_text(self, input.item)}"
+  actor = creature
+  free  = true
+  takes = 0
+
+  let {
+    swap = weapon_swap_free(self, input.item)
+  }
+  costs {
+    INTERACTIONS = free_interaction(self) && !let.swap ? 1 : 0
+    ACTIONS      = utilize(self) && !let.swap ? 1 : 0
+  }
+  # Haste's action may be a Utilize action (see `hasted`)
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+  input "item" {
+    options = filter(self.pack, is_a(each, entity_type.weapon))
+  }
+
+  # It takes the main hand, and a two-handed one the off hand's weapon
+  # too; a shield or what is held must leave room for it
+  require {
+    condition = (input.item.TWO_HANDED ? 2 : 1 + (off_weapon(self) == null ? 0 : 1)) + (self.shield == null ? 0 : 1) + (self.focus == null ? 0 : 1) <= 2
+    reason    = "${self.name} has no hand free for ${input.item.name}%{ if self.focus != null }, holding ${self.focus.name}%{ endif }%{ if self.shield != null }, with ${self.shield.name} on an arm%{ endif }."
+  }
+
+  message = "${self.name} draws ${input.item.name}."
+
+  effect "set" {
+    when      = let.swap
+    attribute = self.WEAPON_SWAPS
+    value     = self.WEAPON_SWAPS + 1
+  }
+  effect "move" {
+    when   = self.main_hand != null
+    entity = self.main_hand
+    to     = self.pack
+  }
+  # A two-handed weapon wants the other hand too
+  effect "move" {
+    when   = input.item.TWO_HANDED && off_weapon(self) != null
+    entity = off_weapon(self)
+    to     = self.pack
+  }
+  effect "move" {
+    entity = input.item
+    to     = self.main_hand
+  }
+}
+
+# A potion of healing, drunk or given to a creature within 5 feet, as a
+# bonus action
+action "drink_potion" {
+  label = "Use ${input.potion.name}"
+  actor = creature
+
+  input "potion" {
+    options = filter(self.pack, is_a(each, entity_type.potion))
+  }
+  input "drinker" {
+    label   = "Who drinks it?"
+    options = filter(allies_of(self), in_range(self, each, 5) && !has_status(each, status.dead))
+  }
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${input.drinker.name} drinks ${input.potion.name}."
+
+  effect "heal_dice" {
+    target = input.drinker
+    dice   = input.potion.HEAL_DICE
+    plus   = input.potion.HEAL_PLUS
+  }
+  effect "remove" {
+    entity = input.potion
+  }
+}
+
+# The Ready action (SRD 5.2.1): "You take the Ready action to wait for a
+# particular circumstance before you act ... you decide what perceivable
+# circumstance will trigger your Reaction. Then, you choose the action you
+# will take in response ... If the cultist steps on the trapdoor, I'll pull
+# the lever ... If the zombie steps next to me, I move away." What a player
+# may wait for is what the language can say of an event: a creature moving
+# near, or one hurt. Each costs the Reaction it is taken with. Not built: a
+# circumstance in the player's own words, a spell readied (cast as normal, its
+# energy held with Concentration), and an action held for a creature not yet
+# in the fight, whose target is chosen as it is held (see Held actions in
+# docs/dsl/rolls.md)
+ready "foe_comes_near" {
+  label = "When a foe comes within 5 feet of me"
+  actor = creature
+  on    = engine.moved
+  when  = trigger.target.SIDE != self.SIDE && trigger.target != self && in_range(self, trigger.target, 5) && !in_range(self, trigger.from, 5)
+
+  costs {
+    REACTIONS = 1
+  }
+}
+
+ready "foe_moves_in_sight" {
+  label = "When a foe moves within 30 feet of me"
+  actor = creature
+  on    = engine.moved
+  when  = trigger.target.SIDE != self.SIDE && in_range(self, trigger.target, 30) && can_see(self, trigger.target)
+
+  costs {
+    REACTIONS = 1
+  }
+}
+
+ready "friend_hurt" {
+  label = "When a friend is hurt"
+  actor = creature
+  on    = hurt
+  when  = trigger.target.SIDE == self.SIDE && trigger.target != self
+
+  costs {
+    REACTIONS = 1
+  }
+}
+
+ready "foe_hurt" {
+  label = "When a foe is hurt"
+  actor = creature
+  on    = hurt
+  when  = trigger.target.SIDE != self.SIDE
+
+  costs {
+    REACTIONS = 1
+  }
+}
+
+# Opportunity attacks: leaving a foe's reach without disengaging. Offered
+# as the step is taken, after it, as interrupting is not built (see Limits of Charming's language in PLAN.md)
+# A monster nobody plays takes it by the rules, whenever it can (see
+# Reactions for creatures nobody plays in docs/engine/turns.md)
+reaction "opportunity_attack" {
+  actor    = creature
+  on       = engine.moved
+  unplayed = true
+  when     = (trigger.how == "walk" && trigger.target.SIDE != self.SIDE && self.main_hand != null
+    && !default(self.main_hand.RANGED, true) && !has_status(self, status.addled)
+    && !has_any_status(trigger.target, [status.disengaged, status.withdrawing]) && !contains(trigger.target.TRAITS, "Flyby")
+    && in_range(self, trigger.from, self.main_hand.REACH) && height_apart(self, trigger.target) <= self.main_hand.REACH && !in_range(self, trigger.target, self.main_hand.REACH))
+
+  require {
+    condition = self.REACTIONS > 0
+    reason    = "No reaction left."
+  }
+  costs {
+    REACTIONS = 1
+  }
+
+  label   = "Opportunity attack on ${trigger.target.name}?"
+  message = "${self.name} lashes out at ${trigger.target.name} as it leaves."
+
+  effect "weapon_attack" {
+    target = trigger.target
+    weapon = self.main_hand
+  }
+}
+
+# Dropping to 0: a character falls unconscious, and a monster dies, unless
+# it is a zombie whose Undead Fortitude holds (see monsters.charmrpg)
+rule "falls_unconscious" {
+  applies_to = character
+  becomes    = self.HP <= 0 && !has_status(self, status.dead)
+  message    = "${self.name} falls."
+
+  effect "status" {
+    status = unconscious
+    target = self
+  }
+  effect "status" {
+    status = prone
+    target = self
+  }
+}
+
+rule "monster_dies" {
+  applies_to = monster
+  becomes    = self.HP <= 0 && !self.UNDEAD_FORTITUDE
+  message    = "${self.name} dies."
+
+  effect "status" {
+    status = dead
+    target = self
+  }
+  # A weapon mastery's mark (Vex, Sap, Slow) which the killing blow left on
+  # it has nothing to mark
+  effect "end_status" {
+    status = vexed
+    target = self
+  }
+  effect "end_status" {
+    status = sapped
+    target = self
+  }
+  effect "end_status" {
+    status = slowed_by_mastery
+    target = self
+  }
+}
+
+rule "comes_round" {
+  applies_to = character
+  becomes    = self.HP > 0
+  message    = "${self.name} comes round."
+
+  effect "end_status" {
+    status = unconscious
+    target = self
+  }
+  effect "set" {
+    values {
+      DEATH_SUCCESSES = 0
+      DEATH_FAILURES  = 0
+    }
+  }
+}
+
+# Death saves, as a dying character's turn starts: 10 or more is a success,
+# a 1 two failures, and a 20 brings them round with 1 hit point
+rule "death_save" {
+  applies_to = character
+  on         = engine.turn_started
+  when       = self.HP <= 0 && !has_status(self, status.dead) && self.DEATH_SUCCESSES < 3
+
+  effect "death_roll" "save" {}
+
+  message = "${self.name} makes a death save: ${call.save.natural}."
+}
+
+procedure "death_roll" {
+  roll "death" {
+    label    = "your death save"
+    dice     = d20(this.flags)
+    tags     = [death_save]
+    succeeds = this.natural >= 10
+  }
+
+  result {
+    natural = roll.death.natural
+  }
+
+  effect "set" {
+    when      = roll.death.natural == 20
+    attribute = self.HP
+    value     = 1
+  }
+  effect "change" {
+    when      = roll.death.natural >= 10 && roll.death.natural < 20
+    attribute = self.DEATH_SUCCESSES
+    by        = 1
+  }
+  effect "change" {
+    when      = roll.death.natural < 10
+    attribute = self.DEATH_FAILURES
+    by        = roll.death.natural == 1 ? 2 : 1
+  }
+}
+
+rule "dies" {
+  applies_to = character
+  becomes    = self.DEATH_FAILURES >= 3
+  message    = "${self.name} dies."
+
+  effect "status" {
+    status = dead
+    target = self
+  }
+}
+
+# A creature dies if its Hit Point maximum reaches 0 (SRD 5.2.1)
+rule "drained" {
+  applies_to = creature
+  becomes    = self.HP_MAX > 0 && self.HP_MAX - self.HP_LOST <= 0
+  message    = "${self.name}'s life is drained away."
+
+  effect "status" {
+    status = dead
+    target = self
+  }
+}
+
+# A creature dies if a drain takes its Strength to 0, as a shadow's does
+rule "drained_of_strength" {
+  applies_to = creature
+  becomes    = self.STR_LOST > 0 && self.STR <= 0
+  message    = "${self.name} has no strength left, and dies."
+
+  effect "status" {
+    status = dead
+    target = self
+  }
+}
+
+rule "stable" {
+  applies_to = character
+  becomes    = self.DEATH_SUCCESSES >= 3 && self.HP <= 0
+  message    = "${self.name} is stable."
+}
+
+# Stabilising someone: a DC 10 Medicine check
+action "stabilise" {
+  label = "Stabilise ${input.target.name}"
+  actor = creature
+
+  input "target" {
+    options = filter(allies_of(self), is_a(each, entity_type.character) && each.HP <= 0 && !has_status(each, status.dead) && in_range(self, each, 5))
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} tends ${input.target.name}: Medicine ${call.tend.said}."
+
+  effect "check" "tend" {
+    skill = "Medicine"
+    dc    = 10
+  }
+  effect "set" {
+    when      = call.tend.success && is_a(input.target, entity_type.character)
+    attribute = input.target.DEATH_SUCCESSES
+    value     = 3
+  }
+}
+
+# The monsters' tactics, for the turns the rules take: attack the nearest
+# foe in reach, or else walk towards the nearest and attack on arriving (the
+# walk's steps come in later Passes, so the attack waits for `then`)
+rule "monster_turn" {
+  applies_to = monster
+  on         = take_turn
+  when       = !incapacitated(self) && !has_status(self, status.turned) && !obeying_command(self) && length(foes_of(self)) > 0 && self.main_hand != null
+  let {
+    target = min_by(in_reach(self, self.main_hand), distance(self, each))
+  }
+
+  effect "weapon_attack" "blow" {
+    when   = let.target != null
+    target = let.target
+    weapon = self.main_hand
+  }
+  effect "walk" {
+    when   = let.target == null
+    entity = self
+    path   = slice(route(self, min_by(foes_of(self), distance(self, each))), 0, min(floor(self.SPEED / 5), length(route(self, min_by(foes_of(self), distance(self, each)))) - 1))
+    then   = arrived
+  }
+
+  message = "%{ if let.target != null }${self.name} attacks ${let.target.name}: ${call.blow.said} against AC ${let.target.AC}. %{ if call.blow.crit }A critical hit!%{ else }%{ if call.blow.hit }A hit.%{ else }A miss.%{ endif }%{ endif }%{ else }${self.name} closes in.%{ endif }"
+}
+
+# A monster with no weapon in hand, as most have none, attacks with its own
+# attacks (its Attack action of the stat block, SRD 5.2.1, Monsters, Actions):
+# those of its Multiattack, one after another (see turn_plan), each with its
+# rider where the attack gives it as data, else it walks towards the nearest
+# foe, and attacks where it arrives. It moves before its first attack and not
+# between them, as one walk is its whole Speed
+rule "monster_turn_unarmed" {
+  applies_to = monster
+  on         = take_turn
+  when       = !incapacitated(self) && !has_status(self, status.turned) && !obeying_command(self) && length(foes_of(self)) > 0 && self.main_hand == null && length(turn_plan(self)) > 0
+
+  effect "emit" {
+    event   = monster_attacks
+    targets = [self]
+    args {
+      plan = turn_plan(self)
+    }
+  }
+}
+
+rule "monster_closes_in" {
+  applies_to = monster
+  on         = take_turn
+  when       = !incapacitated(self) && !has_status(self, status.turned) && !obeying_command(self) && length(foes_of(self)) > 0 && self.main_hand == null && length(turn_plan(self)) == 0
+
+  effect "walk" {
+    entity = self
+    path   = slice(route(self, min_by(foes_of(self), distance(self, each))), 0, min(floor(self.SPEED / 5), length(route(self, min_by(foes_of(self), distance(self, each)))) - 1))
+    then   = arrived
+  }
+
+  message = "${self.name} closes in."
+}
+
+event "arrived" {}
+
+rule "monster_arrives" {
+  applies_to = monster
+  on         = arrived
+  when       = !incapacitated(self) && !has_status(self, status.turned) && self.main_hand != null && length(in_reach(self, self.main_hand)) > 0
+  let {
+    foe = min_by(in_reach(self, self.main_hand), distance(self, each))
+  }
+
+  effect "weapon_attack" "blow" {
+    target = let.foe
+    weapon = self.main_hand
+  }
+
+  message = "${self.name} attacks ${let.foe.name}: ${call.blow.said} against AC ${let.foe.AC}. %{ if call.blow.crit }A critical hit!%{ else }%{ if call.blow.hit }A hit.%{ else }A miss.%{ endif }%{ endif }"
+}
+
+rule "monster_arrives_unarmed" {
+  applies_to = monster
+  on         = arrived
+  when       = !incapacitated(self) && !has_status(self, status.turned) && self.main_hand == null && length(turn_plan(self)) > 0
+
+  effect "emit" {
+    event   = monster_attacks
+    targets = [self]
+    args {
+      plan = turn_plan(self)
+    }
+  }
+}
+
+# One attack of a monster's plan, at the nearest foe in its reach, and then
+# the rest of the plan. An entry with no attack which reaches a foe, as the one
+# it was going to attack is dead, is passed over
+event "monster_attacks" {
+  param "plan" {}
+}
+
+rule "monster_attack_step" {
+  applies_to = monster
+  on         = monster_attacks
+  when       = !incapacitated(self) && !has_status(self, status.turned) && length(trigger.plan) > 0 && any(first(trigger.plan), length(attack_reach(self, each)) > 0)
+  let {
+    attack = first(filter(first(trigger.plan), length(attack_reach(self, each)) > 0))
+    target = min_by(attack_reach(self, let.attack), distance(self, each))
+  }
+
+  effect "monster_strike" "blow" {
+    target = let.target
+    attack = let.attack
+  }
+  effect "monster_rider" {
+    when      = call.blow.hit && rider_played(let.attack)
+    target    = let.target
+    attack    = let.attack
+    advantage = call.blow.advantage
+  }
+  effect "emit" {
+    when    = length(trigger.plan) > 1
+    event   = monster_attacks
+    targets = [self]
+    args {
+      plan = slice(trigger.plan, 1, length(trigger.plan))
+    }
+  }
+
+  message = "${self.name} attacks ${let.target.name} with ${let.attack.name}: ${call.blow.said} against AC ${let.target.AC}. %{ if call.blow.crit }A critical hit!%{ else }%{ if call.blow.hit }A hit.%{ else }A miss.%{ endif }%{ endif }"
+}
+
+rule "monster_attack_passed_over" {
+  applies_to = monster
+  on         = monster_attacks
+  when       = !incapacitated(self) && !has_status(self, status.turned) && length(trigger.plan) > 1 && !any(first(trigger.plan), length(attack_reach(self, each)) > 0)
+
+  effect "emit" {
+    event   = monster_attacks
+    targets = [self]
+    args {
+      plan = slice(trigger.plan, 1, length(trigger.plan))
+    }
+  }
+}
+
+# Who has a creature grappled, of those in the same place
+function "grapplers" {
+  param "who" {}
+
+  value = filter(contents(param.who.location), is_a(each, entity_type.creature) && has_status(param.who, status.grappled, each))
+}
+
+# Donning and doffing armour takes minutes, by its weight (SRD 5.2.1,
+# Armor: Don and Doff), so not in an Encounter: Light 1 and 1, Medium 5 and
+# 1, Heavy 10 and 5. Worn armour already comes off first
+action "don_armour" {
+  label = "Don ${input.item.name}"
+  actor = creature
+  when  = !in_encounter(self)
+
+  input "item" {
+    options = filter(self.pack, is_a(each, entity_type.armour))
+  }
+
+  message = "${self.name} dons ${input.item.name}."
+
+  effect "request_time" {
+    amount = ((armour_kind(input.item) == "light" ? 10 : (armour_kind(input.item) == "medium" ? 50 : 100))
+      + (self.armour == null ? 0 : (armour_kind(self.armour) == "heavy" ? 50 : 10)))
+    reason = "Donning ${input.item.name}"
+    # Heavy armour over other armour is 110 rounds or 150, over an automatic
+    # GM's 100 for a request made by mistake, so it is asked for on purpose
+    long = armour_kind(input.item) == "heavy" && self.armour != null
+  }
+  effect "move" {
+    when   = self.armour != null
+    entity = self.armour
+    to     = self.pack
+  }
+  effect "move" {
+    entity = input.item
+    to     = self.armour
+  }
+}
+
+action "doff_armour" {
+  label = "Doff ${input.item.name}"
+  actor = creature
+  when  = !in_encounter(self)
+
+  input "item" {
+    options = compact([self.armour])
+  }
+
+  message = "${self.name} doffs ${input.item.name}."
+
+  effect "request_time" {
+    amount = armour_kind(input.item) == "heavy" ? 50 : 10
+    reason = "Doffing ${input.item.name}"
+  }
+  effect "move" {
+    entity = input.item
+    to     = self.pack
+  }
+}
+
+# A Shield is donned or doffed with the Utilize action (SRD 5.2.1, Armor),
+# and takes a hand
+action "don_shield" {
+  label = "Don ${input.item.name}"
+  actor = creature
+
+  input "item" {
+    options = filter(self.pack, is_a(each, entity_type.shield))
+  }
+
+  require {
+    condition = hands_used(self) - (self.shield == null ? 0 : 1) < 2
+    reason    = "${self.name} has no hand free for ${input.item.name}."
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+  # a shield's Utilize action (SRD 5.2.1, Shield), which Haste's may be
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+
+  message = "${self.name} straps on ${input.item.name}."
+
+  effect "move" {
+    when   = self.shield != null
+    entity = self.shield
+    to     = self.pack
+  }
+  effect "move" {
+    entity = input.item
+    to     = self.shield
+  }
+}
+
+action "doff_shield" {
+  label = "Doff ${input.item.name}"
+  actor = creature
+
+  input "item" {
+    options = compact([self.shield])
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+  # a shield's Utilize action (SRD 5.2.1, Shield), which Haste's may be
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+
+  message = "${self.name} takes off ${input.item.name}."
+
+  effect "move" {
+    entity = input.item
+    to     = self.pack
+  }
+}

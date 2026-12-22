@@ -1,0 +1,13 @@
+id,name,BASE_AC,MAX_DEX,STR_NEEDED,STEALTH_DISADVANTAGE,WEIGHT,COST,description
+padded,Padded armour,11,,,true,8,5,Light. AC 11 + Dex. Disadvantage on Stealth.
+leather,Leather armour,11,,,,10,10,Light. AC 11 + Dex.
+studded_leather,Studded leather armour,12,,,,13,45,Light. AC 12 + Dex.
+hide,Hide armour,12,2,,,12,10,Medium. AC 12 + Dex (max 2).
+chain_shirt,Chain shirt,13,2,,,20,50,Medium. AC 13 + Dex (max 2).
+scale_mail,Scale mail,14,2,,true,45,50,Medium. AC 14 + Dex (max 2). Disadvantage on Stealth.
+breastplate,Breastplate,14,2,,,20,400,Medium. AC 14 + Dex (max 2).
+half_plate,Half plate armour,15,2,,true,40,750,Medium. AC 15 + Dex (max 2). Disadvantage on Stealth.
+ring_mail,Ring mail,14,0,,true,40,30,Heavy. AC 14. Disadvantage on Stealth.
+chain_mail,Chain mail,16,0,13,true,55,75,"Heavy. AC 16. Strength 13, or speed 10 feet less. Disadvantage on Stealth."
+splint,Splint armour,17,0,15,true,60,200,"Heavy. AC 17. Strength 15, or speed 10 feet less. Disadvantage on Stealth."
+plate,Plate armour,18,0,15,true,65,1500,"Heavy. AC 18. Strength 15, or speed 10 feet less. Disadvantage on Stealth."

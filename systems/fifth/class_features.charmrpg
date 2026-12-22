@@ -1,0 +1,728 @@
+# Class features the rules play (SRD 5.2.1), beside the barbarian's (see
+# barbarian.charmrpg): the monk's Martial Arts and Focus, the paladin's Lay On
+# Hands and Aura of Protection, and the bard's Bardic Inspiration and Jack
+# of All Trades. Their text is the SRD's, in class_features.csv; the rest
+# of each class's features say what they do, and the GM applies them.
+
+# Monk
+
+# The Martial Arts die of the monk's table, or 0 for none
+function "martial_arts_die" {
+  param "who" {}
+
+  value = has_feature(param.who, definition.martial_arts) ? table.monk[max(1, param.who.MONK_LEVEL)].MARTIAL_ARTS : 0
+}
+
+# Focus Points left, by the monk's table; all back on a short or long rest
+function "focus_left" {
+  param "who" {}
+
+  value = (param.who.MONK_LEVEL > 0 ? table.monk[param.who.MONK_LEVEL].FOCUS_POINTS : 0) - param.who.FOCUS_USED
+}
+
+# Martial Arts: an unarmed strike as a bonus action
+action "martial_arts_strike" {
+  label = "Martial Arts: strike ${input.target.name}"
+  actor = character
+  when  = has_feature(self, definition.martial_arts)
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, 5))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} strikes ${input.target.name}: ${call.blow.said} against AC ${input.target.AC}. ${call.blow.hit ? "A hit." : "A miss."}"
+
+  effect "punch" "blow" {
+    target = input.target
+  }
+}
+
+# Flurry of Blows: a Focus Point, and two unarmed strikes as a bonus action
+action "flurry_of_blows" {
+  label = "Flurry of Blows on ${input.target.name} (${focus_left(self)} Focus left)"
+  actor = character
+  when  = has_feature(self, definition.monks_focus)
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, 5))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+  # Open Hand Technique, on each hit (see subclass_features.charmrpg)
+  input "technique" {
+    label   = "Open Hand Technique?"
+    options = has_feature(self, definition.open_hand_technique) ? ["Topple", "Push", "Addle"] : []
+    min     = 0
+    max     = 1
+  }
+
+  require {
+    condition = focus_left(self) > 0
+    reason    = "${self.name} has no Focus Points left."
+  }
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  # Heightened Focus's third strike is said as the first two are
+  message = "${self.name} strikes ${has_feature(self, definition.heightened_focus) ? "three times" : "twice"}, against AC ${input.target.AC}: ${call.first.said}, ${call.first.hit ? "a hit" : "a miss"}; then ${call.second.said}, ${call.second.hit ? "a hit" : "a miss"}${has_feature(self, definition.heightened_focus) ? "; then ${call.third.said}, ${call.third.hit ? "a hit" : "a miss"}" : ""}."
+
+  effect "change" {
+    attribute = self.FOCUS_USED
+    by        = 1
+  }
+  effect "punch" "first" {
+    target = input.target
+  }
+  effect "open_hand" {
+    when      = call.first.hit
+    target    = input.target
+    technique = input.technique
+  }
+  effect "punch" "second" {
+    target = input.target
+  }
+  effect "open_hand" {
+    when      = call.second.hit
+    target    = input.target
+    technique = input.technique
+  }
+  # Heightened Focus: three strikes
+  effect "punch" "third" {
+    when   = has_feature(self, definition.heightened_focus)
+    target = input.target
+  }
+  effect "open_hand" {
+    when      = has_feature(self, definition.heightened_focus) && call.third.hit
+    target    = input.target
+    technique = input.technique
+  }
+}
+
+# Patient Defense: Disengage as a bonus action, or with a Focus Point,
+# Disengage and Dodge
+action "patient_defense" {
+  label = "Patient Defense${input.focus ? " with Focus" : ""}"
+  actor = character
+  when  = has_feature(self, definition.monks_focus)
+
+  input "focus" {
+    label   = "Spend a Focus Point, to Dodge as well?"
+    options = focus_left(self) > 0 ? [false, true] : [false]
+  }
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} ${input.focus ? "disengages and dodges" : "disengages"}."
+
+  effect "change" {
+    when      = input.focus
+    attribute = self.FOCUS_USED
+    by        = 1
+  }
+  effect "status" {
+    status = disengaged
+    target = self
+  }
+  effect "status" {
+    when   = input.focus
+    status = dodging
+    target = self
+  }
+}
+
+# Step of the Wind: Dash as a bonus action, or with a Focus Point, Dash and
+# Disengage. The jump it doubles is the GM's
+action "step_of_the_wind" {
+  label = "Step of the Wind${input.focus ? " with Focus" : ""}"
+  actor = character
+  when  = has_feature(self, definition.monks_focus)
+
+  input "focus" {
+    label   = "Spend a Focus Point, to Disengage as well?"
+    options = focus_left(self) > 0 ? [false, true] : [false]
+  }
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} ${input.focus ? "dashes away" : "dashes"}."
+
+  effect "change" {
+    when      = input.focus
+    attribute = self.FOCUS_USED
+    by        = 1
+  }
+  effect "change" {
+    attribute = self.MOVE_LEFT
+    by        = dash_feet(self)
+  }
+  effect "status" {
+    when   = input.focus
+    status = disengaged
+    target = self
+  }
+}
+
+# Paladin
+
+# Lay On Hands: a pool of five times the paladin's level, all back on a
+# long rest
+function "lay_on_hands_left" {
+  param "who" {}
+
+  value = 5 * param.who.PALADIN_LEVEL - param.who.LAY_ON_HANDS_USED
+}
+
+# A bonus action: hit points from the pool to a creature within reach, or 5
+# from it to end the Poisoned condition, or another with Restoring Touch
+action "lay_on_hands" {
+  label = "Lay On Hands on ${input.target.name} (${lay_on_hands_left(self)} left)"
+  actor = character
+  when  = has_feature(self, definition.lay_on_hands) && lay_on_hands_left(self) > 0
+
+  input "target" {
+    options     = filter(contents(self.location), is_a(each, entity_type.creature) && each.SIDE == self.SIDE && in_range(self, each, 5))
+    option_note = hurt_note(each)
+  }
+  # A condition to end for 5 from the pool, or none to heal
+  input "cure" {
+    label   = "End a condition?"
+    options = lay_on_hands_left(self) >= 5 ? concat([""], curable(self, input.target)) : [""]
+  }
+  input "amount" {
+    label   = "How many hit points?"
+    options = input.cure != "" ? [5] : range(1, 1 + max(0, min(lay_on_hands_left(self), input.target.HP_MAX - input.target.HP)))
+  }
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} lays hands on ${input.target.name}${input.cure == "" ? ", who regains ${input.amount} hit points" : ""}."
+
+  effect "change" {
+    attribute = self.LAY_ON_HANDS_USED
+    by        = input.amount
+  }
+  effect "heal" {
+    when   = input.cure == ""
+    target = input.target
+    amount = input.amount
+  }
+  effect "end_status" {
+    when   = input.cure != ""
+    status = condition_named(input.cure)
+    target = input.target
+  }
+}
+
+# The conditions Lay On Hands can end on a creature: Poisoned, and with
+# Restoring Touch Blinded, Charmed, Deafened, Frightened, Paralyzed and
+# Stunned
+function "curable" {
+  param "who" {}
+  param "target" {}
+
+  value = filter(concat(["poisoned"], has_feature(param.who, definition.restoring_touch) ? ["blinded", "charmed", "deafened", "frightened", "paralyzed", "stunned"] : []), has_status(param.target, condition_named(each)))
+}
+
+# Aura of Protection: a creature within 10 feet of a paladin on its side,
+# the paladin too, adds the paladin's Charisma modifier (at least 1) to its
+# saves, unless the paladin is incapacitated. The best of several auras
+function "aura_bonus" {
+  param "who" {}
+
+  value = max(0, [for p in contents(param.who.location) : max(1, p.CHA_MOD) if (is_a(p, entity_type.character)
+        && has_feature(p, definition.aura_of_protection) && p.SIDE == param.who.SIDE && !incapacitated(p)
+        && in_range(p, param.who, 10))])
+}
+
+roll_modifier "aura_of_protection" {
+  applies_to = creature
+  rolls      = [save]
+  when       = aura_bonus(self) > 0
+  add        = aura_bonus(self)
+}
+
+# Bard
+
+# Uses of Bardic Inspiration: the bard's Charisma modifier, at least 1,
+# back on a long rest, or a short one with Font of Inspiration
+function "bardic_left" {
+  param "who" {}
+
+  value = max(1, param.who.CHA_MOD) - param.who.BARDIC_USED
+}
+
+# A bonus action: a creature within 60 feet the bard can see has the die,
+# for an hour
+action "bardic_inspiration" {
+  label = "Bardic Inspiration for ${input.target.name} (${bardic_left(self)} left)"
+  actor = character
+  when  = has_feature(self, definition.bardic_inspiration) && bardic_left(self) > 0
+
+  input "target" {
+    options = filter(contents(self.location), is_a(each, entity_type.creature) && each != self && each.SIDE == self.SIDE && in_range(self, each, 60))
+  }
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} inspires ${input.target.name}: a d${table.bard[self.BARD_LEVEL].BARDIC_DIE}."
+
+  effect "change" {
+    attribute = self.BARDIC_USED
+    by        = 1
+  }
+  effect "set" {
+    attribute = input.target.BARDIC_DIE
+    value     = table.bard[self.BARD_LEVEL].BARDIC_DIE
+  }
+  effect "status" {
+    status = bardically_inspired
+    target = input.target
+    lasts  = 600
+  }
+}
+
+status "bardically_inspired" {
+  applies_to  = creature
+  label       = "Bardic Inspiration"
+  description = "Once, when it fails a D20 Test, it can roll its die and add the number rolled, possibly turning the failure into a success."
+}
+
+# Using it: after a failed D20 Test, the die is added
+reaction "use_bardic_inspiration" {
+  actor    = creature
+  actor_is = "rolling"
+  # It spends no action, so one who cannot act may use it (see Who cannot act in docs/dsl/entity-types.md)
+  unable = true
+  on     = engine.roll_resolved
+  rolls  = [d20_test]
+  when   = trigger.roll.succeeded == false && has_status(self, status.bardically_inspired) && self.BARDIC_DIE > 0
+
+  label   = "Add your Bardic Inspiration d${self.BARDIC_DIE} to ${trigger.roll.total}?"
+  message = "${self.name} draws on their inspiration."
+
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = "1d${self.BARDIC_DIE}"
+    source = self
+  }
+  effect "end_status" {
+    status = bardically_inspired
+    target = self
+  }
+  effect "set" {
+    attribute = self.BARDIC_DIE
+    value     = 0
+  }
+}
+
+# Rogue
+
+# Uncanny Dodge: when an attack the rogue can see hits it, a reaction
+# halves the attack's damage. The first damage it then takes is halved,
+# which is the attack's own; a second kind of damage from the same attack
+# is the GM's to halve
+reaction "uncanny_dodge" {
+  actor    = character
+  actor_is = "rolled_against"
+  on       = engine.roll_resolved
+  rolls    = [attack]
+  when     = trigger.roll.succeeded && has_feature(self, definition.uncanny_dodge)
+
+  costs {
+    REACTIONS = 1
+  }
+
+  label   = "Uncanny Dodge, to halve the damage?"
+  message = "${self.name} twists away from the blow."
+
+  effect "status" {
+    status = dodging_uncannily
+    target = self
+  }
+}
+
+status "dodging_uncannily" {
+  applies_to  = creature
+  label       = "Uncanny Dodge"
+  description = "The damage of the attack which hit it is halved."
+}
+
+# Stunning Strike: once a turn, after a melee hit, a Focus Point: the
+# target makes a Constitution save, or is stunned until the monk's next
+# turn. What a success does, half speed and advantage on the next attack
+# against it, is the GM's
+reaction "stunning_strike" {
+  actor    = character
+  actor_is = "rolling"
+  on       = engine.roll_resolved
+  rolls    = [melee]
+  when     = (trigger.roll.succeeded && has_feature(self, definition.stunning_strike)
+    && focus_left(self) > 0 && !self.STUNNING_USED)
+
+  label   = "Stunning Strike, for a Focus Point?"
+  message = "${self.name} strikes to stun ${trigger.roll.against.name}."
+
+  effect "set" {
+    values {
+      FOCUS_USED    = self.FOCUS_USED + 1
+      STUNNING_USED = true
+    }
+  }
+  effect "save_or_status" {
+    targets = [trigger.roll.against]
+    ability = "CON"
+    dc      = 8 + self.WIS_MOD + self.PROF
+    status  = status.stunned
+    lasts   = 1
+  }
+}
+
+# Fighter
+
+# Indomitable: a failed save rolled again, with the fighter's level added;
+# once a long rest, twice from 13th and three times from 17th
+function "indomitable_left" {
+  param "who" {}
+
+  value = threshold(param.who.FIGHTER_LEVEL, 1, [13, 2], [17, 3]) - param.who.INDOMITABLE_USED
+}
+
+reaction "indomitable" {
+  actor    = character
+  actor_is = "rolling"
+  # It spends no action, so one who cannot act may use it (see Who cannot act in docs/dsl/entity-types.md)
+  unable = true
+  on     = engine.roll_resolved
+  rolls  = [save]
+  when   = !trigger.roll.succeeded && has_feature(self, definition.indomitable) && indomitable_left(self) > 0
+
+  label   = "Indomitable, to roll the save again with ${self.FIGHTER_LEVEL} more?"
+  message = "${self.name} will not yield."
+
+  effect "change" {
+    attribute = self.INDOMITABLE_USED
+    by        = 1
+  }
+  effect "reroll" {
+    roll = trigger.roll
+    dice = each.kept
+    keep = "new"
+  }
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = self.FIGHTER_LEVEL
+    source = self
+  }
+}
+
+# Paladin
+
+# Radiant Strikes: each hit with a melee weapon deals 1d8 radiant more, 2d8
+# on a critical hit, a part of its damage
+rule "radiant_strikes" {
+  applies_to = character
+  on         = engine.roll_made
+  rolls      = [melee_damage]
+  when       = has_feature(self, definition.radiant_strikes)
+
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = crit_dice(trigger.roll, 1, 8)
+    tags   = [radiant]
+    source = own_ability(self, definition.radiant_strikes)
+  }
+}
+
+# Aura of Courage: Immunity to Frightened for the paladin's side within 10
+# feet of it, unless the paladin is incapacitated (see frightened in
+# conditions.charmrpg)
+function "courage_aura" {
+  param "who" {}
+
+  value = any(contents(param.who.location), (is_a(each, entity_type.character) && has_feature(each, definition.aura_of_courage)
+      && each.SIDE == param.who.SIDE && !incapacitated(each) && in_range(each, param.who, 10)))
+}
+
+# Sorcerer
+
+# Innate Sorcery: a bonus action, twice a long rest, for a minute: the
+# sorcerer's spell save DC is 1 higher, and its spell attacks have
+# advantage (see spell_dc)
+action "innate_sorcery" {
+  label = "Innate Sorcery (${self.INNATE_USED < 2 ? "${2 - self.INNATE_USED} left" : "2 Sorcery Points"})"
+  actor = character
+  when  = has_feature(self, definition.innate_sorcery) && !has_status(self, status.innate_sorcery)
+
+  # Sorcery Incarnate: with none left, for 2 Sorcery Points. Two Metamagic
+  # options on a spell while it lasts are the GM's
+  require {
+    condition = self.INNATE_USED < 2 || (has_feature(self, definition.sorcery_incarnate) && sorcery_left(self) >= 2)
+    reason    = "${self.name} has used Innate Sorcery twice since a long rest."
+  }
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "Magic wells up in ${self.name}."
+
+  effect "change" {
+    when      = self.INNATE_USED < 2
+    attribute = self.INNATE_USED
+    by        = 1
+  }
+  effect "change" {
+    when      = self.INNATE_USED >= 2
+    attribute = self.SORCERY_SPENT
+    by        = 2
+  }
+  effect "status" {
+    status = innate_sorcery
+    target = self
+    lasts  = 10
+  }
+}
+
+status "innate_sorcery" {
+  applies_to  = character
+  label       = "Innate Sorcery"
+  description = "Spell save DC 1 higher, and advantage on spell attacks."
+
+  roll_modifier {
+    rolls = [spell]
+    flag  = advantage
+  }
+}
+
+# Font of Magic: Sorcery Points by the sorcerer's table, all back on a long
+# rest. A spell slot becomes as many points as its level, with no action,
+# and points become a slot of 1st to 5th level as a bonus action: 2, 3, 5,
+# 6 and 7 points
+function "sorcery_left" {
+  param "who" {}
+
+  value = (param.who.SORCERER_LEVEL > 0 ? table.sorcerer[param.who.SORCERER_LEVEL].SORCERY_POINTS : 0) - param.who.SORCERY_SPENT
+}
+
+function "slot_cost" {
+  param "level" {
+    type = number
+  }
+
+  value = [2, 3, 5, 6, 7][param.level - 1]
+}
+
+action "slot_to_sorcery" {
+  label = "Font of Magic: a level ${input.level} slot to Sorcery Points"
+  actor = character
+  free  = true
+  takes = 0
+  when  = has_feature(self, definition.font_of_magic) && self.SORCERY_SPENT > 0
+
+  input "level" {
+    options = [for r in table.spell_slots : r.LEVEL if self.SLOTS[r.LEVEL - 1] > 0]
+  }
+
+  costs {
+    SLOTS = { at = input.level - 1, by = 1 }
+  }
+
+  message = "${self.name} turns a spell slot into Sorcery Points."
+
+  effect "change" {
+    attribute = self.SORCERY_SPENT
+    by        = -min(input.level, self.SORCERY_SPENT)
+  }
+}
+
+action "sorcery_to_slot" {
+  label = "Font of Magic: ${slot_cost(input.level)} Sorcery Points to a level ${input.level} slot"
+  actor = character
+  when  = has_feature(self, definition.font_of_magic)
+
+  input "level" {
+    options = filter(range(1, 6), slot_cost(each) <= sorcery_left(self))
+  }
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} shapes Sorcery Points into a spell slot."
+
+  effect "set" {
+    values {
+      SORCERY_SPENT = self.SORCERY_SPENT + slot_cost(input.level)
+      SLOTS         = [for r in table.spell_slots : self.SLOTS[r.LEVEL - 1] + (r.LEVEL == input.level ? 1 : 0)]
+    }
+  }
+}
+
+# Stroke of Luck: a failed D20 Test becomes a 20, once a short or long rest
+reaction "stroke_of_luck" {
+  actor    = character
+  actor_is = "rolling"
+  # It spends no action, so one who cannot act may use it (see Who cannot act in docs/dsl/entity-types.md)
+  unable = true
+  on     = engine.roll_resolved
+  rolls  = [d20_test]
+  when   = !trigger.roll.succeeded && has_feature(self, definition.stroke_of_luck) && !self.LUCK_USED
+
+  label   = "Stroke of Luck, to make it a 20?"
+  message = "${self.name}'s luck turns."
+
+  effect "set" {
+    attribute = self.LUCK_USED
+    value     = true
+  }
+  effect "replace_roll" {
+    roll   = trigger.roll
+    value  = 20
+    source = self
+  }
+}
+
+# Countercharm: a reaction, when the bard or a creature within 30 feet of it
+# fails a save against being charmed or frightened, to roll it again. The
+# better of the failed roll and a new one is kept: one new die, where the
+# SRD gives two, with advantage
+reaction "countercharm" {
+  actor = character
+  on    = engine.roll_resolved
+  rolls = [vs_charmed, vs_frightened]
+  when  = (!trigger.roll.succeeded && has_feature(self, definition.countercharm)
+    && trigger.roll.roller.SIDE == self.SIDE && in_range(self, trigger.roll.roller, 30))
+
+  costs {
+    REACTIONS = 1
+  }
+
+  label   = "Countercharm, for ${trigger.roll.roller.name} to roll again with advantage?"
+  message = "${self.name} sings against the spell."
+
+  effect "reroll" {
+    roll = trigger.roll
+    dice = each.kept
+    keep = "higher"
+  }
+}
+
+# Tireless: a Magic action, as many times as the ranger's Wisdom modifier
+# (at least 1) a long rest, for 1d8 + that modifier temporary hit points.
+# Less exhaustion on a short rest is the GM's
+action "tireless" {
+  label = "Tireless (${max(1, self.WIS_MOD) - self.TIRELESS_USED} left)"
+  actor = character
+  when  = has_feature(self, definition.tireless) && self.TIRELESS_USED < max(1, self.WIS_MOD)
+
+  roll "vigour" {
+    label = "vigour"
+    dice  = "1d8"
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} shrugs off the weariness: ${roll.vigour.total + max(1, self.WIS_MOD)} temporary hit points."
+
+  effect "set" {
+    values {
+      TIRELESS_USED = self.TIRELESS_USED + 1
+      TEMP_HP       = max(self.TEMP_HP, roll.vigour.total + max(1, self.WIS_MOD))
+    }
+  }
+}
+
+# Deflect Attacks: when a melee or ranged attack hits the monk, a reaction
+# takes 1d10 + its Dexterity modifier + its level off the damage, of
+# bludgeoning, piercing or slashing, or of any kind with Deflect Energy.
+# Spending a Focus Point to send it back is the GM's
+reaction "deflect_attacks" {
+  actor    = character
+  actor_is = "rolled_against"
+  on       = engine.roll_resolved
+  rolls    = [attack]
+  when     = trigger.roll.succeeded && has_feature(self, definition.deflect_attacks)
+
+  costs {
+    REACTIONS = 1
+  }
+
+  label   = "Deflect Attacks, to take 1d10 + ${self.DEX_MOD + self.MONK_LEVEL} off the damage?"
+  message = "${self.name} deflects the blow, by ${call.deflect.total}."
+
+  effect "deflect" "deflect" {}
+}
+
+procedure "deflect" {
+  roll "deflect" {
+    label = "the damage you deflect"
+    dice  = "1d10"
+  }
+
+  result {
+    total = roll.deflect.total + self.DEX_MOD + self.MONK_LEVEL
+  }
+
+  effect "set" {
+    attribute = self.DEFLECT_BY
+    value     = roll.deflect.total + self.DEX_MOD + self.MONK_LEVEL
+  }
+}
+
+# Studied Attacks: after a fighter misses a creature, its next attack on it
+# has advantage, before the end of its next turn
+reaction "studied_attacks" {
+  actor    = character
+  actor_is = "rolling"
+  # It spends no action, so one who cannot act may use it (see Who cannot act in docs/dsl/entity-types.md)
+  unable   = true
+  on       = engine.roll_resolved
+  rolls    = [attack]
+  unplayed = true
+  when     = !trigger.roll.succeeded && has_feature(self, definition.studied_attacks) && trigger.roll.against != null
+
+  label   = "Studied Attacks?"
+  message = "${self.name} studies ${trigger.roll.against.name}'s defences."
+
+  effect "status" {
+    status = studied
+    target = trigger.roll.against
+    source = self
+  }
+}
+
+status "studied" {
+  applies_to  = creature
+  label       = "Studied"
+  description = "${source.name}'s next attack on it has advantage."
+  charges     = 1
+
+  ends_on {
+    turn_end = source
+    next     = true
+  }
+  roll_modifier {
+    holder   = "rolled_against"
+    rolls    = [attack]
+    rolls_by = source
+    flag     = advantage
+  }
+}

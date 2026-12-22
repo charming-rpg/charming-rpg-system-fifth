@@ -1,0 +1,12 @@
+LEVEL,FEATURES
+1,rogue_expertise;sneak_attack;thieves_cant;weapon_mastery_rogue
+2,cunning_action
+3,steady_aim
+5,cunning_strike;uncanny_dodge
+6,rogue_expertise
+7,reliable_talent;evasion
+11,improved_cunning_strike
+14,devious_strikes
+15,slippery_mind
+18,elusive
+20,stroke_of_luck

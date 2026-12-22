@@ -1,0 +1,193 @@
+# Spells which raise a wall: a barrier the spell makes along a line between
+# two points in range, kept up by concentration (see Walls in docs/dsl/maps.md).
+# Each runs straight; a ringed or bent wall is the GM's
+
+# Wall of Fire: an opaque wall of fire, up to 60 feet long. As it appears,
+# each creature beside it saves (Dexterity) for half of 5d8 Fire damage.
+# Each that enters it, or ends its turn, within 10 feet of it takes 5d8
+# Fire damage once a turn: Fifth burns both sides, where the caster
+# chooses one, which is the GM's. 1d8 more for each slot level above 4th
+entity_type "wall_of_fire_wall" {
+  extends = spell_area
+
+  token {
+    color = "#e0622a"
+    label = "WF"
+  }
+
+  barrier {
+    stops = ["senses"]
+  }
+
+  zone {
+    label = "Wall of Fire"
+    color = "#e0622a"
+    area  = along(self, 10)
+    who   = is_a(each, entity_type.creature)
+
+    trigger "flare" {
+      on = "appear"
+
+      effect "zone_save" {
+        target  = trigger.entity
+        caster  = self.OWNER
+        dc      = self.DC
+        ability = "DEX"
+        dice    = "${self.LEVEL + 1}d8"
+        kind    = "fire"
+      }
+    }
+
+    trigger "burn" {
+      on     = ["enter", "turn_end"]
+      repeat = "each_turn"
+
+      effect "deal" {
+        target = trigger.entity
+        dice   = "${self.LEVEL + 1}d8"
+        kind   = "fire"
+      }
+    }
+  }
+}
+
+definition "wall_of_fire_wall" {
+  type = wall_of_fire_wall
+  name = "Wall of Fire"
+}
+
+# Wall of Force: an invisible wall nothing physical passes through, up to
+# ten 10-foot panels long, for up to 10 minutes. Sight passes through it;
+# a dome or sphere, and Disintegrate destroying it, are the GM's
+entity_type "wall_of_force_wall" {
+  extends = spell_area
+
+  token {
+    color = "#9ad0e8"
+    label = "WO"
+  }
+
+  barrier {
+    stops = ["move"]
+  }
+}
+
+definition "wall_of_force_wall" {
+  type = wall_of_force_wall
+  name = "Wall of Force"
+}
+
+# Wall of Stone: a wall of stone, up to ten 10-foot panels long, for up to
+# 10 minutes, which nothing passes or sees through. Each panel's Hit Points,
+# creatures it would enclose, and its becoming permanent are the GM's
+entity_type "wall_of_stone_wall" {
+  extends = spell_area
+
+  token {
+    color = "#8a8478"
+    label = "WS"
+  }
+
+  barrier {}
+}
+
+definition "wall_of_stone_wall" {
+  type = wall_of_stone_wall
+  name = "Wall of Stone"
+}
+
+table "spell_walls" {
+  source = "spells/spell_walls.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "SPELL" {
+    type = definition
+  }
+  column "SPELL_LEVEL" {
+    type = number
+  }
+  column "BUILDS" {
+    type = definition(spell_area)
+  }
+  column "RANGE" {
+    type = number
+  }
+  # The longest it runs, in feet
+  column "LENGTH" {
+    type = number
+  }
+  # In rounds
+  column "LASTS" {
+    type = number
+  }
+}
+
+action "spell_wall_pattern" {
+  for_each = table.spell_walls
+  label    = "${source.name}${slot_text(input.level, row.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor    = character
+  ability  = row.SPELL
+  when     = self.position != null && can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind = "other"
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, row.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "from" {
+    label = "Where does it start?"
+    point {
+      range = row.RANGE
+    }
+  }
+  # Its end within its length of its start, so the map lights only where
+  # it can end, and within range of the caster, as the whole wall is
+  input "to" {
+    label = "Where does it end?"
+    point {
+      from  = input.from
+      range = row.LENGTH
+    }
+  }
+
+  require {
+    condition = in_range(self, input.to, row.RANGE)
+    reason    = "${source.name}'s end is further than ${row.RANGE} feet from ${self.name}."
+  }
+
+  require {
+    condition = row.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} casts ${source.name}."
+
+  effect "create" {
+    definition = row.BUILDS
+    to         = self.location
+    at         = [input.from, input.to]
+    sustain    = concentration
+    lasts      = row.LASTS
+    values {
+      OWNER = self
+      LEVEL = cast_at(input.level, row.SPELL_LEVEL)
+      DC    = spell_dc(self, casting(self, source))
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && row.SPELL_LEVEL > 0
+    spell = source
+  }
+}

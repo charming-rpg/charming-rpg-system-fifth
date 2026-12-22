@@ -1,0 +1,2 @@
+id,POWER,SPELL,NAME,VERSION,ABILITY,DC,ATTACK,EVIL,COVERS
+priest_spellcasting_spirit_guardians,priest_spellcasting_spirit_guardians,spirit_guardians,Spirit Guardians,0,Wisdom,13,0,false,priest_spellcasting

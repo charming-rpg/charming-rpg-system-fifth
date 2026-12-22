@@ -1,0 +1,1353 @@
+# The spells a monster casts which the rules play (SRD 5.2.1, Monsters:
+# Spellcasting): those Fifth plays for a character by a pattern (see
+# spell_patterns.charmrpg), and Bless, Spirit Guardians, Command, Cure
+# Wounds, Healing Word, Hold Person, Misty Step, Lesser Restoration, Magic
+# Missile, Guiding Bolt, Spiritual Weapon, Scorching Ray, Sleep, Fly, Charm
+# Monster, Wall of Fire, Insect Plague and the spells which put a thing on the
+# map (Fog Cloud, Darkness and Moonbeam),
+# played as a character's are, with the stat
+# block's ability, save DC and attack bonus in place of a character's, and
+# no slot. Every other spell a monster casts is in monster_spells.csv, which
+# monster_cast says and the GM applies (see monster_powers.charmrpg).
+#
+# Each row of monster_played_spells.csv is a spell a power casts, as one of
+# monster_spells.csv is, and the pattern which plays it: each action below
+# takes its own rows, `filter(table.monster_played_spells, ...)`. It has the
+# power, the spell, its name, the level of a "(level 3 version)", or 0 for its own,
+# the ability, DC and attack bonus, and the power whose text it covers. A
+# row names its spell by its key in spells.csv, as text, so the rules read
+# its numbers there, `table.spells[row.SPELL]`, and a pattern's row by
+# `cast_` and the key, e.g. `table.spell_save_areas["cast_fireball"]`: the
+# numbers are said once, for a character and a monster alike. A test in
+# fifth_gm.rs holds every row to a spell and a pattern there, and every
+# spell a pattern plays to a row here, not of monster_spells.csv
+
+table "monster_played_spells" {
+  source = "monsters/monster_played_spells.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  # Which action below plays it
+  column "PATTERN" {
+    type   = enum
+    values = ["attack", "save_target", "save_area", "heal", "bless", "sanctuary", "invisibility", "command", "hold_person", "ice_knife", "misty_step", "lesser_restoration", "dispel", "magic_missile", "guiding_bolt", "place", "spiritual_weapon", "scorching_ray", "sleep", "fly", "wall", "hazard"]
+  }
+  column "POWER" {
+    type = definition
+  }
+  column "SPELL" {
+    type = string
+  }
+  column "NAME" {
+    type = string
+  }
+  column "VERSION" {
+    type = number
+  }
+  column "ABILITY" {
+    type = string
+  }
+  column "DC" {
+    type = number
+  }
+  column "ATTACK" {
+    type = number
+  }
+  column "COVERS" {
+    type    = definition
+    default = null
+  }
+  # In rounds, where the stat block says how long it lasts, e.g. a dryad's
+  # Charm Monster "(lasts 24 hours...)": 0 for the spell's own time
+  column "LASTS" {
+    type    = number
+    default = 0
+  }
+}
+
+table "monster_spirit_guardians" {
+  source = "monsters/monster_spirit_guardians.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "POWER" {
+    type = definition
+  }
+  column "SPELL" {
+    type = string
+  }
+  column "NAME" {
+    type = string
+  }
+  column "VERSION" {
+    type = number
+  }
+  column "ABILITY" {
+    type = string
+  }
+  column "DC" {
+    type = number
+  }
+  column "ATTACK" {
+    type = number
+  }
+  column "EVIL" {
+    type    = bool
+    default = false
+  }
+  column "COVERS" {
+    type    = definition
+    default = null
+  }
+}
+
+# Every spell a monster's power casts, a row of whichever table it is in: the
+# GM's, monster_spells.csv, and those the rules play. A new table goes here,
+# which a test in fifth_gm.rs holds it to
+function "monster_casts" {
+  value = concat(table.monster_spells, table.monster_played_spells, table.monster_spirit_guardians)
+}
+
+# Whether a power's spells are all offered one by one, so its text is not
+# (see use_power)
+function "spells_cover" {
+  param "power" {}
+
+  value = any(monster_casts(), each.COVERS == param.power)
+}
+
+# A spell's name as a stat block casts it, with the level of a "(level 3
+# version)"
+function "monster_spell_name" {
+  param "name" {
+    type = string
+  }
+  param "version" {
+    type = number
+  }
+
+  value = param.version > 0 ? "${param.name} at level ${param.version}" : param.name
+}
+
+# What a stat block says of a spell's use, after its name, as monster_cast
+# says it: its DC and attack bonus, a bonus action or a reaction, and At
+# Will or N/Day, e.g. " (DC 13, bonus action, 3/Day)". A power which casts a
+# spell from a list, as Divine Aid does, has one pool of uses for them all,
+# so it is named: " (DC 13, bonus action, 3/Day) from Divine Aid, one pool"
+function "monster_spell_use" {
+  param "who" {}
+  param "power" {}
+  param "spell" {
+    type = string
+  }
+  param "dc" {
+    type = number
+  }
+  param "attack" {
+    type = number
+  }
+
+  value = " (${param.dc > 0 ? "DC ${param.dc}, " : ""}${param.attack > 0 ? "+${param.attack} to hit, " : ""}${param.power.COST == "bonus action" || param.power.COST == "reaction" ? "${param.power.COST}, " : ""}${param.power.USES > 0 ? "${param.power.USES}/Day" : "At Will"})${param.power.USES > 0 && param.power.name != param.spell ? " from ${param.power.name}, one pool" : ""}${param.power.COST == "legendary" ? " (legendary, ${param.who.LEGENDARY_LEFT} left)" : ""}"
+}
+
+# How many dice a monster's spell rolls: its own, and its upcast dice for
+# each level its version is above the spell's
+function "monster_spell_dice" {
+  param "spell" {}
+  param "version" {
+    type = number
+  }
+
+  value = default(param.spell.DICE_COUNT, 0) + default(param.spell.UPCAST, 0) * max(0, param.version - param.spell.SPELL_LEVEL)
+}
+
+# An ability's key from its name, as a stat block gives it: "WIS" for "Wisdom"
+function "ability_key" {
+  param "name" {
+    type = string
+  }
+
+  value = try([for r in table.abilities : r.KEY if r.NAME == param.name][0], "")
+}
+
+# A spell attack on one target, for its dice of damage on a hit, doubled on
+# a critical hit, and a condition if it gives one, as spell_attack_pattern
+action "monster_spell_attack" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "attack")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)} at ${input.target.name}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, max(5, default(table.spells[row.SPELL].RANGE, 0))))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)} at ${input.target.name}: ${call.attack.said}. ${call.attack.crit ? "A critical hit!" : (call.attack.hit ? "A hit." : "A miss.")}"
+
+  effect "spell_attack" "attack" {
+    target  = input.target
+    ability = ability_key(row.ABILITY)
+    ranged  = default(table.spells[row.SPELL].ATTACK, "") != "melee"
+    bonus   = row.ATTACK
+  }
+  effect "deal" {
+    when   = call.attack.hit
+    target = input.target
+    dice   = dice(monster_spell_dice(table.spells[row.SPELL], row.VERSION) * (call.attack.crit ? 2 : 1), default(table.spells[row.SPELL].DICE_SIDES, 0))
+    attack = true
+    crit   = call.attack.crit
+    kind   = default(table.spells[row.SPELL].DAMAGE_TYPE, "")
+  }
+  effect "status" {
+    when    = call.attack.hit && table.spell_attacks["cast_${row.SPELL}"].CONDITION != ""
+    status  = condition_named(table.spell_attacks["cast_${row.SPELL}"].CONDITION)
+    target  = input.target
+    lasts   = table.spell_attacks["cast_${row.SPELL}"].LASTS > 0 ? table.spell_attacks["cast_${row.SPELL}"].LASTS : null
+    sustain = table.spell_attacks["cast_${row.SPELL}"].CONCENTRATION ? concentration : null
+    params {
+      level = cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
+    }
+  }
+  # One kept up with no condition to hold it, as Vampiric Touch
+  effect "status" {
+    when    = default(table.spells[row.SPELL].CONCENTRATION, false) && table.spell_attacks["cast_${row.SPELL}"].CONDITION == ""
+    status  = concentrating_on_spell
+    target  = self
+    sustain = concentration
+  }
+}
+
+# Up to a number of creatures chosen make the save, as
+# spell_save_target_pattern
+action "monster_spell_save_target" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "save_target")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)} on ${join([for t in input.targets : t.name], ", ")}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  input "targets" {
+    label       = "On whom?"
+    options     = filter(foes_of(self), in_range(self, each, max(5, default(table.spells[row.SPELL].RANGE, 0))))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+    min         = 1
+    max         = table.spell_save_targets["cast_${row.SPELL}"].TARGETS + table.spell_save_targets["cast_${row.SPELL}"].TARGETS_UPCAST * max(0, row.VERSION - table.spells[row.SPELL].SPELL_LEVEL)
+  }
+
+  roll "damage" {
+    label = "damage"
+    dice  = dice(max(1, monster_spell_dice(table.spells[row.SPELL], row.VERSION)), max(2, default(table.spells[row.SPELL].DICE_SIDES, 0)))
+    tags  = concat([roll_tag.damage], kind_tags(default(table.spells[row.SPELL].DAMAGE_TYPE, "")))
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}. ${call.ward.said}"
+
+  # A creature warded with Sanctuary is asked the caster's save first, if the
+  # spell damages (see ward_targets)
+  effect "ward_targets" "ward" {
+    targets  = input.targets
+    damaging = default(table.spells[row.SPELL].DICE_COUNT, 0) > 0
+  }
+  effect "emit" {
+    event   = spell_save
+    targets = call.ward.targets
+    args {
+      source      = self
+      ability     = default(table.spells[row.SPELL].SAVE, "")
+      dc          = row.DC
+      parts       = damage_parts(default(table.spells[row.SPELL].DICE_COUNT, 0) > 0 ? roll.damage.total : 0, default(table.spells[row.SPELL].DAMAGE_TYPE, ""))
+      half        = table.spell_save_targets["cast_${row.SPELL}"].HALF
+      condition   = table.spell_save_targets["cast_${row.SPELL}"].CONDITION
+      level       = cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
+      lasts       = row.LASTS > 0 ? row.LASTS : (table.spell_save_targets["cast_${row.SPELL}"].LASTS > 0 ? table.spell_save_targets["cast_${row.SPELL}"].LASTS : null)
+      concentrate = table.spell_save_targets["cast_${row.SPELL}"].CONCENTRATION
+    }
+  }
+  # One kept up with no condition to hold it, as Mind Spike
+  effect "status" {
+    when    = default(table.spells[row.SPELL].CONCENTRATION, false) && table.spell_save_targets["cast_${row.SPELL}"].CONDITION == ""
+    status  = concentrating_on_spell
+    target  = self
+    sustain = concentration
+  }
+}
+
+# Every creature in an area, as spell_save_area_pattern: a sphere, cylinder
+# or cube at a point within range, or a cone or line from the caster
+action "monster_spell_save_area" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "save_area")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  let {
+    shape = table.spell_save_areas["cast_${row.SPELL}"].SHAPE
+    size  = table.spell_save_areas["cast_${row.SPELL}"].SIZE
+  }
+  input "area" {
+    area {
+      shape = switch(let.shape, {
+          cone      = cone(self, each, let.size, 1)
+          line      = line(self, each, 5)
+          cube      = square(each, let.size)
+          cube_self = square(cube_from(self, each, let.size), let.size)
+        }, circle(each, let.size))
+      range = spell_area_range(let.shape, let.size, table.spell_save_areas["cast_${row.SPELL}"].RANGE)
+      ask   = area_ask(self, caught, "Cast")
+    }
+  }
+
+  # Its dice, and a second type's, as Flame Strike's radiant beside its fire
+  roll "damage" {
+    label = "damage"
+    when  = default(table.spells[row.SPELL].DICE_COUNT, 0) > 0
+    tags  = [damage]
+
+    term "dice" {
+      dice = dice(monster_spell_dice(table.spells[row.SPELL], row.VERSION), max(2, default(table.spells[row.SPELL].DICE_SIDES, 0)))
+      tags = kind_tags(default(table.spells[row.SPELL].DAMAGE_TYPE, ""))
+    }
+    term "extra" {
+      dice = (table.spell_save_areas["cast_${row.SPELL}"].EXTRA_COUNT > 0
+        ? dice(table.spell_save_areas["cast_${row.SPELL}"].EXTRA_COUNT + table.spell_save_areas["cast_${row.SPELL}"].EXTRA_UPCAST * max(0, row.VERSION - table.spells[row.SPELL].SPELL_LEVEL), table.spell_save_areas["cast_${row.SPELL}"].EXTRA_SIDES) : 0)
+      tags = kind_tags(table.spell_save_areas["cast_${row.SPELL}"].EXTRA_TYPE)
+    }
+  }
+
+  require {
+    condition = let.shape != "cube_self" || !inside(self, input.area)
+    reason    = "${row.NAME} starts beside ${self.name}: choose a place next to them."
+  }
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}."
+
+  effect "emit" {
+    event   = spell_save
+    targets = creatures_in(self, input.area)
+    args {
+      source      = self
+      ability     = default(table.spells[row.SPELL].SAVE, "")
+      dc          = row.DC
+      parts       = default(table.spells[row.SPELL].DICE_COUNT, 0) > 0 ? roll.damage.parts : []
+      half        = table.spell_save_areas["cast_${row.SPELL}"].HALF
+      condition   = table.spell_save_areas["cast_${row.SPELL}"].CONDITION
+      level       = cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
+      lasts       = table.spell_save_areas["cast_${row.SPELL}"].LASTS > 0 ? table.spell_save_areas["cast_${row.SPELL}"].LASTS : null
+      concentrate = table.spell_save_areas["cast_${row.SPELL}"].CONCENTRATION
+      push        = table.spell_save_areas["cast_${row.SPELL}"].PUSH
+    }
+  }
+  effect "status" {
+    when    = default(table.spells[row.SPELL].CONCENTRATION, false) && table.spell_save_areas["cast_${row.SPELL}"].CONDITION == ""
+    status  = concentrating_on_spell
+    target  = self
+    sustain = concentration
+  }
+}
+
+# Cure Wounds and Healing Word: one creature regains the spell's dice and
+# the spellcasting ability's modifier, as a character's does
+action "monster_spell_heal" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "heal")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)} on ${input.target.name}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  input "target" {
+    options = filter(allies_of(self), in_range(self, each, max(5, default(table.spells[row.SPELL].RANGE, 0))) && !has_status(each, status.dead) && !contains(each.KIND, "undead"))
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)} on ${input.target.name}."
+
+  effect "heal_dice" {
+    target = input.target
+    dice   = dice(monster_spell_dice(table.spells[row.SPELL], row.VERSION), default(table.spells[row.SPELL].DICE_SIDES, 0))
+    plus   = mod_of(self, ability_key(row.ABILITY))
+  }
+}
+
+# Bless: up to three of its side within 30 feet, and one more for each
+# level its version is above the 1st, kept up by concentration, as a
+# character's Bless
+action "monster_bless" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "bless")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  input "who" {
+    label   = "Who to bless?"
+    options = filter(allies_of(self), in_range(self, each, 30) && each.HP > 0)
+    max     = 2 + max(1, row.VERSION)
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} blesses ${join([for e in input.who : e.name], ", ")}."
+
+  effect "status" {
+    status  = blessed
+    targets = input.who
+    lasts   = 10
+    sustain = concentration
+    params {
+      level = cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
+    }
+  }
+}
+
+# Sanctuary: one creature within 30 feet for a minute, with the stat block's
+# save DC, as a character's (see sanctuary in spells.charmrpg). A stat block
+# which gives no DC, as the Priest Acolyte's, has the one SRD 5.2.1's
+# Spellcasting says a creature has: 8 + its spellcasting ability's modifier
+# + its Proficiency Bonus
+action "monster_sanctuary" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "sanctuary")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)} on ${input.target.name}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  input "target" {
+    options = filter(contents(self.map), is_a(each, entity_type.creature) && in_range(self, each, 30) && each.HP > 0 && !has_status(each, status.dead))
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} wards ${input.target.name} with Sanctuary."
+
+  effect "set" {
+    attribute = self.SANCTUARY_DC
+    value     = row.DC
+  }
+  effect "status" {
+    status = sanctuary
+    target = input.target
+    lasts  = 10
+    params {
+      level = cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
+    }
+  }
+}
+
+# Invisibility: one creature touched, and one more for each level its
+# version is above the 2nd, kept up by concentration, as a character's (see
+# invisibility in spells.charmrpg)
+action "monster_invisibility" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "invisibility")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  input "who" {
+    label   = "Who to make invisible?"
+    options = filter(contents(self.map), is_a(each, entity_type.creature) && in_range(self, each, 5) && each.HP > 0 && !has_status(each, status.dead))
+    max     = 1 + max(0, row.VERSION - 2)
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} makes ${join([for e in input.who : e.name], ", ")} invisible."
+
+  effect "status" {
+    status  = invisible
+    targets = input.who
+    lasts   = 600
+    sustain = concentration
+  }
+  effect "status" {
+    status  = spell_invisible
+    targets = input.who
+    lasts   = 600
+    sustain = concentration
+    params {
+      level = cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
+    }
+  }
+}
+
+# Spirit Guardians: the zone a character's makes, around the caster, with
+# the stat block's DC, its damage necrotic where the stat block's alignment is
+# evil (the EVIL column) and radiant otherwise (SRD 5.2.1), and 3d8, or a die more for each level its version is
+# above the 3rd, kept up by concentration for up to 10 minutes
+action "monster_spirit_guardians" {
+  for_each  = table.monster_spirit_guardians
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "Protective spirits flit around ${self.name}."
+
+  effect "set" {
+    entity = self
+    values {
+      SPIRIT_DICE = max(3, row.VERSION)
+      SPIRIT_DC   = row.DC
+      SPIRIT_EVIL = row.EVIL
+    }
+  }
+  effect "status" {
+    status  = spirit_guardians
+    target  = self
+    lasts   = 100
+    sustain = concentration
+    params {
+      level = cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
+    }
+  }
+}
+
+# Command: up to one creature, and one more for each level its version is
+# above the 1st, as a character's (see command in spells.charmrpg)
+action "monster_command" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "command")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)} on ${join([for t in input.targets : t.name], ", ")}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  input "targets" {
+    label       = "On whom?"
+    options     = filter(foes_of(self), in_range(self, each, 60))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+    min         = 1
+    max         = max(1, row.VERSION)
+  }
+  input "word" {
+    label        = "Which command?"
+    options      = command_words()
+    option_label = command_name(each)
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}: \"${command_name(input.word)}!\""
+
+  effect "emit" {
+    event   = commanded
+    targets = input.targets
+    args {
+      level  = cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
+      source = self
+      dc     = row.DC
+      word   = input.word
+    }
+  }
+}
+
+# Hold Person, as a character's (see hold_person in spells.charmrpg): each
+# Humanoid chosen within 60 feet, one and one more for each level of a
+# "(level 3 version)" above the 2nd, saves by the `hold_person` event, with
+# the stat block's DC, which the hold keeps for the save repeated
+action "monster_hold_person" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "hold_person")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  input "targets" {
+    label       = "On whom?"
+    options     = filter(foes_of(self), in_range(self, each, 60) && contains(each.KIND, "humanoid"))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+    min         = 1
+    max         = 1 + max(0, row.VERSION - 2)
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} speaks a word of binding at ${join([for t in input.targets : t.name], ", ")}."
+
+  effect "emit" {
+    event   = hold_person
+    targets = input.targets
+    args {
+      level = cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
+      dc    = row.DC
+    }
+  }
+}
+
+# Ice Knife, as a character's (see ice_knife in spell_orbs.charmrpg): the
+# target and each creature within 5 feet of it save against the stat block's DC
+# for 2d6 Cold damage, 1d6 more for each level of a "(level 2 version)" above
+# the 1st
+action "monster_ice_knife" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "ice_knife")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)} at ${input.target.name}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, 60))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  roll "frost" {
+    label = "damage"
+    tags  = [roll_tag.damage]
+
+    term "dice" {
+      dice = dice(2 + max(0, row.VERSION - 1), 6)
+      tags = kind_tags("cold")
+    }
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)} at ${input.target.name}: ${call.attack.said}. ${call.attack.crit ? "A critical hit!" : (call.attack.hit ? "A hit." : "A miss.")} It explodes."
+
+  effect "spell_attack" "attack" {
+    target  = input.target
+    ability = ability_key(row.ABILITY)
+    ranged  = true
+    bonus   = row.ATTACK
+  }
+  effect "deal" {
+    when   = call.attack.hit
+    target = input.target
+    dice   = "${call.attack.crit ? 2 : 1}d10"
+    attack = true
+    crit   = call.attack.crit
+    kind   = "piercing"
+  }
+  effect "emit" {
+    event   = spell_save
+    targets = filter(contents(input.target.location), is_a(each, entity_type.creature) && !has_status(each, status.dead) && in_range(input.target, each, 5))
+    args {
+      source      = self
+      ability     = "DEX"
+      dc          = row.DC
+      parts       = roll.frost.parts
+      half        = false
+      condition   = ""
+      lasts       = null
+      concentrate = false
+    }
+  }
+}
+
+# Misty Step, as a character's: to a space it can see within 30 feet
+action "monster_misty_step" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "misty_step")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+  when      = self.position != null
+
+  input "there" {
+    point {
+      range = 30
+      where = each == null
+    }
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} vanishes in silvery mist."
+
+  effect "move" {
+    entity = self
+    at     = input.there
+  }
+}
+
+# Lesser Restoration, as a character's: a creature touched loses one of the
+# conditions it ends
+action "monster_lesser_restoration" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "lesser_restoration")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)} on ${input.target.name}: ${input.condition}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  input "target" {
+    options = filter(allies_of(self), in_range(self, each, 5) && length(restorable(each)) > 0)
+  }
+  input "condition" {
+    label   = "Which condition?"
+    options = restorable(input.target)
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} ends ${input.target.name}'s ${input.condition} condition."
+
+  effect "end_status" {
+    status = input.condition
+    target = input.target
+  }
+}
+
+# Dispel Magic, as a character's (see spell_dispel.charmrpg): a stat block casts
+# it at the spell's own level, the 3rd, so the spells of that level or lower on
+# a creature end, and the others are an ability check with the stat block's
+# ability, against 10 plus the spell's level
+action "monster_dispel_magic" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "dispel")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)} on ${input.target.name}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  input "target" {
+    options     = filter(concat([self], foes_and_friends(self)), in_range(self, each, 120) && can_see(self, each) && length(dispellable(each)) > 0)
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  let {
+    slot = cast_at(row.VERSION, 3)
+    key  = ability_key(row.ABILITY)
+  }
+
+  message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)} on ${input.target.name}."
+
+  effect "end_status" {
+    for_each = filter(dispellable(input.target), each.level <= let.slot)
+    status   = each.status
+    target   = input.target
+    source   = each.source
+  }
+  effect "emit" {
+    for_each = filter(dispellable(input.target), each.level > let.slot)
+    event    = dispel_attempt
+    target   = self
+    args {
+      victim  = input.target
+      spell   = each.status
+      level   = each.level
+      source  = each.source
+      ability = let.key
+    }
+  }
+}
+
+# Magic Missile, as a character's: three darts, and one more for each level
+# of a "(level 4 version)" above the 1st, each its own `dart`
+action "monster_magic_missile" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "magic_missile")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  input "darts" {
+    label       = "Where do the darts go?"
+    options     = filter(foes_of(self), in_range(self, each, 120))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+    count       = 2 + max(1, row.VERSION)
+    repeat      = true
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}: ${length(input.darts)} glowing darts strike."
+
+  effect "emit" {
+    event   = dart
+    targets = input.darts
+  }
+}
+
+# Guiding Bolt, as a character's: a ranged spell attack with the stat
+# block's bonus, 4d6 radiant and 1d6 more for each level of its version
+# above the 1st, and the next attack against the target with Advantage
+action "monster_guiding_bolt" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "guiding_bolt")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)} at ${input.target.name}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, 120))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "A flash of light streaks from ${self.name} towards ${input.target.name}: ${call.bolt.said}. ${call.bolt.crit ? "A critical hit!" : (call.bolt.hit ? "A hit." : "A miss.")}"
+
+  effect "spell_attack" "bolt" {
+    target  = input.target
+    ability = ability_key(row.ABILITY)
+    bonus   = row.ATTACK
+  }
+  effect "deal" {
+    when   = call.bolt.hit
+    target = input.target
+    dice   = dice(monster_spell_dice(table.spells[row.SPELL], row.VERSION) * (call.bolt.crit ? 2 : 1), default(table.spells[row.SPELL].DICE_SIDES, 0))
+    attack = true
+    crit   = call.bolt.crit
+    kind   = default(table.spells[row.SPELL].DAMAGE_TYPE, "")
+  }
+  effect "status" {
+    when   = call.bolt.hit
+    status = outlined
+    target = input.target
+    params {
+      level = cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
+    }
+  }
+}
+
+# A spell which puts a thing on the map, as spell_place_pattern: at a point
+# within its range, kept up by concentration for as long as it lasts, at the
+# level of its version, with the stat block's DC, by its row of
+# spell_places.csv
+action "monster_spell_place" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "place")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+  when      = self.position != null
+
+  input "there" {
+    point {
+      range = table.spell_places["cast_${row.SPELL}"].RANGE
+    }
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}."
+
+  effect "create" {
+    definition = table.spell_places["cast_${row.SPELL}"].PLACES
+    to         = self.location
+    at         = input.there
+    sustain    = concentration
+    lasts      = table.spell_places["cast_${row.SPELL}"].LASTS
+    values {
+      OWNER = self
+      LEVEL = max(row.VERSION, table.spell_places["cast_${row.SPELL}"].SPELL_LEVEL)
+      DC    = row.DC
+    }
+  }
+}
+
+# Spiritual Weapon, as a character's (see spells.charmrpg): a force which
+# floats within 60 feet, kept up by concentration for a minute, made with the
+# stat block's attack bonus and ability modifier, and one more 1d8 for each
+# level of its version above the 2nd (SRD 5.2.1, Spiritual Weapon: "Force
+# damage equal to 1d8 plus your spellcasting ability modifier", "1d8 for
+# every slot level above 2"). The stat block's numbers go with the weapon
+# (`STRIKE_*`), as it is swung by a later action. As a character's cast does,
+# it leaves the first blow to that action
+action "monster_spiritual_weapon" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "spiritual_weapon")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+  when      = self.position != null
+
+  input "there" {
+    point {
+      range = 60
+      where = each == null
+    }
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}: a spectral weapon appears."
+
+  effect "create" {
+    definition = definition.spiritual_weapon_token
+    to         = self.location
+    at         = input.there
+    sustain    = concentration
+    lasts      = 10
+    values {
+      OWNER         = self
+      STRIKE_ATTACK = row.ATTACK
+      STRIKE_DICE   = monster_spell_dice(table.spells[row.SPELL], row.VERSION)
+      STRIKE_PLUS   = spell_mod(self, ability_key(row.ABILITY))
+    }
+  }
+}
+
+# Swinging it is a bonus action, from where it floats, as a character's is
+action "monster_swing_spiritual_weapon" {
+  label = "Spiritual weapon strikes ${input.target.name}"
+  actor = monster
+  free  = true
+  when  = any(contents(self.location), is_a(each, entity_type.conjured) && each.OWNER == self && each.STRIKE_DICE > 0)
+
+  input "target" {
+    options     = filter(foes_of(self), any([for w in contents(self.location) : is_a(w, entity_type.conjured) && w.OWNER == self && w.STRIKE_DICE > 0 && in_range(w, each, 5)]))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  let {
+    weapon = first(filter(contents(self.location), is_a(each, entity_type.conjured) && each.OWNER == self && each.STRIKE_DICE > 0))
+  }
+
+  message = "The spiritual weapon swings at ${input.target.name}: ${call.swing.said}. ${call.swing.crit ? "A critical hit!" : (call.swing.hit ? "A hit." : "A miss.")}"
+
+  effect "spell_attack" "swing" {
+    target  = input.target
+    ability = "WIS"
+    ranged  = false
+    bonus   = let.weapon.STRIKE_ATTACK
+  }
+  effect "deal" {
+    when   = call.swing.hit
+    target = input.target
+    dice   = dice(let.weapon.STRIKE_DICE * (call.swing.crit ? 2 : 1), 8)
+    attack = true
+    crit   = call.swing.crit
+    plus   = let.weapon.STRIKE_PLUS
+    kind   = "force"
+  }
+}
+
+# Scorching Ray, as a character's: three rays, and one more for each level of
+# a "(level 3 version)" above the 2nd (SRD 5.2.1, Scorching Ray: "You can hurl
+# them at one target within range or at several"), each its own ranged spell
+# attack at the stat block's bonus, of its own dice of fire damage, doubled on
+# a critical hit
+action "monster_scorching_ray" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "scorching_ray")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  input "rays" {
+    label       = "Where do the rays go?"
+    options     = filter(foes_of(self), in_range(self, each, table.spells[row.SPELL].RANGE) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+    count       = 1 + cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
+    repeat      = true
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  let {
+    attack = row.ATTACK
+    dice   = table.spells[row.SPELL].DICE_COUNT
+    die    = table.spells[row.SPELL].DICE_SIDES
+    kind   = table.spells[row.SPELL].DAMAGE_TYPE
+  }
+
+  message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}: ${length(input.rays)} rays of fire."
+
+  # One ray each, the attacks and damage one after another
+  effect "monster_scorching_ray_ray" {
+    for_each = input.rays
+    target   = each
+    bonus    = let.attack
+    count    = let.dice
+    die      = let.die
+    kind     = let.kind
+  }
+}
+
+procedure "monster_scorching_ray_ray" {
+  param "target" {}
+  param "bonus" {
+    type = number
+  }
+  param "count" {
+    type = number
+  }
+  param "die" {
+    type = number
+  }
+  param "kind" {
+    type = string
+  }
+
+  effect "spell_attack" "ray" {
+    target  = param.target
+    ability = "INT"
+    ranged  = true
+    bonus   = param.bonus
+  }
+  effect "deal" {
+    when   = call.ray.hit
+    target = param.target
+    dice   = "${param.count * (call.ray.crit ? 2 : 1)}d${param.die}"
+    attack = true
+    crit   = call.ray.crit
+    kind   = param.kind
+  }
+}
+
+# Sleep, as a character's (see spells.charmrpg): each foe in a 5-foot radius
+# within 60 feet makes a Wisdom save at the stat block's DC or is drowsy,
+# Incapacitated until the end of its next turn, and then saves again or is
+# asleep (SRD 5.2.1, Sleep). The second save is `drowsy_again`'s, at the
+# caster's best of Intelligence and Wisdom, which is a couatl's and an oni's
+# own DC (8 + proficiency + 5 and 8 + 3 + 2), a test holds
+action "monster_sleep" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "sleep")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  input "burst" {
+    area {
+      shape = circle(each, 5)
+      range = 60
+      ask   = area_ask(self, filter(caught, each.SIDE != self.SIDE), "Cast")
+    }
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}: a drowsy hush falls."
+
+  effect "save_or_status" {
+    targets = sleepers(self, input.burst)
+    ability = "WIS"
+    dc      = row.DC
+    status  = status.drowsy
+    lasts   = 10
+    level   = cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
+  }
+  effect "status" {
+    status  = concentrating_on_spell
+    target  = self
+    sustain = concentration
+  }
+}
+
+# Fly, as a character's (see flying.charmrpg): a willing creature touched,
+# the caster among them, gains a Fly Speed of 60 feet and can hover, kept up
+# by concentration (SRD 5.2.1, Fly). A "(level 4 version)" would touch one
+# more creature for each level above the 3rd; the stat blocks give none
+action "monster_fly" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "fly")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  input "who" {
+    label   = "Whom to touch?"
+    options = filter(allies_of(self), in_range(self, each, 5) && each.HP > 0)
+    min     = 1
+    max     = cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} gives ${join([for e in input.who : e.name], ", ")} the sky."
+
+  effect "status" {
+    status  = flying
+    targets = input.who
+    lasts   = 100
+    sustain = concentration
+    params {
+      level = cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
+    }
+  }
+}
+
+# A wall, as spell_wall_pattern: a barrier between two points within range
+# (a line up to its length), kept up by concentration, at the level of its
+# version, with the stat block's DC, by its row of spell_walls.csv
+action "monster_spell_wall" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "wall")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+  when      = self.position != null
+
+  input "from" {
+    label = "Where does it start?"
+    point {
+      range = table.spell_walls["cast_${row.SPELL}"].RANGE
+    }
+  }
+  input "to" {
+    label = "Where does it end?"
+    point {
+      from  = input.from
+      range = table.spell_walls["cast_${row.SPELL}"].LENGTH
+    }
+  }
+
+  require {
+    condition = in_range(self, input.to, table.spell_walls["cast_${row.SPELL}"].RANGE)
+    reason    = "${row.NAME}'s end is further than ${table.spell_walls["cast_${row.SPELL}"].RANGE} feet from ${self.name}."
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}."
+
+  effect "create" {
+    definition = table.spell_walls["cast_${row.SPELL}"].BUILDS
+    to         = self.location
+    at         = [input.from, input.to]
+    sustain    = concentration
+    lasts      = table.spell_walls["cast_${row.SPELL}"].LASTS
+    values {
+      OWNER = self
+      LEVEL = cast_at(row.VERSION, table.spell_walls["cast_${row.SPELL}"].SPELL_LEVEL)
+      DC    = row.DC
+    }
+  }
+}
+
+# A hazard, as spell_hazard_pattern: an area at a point within range, with
+# the spell's own numbers (its row of spell_hazards.csv) at the level of its
+# version, and the stat block's DC, kept up by concentration where the spell
+# is
+action "monster_spell_hazard" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "hazard")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+  when      = self.position != null
+
+  let {
+    spell = table.spell_hazards["cast_${row.SPELL}"]
+    level = cast_at(row.VERSION, table.spell_hazards["cast_${row.SPELL}"].SPELL_LEVEL)
+  }
+
+  input "there" {
+    point {
+      range = table.spell_hazards["cast_${row.SPELL}"].RANGE
+    }
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}."
+
+  effect "create" {
+    definition = let.spell.PLACES
+    to         = self.location
+    at         = input.there
+    sustain    = let.spell.CONCENTRATION ? concentration : null
+    lasts      = let.spell.LASTS
+    values {
+      OWNER           = self
+      LEVEL           = let.level
+      DC              = row.DC
+      SHAPE           = let.spell.SHAPE
+      SIZE            = let.spell.SIZE
+      SAVE            = let.spell.SAVE
+      DICE_COUNT      = let.spell.DICE_COUNT + let.spell.UPCAST * (let.level - let.spell.SPELL_LEVEL)
+      DICE_SIDES      = let.spell.DICE_SIDES
+      FLAT            = let.spell.FLAT
+      DAMAGE_TYPE     = let.spell.DAMAGE_TYPE
+      HALF            = let.spell.HALF
+      CONDITION       = let.spell.CONDITION
+      CONDITION_LASTS = let.spell.CONDITION_LASTS
+      TIMING          = let.spell.TIMING
+      FOES            = let.spell.FOES
+      DIFFICULT       = let.spell.DIFFICULT
+      OBSCURED        = let.spell.OBSCURED
+    }
+  }
+}

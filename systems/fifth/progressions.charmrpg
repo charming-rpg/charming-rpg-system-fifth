@@ -1,0 +1,115 @@
+# Progressions (see Advancement in docs/engine/characters.md): what each class and subclass grants at each
+# of its levels, from SRD 5.2.1's class tables. A class reads its level
+# from the character holding it, so a level is a value of the character.
+# Choices a level asks, such as a subclass or an Ability Score
+# Improvement, are the advancement's steps (see levels.charmrpg), not rows here.
+# A caster's table has a row for every level, with the cantrips it knows
+# and the spells it prepares (see caster_row in functions.charmrpg).
+
+table "fighter" {
+  source = "classes/fighter.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type = list(definition)
+  }
+}
+
+table "champion" {
+  source = "classes/champion.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type = list(definition)
+  }
+}
+
+table "rogue" {
+  source = "classes/rogue.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type = list(definition)
+  }
+}
+
+table "thief" {
+  source = "classes/thief.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type = list(definition)
+  }
+}
+
+table "wizard" {
+  source = "classes/wizard.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type = list(definition)
+  }
+  column "CANTRIPS" {
+    type = number
+  }
+  column "PREPARED" {
+    type = number
+  }
+}
+
+table "evoker" {
+  source = "classes/evoker.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type = list(definition)
+  }
+}
+
+table "cleric" {
+  source = "classes/cleric.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type = list(definition)
+  }
+  column "CANTRIPS" {
+    type = number
+  }
+  column "PREPARED" {
+    type = number
+  }
+}
+
+table "life" {
+  source = "classes/life.csv"
+  key    = "LEVEL"
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type = list(definition)
+  }
+}

@@ -1,0 +1,466 @@
+# Classes: definitions held in the character's granting `classes`
+# container, each granting its features by its progression, to the level the
+# character has in it (see progressions.charmrpg). Saves and armour are read from
+# the first; hit points, levels and spell slots are set by creation's
+# `finish` (see creation.charmrpg), and by the advancement's for each level after
+# (see levels.charmrpg).
+#
+# What a class grants is what is always ready: features, and a Life cleric's
+# domain spells. Cantrips and spells are chosen as the character is made, from
+# the class, so they say "from Wizard" (see creation.charmrpg).
+entity_type "class" {
+  # The class's name in its level's attribute, e.g. "fighter" for
+  # FIGHTER_LEVEL
+  attribute "KEY" {
+    type   = string
+    hidden = true
+  }
+  # Its primary abilities: 13 in them lets a character multiclass into it,
+  # or out of it (see prime_ok)
+  attribute "PRIME" {
+    type    = set(string)
+    default = []
+    label   = "Primary ability"
+  }
+  # Whether multiclassing needs 13 in each of its primary abilities, as a
+  # monk's Dexterity and Wisdom, or in one of them, as a fighter's Strength
+  # or Dexterity
+  attribute "PRIME_ALL" {
+    type    = bool
+    default = false
+    label   = "Needs each primary ability"
+  }
+  attribute "HIT_DIE" {
+    type    = number
+    default = 8
+    label   = "Hit die"
+  }
+  attribute "SAVES" {
+    type    = set(string)
+    values  = ["STR", "DEX", "CON", "INT", "WIS", "CHA"]
+    default = []
+    label   = "Saves"
+  }
+  # The skills a character of this class may choose, and how many
+  attribute "SKILL_FROM" {
+    type    = set(string)
+    values  = ["Acrobatics", "Animal Handling", "Arcana", "Athletics", "Deception", "History", "Insight", "Intimidation", "Investigation", "Medicine", "Nature", "Perception", "Performance", "Persuasion", "Religion", "Sleight of Hand", "Stealth", "Survival"]
+    default = []
+    label   = "Skills to choose from"
+  }
+  attribute "SKILL_COUNT" {
+    type    = number
+    default = 2
+    label   = "Skills"
+  }
+  # Armour it is trained in: "light", "medium" and "heavy" (see armour_kind)
+  attribute "ARMOUR" {
+    type    = set(string)
+    default = []
+    label   = "Armour"
+  }
+  attribute "SHIELDS" {
+    type    = bool
+    default = false
+    label   = "Shields"
+  }
+  # Weapons it is proficient with: "simple" and "martial" for a category,
+  # or a weapon's kind by name, e.g. "Rapier" (see weapon_proficient)
+  attribute "WEAPONS" {
+    type    = set(string)
+    default = []
+    label   = "Weapons"
+  }
+  # 1st level spell slots at 1st level
+  attribute "SLOTS" {
+    type    = number
+    default = 0
+    label   = "Spell slots"
+  }
+  # The ability it casts spells with, if it casts any
+  attribute "CASTING" {
+    type    = enum
+    values  = ["INT", "WIS", "CHA"]
+    default = "INT"
+    label   = "Spellcasting ability"
+  }
+  # Tools it is trained with
+  attribute "TOOLS" {
+    type    = set(string)
+    default = []
+    label   = "Tools"
+  }
+  # Tools of its player's choice, as a bard's three musical instruments: how
+  # many, and of which kinds (a tool's KIND)
+  attribute "TOOL_CHOICES" {
+    type    = number
+    default = 0
+    label   = "Tools to choose"
+  }
+  attribute "TOOL_KINDS" {
+    type    = set(string)
+    default = []
+    label   = "Kinds of tool to choose"
+  }
+  # Its row of SRD 5.2.1's Standard Array by Class, Strength to Charisma:
+  # where its scores best go, which "Choose for me" gives
+  attribute "ARRAY" {
+    type    = list(number)
+    default = []
+    label   = "Suggested scores"
+  }
+  # The gold it starts with, which SRD 5.2.1 gives in place of its kit
+  # (Starting Equipment, choice B): the character buys its gear with it
+  attribute "GOLD" {
+    type    = number
+    default = 0
+    label   = "Starting gold"
+  }
+  # What a class gives a character who takes it after its first class
+  # (SRD 5.2.1, Multiclassing): some of its armour, shields and weapons, and
+  # a tool. Its saves and the rest are the first class's only
+  attribute "MULTI_ARMOUR" {
+    type    = set(string)
+    default = []
+    label   = "Armour, taken later"
+  }
+  attribute "MULTI_SHIELDS" {
+    type    = bool
+    default = false
+    label   = "Shields, taken later"
+  }
+  attribute "MULTI_WEAPONS" {
+    type    = set(string)
+    default = []
+    label   = "Weapons, taken later"
+  }
+  attribute "MULTI_TOOL" {
+    type    = string
+    default = ""
+    label   = "Tool, taken later"
+  }
+  # Skills of the player's choice, of SKILL_FROM, it gives taken later: a
+  # bard's, ranger's or rogue's one
+  attribute "MULTI_SKILLS" {
+    type    = number
+    default = 0
+    label   = "Skills to choose, taken later"
+  }
+  # Tools of the player's choice, of TOOL_KINDS, it gives taken later: a
+  # bard's one musical instrument
+  attribute "MULTI_TOOL_CHOICES" {
+    type    = number
+    default = 0
+    label   = "Tools to choose, taken later"
+  }
+  # The class levels which give a feat: Ability Score Improvement or
+  # another general feat, and at 19th an Epic Boon or another feat (see
+  # levels.charmrpg)
+  attribute "FEAT_LEVELS" {
+    type    = list(number)
+    default = [4, 8, 12, 16, 19]
+    label   = "Feats at levels"
+  }
+}
+
+definition "fighter" {
+  type        = class
+  name        = "Fighter"
+  image       = "class_fighter.webp"
+  image_focus = 0
+  description = "A master of weapons and armour, and a good first class. Second Wind, a fighting style, and weapon mastery."
+  help        = "Put your best score in Strength, the next in Dexterity, then Constitution; or Dexterity first for a finesse or ranged fighter."
+  KEY         = "fighter"
+  PRIME       = ["STR", "DEX"]
+  HIT_DIE     = 10
+  GOLD        = 155
+  ARRAY       = [15, 14, 13, 8, 10, 12]
+  SAVES       = ["STR", "CON"]
+  SKILL_FROM  = ["Acrobatics", "Animal Handling", "Athletics", "History", "Insight", "Intimidation", "Persuasion", "Perception", "Survival"]
+  ARMOUR      = ["light", "medium", "heavy"]
+  SHIELDS     = true
+  WEAPONS     = ["simple", "martial"]
+  FEAT_LEVELS = [4, 6, 8, 12, 14, 16, 19]
+
+  MULTI_ARMOUR  = ["light", "medium"]
+  MULTI_SHIELDS = true
+  MULTI_WEAPONS = ["martial"]
+
+  # A class held is at least 1st level, so its features show as it is made
+  progression {
+    table  = table.fighter
+    level  = max(1, self.location.FIGHTER_LEVEL)
+    grants = row.FEATURES
+  }
+}
+
+definition "rogue" {
+  type        = class
+  name        = "Rogue"
+  image       = "class_rogue.webp"
+  image_focus = 14
+  description = "Stealth, skill and a knife where it hurts. Four skills, expertise in two, thieves' tools, Sneak Attack, Thieves' Cant and another language, and weapon mastery."
+  help        = "Put your best score in Dexterity, the next in Intelligence, then Constitution."
+  KEY         = "rogue"
+  PRIME       = ["DEX"]
+  HIT_DIE     = 8
+  GOLD        = 100
+  ARRAY       = [12, 15, 13, 14, 10, 8]
+  SAVES       = ["DEX", "INT"]
+  SKILL_FROM  = ["Acrobatics", "Athletics", "Deception", "Insight", "Intimidation", "Investigation", "Perception", "Persuasion", "Sleight of Hand", "Stealth"]
+  SKILL_COUNT = 4
+  ARMOUR      = ["light"]
+  WEAPONS     = ["simple", "martial finesse or light"]
+  TOOLS       = ["Thieves' tools"]
+  FEAT_LEVELS = [4, 8, 10, 12, 16, 19]
+
+  MULTI_ARMOUR = ["light"]
+  MULTI_TOOL   = "Thieves' tools"
+  MULTI_SKILLS = 1
+
+  # A class held is at least 1st level, so its features show as it is made
+  progression {
+    table  = table.rogue
+    level  = max(1, self.location.ROGUE_LEVEL)
+    grants = row.FEATURES
+  }
+}
+
+definition "wizard" {
+  type        = class
+  name        = "Wizard"
+  image       = "class_wizard.webp"
+  image_focus = 1
+  description = "A scholar of magic: powerful spells, but few hit points and many choices. Three cantrips, a spellbook of six spells, four prepared, two spell slots, Ritual Adept and Arcane Recovery."
+  help        = "Put your best score in Intelligence, the next in Wisdom, then Constitution. Spells found later are copied into your spellbook by the GM, with \"Copy a spell\"."
+  KEY         = "wizard"
+  PRIME       = ["INT"]
+  HIT_DIE     = 6
+  GOLD        = 55
+  ARRAY       = [8, 12, 13, 15, 14, 10]
+  SAVES       = ["INT", "WIS"]
+  SKILL_FROM  = ["Arcana", "History", "Insight", "Investigation", "Medicine", "Nature", "Religion"]
+  WEAPONS     = ["simple"]
+  SLOTS       = 2
+
+  # A class held is at least 1st level, so its features show as it is made
+  progression {
+    table  = table.wizard
+    level  = max(1, self.location.WIZARD_LEVEL)
+    grants = row.FEATURES
+  }
+}
+
+definition "cleric" {
+  type        = class
+  name        = "Cleric"
+  image       = "class_cleric.webp"
+  image_focus = 7
+  description = "A priest who heals and fights in armour. A holy symbol. A divine order, three cantrips, every cleric spell, four prepared, and two spell slots. The Life domain at 3rd level."
+  help        = "Put your best score in Wisdom, the next in Strength, then Constitution. You know every 1st level cleric spell, and choose four to prepare, changed after a long rest."
+  KEY         = "cleric"
+  PRIME       = ["WIS"]
+  HIT_DIE     = 8
+  GOLD        = 110
+  ARRAY       = [14, 8, 13, 10, 15, 12]
+  SAVES       = ["WIS", "CHA"]
+  SKILL_FROM  = ["History", "Insight", "Medicine", "Persuasion", "Religion"]
+  ARMOUR      = ["light", "medium"]
+  SHIELDS     = true
+  WEAPONS     = ["simple"]
+  SLOTS       = 2
+  CASTING     = "WIS"
+
+  MULTI_ARMOUR  = ["light", "medium"]
+  MULTI_SHIELDS = true
+
+  # A class held is at least 1st level, so its features show as it is made
+  progression {
+    table  = table.cleric
+    level  = max(1, self.location.CLERIC_LEVEL)
+    grants = row.FEATURES
+  }
+}
+
+# A fighting style, held in its own slot, granting its feature: SRD 5.2.1's
+# four. Great Weapon Fighting's dice count 1 and 2 as 3 (see the `gwf` dice in
+# items.charmrpg). And what a paladin and a ranger may choose instead of one,
+# two cantrips of another class's list, which the level asks for
+entity_type "fighting_style" {
+  # The one class it is offered to, for what is not a feat
+  attribute "CLASS" {
+    type    = string
+    default = ""
+    label   = "Only for"
+  }
+  # The class whose cantrips it gives
+  attribute "CANTRIPS_OF" {
+    type    = string
+    default = ""
+    label   = "Cantrips of"
+  }
+}
+
+definition "blessed_warrior" {
+  type        = fighting_style
+  name        = "Blessed Warrior"
+  description = "You learn two Cleric cantrips of your choice. Guidance and Sacred Flame are recommended. The chosen cantrips count as Paladin spells for you, and Charisma is your spellcasting ability for them. Whenever you gain a Paladin level, you can replace one of these cantrips with another Cleric cantrip."
+  CLASS       = "paladin"
+  CANTRIPS_OF = "cleric"
+}
+
+definition "druidic_warrior" {
+  type        = fighting_style
+  name        = "Druidic Warrior"
+  description = "You learn two Druid cantrips of your choice. Guidance and Starry Wisp are recommended. The chosen cantrips count as Ranger spells for you, and Wisdom is your spellcasting ability for them. Whenever you gain a Ranger level, you can replace one of these cantrips with another Druid cantrip."
+  CLASS       = "ranger"
+  CANTRIPS_OF = "druid"
+}
+
+definition "archery" {
+  type        = fighting_style
+  name        = "Archery"
+  description = "You gain a +2 bonus to attack rolls you make with Ranged weapons."
+  grants      = [archery_style]
+}
+
+definition "defense" {
+  type        = fighting_style
+  name        = "Defense"
+  description = "While you’re wearing Light, Medium, or Heavy armor, you gain a +1 bonus to Armor Class."
+  grants      = [defense_style]
+}
+
+definition "great_weapon_fighting" {
+  type        = fighting_style
+  name        = "Great Weapon Fighting"
+  description = "When you roll damage for an attack you make with a Melee weapon that you are holding with two hands, you can treat any 1 or 2 on a damage die as a 3. The weapon must have the Two-Handed or Versatile property to gain this benefit."
+  grants      = [great_weapon_style]
+}
+
+definition "two_weapon_fighting" {
+  type        = fighting_style
+  name        = "Two-Weapon Fighting"
+  description = "When you make an extra attack as a result of using a weapon that has the Light property, you can add your ability modifier to the damage of that attack if you aren’t already adding it to the damage."
+  grants      = [two_weapon_style]
+}
+
+# Light, medium or heavy, from how much Dexterity it allows (see items.charmrpg)
+function "armour_kind" {
+  param "armour" {}
+
+  value = param.armour.MAX_DEX >= 99 ? "light" : (param.armour.MAX_DEX > 0 ? "medium" : "heavy")
+}
+
+# A cleric's Divine Order, chosen at 1st level: Protector, trained for
+# battle, or Thaumaturge, with a cantrip more and Wisdom on Arcana and
+# Religion checks
+entity_type "divine_order" {
+  ability {
+    holder = character
+    label  = "Divine order"
+  }
+}
+
+definition "protector" {
+  type        = divine_order
+  name        = "Protector"
+  description = "**Protector.** Trained for battle, you gain proficiency with Martial weapons and training with Heavy armor."
+}
+
+definition "thaumaturge" {
+  type        = divine_order
+  name        = "Thaumaturge"
+  description = "**Thaumaturge.** You know one extra cantrip from the Cleric spell list. In addition, your mystical connection to the divine gives you a bonus to your Intelligence (Arcana or Religion) checks. The bonus equals your Wisdom modifier (minimum of +1)."
+}
+
+# A druid's Primal Order, chosen at 1st level: Magician, with a cantrip
+# more and Wisdom on Arcana and Nature checks, or Warden, trained for
+# battle
+entity_type "primal_order" {
+  ability {
+    holder = character
+    label  = "Primal order"
+  }
+}
+
+definition "magician" {
+  type        = primal_order
+  name        = "Magician"
+  description = "**Magician.** You know one extra cantrip from the Druid spell list. In addition, your mystical connection to nature gives you a bonus to your Intelligence (Arcana or Nature) checks. The bonus equals your Wisdom modifier (minimum bonus of +1)."
+}
+
+definition "warden" {
+  type        = primal_order
+  name        = "Warden"
+  description = "**Warden.** Trained for battle, you gain proficiency with Martial weapons and training with Medium armor."
+}
+
+# Subclasses, chosen at 3rd level and held by the character beside its
+# classes, each granting by its class's level
+entity_type "subclass" {
+  attribute "KEY" {
+    type   = string
+    hidden = true
+  }
+  attribute "CLASS" {
+    type   = string
+    hidden = true
+  }
+}
+
+definition "champion" {
+  type        = subclass
+  name        = "Champion"
+  description = "A Champion focuses on the development of martial prowess in a relentless pursuit of victory. Champions combine rigorous training with physical excellence to deal devastating blows, withstand peril, and garner glory. Whether in athletic contests or bloody battle, Champions strive for the crown of the victor."
+  KEY         = "Champion"
+  CLASS       = "fighter"
+
+  progression {
+    table  = table.champion
+    level  = self.location.FIGHTER_LEVEL
+    grants = row.FEATURES
+  }
+}
+
+definition "thief" {
+  type        = subclass
+  name        = "Thief"
+  description = "A mix of burglar, treasure hunter, and explorer, you are the epitome of an adventurer. In addition to improving your agility and stealth, you gain abilities useful for delving into ruins and getting maximum benefit from the magic items you find there."
+  KEY         = "Thief"
+  CLASS       = "rogue"
+
+  progression {
+    table  = table.thief
+    level  = self.location.ROGUE_LEVEL
+    grants = row.FEATURES
+  }
+}
+
+definition "evoker" {
+  type        = subclass
+  name        = "Evoker"
+  description = "Your studies focus on magic that creates powerful elemental effects such as bitter cold, searing flame, rolling thunder, crackling lightning, and burning acid. Some Evokers find employment in military forces, serving as artillery to blast armies from afar. Others use their power to protect others, while some seek their own gain."
+  KEY         = "Evoker"
+  CLASS       = "wizard"
+
+  progression {
+    table  = table.evoker
+    level  = self.location.WIZARD_LEVEL
+    grants = row.FEATURES
+  }
+}
+
+definition "life" {
+  type        = subclass
+  name        = "Life Domain"
+  description = "The Life Domain focuses on the positive energy that helps sustain all life in the multiverse. Clerics who tap into this domain are masters of healing, using that life force to cure many hurts."
+  KEY         = "Life"
+  CLASS       = "cleric"
+
+  progression {
+    table  = table.life
+    level  = self.location.CLERIC_LEVEL
+    grants = row.FEATURES
+  }
+}

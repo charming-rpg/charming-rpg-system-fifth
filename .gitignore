@@ -1,0 +1,26 @@
+# Rust build output
+/target
+
+# Release archives, made by scripts/release.sh
+/dist
+
+# Editor backups, swap and lock files
+*~
+*.bak
+*.swp
+.*.swp
+*.swo
+.#*
+\#*#
+
+# What a merge or a patch leaves behind
+*.orig
+*.rej
+
+# Operating systems' own files
+.DS_Store
+Thumbs.db
+
+# Python's compiled caches, from running the scripts
+__pycache__/
+*.pyc

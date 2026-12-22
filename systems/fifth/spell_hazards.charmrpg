@@ -1,0 +1,813 @@
+# Spells which leave a hazard on the map: a sphere or square of it, which
+# may be Difficult Terrain and may be Heavily Obscured, and which gives a
+# save to each creature it reaches, at the moments the spell says, once a
+# turn: for damage, half on a success where it says, or for a condition.
+# One action casts each, a row of spell_hazards.csv (see Zones in docs/dsl/maps.md)
+
+# A hazard: what its spell says of it, kept on the thing the spell makes
+entity_type "hazard" {
+  extends = spell_area
+
+  attribute "SHAPE" {
+    type    = string
+    default = "sphere"
+    hidden  = true
+  }
+  attribute "SIZE" {
+    type    = number
+    default = 5
+    hidden  = true
+  }
+  attribute "SAVE" {
+    type    = string
+    default = "DEX"
+    hidden  = true
+  }
+  attribute "DICE_COUNT" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "DICE_SIDES" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # Damage which is not rolled, as Guardian of Faith's 20
+  attribute "FLAT" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "DAMAGE_TYPE" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+  attribute "HALF" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  attribute "CONDITION" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+  # Rounds the condition lasts, or 0 until it is ended
+  attribute "CONDITION_LASTS" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # When it gives its save: "appear_enter_end" (as it appears or reaches
+  # one, as one enters, and as a turn ends there), "appear_end" (as it
+  # appears or reaches one, and as a turn ends there), "enter_start" (as one
+  # enters, and as a turn starts there), "start", "end", or "appear" alone
+  attribute "TIMING" {
+    type    = string
+    default = "appear_enter_end"
+    hidden  = true
+  }
+  # Only the caster's foes, as Guardian of Faith's enemies
+  attribute "FOES" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  attribute "DIFFICULT" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  # Feet pushed straight away from the caster on a failed save, as Gust of
+  # Wind's 15
+  attribute "PUSH" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # Where a "gust" line ends, as columns and rows from its caster, so it
+  # moves with them; the caster turns it (see Gust of Wind)
+  attribute "AIM_X" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "AIM_Y" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "OBSCURED" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+
+  token {
+    color   = "#8a6fb0"
+    scenery = true
+  }
+
+  zone {
+    color   = "#8a6fb0"
+    area    = self.SHAPE == "line" ? along(self, self.SIZE) : (self.SHAPE == "gust" ? line(self.OWNER, point(self.OWNER.position.x + self.AIM_X, self.OWNER.position.y + self.AIM_Y), self.SIZE) : (self.SHAPE == "square" ? square(self, self.SIZE) : circle(self, self.SIZE)))
+    who     = is_a(each, entity_type.creature) && (!self.FOES || each.SIDE != self.SIDE) && (self.SHAPE != "gust" || each != self.OWNER)
+    terrain = self.SHAPE == "gust" ? ["gust"] : (self.DIFFICULT ? ["difficult"] : [])
+    stops   = self.OBSCURED ? ["senses"] : []
+
+    trigger "as_it_comes" {
+      on     = ["appear", "enter", "turn_end"]
+      repeat = "each_turn"
+      when   = self.TIMING == "appear_enter_end"
+
+      effect "hazard_save" {
+        target = trigger.entity
+      }
+    }
+    trigger "entering_or_starting" {
+      on     = ["enter", "turn"]
+      repeat = "each_turn"
+      when   = self.TIMING == "enter_start"
+
+      effect "hazard_save" {
+        target = trigger.entity
+      }
+    }
+    trigger "appearing_and_ending" {
+      on     = ["appear", "turn_end"]
+      repeat = "each_turn"
+      when   = self.TIMING == "appear_end"
+
+      effect "hazard_save" {
+        target = trigger.entity
+      }
+    }
+    trigger "appearing" {
+      on   = "appear"
+      when = self.TIMING == "appear"
+
+      effect "hazard_save" {
+        target = trigger.entity
+      }
+    }
+    trigger "starting" {
+      on     = "turn"
+      repeat = "each_turn"
+      when   = self.TIMING == "start"
+
+      effect "hazard_save" {
+        target = trigger.entity
+      }
+    }
+    trigger "ending" {
+      on     = "turn_end"
+      repeat = "each_turn"
+      when   = self.TIMING == "end"
+
+      effect "hazard_save" {
+        target = trigger.entity
+      }
+    }
+  }
+}
+
+# A hazard's save, made as a spell's is, against its caster's DC
+procedure "hazard_save" {
+  param "target" {}
+
+  roll "damage" {
+    label = "damage"
+    dice  = "${max(1, self.DICE_COUNT)}d${max(2, self.DICE_SIDES)}"
+    tags  = [damage]
+  }
+
+  effect "emit" {
+    event  = spell_save
+    target = param.target
+    args {
+      source      = self.OWNER
+      ability     = self.SAVE
+      dc          = self.DC
+      parts       = damage_parts((self.DICE_COUNT > 0 ? roll.damage.total : 0) + self.FLAT, self.DAMAGE_TYPE)
+      half        = self.HALF
+      condition   = self.CONDITION
+      lasts       = self.CONDITION_LASTS > 0 ? self.CONDITION_LASTS : null
+      concentrate = false
+      push        = self.PUSH
+    }
+  }
+}
+
+# Grease: a 10-foot square of Difficult Terrain; prone on a failed Dexterity
+# save as it appears, and as one enters it or ends a turn there
+definition "grease_area" {
+  type = hazard
+  name = "Grease"
+}
+
+# Flaming Sphere: a 5-foot sphere of fire; 2d6 Fire, a Dexterity save for
+# half, to each creature ending its turn within 5 feet. A Bonus Action
+# rolls it up to 30 feet; ramming a creature, its light, and setting things
+# alight are the GM's
+definition "flaming_sphere_area" {
+  type = hazard
+  name = "Flaming Sphere"
+}
+
+# Web: a 20-foot cube of Difficult Terrain; restrained on a failed Dexterity
+# save, as one first enters it on a turn or starts a turn there. Breaking
+# free, its being only Lightly Obscured, and its collapsing or burning are
+# the GM's
+definition "web_area" {
+  type = hazard
+  name = "Web"
+}
+
+# Sleet Storm: a 20-foot-radius cylinder, Heavily Obscured and Difficult
+# Terrain; prone on a failed Dexterity save, as one first enters it on a
+# turn or starts a turn there. Losing concentration then is the GM's
+definition "sleet_storm_area" {
+  type = hazard
+  name = "Sleet Storm"
+}
+
+# Stinking Cloud: a 20-foot-radius sphere, Heavily Obscured; poisoned for
+# the round on a failed Constitution save as a turn starts there. That
+# poisoned creature can take no action or Bonus Action is the GM's
+definition "stinking_cloud_area" {
+  type = hazard
+  name = "Stinking Cloud"
+}
+
+# Black Tentacles: a 20-foot square of Difficult Terrain; 3d6 Bludgeoning
+# and restrained on a failed Strength save, as it appears, and as one
+# enters it or ends a turn there. The restraint ending with the spell, and
+# breaking free, are the GM's
+definition "black_tentacles_area" {
+  type = hazard
+  name = "Black Tentacles"
+}
+
+# Guardian of Faith: a spectral guardian whose foes within 10 feet take 20
+# Radiant, half on a Dexterity save, as they first come near on a turn or
+# start a turn there. Its vanishing after dealing 60 damage is the GM's
+definition "guardian_of_faith_area" {
+  type = hazard
+  name = "Guardian of Faith"
+}
+
+# Cloudkill: a 20-foot-radius sphere, Heavily Obscured; 5d8 Poison, half on
+# a Constitution save. Its drifting away from the caster is the GM's
+definition "cloudkill_area" {
+  type = hazard
+  name = "Cloudkill"
+}
+
+# Insect Plague: a 20-foot-radius sphere of Difficult Terrain; 4d10
+# Piercing, half on a Constitution save. Its being Lightly Obscured is the
+# GM's
+definition "insect_plague_area" {
+  type = hazard
+  name = "Insect Plague"
+}
+
+# Incendiary Cloud: a 20-foot-radius sphere, Heavily Obscured; 10d8 Fire,
+# half on a Dexterity save. Its drifting is the GM's
+definition "incendiary_cloud_area" {
+  type = hazard
+  name = "Incendiary Cloud"
+}
+
+table "spell_hazards" {
+  source = "spells/spell_hazards.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "SPELL" {
+    type = definition
+  }
+  column "SPELL_LEVEL" {
+    type = number
+  }
+  column "PLACES" {
+    type = definition(hazard)
+  }
+  column "RANGE" {
+    type = number
+  }
+  # In rounds
+  column "LASTS" {
+    type = number
+  }
+  column "CONCENTRATION" {
+    type = bool
+  }
+  column "SHAPE" {
+    type = string
+  }
+  column "SIZE" {
+    type = number
+  }
+  column "SAVE" {
+    type = string
+  }
+  column "DICE_COUNT" {
+    type = number
+  }
+  column "DICE_SIDES" {
+    type = number
+  }
+  # Dice more for each slot level above the spell's
+  column "UPCAST" {
+    type = number
+  }
+  column "FLAT" {
+    type = number
+  }
+  column "DAMAGE_TYPE" {
+    type    = string
+    default = ""
+  }
+  column "HALF" {
+    type = bool
+  }
+  column "CONDITION" {
+    type    = string
+    default = ""
+  }
+  column "CONDITION_LASTS" {
+    type = number
+  }
+  column "TIMING" {
+    type = string
+  }
+  column "FOES" {
+    type = bool
+  }
+  column "DIFFICULT" {
+    type = bool
+  }
+  column "OBSCURED" {
+    type = bool
+  }
+}
+
+action "spell_hazard_pattern" {
+  for_each = table.spell_hazards
+  label    = "${source.name}${slot_text(input.level, row.SPELL_LEVEL)} (DC ${spell_dc(self, casting(self, source))}${ability_note(self, source)})${free_note(self, source, input.level)}"
+  actor    = character
+  ability  = row.SPELL
+  when     = self.position != null && can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind = "other"
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, row.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "there" {
+    point {
+      range = row.RANGE
+    }
+  }
+
+  require {
+    condition = row.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} casts ${source.name}."
+
+  effect "create" {
+    definition = row.PLACES
+    to         = self.location
+    at         = input.there
+    sustain    = row.CONCENTRATION ? concentration : null
+    lasts      = row.LASTS
+    values {
+      OWNER           = self
+      LEVEL           = cast_at(input.level, row.SPELL_LEVEL)
+      DC              = spell_dc(self, casting(self, source))
+      SHAPE           = row.SHAPE
+      SIZE            = row.SIZE
+      SAVE            = row.SAVE
+      DICE_COUNT      = row.DICE_COUNT + row.UPCAST * (cast_at(input.level, row.SPELL_LEVEL) - row.SPELL_LEVEL)
+      DICE_SIDES      = row.DICE_SIDES
+      FLAT            = row.FLAT
+      DAMAGE_TYPE     = row.DAMAGE_TYPE
+      HALF            = row.HALF
+      CONDITION       = row.CONDITION
+      CONDITION_LASTS = row.CONDITION_LASTS
+      TIMING          = row.TIMING
+      FOES            = row.FOES
+      DIFFICULT       = row.DIFFICULT
+      OBSCURED        = row.OBSCURED
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && row.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Gust of Wind (SRD 5.2.1): "A Line of strong wind 60 feet long and 10 feet
+# wide blasts from you in a direction you choose for the duration. Each
+# creature in the Line must succeed on a Strength saving throw or be pushed
+# 15 feet away from you in a direction following the Line. A creature that
+# ends its turn in the Line must make the same save. Any creature in the Line
+# must spend 2 feet of movement for every 1 foot it moves when moving closer
+# to you. ... As a Bonus Action on your later turns, you can change the
+# direction in which the Line blasts from you." Concentration, up to a
+# minute. The line is 60 feet from the caster towards a point they choose
+# (`gust_reach`), and goes where they go. Its push is straight away from the
+# caster, not bent to follow the Line, and a creature in two gusts at once
+# pays double once. Dispersing gas and putting out flames are the GM's
+definition "gust_of_wind_area" {
+  type = hazard
+  name = "Gust of Wind"
+}
+
+# How far a gust's end is from its caster along one axis, in columns or rows
+# (`along` is "x" or "y"): a point 60 feet away, in the direction of the
+# chosen one, as the map measures feet. A point on the caster's own place
+# has no direction, and gives a gust one column east
+function "gust_reach" {
+  param "who" {}
+  param "towards" {}
+  param "along" {}
+
+  value = default(distance(param.who, param.towards), 0) == 0 ? (param.along == "x" ? 12 : 0) : ((param.along == "x" ? param.towards.x - param.who.position.x : param.towards.y - param.who.position.y) * 60 / default(distance(param.who, param.towards), 1))
+}
+
+# A caster's gust of wind, if it has one here
+function "gust_of" {
+  param "who" {}
+
+  value = first(filter(contents(param.who.location), is_a(each, definition.gust_of_wind_area) && each.OWNER == param.who))
+}
+
+# Whether a step takes a creature closer to the caster of a gust it is in,
+# against the wind: it costs 2 feet a foot
+function "against_the_wind" {
+  param "who" {}
+  param "step" {}
+
+  value = contains(param.step.terrain, "gust") && any(filter(contents(param.who.location), is_a(each, definition.gust_of_wind_area)), default(distance(param.step.to, each.OWNER), 0) < default(distance(param.step.from, each.OWNER), 0))
+}
+
+# What a step costs: Difficult Terrain, or the wind of a gust, costs a foot
+# more for each foot (see Zones in docs/dsl/maps.md)
+function "step_cost" {
+  param "who" {}
+  param "step" {}
+
+  value = contains(param.step.terrain, "difficult") || against_the_wind(param.who, param.step) ? param.step.distance * 2 : param.step.distance
+}
+
+action "cast_gust_of_wind" {
+  label   = "${source.name}${slot_text(input.level, source.SPELL_LEVEL)} (DC ${spell_dc(self, casting(self, source))}${ability_note(self, source)})${free_note(self, source, input.level)}"
+  actor   = character
+  ability = gust_of_wind
+  when    = self.position != null && can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind = "other"
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "towards" {
+    label = "Which way does it blow?"
+    point {
+      range = 60
+    }
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} casts ${source.name}."
+
+  # Casting it again moves it: one at a time, as concentration allows
+  effect "create" {
+    definition = definition.gust_of_wind_area
+    to         = self.location
+    at         = self.position
+    sustain    = concentration
+    lasts      = 10
+    values {
+      OWNER  = self
+      LEVEL  = cast_at(input.level, source.SPELL_LEVEL)
+      DC     = spell_dc(self, casting(self, source))
+      SHAPE  = "gust"
+      SIZE   = 10
+      SAVE   = "STR"
+      HALF   = false
+      PUSH   = 15
+      TIMING = "appear_end"
+      AIM_X  = gust_reach(self, input.towards, "x")
+      AIM_Y  = gust_reach(self, input.towards, "y")
+    }
+  }
+  # Turning it is for later turns: this one it blasts as cast
+  effect "set" {
+    attribute = self.GUST_FRESH
+    value     = 1
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# As a Bonus Action on a later turn, the caster turns the Line. Those it
+# reaches then are not made to save again: only a turn ending in it does
+action "turn_gust_of_wind" {
+  label = "Turn the gust of wind"
+  actor = character
+  when  = gust_of(self) != null && self.GUST_FRESH == 0
+
+  input "towards" {
+    label = "Which way does it blow?"
+    point {
+      range = 60
+    }
+  }
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} turns the gust of wind."
+
+  effect "set" {
+    attribute = gust_of(self).AIM_X
+    value     = gust_reach(self, input.towards, "x")
+  }
+  effect "set" {
+    attribute = gust_of(self).AIM_Y
+    value     = gust_reach(self, input.towards, "y")
+  }
+}
+
+# A caster's flaming sphere, if it has one here
+function "flaming_sphere_of" {
+  param "who" {}
+
+  value = first(filter(contents(param.who.location), is_a(each, definition.flaming_sphere_area) && each.OWNER == param.who))
+}
+
+# A Bonus Action rolls the sphere up to 30 feet
+action "move_flaming_sphere" {
+  label = "Roll the flaming sphere"
+  actor = character
+  when  = flaming_sphere_of(self) != null
+
+  input "to" {
+    point {
+      from  = flaming_sphere_of(self)
+      range = 30
+    }
+  }
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} rolls the flaming sphere."
+
+  effect "move" {
+    entity = flaming_sphere_of(self)
+    at     = input.to
+  }
+}
+
+# Silence: no sound in a 20-foot-radius sphere, kept up by concentration;
+# creatures in it are deafened while they stay. Immunity to Thunder there,
+# and no spells with a Verbal component, are the GM's
+entity_type "silence_sphere" {
+  extends = spell_area
+
+  token {
+    color   = "#9aa7b8"
+    scenery = true
+  }
+
+  zone {
+    label  = "Silence"
+    color  = "#9aa7b8"
+    area   = circle(self, 20)
+    who    = is_a(each, entity_type.creature)
+    status = deafened
+  }
+}
+
+definition "silence_sphere" {
+  type = silence_sphere
+  name = "Silence"
+}
+
+# A wall which is a hazard: a barrier along a line between two points, with
+# a hazard beside it (`SHAPE = "line"`, `SIZE` either side), stopping what
+# its spell says (see Walls in docs/dsl/maps.md)
+entity_type "hazard_wall" {
+  extends = hazard
+
+  attribute "WALL_STOPS" {
+    type    = list(string)
+    default = []
+    hidden  = true
+  }
+
+  barrier {
+    stops = self.WALL_STOPS
+  }
+}
+
+# Wind Wall: up to 50 feet of strong wind; 4d8 Bludgeoning, half on a
+# Strength save, to each creature in it as it appears. Turning projectiles
+# and small fliers, and its bending path, are the GM's
+definition "wind_wall_wall" {
+  type = hazard_wall
+  name = "Wind Wall"
+}
+
+# Blade Barrier: up to 100 feet of whirling blades, Difficult Terrain; 6d10
+# Force, half on a Dexterity save, once a turn as it appears, and as one
+# enters it or ends a turn there. Its cover, and a ringed wall, are the GM's
+definition "blade_barrier_wall" {
+  type = hazard_wall
+  name = "Blade Barrier"
+}
+
+# Wall of Ice: up to ten 10-foot panels, which nothing moves through; 10d6
+# Cold, half on a Dexterity save, as it appears. Pushing those it cuts
+# through to a side, its panels' Hit Points, the frigid air left when one
+# breaks, and a dome or globe, are the GM's
+definition "wall_of_ice_wall" {
+  type = hazard_wall
+  name = "Wall of Ice"
+}
+
+# Wall of Thorns: up to 60 feet of thorns, which no sense sees through,
+# Difficult Terrain; 7d8 Piercing, half on a Dexterity save, once a turn as
+# it appears, and as one enters it or ends a turn there. That moving through
+# costs four feet a foot, and its later damage being Slashing, are the GM's
+definition "wall_of_thorns_wall" {
+  type = hazard_wall
+  name = "Wall of Thorns"
+}
+
+table "spell_hazard_walls" {
+  source = "spells/spell_hazard_walls.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "SPELL" {
+    type = definition
+  }
+  column "SPELL_LEVEL" {
+    type = number
+  }
+  column "BUILDS" {
+    type = definition(hazard_wall)
+  }
+  column "RANGE" {
+    type = number
+  }
+  # The longest it runs, in feet
+  column "LENGTH" {
+    type = number
+  }
+  # In rounds
+  column "LASTS" {
+    type = number
+  }
+  column "SAVE" {
+    type = string
+  }
+  column "DICE_COUNT" {
+    type = number
+  }
+  column "DICE_SIDES" {
+    type = number
+  }
+  column "UPCAST" {
+    type = number
+  }
+  column "DAMAGE_TYPE" {
+    type = string
+  }
+  column "TIMING" {
+    type = string
+  }
+  column "DIFFICULT" {
+    type = bool
+  }
+  # What the wall stops, one name: "move", "senses", or none
+  column "WALL_STOPS" {
+    type    = string
+    default = ""
+  }
+}
+
+action "spell_hazard_wall_pattern" {
+  for_each = table.spell_hazard_walls
+  label    = "${source.name}${slot_text(input.level, row.SPELL_LEVEL)} (DC ${spell_dc(self, casting(self, source))}${ability_note(self, source)})${free_note(self, source, input.level)}"
+  actor    = character
+  ability  = row.SPELL
+  when     = self.position != null && can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind = "other"
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, row.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "from" {
+    label = "Where does it start?"
+    point {
+      range = row.RANGE
+    }
+  }
+  # Its end within its length of its start, so the map lights only where
+  # it can end, and within range of the caster, as the whole wall is
+  input "to" {
+    label = "Where does it end?"
+    point {
+      from  = input.from
+      range = row.LENGTH
+    }
+  }
+
+  require {
+    condition = in_range(self, input.to, row.RANGE)
+    reason    = "${source.name}'s end is further than ${row.RANGE} feet from ${self.name}."
+  }
+
+  require {
+    condition = row.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} casts ${source.name}."
+
+  effect "create" {
+    definition = row.BUILDS
+    to         = self.location
+    at         = [input.from, input.to]
+    sustain    = concentration
+    lasts      = row.LASTS
+    values {
+      OWNER       = self
+      LEVEL       = cast_at(input.level, row.SPELL_LEVEL)
+      DC          = spell_dc(self, casting(self, source))
+      SHAPE       = "line"
+      SIZE        = 5
+      SAVE        = row.SAVE
+      DICE_COUNT  = row.DICE_COUNT + row.UPCAST * (cast_at(input.level, row.SPELL_LEVEL) - row.SPELL_LEVEL)
+      DICE_SIDES  = row.DICE_SIDES
+      DAMAGE_TYPE = row.DAMAGE_TYPE
+      HALF        = true
+      TIMING      = row.TIMING
+      DIFFICULT   = row.DIFFICULT
+      WALL_STOPS  = row.WALL_STOPS == "" ? [] : [row.WALL_STOPS]
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && row.SPELL_LEVEL > 0
+    spell = source
+  }
+}

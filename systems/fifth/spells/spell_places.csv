@@ -1,0 +1,6 @@
+id,SPELL,SPELL_LEVEL,PLACES,RANGE,LASTS
+cast_fog_cloud,fog_cloud,1,fog_cloud_sphere,120,600
+cast_darkness,darkness,2,darkness_sphere,60,100
+cast_moonbeam,moonbeam,2,moonbeam_beam,120,10
+cast_spike_growth,spike_growth,2,spike_growth_ground,150,100
+cast_silence,silence,2,silence_sphere,120,100

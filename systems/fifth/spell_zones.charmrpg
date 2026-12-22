@@ -1,0 +1,536 @@
+# Spells which leave something on the map: a zone, borne by a thing the
+# spell makes and keeps up (see Zones in docs/dsl/maps.md)
+
+# What a spell puts on the map: whose it is, and what it was cast with
+entity_type "spell_area" {
+  abstract = true
+
+  attribute "OWNER" {
+    type    = creature
+    default = null
+    hidden  = true
+  }
+  # The slot level it was cast with
+  attribute "LEVEL" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "DC" {
+    type    = number
+    default = 10
+    hidden  = true
+  }
+  # Its rolls are its caster's, so it is on its caster's side, as rules on a
+  # roll ask, e.g. whether to cut a foe's damage with Cutting Words
+  derived "SIDE" {
+    value  = self.OWNER == null ? "" : self.OWNER.SIDE
+    hidden = true
+  }
+}
+
+# A save for half of a zone's damage, rolled for each creature it reaches,
+# made as a spell's save is, against its caster's DC
+procedure "zone_save" {
+  param "target" {}
+  param "caster" {}
+  param "dc" {
+    type = number
+  }
+  param "ability" {
+    type = string
+  }
+  param "dice" {
+    type = string
+  }
+  param "kind" {
+    type = string
+  }
+
+  roll "damage" {
+    label = "damage"
+    dice  = param.dice
+    tags  = [damage]
+  }
+
+  effect "emit" {
+    event  = spell_save
+    target = param.target
+    args {
+      source      = param.caster
+      ability     = param.ability
+      dc          = param.dc
+      parts       = damage_parts(roll.damage.total, param.kind)
+      half        = true
+      condition   = ""
+      lasts       = null
+      concentrate = false
+    }
+  }
+}
+
+# Moonbeam: a beam of Dim Light, 5 feet around a point, kept up by
+# concentration for up to a minute. Each creature in it saves once a turn:
+# as it appears, as it moves onto them, as they enter it, and as their turn
+# ends there. Shape-shifters reverting is the GM's
+entity_type "moonbeam_light" {
+  extends = spell_area
+
+  token {
+    color   = "#c9d6f2"
+    label   = "MB"
+    scenery = true
+    light {
+      level  = 1
+      radius = 5
+    }
+  }
+
+  zone {
+    label = "Moonbeam"
+    color = "#c9d6f2"
+    area  = circle(self, 5)
+    who   = is_a(each, entity_type.creature)
+
+    trigger "burn" {
+      on     = ["appear", "enter", "turn_end"]
+      repeat = "each_turn"
+
+      effect "zone_save" {
+        target  = trigger.entity
+        caster  = self.OWNER
+        dc      = self.DC
+        ability = "CON"
+        dice    = "${self.LEVEL}d10"
+        kind    = "radiant"
+      }
+    }
+  }
+}
+
+definition "moonbeam_beam" {
+  type = moonbeam_light
+  name = "Moonbeam"
+}
+
+# Fog Cloud: a 20-foot-radius Sphere of fog, 20 feet more for each slot
+# level above 1st, kept up by concentration for up to an hour. It is
+# Heavily Obscured, so no sense sees into, out of or through it. A strong
+# wind dispersing it is the GM's
+entity_type "fog_cloud_sphere" {
+  extends = spell_area
+
+  token {
+    color   = "#b8c0c8"
+    label   = "FC"
+    scenery = true
+  }
+
+  zone {
+    label = "Fog Cloud"
+    color = "#b8c0c8"
+    area  = circle(self, 20 * self.LEVEL)
+    who   = false
+    stops = ["senses"]
+  }
+}
+
+definition "fog_cloud_sphere" {
+  type = fog_cloud_sphere
+  name = "Fog Cloud"
+}
+
+# Darkness: magical Darkness filling a 15-foot-radius Sphere, kept up by
+# concentration for up to 10 minutes. Darkvision cannot see through it, so
+# no sense of Fifth's does. Cast on an object, so it moves with it, and its
+# dispelling of light from spells of 2nd level or lower, are the GM's
+entity_type "darkness_sphere" {
+  extends = spell_area
+
+  token {
+    color   = "#2a2333"
+    label   = "DK"
+    scenery = true
+  }
+
+  zone {
+    label = "Darkness"
+    color = "#2a2333"
+    area  = circle(self, 15)
+    who   = false
+    stops = ["senses"]
+  }
+}
+
+definition "darkness_sphere" {
+  type = darkness_sphere
+  name = "Darkness"
+}
+
+# Spike Growth: a 20-foot-radius Sphere of Difficult Terrain, kept up by
+# concentration for up to 10 minutes. A creature takes 2d4 Piercing damage
+# for every 5 feet it moves into or within it: each step which ends in it.
+# Its camouflage, and the check to see it for what it is, are the GM's
+entity_type "spike_growth_ground" {
+  extends = spell_area
+
+  token {
+    color   = "#6b7a3a"
+    label   = "SG"
+    scenery = true
+  }
+
+  zone {
+    label   = "Spike Growth"
+    color   = "#6b7a3a"
+    area    = circle(self, 20)
+    who     = is_a(each, entity_type.creature)
+    terrain = ["difficult"]
+
+    trigger "spikes" {
+      on     = "step"
+      repeat = "each"
+
+      effect "deal" {
+        target = trigger.entity
+        dice   = "2d4"
+        kind   = "piercing"
+      }
+    }
+  }
+}
+
+definition "spike_growth_ground" {
+  type = spike_growth_ground
+  name = "Spike Growth"
+}
+
+# Spells which put a thing on the map, at a point in range, kept up by
+# concentration for as long as each lasts: the thing bears the spell's zone
+table "spell_places" {
+  source = "spells/spell_places.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "SPELL" {
+    type = definition
+  }
+  column "SPELL_LEVEL" {
+    type = number
+  }
+  column "PLACES" {
+    type = definition(spell_area)
+  }
+  column "RANGE" {
+    type = number
+  }
+  # In rounds
+  column "LASTS" {
+    type = number
+  }
+}
+
+action "spell_place_pattern" {
+  for_each = table.spell_places
+  label    = "${source.name}${slot_text(input.level, row.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor    = character
+  ability  = row.SPELL
+  when     = self.position != null && can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind = "other"
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, row.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "there" {
+    point {
+      range = row.RANGE
+    }
+  }
+
+  require {
+    condition = row.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} casts ${source.name}."
+
+  effect "create" {
+    definition = row.PLACES
+    to         = self.location
+    at         = input.there
+    sustain    = concentration
+    lasts      = row.LASTS
+    values {
+      OWNER = self
+      LEVEL = cast_at(input.level, row.SPELL_LEVEL)
+      DC    = spell_dc(self, casting(self, source))
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && row.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Silence as a Ritual (SRD 5.2.1, Spellcasting: "The Ritual version of a spell
+# takes 10 minutes longer to cast than normal" and spends no slot): 101 rounds,
+# kept up by concentration (Longer Casting Times). The sphere appears at the
+# point chosen as the ritual began, as it ends, at the spell's own level, and
+# is kept up by concentration for its minute as the spell's is. A spell
+# prepared is cast so by whoever has it prepared; a wizard's Ritual Adept adds
+# it from the spellbook unprepared
+action "silence_ritual" {
+  label   = "Silence (ritual, 10 minutes)"
+  actor   = character
+  ability = silence
+  takes   = 0
+  when    = self.position != null && can_cast(self) && !slot_yielded(self, source) && !has_status(self, status.performing_ritual)
+
+  input "there" {
+    point {
+      range = 120
+    }
+  }
+
+  message = "${self.name} performs the ritual of Silence."
+
+  effect "status" {
+    status  = performing_ritual
+    target  = self
+    sustain = concentration
+  }
+  effect "request_time" {
+    amount = 101
+    reason = "the ritual of Silence"
+    long   = true
+    key    = ["ritual", self]
+  }
+  effect "schedule" {
+    event  = silence_ritual_ends
+    target = self
+    after  = 101
+    key    = ["ritual", self]
+    args {
+      there = input.there
+    }
+  }
+}
+
+action "silence_ritual_from_book" {
+  label = "Silence (ritual, 10 minutes, from the spellbook)"
+  actor = character
+  takes = 0
+  when  = self.position != null && can_cast(self) && has_feature(self, definition.ritual_adept) && !has_status(self, status.performing_ritual) && count(abilities(self, entity_type.spell), is_a(each, definition.silence)) > 0 && count(ready_abilities(self, entity_type.spell), is_a(each, definition.silence)) == 0
+
+  input "there" {
+    point {
+      range = 120
+    }
+  }
+
+  message = "${self.name} reads the ritual of Silence from their spellbook."
+
+  effect "status" {
+    status  = performing_ritual
+    target  = self
+    sustain = concentration
+  }
+  effect "request_time" {
+    amount = 101
+    reason = "the ritual of Silence"
+    long   = true
+    key    = ["ritual", self]
+  }
+  effect "schedule" {
+    event  = silence_ritual_ends
+    target = self
+    after  = 101
+    key    = ["ritual", self]
+    args {
+      there = input.there
+    }
+  }
+}
+
+event "silence_ritual_ends" {
+  param "there" {}
+}
+
+rule "silence_ritual_ends" {
+  applies_to = character
+  on         = silence_ritual_ends
+  when       = !has_status(self, status.dead) && has_status(self, status.performing_ritual) && self.position != null
+
+  message = "${self.name} finishes the ritual, and the silence settles."
+
+  effect "end_status" {
+    status = performing_ritual
+    target = self
+  }
+  effect "create" {
+    definition = definition.silence_sphere
+    to         = self.location
+    at         = trigger.there
+    sustain    = concentration
+    lasts      = 100
+    values {
+      OWNER = self
+      LEVEL = 2
+      DC    = spell_dc(self, casting(self, first(filter(abilities(self, entity_type.spell), is_a(each, definition.silence)))))
+    }
+  }
+}
+
+# A caster's moonbeam, if it has one here
+function "moonbeam_of" {
+  param "who" {}
+
+  value = first(filter(contents(param.who.location), is_a(each, entity_type.moonbeam_light) && each.OWNER == param.who))
+}
+
+# A Magic action on a later turn moves the beam up to 60 feet, a monster's
+# as a character's
+action "move_moonbeam" {
+  label = "Move the moonbeam"
+  actor = creature
+  when  = moonbeam_of(self) != null
+
+  input "to" {
+    point {
+      from  = moonbeam_of(self)
+      range = 60
+    }
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} moves the moonbeam."
+
+  effect "move" {
+    entity = moonbeam_of(self)
+    at     = input.to
+  }
+}
+
+# Spirit Guardians: spirits in a 15-foot Emanation around the caster, kept
+# up by concentration for up to 10 minutes. Every other creature but the
+# caster's allies, whom Fifth takes as those designated unaffected, has its
+# Speed halved in it, and saves for half of the spirits' damage once a turn:
+# as the Emanation appears or reaches it, as it enters, and as its turn ends
+# there. The damage is radiant, or necrotic for an evil caster, a character by its
+# alignment and a monster by its stat block's (as the cast sets SPIRIT_EVIL)
+status "spirit_guardians" {
+  applies_to  = creature
+  label       = "Spirit Guardians"
+  description = "Protective spirits flit around ${self.name}, while it concentrates."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  zone {
+    label  = "Spirit Guardians"
+    color  = "#e8d27a"
+    area   = circle(self, 15)
+    who    = is_a(each, entity_type.creature) && each != self && !contains(allies_of(self), each)
+    status = spirit_slowed
+
+    trigger "smite" {
+      on     = ["appear", "enter", "turn_end"]
+      repeat = "each_turn"
+
+      effect "zone_save" {
+        target  = trigger.entity
+        caster  = self
+        dc      = self.SPIRIT_DC
+        ability = "WIS"
+        dice    = "${self.SPIRIT_DICE}d8"
+        kind    = self.SPIRIT_EVIL ? "necrotic" : "radiant"
+      }
+    }
+  }
+}
+
+status "spirit_slowed" {
+  applies_to  = creature
+  label       = "Among the spirits"
+  description = "${self.name}'s Speed is halved among Spirit Guardians."
+
+  final {
+    SPEED = floor(under.SPEED / 2)
+  }
+}
+
+# Whether a creature's alignment is one of the three evil ones
+function "is_evil" {
+  param "who" {}
+
+  value = is_a(param.who, entity_type.character) && param.who.alignment != null && (is_a(param.who.alignment, definition.lawful_evil)
+    || is_a(param.who.alignment, definition.neutral_evil) || is_a(param.who.alignment, definition.chaotic_evil))
+}
+
+action "spirit_guardians" {
+  label   = "Spirit Guardians${slot_text(input.level, 3)} (DC ${spell_dc(self, casting(self, source))}${ability_note(self, source)})${free_note(self, source, input.level)}"
+  actor   = character
+  ability = spirit_guardians
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind = "other"
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, 3, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "Protective spirits flit around ${self.name}."
+
+  effect "set" {
+    entity = self
+    values {
+      SPIRIT_DICE = cast_at(input.level, source.SPELL_LEVEL)
+      SPIRIT_DC   = spell_dc(self, casting(self, source))
+      SPIRIT_EVIL = is_evil(self)
+    }
+  }
+  effect "status" {
+    status  = spirit_guardians
+    target  = self
+    lasts   = 100
+    sustain = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
+  }
+}

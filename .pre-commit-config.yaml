@@ -1,0 +1,37 @@
+# Checks run by prek (https://github.com/j178/prek) on every commit, and on
+# every push: `prek install` once. Each needs Charming checked out beside
+# this repository, at ../charming-rpg (see README.md).
+repos:
+  - repo: local
+    hooks:
+      - id: check
+        name: charming-rpg check and fmt --check, links to lines, and no trademarks
+        language: system
+        entry: scripts/check.sh
+        always_run: true
+        pass_filenames: false
+      - id: cargo-fmt
+        name: cargo fmt --check
+        language: system
+        entry: cargo fmt --check
+        files: (^tests/|^src/|^Cargo\.toml$)
+        pass_filenames: false
+      - id: clippy
+        name: cargo clippy --all-targets
+        language: system
+        entry: cargo clippy --all-targets -- -D warnings
+        files: (^tests/|^src/|^Cargo\.(toml|lock)$)
+        pass_filenames: false
+      - id: play
+        name: Fifth's play group
+        language: system
+        entry: scripts/test.sh play
+        files: (^systems/|^scenarios/|^tests/|^Cargo\.(toml|lock)$)
+        pass_filenames: false
+      - id: test-all
+        name: every group of Fifth's tests
+        language: system
+        entry: scripts/test.sh
+        always_run: true
+        pass_filenames: false
+        stages: [pre-push]

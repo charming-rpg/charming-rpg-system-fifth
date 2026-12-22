@@ -1,0 +1,417 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-labelledby="title desc" font-family="system-ui, sans-serif">
+<title id="title">Wren Ashdown&#x27;s notes, a Fifth character sheet</title>
+<desc id="desc">The Notes page of a design for Fifth&#x27;s character sheet: what everyone sees of Wren, the player&#x27;s own notes, who is at the table, and a journal made from the Timeline. Every value has a tooltip.</desc>
+<style>
+  :root, svg {
+    --paper: #f6f3ec; --panel: #fffdf8; --ink: #26221c; --quiet: #6f675a;
+    --line: #d9d1c1; --accent: #8a3b12; --info: #205f74; --gold: #a98228;
+    --hp: #a3201a; --wash: #f1e6d6; --teal-wash: #e3eef1; --hover: rgba(32, 95, 116, .08);
+    --on-accent: #fffdf8; --gold-wash: #f4ecd6;
+    --abj: #205f74; --con: #3d7a3a; --div: #9a7a1c; --enc: #7b3f8c; --evo: #a3201a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root, svg {
+      --paper: #191714; --panel: #23201b; --ink: #ece6da; --quiet: #a89f8f;
+      --line: #3e382f; --accent: #e0915f; --info: #73b6cc; --gold: #cfa94e;
+      --hp: #e0645c; --wash: #33281f; --teal-wash: #1d2c31; --hover: rgba(115, 182, 204, .1);
+      --on-accent: #191714; --gold-wash: #2e2818;
+      --abj: #73b6cc; --con: #8cc488; --div: #d6b552; --enc: #c08ad0; --evo: #e0645c;
+    }
+  }
+  .bg { fill: var(--paper); }
+  .card { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .cardhead, .tablehead { fill: var(--wash); }
+  .frame { fill: none; stroke: var(--accent); stroke-width: 2; }
+  .frame2 { fill: none; stroke: var(--accent); stroke-width: 0.75; opacity: .6; }
+  .flourish { fill: none; stroke: var(--gold); stroke-width: 1.6; stroke-linecap: round; }
+  .gemfill, .gem { fill: var(--gold); }
+  .rule { stroke: var(--gold); stroke-width: 1; fill: none; }
+  .hair { stroke: var(--line); stroke-width: 1; fill: none; }
+  .dash { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; fill: none; }
+  .why { stroke: var(--info); stroke-width: 1.2; stroke-dasharray: 1.5 2.5; fill: none; }
+  .prof { fill: var(--accent); }
+  .noprof { fill: none; stroke: var(--quiet); stroke-width: 1.2; }
+  .always { fill: var(--gold); }
+  .serif, .name, .big, .mid, .h2, .score, .value, .medal, .field, .mod, .title {
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, "Iowan Old Style", Georgia, serif;
+  }
+  .name { font-size: 50px; fill: var(--ink); letter-spacing: .5px; }
+  .title { font-size: 36px; fill: var(--ink); }
+  .h2 { font-size: 15px; fill: var(--accent); letter-spacing: 3px; font-weight: 600; }
+  .label { font-size: 11.5px; fill: var(--quiet); letter-spacing: 1.6px; text-transform: uppercase; }
+  .tiny { font-size: 9.5px; fill: var(--quiet); letter-spacing: 1.2px; text-transform: uppercase; }
+  .field { font-size: 22px; fill: var(--ink); }
+  .ability { font-size: 13px; fill: var(--ink); letter-spacing: 2.2px; font-weight: 600; }
+  .big { font-size: 46px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .mod { font-size: 36px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .mid { font-size: 30px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .score { font-size: 14px; fill: var(--ink); font-weight: 600; }
+  .row { font-size: 15px; fill: var(--ink); }
+  .row.quiet, .quiet { fill: var(--quiet); }
+  .value { font-size: 16px; fill: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .value.trained { fill: var(--accent); }
+  .small { font-size: 12.5px; fill: var(--quiet); }
+  .note { font-size: 13.5px; fill: var(--quiet); }
+  .body { font-size: 14.5px; fill: var(--ink); }
+  .prose { font-size: 16px; fill: var(--ink); }
+  .desc { font-size: 13.5px; fill: var(--ink); }
+  .item { font-size: 13px; fill: var(--ink); font-weight: 600; }
+  .bold { font-weight: 600; }
+  .link { font-size: 12.5px; fill: var(--info); }
+  .medal { font-size: 40px; fill: var(--ink); }
+  .medalring { fill: var(--panel); stroke: var(--accent); stroke-width: 2; }
+  .dialtrack { fill: none; stroke: var(--line); stroke-width: 7; }
+  .dial { fill: none; stroke: var(--gold); stroke-width: 7; stroke-linecap: round; }
+  .pill { fill: var(--paper); stroke: var(--line); stroke-width: 1.2; }
+  .shield { fill: var(--panel); stroke: var(--accent); stroke-width: 2; }
+  .bar, .track { fill: var(--line); opacity: .6; }
+  .thumb { fill: var(--quiet); opacity: .7; }
+  .barhp { fill: var(--hp); }
+  .barmove { fill: var(--info); }
+  .pip { fill: var(--info); }
+  .pipused { fill: none; stroke: var(--info); stroke-width: 1.5; }
+  .ok { fill: none; stroke: var(--info); stroke-width: 1.5; }
+  .bad { fill: none; stroke: var(--hp); stroke-width: 1.5; }
+  .hp { fill: var(--hp); }
+  .chip { stroke-width: 1; }
+  .chip.race { fill: var(--teal-wash); stroke: var(--info); }
+  .chip.background { fill: var(--wash); stroke: var(--accent); }
+  .chip.chosen { fill: var(--panel); stroke: var(--quiet); }
+  .chip.class { fill: var(--panel); stroke: var(--gold); }
+  .band.class { fill: var(--gold-wash); }
+  .chip.on { fill: var(--accent); stroke: var(--accent); }
+  .chip.off { fill: var(--panel); stroke: var(--line); }
+  .chiptext { font-size: 12.5px; }
+  .chiptext.race { fill: var(--info); }
+  .chiptext.background { fill: var(--accent); }
+  .chiptext.chosen, .chiptext.class, .chiptext.off { fill: var(--ink); }
+  .chiptext.on { fill: var(--on-accent); font-weight: 600; }
+  .slotbox { fill: var(--paper); stroke: var(--line); stroke-width: 1; }
+  .slotempty { fill: var(--panel); stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; }
+  .coin { fill: var(--gold); }
+  .coinring { fill: none; stroke: var(--panel); stroke-width: 1.2; opacity: .7; }
+  .figure { fill: var(--wash); stroke: var(--quiet); stroke-width: 1.3; stroke-linejoin: round; }
+  .aura { fill: var(--wash); fill-opacity: .5; stroke: var(--line); stroke-width: 1; stroke-dasharray: 1 4; }
+  .worn { fill: var(--accent); opacity: .22; stroke: var(--accent); stroke-width: 1; stroke-opacity: .5; }
+  .steel { fill: var(--panel); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
+  .lead { stroke: var(--quiet); stroke-width: 1; fill: none; stroke-dasharray: 1 3; }
+  .leaddot { fill: var(--panel); stroke: var(--accent); stroke-width: 1.5; }
+  .button { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .buttonmark { fill: none; stroke: var(--quiet); stroke-width: 1.5; stroke-linecap: round; }
+  .btn { fill: var(--panel); stroke: var(--accent); stroke-width: 1.2; }
+  .btn.primary { fill: var(--accent); }
+  .btn.off { fill: var(--panel); stroke: var(--line); }
+  .btntext { font-size: 13.5px; fill: var(--accent); font-weight: 600; }
+  .btntext.pri { fill: var(--on-accent); }
+  .btntext.off { fill: var(--quiet); font-weight: 400; }
+  .field-box { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+  .tab { font-size: 14.5px; fill: var(--quiet); letter-spacing: .4px; }
+  .tab.on { fill: var(--accent); font-weight: 600; }
+  .tabline { stroke: var(--accent); stroke-width: 2.5; }
+  .selected { fill: var(--hover); }
+  .selbar { fill: var(--accent); }
+  .dimmed { opacity: .5; }
+  .school { stroke-width: 1.4; }
+  .schooltext { font-size: 10.5px; font-weight: 700; letter-spacing: .5px; }
+  .s-abj { stroke: var(--abj); fill: var(--abj); } .t-abj { fill: var(--abj); }
+  .s-con { stroke: var(--con); fill: var(--con); } .t-con { fill: var(--con); }
+  .s-div { stroke: var(--div); fill: var(--div); } .t-div { fill: var(--div); }
+  .s-enc { stroke: var(--enc); fill: var(--enc); } .t-enc { fill: var(--enc); }
+  .s-evo { stroke: var(--evo); fill: var(--evo); } .t-evo { fill: var(--evo); }
+  .ring { fill-opacity: .1; }
+  .hit { fill: transparent; }
+  .tip { cursor: help; }
+  .tip:hover .hit { fill: var(--hover); }
+  .tip:hover .value, .tip:hover .mod, .tip:hover .big, .tip:hover .mid, .tip:hover .medal,
+  .tip:hover .row, .tip:hover .item, .tip:hover .field, .tip:hover .score { fill: var(--info); }
+  .tip:hover .card, .tip:hover .shield, .tip:hover .slotbox, .tip:hover .slotempty,
+  .tip:hover .button, .tip:hover .medalring { stroke: var(--info); }
+</style>
+<rect width="1920" height="1080" class="bg"/>
+<rect x="14" y="14" width="1892" height="1052" class="frame"/>
+<rect x="21" y="21" width="1878" height="1038" class="frame2"/>
+<path d="M28,86 V42 Q28,28 42,28 H86 M38,68 Q38,38 68,38" class="flourish"/>
+<path d="M44,50 L50,44 L56,50 L50,56 Z" class="gemfill"/>
+<path d="M1892,86 V42 Q1892,28 1878,28 H1834 M1882,68 Q1882,38 1852,38" class="flourish"/>
+<path d="M1864,50 L1870,44 L1876,50 L1870,56 Z" class="gemfill"/>
+<path d="M28,994 V1038 Q28,1052 42,1052 H86 M38,1012 Q38,1042 68,1042" class="flourish"/>
+<path d="M44,1030 L50,1024 L56,1030 L50,1036 Z" class="gemfill"/>
+<path d="M1892,994 V1038 Q1892,1052 1878,1052 H1834 M1882,1012 Q1882,1042 1852,1042" class="flourish"/>
+<path d="M1864,1030 L1870,1024 L1876,1030 L1870,1036 Z" class="gemfill"/>
+<g class="tip"><title>Wren Ashdown, a character of player@example.org, in The Crypt</title>
+<rect x="90" y="40" width="480" height="66" class="hit"/>
+<text x="96" y="92" class="name">Wren Ashdown</text>
+</g>
+<path d="M96,108 H560" class="rule"/>
+<path d="M560,108 q14,-10 28,0 q14,10 28,0" class="flourish"/>
+<path d="M622,104 L628,108 L622,112 L616,108 Z" class="gem"/>
+<g class="tip"><title>Everything at a glance.</title>
+<rect x="88" y="120" width="101.39999999999999" height="34" class="hit"/>
+<text x="96" y="143" class="tab">Character</text>
+</g>
+<g class="tip"><title>Every spell Wren knows, by level, with what each does.</title>
+<rect x="199.39999999999998" y="120" width="75.6" height="34" class="hit"/>
+<text x="207.39999999999998" y="143" class="tab">Spells</text>
+</g>
+<g class="tip"><title>Everything carried, with weight and value, and what is in the pack.</title>
+<rect x="285.0" y="120" width="101.39999999999999" height="34" class="hit"/>
+<text x="293.0" y="143" class="tab">Inventory</text>
+</g>
+<g class="tip"><title>Every feature and trait in full, with where each came from.</title>
+<rect x="396.4" y="120" width="92.8" height="34" class="hit"/>
+<text x="404.4" y="143" class="tab">Features</text>
+</g>
+<g class="tip"><title>This page: Wren&#x27;s story, allies, and the player&#x27;s own notes.</title>
+<rect x="499.2" y="120" width="67.0" height="34" class="hit"/>
+<text x="507.2" y="143" class="tab on">Notes</text>
+<path d="M507.2,151 H550.2" class="tabline"/>
+</g>
+<g class="tip"><title>High elf: +2 Dexterity, +1 Intelligence, darkvision, keen senses, fey ancestry, trance and a wizard cantrip.</title>
+<rect x="686" y="44" width="178" height="66" class="hit"/>
+<text x="690" y="62" class="label">Race</text>
+<text x="690" y="95" class="field">High elf</text>
+</g>
+<path d="M690,106 H860" class="hair"/>
+<g class="tip"><title>Sage: Arcana and History. Researcher: you know where to find out.</title>
+<rect x="876" y="44" width="158" height="66" class="hit"/>
+<text x="880" y="62" class="label">Background</text>
+<text x="880" y="95" class="field">Sage</text>
+</g>
+<path d="M880,106 H1030" class="hair"/>
+<g class="tip"><title>Wizard, level 1. Hit die d6; saves Intelligence and Wisdom; spellcasting with Intelligence.</title>
+<rect x="1046" y="44" width="168" height="66" class="hit"/>
+<text x="1050" y="62" class="label">Class</text>
+<text x="1050" y="95" class="field">Wizard 1</text>
+</g>
+<path d="M1050,106 H1210" class="hair"/>
+<g class="tip"><title>Playing in The Crypt, a world of Fifth 0.1.0.</title>
+<rect x="1226" y="44" width="208" height="66" class="hit"/>
+<text x="1230" y="62" class="label">World</text>
+<text x="1230" y="95" class="field">The Crypt</text>
+</g>
+<path d="M1230,106 H1430" class="hair"/>
+<g class="tip"><title>Proficiency bonus +2, from total level 1. Added to whatever Wren is trained in.</title>
+<polygon points="1560,40 1595,60 1595,100 1560,120 1525,100 1525,60" class="medalring"/>
+<text x="1560" y="90" class="mid" text-anchor="middle">+2</text>
+<text x="1560" y="150" class="label" text-anchor="middle">Proficiency</text>
+</g>
+<g class="tip"><title>Inspiration: none. The GM gives it; spend it for advantage on one roll.</title>
+<rect x="1622" y="50" width="60" height="60" class="hit"/>
+<path d="M1636,80 L1652,58 L1668,80 L1652,102 Z" class="noprof"/>
+<text x="1652" y="150" class="label" text-anchor="middle">Inspired</text>
+</g>
+<g class="tip"><title>Level 1. Experience 120 of 300: 180 more to reach level 2.</title>
+<circle cx="1760" cy="82" r="50" class="dialtrack"/>
+<path d="M1760,32 A50,50 0 0 1 1789.4,122.5" class="dial"/>
+<circle cx="1760" cy="82" r="44" class="medalring"/>
+<text x="1760" y="90" class="medal" text-anchor="middle">1</text>
+<text x="1760" y="110" class="small" text-anchor="middle">120 / 300</text>
+<text x="1760" y="150" class="label" text-anchor="middle">Level</text>
+</g>
+<text x="372.0" y="185" class="h2" text-anchor="middle">WREN</text>
+<path d="M66,180 H336.2" class="rule"/>
+<path d="M407.8,180 H678" class="rule"/>
+<path d="M55,180 L60,175 L65,180 L60,185 Z" class="gem"/>
+<path d="M679,180 L684,175 L689,180 L684,185 Z" class="gem"/>
+<path d="M62,204 H682 L692,214 V524 L682,534 H62 L52,524 V214 Z" class="card"/>
+<text x="72" y="238" class="label">What others see</text>
+<g class="tip"><title>Wren&#x27;s description: everyone at the table sees it when they look at Wren.</title>
+<rect x="585.2" y="223" width="86.8" height="22" rx="11" class="chip off"/>
+<path d="M592.2,234 Q599.2,227 606.2,234 Q599.2,241 592.2,234 Z" class="noprof"/>
+<circle cx="599.2" cy="234" r="2.2" class="pip"/>
+<text x="611.2" y="238.5" class="chiptext off">Everyone</text>
+</g>
+<g class="tip"><title>Wren&#x27;s description, kept on the character. Edit it here; the GM sees each change on the Timeline.</title>
+<rect x="66" y="252" width="612" height="150" class="hit"/>
+<text x="72" y="282" class="prose" style="font-size:18px;font-style:italic">A slight elf in travel-stained leather, ink on every finger.</text>
+<text x="72" y="310" class="prose" style="font-size:18px;font-style:italic">Wren carries a dagger they have never used, and a notebook</text>
+<text x="72" y="338" class="prose" style="font-size:18px;font-style:italic">they use for everything. They ask one question more than</text>
+<text x="72" y="366" class="prose" style="font-size:18px;font-style:italic">anyone wants to answer.</text>
+</g>
+<g class="tip"><title>Change the description.</title>
+<text x="672" y="514" class="link" text-anchor="end">Edit ›</text>
+</g>
+<g class="tip"><title>Every change to it, from the Timeline.</title>
+<text x="612" y="514" class="link" text-anchor="end">History ›</text>
+</g>
+<path d="M62,548 H682 L692,558 V1020 L682,1030 H62 L52,1020 V558 Z" class="card"/>
+<text x="72" y="582" class="label">At the table</text>
+<text x="672" y="582" class="small" text-anchor="end">The Crypt</text>
+<g class="tip"><title>Your character, in this world&#x27;s first seat.</title>
+<rect x="64" y="614" width="616" height="56" class="hit"/>
+<circle cx="92" cy="638" r="18" class="chip race"/>
+<text x="92" y="643" class="serif" text-anchor="middle" style="font-size:18px;fill:var(--ink)">W</text>
+<text x="122" y="636" class="row bold">Wren Ashdown</text>
+<text x="122" y="656" class="small">player@example.org · you</text>
+<text x="672" y="643" class="note" text-anchor="end">High elf wizard 1</text>
+</g>
+<path d="M72,672 H672" class="dash"/>
+<g class="tip"><title>Brom, played by ann@example.org, in the second seat.</title>
+<rect x="64" y="676" width="616" height="56" class="hit"/>
+<circle cx="92" cy="700" r="18" class="chip background"/>
+<text x="92" y="705" class="serif" text-anchor="middle" style="font-size:18px;fill:var(--ink)">B</text>
+<text x="122" y="698" class="row bold">Brom Stonebrow</text>
+<text x="122" y="718" class="small">ann@example.org</text>
+<text x="672" y="705" class="note" text-anchor="end">Hill dwarf fighter 1</text>
+</g>
+<path d="M72,734 H672" class="dash"/>
+<g class="tip"><title>Pip&#x27;s seat is empty. The GM can play Pip, or invite someone.</title>
+<rect x="64" y="738" width="616" height="56" class="hit"/>
+<circle cx="92" cy="762" r="18" class="chip chosen"/>
+<text x="92" y="767" class="serif" text-anchor="middle" style="font-size:18px;fill:var(--ink)">P</text>
+<text x="122" y="760" class="row bold">Pip Underbough</text>
+<text x="122" y="780" class="small">No one yet</text>
+<text x="672" y="767" class="note" text-anchor="end">Lightfoot halfling rogue 1</text>
+</g>
+<path d="M72,796 H672" class="dash"/>
+<g class="tip"><title>The GM: gives levels, approves time passing, and sees everything.</title>
+<rect x="64" y="800" width="616" height="56" class="hit"/>
+<circle cx="92" cy="824" r="18" class="chip class"/>
+<text x="92" y="829" class="serif" text-anchor="middle" style="font-size:18px;fill:var(--ink)">T</text>
+<text x="122" y="822" class="row bold">The GM</text>
+<text x="122" y="842" class="small">gm@example.org</text>
+<text x="672" y="829" class="note" text-anchor="end">Runs the world</text>
+</g>
+<path d="M72,858 H672" class="dash"/>
+<g class="tip"><title>Talk at the table happens in Discord, Zoom or wherever you meet; Charming keeps the game.</title>
+<text x="72" y="900" class="note">Talk happens where you meet: Discord, Zoom, a table.</text>
+</g>
+<text x="1002.0" y="185" class="h2" text-anchor="middle">NOTES</text>
+<path d="M726,180 H961.0" class="rule"/>
+<path d="M1043.0,180 H1278" class="rule"/>
+<path d="M715,180 L720,175 L725,180 L720,185 Z" class="gem"/>
+<path d="M1279,180 L1284,175 L1289,180 L1284,185 Z" class="gem"/>
+<path d="M722,204 H1282 L1292,214 V1020 L1282,1030 H722 L712,1020 V214 Z" class="card"/>
+<text x="732" y="238" class="label">Your notes</text>
+<g class="tip"><title>Only you and the GM see these notes. Other players do not.</title>
+<rect x="1145.6" y="223" width="126.39999999999999" height="22" rx="11" class="chip off"/>
+<path d="M1152.6,234 Q1159.6,227 1166.6,234 Q1159.6,241 1152.6,234 Z" class="noprof"/>
+<circle cx="1159.6" cy="234" r="2.2" class="pip"/>
+<text x="1171.6" y="238.5" class="chiptext off">You and the GM</text>
+</g>
+<g class="tip"><title>A heading in your notes: Leads.</title>
+<text x="732" y="278" class="serif" style="font-size:20px;fill:var(--accent)">Leads</text>
+</g>
+<path d="M732,312 H1272" class="hair"/>
+<path d="M732,344 H1272" class="hair"/>
+<path d="M732,376 H1272" class="hair"/>
+<path d="M732,408 H1272" class="hair"/>
+<g class="tip"><title>Your own words. Saved as you type.</title>
+<rect x="726" y="292" width="552" height="128" class="hit"/>
+<text x="736" y="306" class="body" style="font-size:16px;font-style:italic">The bone altar held a wand. Who left it there, and why</text>
+<text x="736" y="338" class="body" style="font-size:16px;font-style:italic">an evocation, so close to the dead?</text>
+<text x="736" y="370" class="body" style="font-size:16px;font-style:italic">Ask Brom what the runes on the door say.</text>
+</g>
+<g class="tip"><title>A heading in your notes: Questions.</title>
+<text x="732" y="444" class="serif" style="font-size:20px;fill:var(--accent)">Questions</text>
+</g>
+<path d="M732,478 H1272" class="hair"/>
+<path d="M732,510 H1272" class="hair"/>
+<path d="M732,542 H1272" class="hair"/>
+<g class="tip"><title>Your own words. Saved as you type.</title>
+<rect x="726" y="458" width="552" height="96" class="hit"/>
+<text x="736" y="472" class="body" style="font-size:16px;font-style:italic">The letter from Master Orrin: “the crypt remembers”.</text>
+<text x="736" y="504" class="body" style="font-size:16px;font-style:italic">Remembers what? Look in the library at Westhold.</text>
+</g>
+<g class="tip"><title>A heading in your notes: To do.</title>
+<text x="732" y="578" class="serif" style="font-size:20px;fill:var(--accent)">To do</text>
+</g>
+<path d="M732,612 H1272" class="hair"/>
+<path d="M732,644 H1272" class="hair"/>
+<path d="M732,676 H1272" class="hair"/>
+<g class="tip"><title>Your own words. Saved as you type.</title>
+<rect x="726" y="592" width="552" height="96" class="hit"/>
+<text x="736" y="606" class="body" style="font-size:16px;font-style:italic">Attune to the cloak: an hour, once we can rest.</text>
+<text x="736" y="638" class="body" style="font-size:16px;font-style:italic">Copy Burning Hands? Only if we find another scroll.</text>
+</g>
+<path d="M732,712 H1272" class="hair"/>
+<path d="M732,744 H1272" class="hair"/>
+<path d="M732,776 H1272" class="hair"/>
+<path d="M732,808 H1272" class="hair"/>
+<path d="M732,840 H1272" class="hair"/>
+<path d="M732,872 H1272" class="hair"/>
+<path d="M732,904 H1272" class="hair"/>
+<path d="M732,936 H1272" class="hair"/>
+<path d="M732,968 H1272" class="hair"/>
+<g class="tip"><title>Notes save as you type, like a draft. Nothing is lost by leaving the page.</title>
+<text x="732" y="1010" class="small">Saved</text>
+</g>
+<g class="tip"><title>Start a new part of your notes.</title>
+<text x="1272" y="1010" class="link" text-anchor="end">Add a heading ›</text>
+</g>
+<text x="1590.0" y="185" class="h2" text-anchor="middle">JOURNAL</text>
+<path d="M1326,180 H1538.6" class="rule"/>
+<path d="M1641.4,180 H1854" class="rule"/>
+<path d="M1315,180 L1320,175 L1325,180 L1320,185 Z" class="gem"/>
+<path d="M1855,180 L1860,175 L1865,180 L1860,185 Z" class="gem"/>
+<path d="M1322,204 H1858 L1868,214 V1020 L1858,1030 H1322 L1312,1020 V214 Z" class="card"/>
+<text x="1332" y="238" class="label">From the Timeline</text>
+<g class="tip"><title>Made from the Timeline, with only what Wren saw or did. The GM&#x27;s secrets stay hidden.</title>
+<rect x="1728.2" y="223" width="119.8" height="22" rx="11" class="chip off"/>
+<path d="M1735.2,234 Q1742.2,227 1749.2,234 Q1742.2,241 1735.2,234 Z" class="noprof"/>
+<circle cx="1742.2" cy="234" r="2.2" class="pip"/>
+<text x="1754.2" y="238.5" class="chiptext off">What Wren saw</text>
+</g>
+<path d="M1346,270 V960" class="hair" style="stroke-width:2"/>
+<g class="tip"><title>A chapter of the world: a scenario played in it.</title>
+<rect x="1337" y="279" width="18" height="18" rx="3" class="medalring"/>
+<text x="1368" y="294" class="serif" style="font-size:20px;fill:var(--ink)">Chapter 1 · The Crypt</text>
+<text x="1368" y="314" class="note">Began in the crypt&#x27;s antechamber.</text>
+</g>
+<g class="tip"><title>An entry on the Timeline. Ask it how a roll was worked out.</title>
+<rect x="1324" y="352" width="532" height="46" class="hit"/>
+<circle cx="1346" cy="371" r="6" class="leaddot"/>
+<text x="1368" y="368" class="tiny">Round 9</text>
+<text x="1368" y="388" class="body">Cast Detect Magic: an evocation aura on the altar.</text>
+<circle cx="1836" cy="374" r="11" class="school s-evo ring"/>
+<text x="1836" y="378" class="schooltext t-evo" text-anchor="middle">Ev</text>
+</g>
+<g class="tip"><title>An entry on the Timeline. Ask it how a roll was worked out.</title>
+<rect x="1324" y="404" width="532" height="46" class="hit"/>
+<circle cx="1346" cy="423" r="6" class="leaddot"/>
+<text x="1368" y="420" class="tiny">Round 14</text>
+<text x="1368" y="440" class="body">Took the wand of magic missiles from the bone altar.</text>
+</g>
+<g class="tip"><title>An entry on the Timeline. Ask it how a roll was worked out.</title>
+<rect x="1324" y="456" width="532" height="46" class="hit"/>
+<circle cx="1346" cy="475" r="6" class="leaddot"/>
+<text x="1368" y="472" class="tiny">Round 21</text>
+<text x="1368" y="492" class="body">A swarm of bats. Initiative 17, first to act.</text>
+</g>
+<g class="tip"><title>An entry on the Timeline. Ask it how a roll was worked out.</title>
+<rect x="1324" y="508" width="532" height="46" class="hit"/>
+<circle cx="1346" cy="527" r="6" class="leaddot"/>
+<text x="1368" y="524" class="tiny">Round 22</text>
+<text x="1368" y="544" class="body">Magic Missile: 3 darts, 12 force. Two bats fell.</text>
+<circle cx="1836" cy="530" r="11" class="school s-evo ring"/>
+<text x="1836" y="534" class="schooltext t-evo" text-anchor="middle">Ev</text>
+</g>
+<g class="tip"><title>An entry on the Timeline. Ask it how a roll was worked out.</title>
+<rect x="1324" y="560" width="532" height="46" class="hit"/>
+<circle cx="1346" cy="579" r="6" class="leaddot"/>
+<text x="1368" y="576" class="tiny">Round 22</text>
+<text x="1368" y="596" class="body">Bitten for 4; Shield turned the second bite.</text>
+<circle cx="1836" cy="582" r="11" class="school s-abj ring"/>
+<text x="1836" y="586" class="schooltext t-abj" text-anchor="middle">Ab</text>
+</g>
+<g class="tip"><title>An entry on the Timeline. Ask it how a roll was worked out.</title>
+<rect x="1324" y="612" width="532" height="46" class="hit"/>
+<circle cx="1346" cy="631" r="6" class="leaddot"/>
+<text x="1368" y="628" class="tiny">Round 23</text>
+<text x="1368" y="648" class="body">Brom cleared the rest. The fight ended.</text>
+</g>
+<g class="tip"><title>A GM&#x27;s edit, recorded on the Timeline with its reason.</title>
+<rect x="1324" y="664" width="532" height="46" class="hit"/>
+<circle cx="1346" cy="683" r="6" class="gemfill"/>
+<text x="1368" y="680" class="tiny">The GM</text>
+<text x="1368" y="700" class="body">Gave 120 experience for the antechamber.</text>
+</g>
+<g class="tip"><title>Every entry, with each roll explained.</title>
+<rect x="1332" y="974" width="200" height="30" rx="6" class="btn"/>
+<text x="1432.0" y="994" class="btntext" text-anchor="middle">Open the Timeline</text>
+</g>
+<g class="tip"><title>The journal as plain text, to paste into Discord or a document.</title>
+<text x="1848" y="994" class="link" text-anchor="end">Copy as text ›</text>
+</g>
+<text x="1824" y="1050" class="small" text-anchor="end">Fifth 0.1.0 · Wren Ashdown · Notes · a design, not yet drawn by the page</text>
+</svg>

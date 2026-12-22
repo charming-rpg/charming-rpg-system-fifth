@@ -1,0 +1,988 @@
+# Pure calculations, shared by everything
+
+# Advantage keeps the higher of two d20s, disadvantage the lower; any of
+# each cancel out, and several count as one
+function "d20" {
+  param "flags" {}
+
+  value = param.flags.advantage > 0 && param.flags.disadvantage == 0 ? "2d20kh1" : (
+    param.flags.disadvantage > 0 && param.flags.advantage == 0 ? "2d20kl1" : "1d20")
+}
+
+# Whether advantage counted in the end
+function "had_advantage" {
+  param "flags" {}
+
+  value = param.flags.advantage > 0 && param.flags.disadvantage == 0
+}
+
+# Whether disadvantage counted in the end
+function "had_disadvantage" {
+  param "flags" {}
+
+  value = param.flags.disadvantage > 0 && param.flags.advantage == 0
+}
+
+# The group a spell is listed in as a step offers spells of several levels:
+# "Cantrips", "1st level", "2nd level" and so on, as the slots name them
+function "spell_group" {
+  param "level" {
+    type = number
+  }
+
+  value = param.level == 0 ? "Cantrips" : "${join([for r in table.spell_slots : r.NAME if r.LEVEL == param.level], "")} level"
+}
+
+# An ability's modifier, by its short name, e.g. "DEX". `switch` works out
+# only the case it takes, so Explain says a Stealth bonus read Dexterity
+# alone; nothing for any other name, which shows a misspelling as an error
+# (see SCENARIO_DESIGN.md). `bg_bonus` and `score_of` likewise
+function "mod_of" {
+  param "who" {}
+  param "ability" {
+    type = string
+  }
+
+  value = switch(param.ability, {
+      STR = param.who.STR_MOD
+      DEX = param.who.DEX_MOD
+      CON = param.who.CON_MOD
+      INT = param.who.INT_MOD
+      WIS = param.who.WIS_MOD
+      CHA = param.who.CHA_MOD
+    }, null)
+}
+
+# Which ability each skill uses (see skills.csv)
+function "skill_ability" {
+  param "skill" {
+    type = string
+  }
+
+  value = [for r in table.skills : r.ABILITY if r.SKILL == param.skill][0]
+}
+
+function "skill_bonus" {
+  param "who" {}
+  param "skill" {
+    type = string
+  }
+
+  value = skill_bonus_with(param.who, param.skill, skill_ability(param.skill), false)
+}
+
+# A skill's bonus when the check uses `ability`, which the GM may choose
+# other than the skill's own (SRD 5.2.1, Ability Checks: Strength
+# (Intimidation)), and when `trained` the character is proficient by a tool
+# which the check uses besides, so counts as proficient: the Proficiency
+# Bonus is added once, as the SRD says it is
+function "skill_bonus_with" {
+  param "who" {}
+  param "skill" {
+    type = string
+  }
+  param "ability" {
+    type = string
+  }
+  param "trained" {
+    type    = bool
+    default = false
+  }
+
+  # Primal Knowledge: Strength for five skills while raging, if better
+  value = ((has_status(param.who, status.raging) && has_feature(param.who, definition.primal_knowledge)
+      && contains(["Acrobatics", "Intimidation", "Perception", "Stealth", "Survival"], param.skill)
+      ? max(param.who.STR_MOD, mod_of(param.who, param.ability)) : mod_of(param.who, param.ability))
+    + (proficient(param.who, param.skill) || param.trained ? param.who.PROF : 0)
+    + (expert(param.who, param.skill) ? param.who.PROF : 0)
+    + (contains(["Arcana", "Religion"], param.skill) && has_feature(param.who, definition.thaumaturge) ? max(1, param.who.WIS_MOD) : 0)
+    + (contains(["Arcana", "Nature"], param.skill) && has_feature(param.who, definition.magician) ? max(1, param.who.WIS_MOD) : 0)
+    + (!proficient(param.who, param.skill) && !param.trained && has_feature(param.who, definition.jack_of_all_trades) ? floor(param.who.PROF / 2) : 0))
+}
+
+# Expertise in a skill: by the character's own list, or chosen when made
+function "expert" {
+  param "who" {}
+  param "skill" {
+    type = string
+  }
+
+  value = contains(param.who.EXPERTISE, param.skill) || any(param.who.expert, each.SKILL == param.skill)
+}
+
+# Proficient in a skill: by the character's own list, background, or skills
+# chosen when made
+function "proficient" {
+  param "who" {}
+  param "skill" {
+    type = string
+  }
+
+  value = (contains(param.who.SKILLS, param.skill)
+    || contains(param.who.background.SKILLS, param.skill)
+    || any(param.who.trained, each.SKILL == param.skill))
+}
+
+# Proficient in a save: by the character's own list, or its class
+function "save_proficient" {
+  param "who" {}
+  param "ability" {
+    type = string
+  }
+
+  value = (contains(param.who.SAVES, param.ability) || contains(class_of(param.who).SAVES, param.ability)
+    || has_feature(param.who, definition.disciplined_survivor)
+    || (contains(["WIS", "CHA"], param.ability) && has_feature(param.who, definition.slippery_mind)))
+}
+
+# A save by its ability's name, read from its derived value, so a status's
+# bonus to one counts where saves are rolled
+function "save_bonus" {
+  param "who" {}
+  param "ability" {
+    type = string
+  }
+
+  value = switch(param.ability, {
+      STR = param.who.STR_SAVE
+      DEX = param.who.DEX_SAVE
+      CON = param.who.CON_SAVE
+      INT = param.who.INT_SAVE
+      WIS = param.who.WIS_SAVE
+      CHA = param.who.CHA_SAVE
+    }, null)
+}
+
+# Finesse uses the better of Strength and Dexterity, ranged Dexterity
+function "weapon_mod" {
+  param "who" {}
+  param "weapon" {
+    type = weapon
+  }
+
+  value = (param.weapon.FINESSE ? max(param.who.STR_MOD, param.who.DEX_MOD) : (
+    param.weapon.RANGED ? param.who.DEX_MOD : param.who.STR_MOD))
+}
+
+# What a weapon's damage adds: its ability modifier, or for an off-hand
+# attack, the modifier only if it is negative
+function "damage_mod" {
+  param "who" {}
+  param "weapon" {
+    type = weapon
+  }
+  param "add_mod" {
+    type = bool
+  }
+
+  value = (ability_damage(param.who, param.weapon, param.add_mod)
+    + (has_status(param.who, status.raging) && strength_attack(param.who, param.weapon) ? rage_damage(param.who) : 0))
+}
+
+# The ability of a creature made from a definition, e.g. its Sneak Attack,
+# or null: the source a part of damage names (see A roll's parts in docs/dsl/rolls.md)
+function "own_ability" {
+  param "who" {}
+  param "definition" {}
+
+  value = first(filter(abilities(param.who), each.definition == param.definition))
+}
+
+# Who did what an event or a roll came from: its act's actor, or null where
+# no act was behind it, or the GM's command (see Origins in docs/dsl/rules.md)
+function "actor_of" {
+  param "origin" {}
+
+  value = param.origin == null ? null : param.origin.actor
+}
+
+# The instance of a status on a creature from a source, or null
+function "status_from" {
+  param "who" {}
+  param "status" {}
+  param "source" {}
+
+  value = first(filter(statuses(param.who), each.status == param.status && each.source == param.source))
+}
+
+# A damage roll's dice, doubled on a critical hit
+function "crit_dice" {
+  param "roll" {}
+  param "count" {
+    type = number
+  }
+  param "sides" {
+    type = number
+  }
+
+  value = "${param.count * (contains(param.roll.tags, roll_tag.critical) ? 2 : 1)}d${param.sides}"
+}
+
+# What a weapon's damage adds for its ability: the modifier, or for an
+# off-hand attack, the modifier only if it is negative. Rage's damage is a
+# part of its own (see rage in barbarian.charmrpg)
+function "ability_damage" {
+  param "who" {}
+  param "weapon" {
+    type = weapon
+  }
+  param "add_mod" {
+    type = bool
+  }
+
+  value = param.add_mod ? weapon_mod(param.who, param.weapon) : min(0, weapon_mod(param.who, param.weapon))
+}
+
+# What kind of weapon it is, for proficiency: a longsword +1 is a longsword
+function "weapon_kind" {
+  param "weapon" {}
+
+  value = param.weapon.BASE != "" ? param.weapon.BASE : param.weapon.name
+}
+
+# Proficient with a weapon: by its category or kind, from its classes. A
+# monster's own weapons, and anything with no class, such as a monster,
+# are proficient with every weapon
+function "weapon_proficient" {
+  param "who" {}
+  param "weapon" {}
+
+  value = (class_of(param.who) == null || param.weapon.CATEGORY == "natural"
+    || any(param.who.classes, weapon_in(class_weapons(param.who, each), param.weapon))
+    || (param.weapon.CATEGORY == "martial" && martial_order(param.who)))
+}
+
+# Whether a list of weapon training covers a weapon: its category, its
+# kind by name, or a rogue's martial weapons which are finesse or light
+function "weapon_in" {
+  param "training" {}
+  param "weapon" {}
+
+  value = (contains(param.training, param.weapon.CATEGORY) || contains(param.training, weapon_kind(param.weapon))
+    || (contains(param.training, "martial finesse or light") && (param.weapon.FINESSE || param.weapon.LIGHT))
+    || (contains(param.training, "martial light") && param.weapon.CATEGORY == "martial" && param.weapon.LIGHT))
+}
+
+# What one of a character's classes trains it in: all of the class's own
+# if it is the class the character was made with, and what a class taken
+# later gives if not (SRD 5.2.1, Multiclassing)
+function "class_weapons" {
+  param "who" {}
+  param "class" {}
+
+  value = param.class == class_of(param.who) ? param.class.WEAPONS : param.class.MULTI_WEAPONS
+}
+
+function "class_armour" {
+  param "who" {}
+  param "class" {}
+
+  value = param.class == class_of(param.who) ? param.class.ARMOUR : param.class.MULTI_ARMOUR
+}
+
+function "class_shields" {
+  param "who" {}
+  param "class" {}
+
+  value = param.class == class_of(param.who) ? param.class.SHIELDS : param.class.MULTI_SHIELDS
+}
+
+# Whether a class is one a character takes after its first, and so gives
+# only some of its starting proficiencies (SRD 5.2.1, Multiclassing). A
+# character being made has no class level until it is finished, so the
+# class it has just chosen does not make the cards it chose from "later",
+# its own included. Compared by key: the class a draft holds is its own
+# copy
+function "taken_later" {
+  param "who" {}
+  param "class" {}
+
+  value = param.who != null && class_of(param.who) != null && class_of(param.who).KEY != param.class.KEY && class_level(param.who, class_of(param.who).KEY) > 0
+}
+
+# Trained with martial weapons by a Divine or Primal Order: a Protector or
+# a Warden
+function "martial_order" {
+  param "who" {}
+
+  value = has_feature(param.who, definition.protector) || has_feature(param.who, definition.warden)
+}
+
+# Trained in armour of a kind, "light", "medium" or "heavy", by any of its
+# classes, a Protector's heavy armour or a Warden's medium
+function "armour_trained" {
+  param "who" {}
+  param "kind" {
+    type = string
+  }
+
+  value = (any(param.who.classes, contains(class_armour(param.who, each), param.kind))
+    || (param.kind == "heavy" && has_feature(param.who, definition.protector))
+    || (param.kind == "medium" && has_feature(param.who, definition.warden)))
+}
+
+# Whether a character wears armour it is not trained in (SRD 5.2.1, Armor
+# Training: "If you wear Light, Medium, or Heavy armor and lack training with
+# it, you have Disadvantage on any D20 Test that involves Strength or
+# Dexterity, and you can't cast spells"), but for Elven Chain, which its
+# wearer is "considered trained with ... even if you lack training with
+# Medium or Heavy armor"
+function "armour_untrained" {
+  param "who" {}
+
+  value = (class_of(param.who) != null && param.who.armour != null
+    && !armour_trained(param.who, armour_kind(param.who.armour))
+    && !has_status(param.who, status.elven_chain))
+}
+
+function "shields_trained" {
+  param "who" {}
+
+  value = any(param.who.classes, class_shields(param.who, each))
+}
+
+# Armour and weapon training, as the sheet lists it
+function "training_of" {
+  param "who" {}
+
+  value = concat(
+    [for k in ["light", "medium", "heavy"] : "${k} armour" if armour_trained(param.who, k)],
+    shields_trained(param.who) ? ["shields"] : [],
+    [for w in ["simple", "martial"] : "${w} weapons" if any(param.who.classes, contains(class_weapons(param.who, each), w))
+      || (w == "martial" && martial_order(param.who))],
+    [for c in param.who.classes : "martial weapons which are finesse or light" if contains(class_weapons(param.who, c), "martial finesse or light")],
+    )
+}
+
+# A wizard with a longsword is not stopped, but adds no proficiency
+function "attack_bonus" {
+  param "who" {}
+  param "weapon" {
+    type = weapon
+  }
+
+  value = (weapon_mod(param.who, param.weapon) + (weapon_proficient(param.who, param.weapon) ? param.who.PROF : 0) + magic_bonus(param.weapon, param.who)
+    + (param.weapon.RANGED && has_feature(param.who, definition.archery_style) ? 2 : 0))
+}
+
+# Whether a cantrip is on a class's list
+function "on_list" {
+  param "cantrip" {}
+  param "class" {
+    type = string
+  }
+
+  value = param.cantrip.CLASS == param.class || contains(param.cantrip.ALSO, param.class)
+}
+
+# Whether a subclass a character has, or chooses in this level, gives a spell
+# always prepared by the time a class has reached `level`: a Life cleric's
+# domain spells from 3rd level, a Devotion paladin's oath spells, a Fiend
+# warlock's and a Draconic sorcerer's, by each subclass's table (SRD 5.2.1).
+# The spell is a definition, or an ability made from one
+function "subclass_grants" {
+  param "who" {}
+  param "spell" {}
+  param "class" {
+    type = string
+  }
+  param "level" {
+    type = number
+  }
+
+  value = (
+    (param.class == "cleric" && contains(param.who.SUBCLASS, "Life") && any([for r in table.life : contains(r.FEATURES, param.spell.definition) if r.LEVEL <= param.level]))
+    || (param.class == "paladin" && contains(param.who.SUBCLASS, "Devotion") && any([for r in table.devotion : contains(r.FEATURES, param.spell.definition) if r.LEVEL <= param.level]))
+    || (param.class == "warlock" && contains(param.who.SUBCLASS, "Fiend") && any([for r in table.fiend : contains(r.FEATURES, param.spell.definition) if r.LEVEL <= param.level]))
+    || (param.class == "sorcerer" && contains(param.who.SUBCLASS, "Draconic") && any([for r in table.draconic_sorcery : contains(r.FEATURES, param.spell.definition) if r.LEVEL <= param.level]))
+    || (param.class == "druid" && contains(param.who.SUBCLASS, "Land") && circle_has(param.who, param.spell.definition, param.level)))
+}
+
+# Whether the land a Circle of the Land druid has chosen gives a spell
+# always prepared by the time they have reached druid `level`: the spells of
+# its land's table and of every level below (SRD 5.2.1, Circle of the Land,
+# Circle Spells). None until a land is chosen
+function "circle_has" {
+  param "who" {}
+  param "spell" {}
+  param "level" {
+    type = number
+  }
+
+  value = land_of(param.who) != "" && any([for r in table.circle_spells : contains(r.SPELLS, param.spell) if r.LAND == land_of(param.who) && r.LEVEL <= param.level])
+}
+
+# A Circle of the Land druid's land now: the one chosen after a Long Rest
+# (`LAND`, see choose_land), or else the one chosen in the level which gave
+# the circle (the `land` slot), which a step after it in that level reads
+# too. "" if neither: a character made before the level asked, which
+# chooses its first by Choose a land
+function "land_of" {
+  param "who" {}
+
+  value = param.who.LAND != "" ? param.who.LAND : (param.who.land != null ? param.who.land.KEY : "")
+}
+
+# A class's own copy of a spell which a subclass or an origin feat gives too, always
+# prepared: the class's copy is wasted, taking one of the spells it prepares for
+# a spell the character has already, so it is left out of what is prepared
+# or learnt (SRD 5.2.1: "those spells don't count against the number of
+# spells you can prepare")
+function "covered_spell" {
+  param "who" {}
+  param "spell" {}
+
+  value = (ability_source(param.spell) == null || is_a(ability_source(param.spell), entity_type.class)) && contains([for a in ready_abilities(param.who, entity_type.spell) : a.definition if always_prepared(param.who, a)], param.spell.definition)
+}
+
+# Spells prepared by choice, which count against what each class's table
+# allows: not those always prepared
+function "prepared_count" {
+  param "who" {}
+
+  value = count(ready_abilities(param.who, entity_type.spell), !always_prepared(param.who, each))
+}
+
+# How many spells a character chooses to prepare: each class's number at
+# its level, by its table (see wizard.csv and cleric.csv)
+function "prepared_by_table" {
+  param "who" {}
+
+  value = sum([for k in ["wizard", "cleric", "bard", "druid", "sorcerer", "paladin", "ranger", "warlock"] : default(caster_row(k, class_level(param.who, k)).PREPARED, 0)])
+}
+
+# How many prepared spells a Long Rest lets a character change (SRD 5.2.1,
+# Preparing Spells, Spell Preparation by Class): any of them for a wizard, a
+# cleric or a druid, and one for a paladin or a ranger, each. A bard, a
+# sorcerer and a warlock change one on gaining a level instead (see
+# level_changes), so a Long Rest gives them none
+function "rest_changes" {
+  param "who" {}
+
+  value = (sum([for k in ["wizard", "cleric", "druid"] : default(caster_row(k, class_level(param.who, k)).PREPARED, 0)]) > 0 ? 100
+    : count(["paladin", "ranger"], default(caster_row(each, class_level(param.who, each)).PREPARED, 0) > 0))
+}
+
+# Whether a character's prepared spells change only after a Long Rest
+function "prepares_by_rest" {
+  param "who" {}
+
+  value = rest_changes(param.who) > 0
+}
+
+# How many spells and cantrips a level gained in a class lets it replace: "Whenever you
+# gain a Bard level, you can replace one spell on your list with another Bard
+# spell for which you have spell slots", and as much of a Sorcerer's and a
+# Warlock's (SRD 5.2.1, Changing Your Prepared Spells), and of their
+# cantrips. A class's first level has none to replace
+function "level_changes" {
+  param "who" {}
+  param "class" {}
+
+  value = contains(["bard", "sorcerer", "warlock"], param.class.KEY) && class_level(param.who, param.class.KEY) > 0 ? 1 : 0
+}
+
+# How many cantrips a level gained in a class lets it replace: a bard's,
+# a sorcerer's and a warlock's, as level_changes says, and "Whenever you gain
+# a Cleric level, you can replace one of your cantrips with another cantrip
+# of your choice from the Cleric spell list", and as much of a Druid's (SRD
+# 5.2.1). A cleric and a druid prepare spells after a Long Rest, so only
+# their cantrips change on a level. A paladin with Blessed Warrior and a ranger
+# with Druidic Warrior replace one at each level after the 2nd, which gave them.
+# A class's first level has none to replace
+function "cantrip_changes" {
+  param "who" {}
+  param "class" {}
+
+  value = ((contains(["bard", "sorcerer", "warlock", "cleric", "druid"], param.class.KEY) && class_level(param.who, param.class.KEY) > 0)
+    || (style_cantrips(param.who, param.class) && class_level(param.who, param.class.KEY) > 1) ? 1 : 0)
+}
+
+# Whether a creature's fighting style gives it cantrips as spells of this
+# class: a paladin's Blessed Warrior, and a ranger's Druidic Warrior
+function "style_cantrips" {
+  param "who" {}
+  param "class" {}
+
+  value = param.who.style != null && param.who.style.CANTRIPS_OF != "" && param.who.style.CLASS == param.class.KEY
+}
+
+# The class whose list a class's cantrips are chosen from: its own, but for
+# the cantrips a fighting style gives
+function "cantrip_list" {
+  param "who" {}
+  param "class" {}
+
+  value = style_cantrips(param.who, param.class) ? param.who.style.CANTRIPS_OF : param.class.KEY
+}
+
+# Whether prepared spells change only by a count the rules give: after a Long
+# Rest, for a wizard, a cleric, a druid, a paladin or a ranger, and on gaining
+# a level for a bard, a sorcerer or a warlock, in the level review (see
+# level_changes)
+function "prepared_held" {
+  param "who" {}
+
+  value = prepares_by_rest(param.who) || param.who.BARD_LEVEL > 0 || param.who.SORCERER_LEVEL > 0 || param.who.WARLOCK_LEVEL > 0
+}
+
+# A spell always prepared, which takes none of the prepared spells a class
+# allows: one a subclass grants, such as a Life cleric's domain spells, and
+# one an origin feat gives
+function "always_prepared" {
+  param "who" {}
+  param "spell" {}
+
+  value = is_a(ability_source(param.spell), entity_type.subclass) || from_feat(param.spell) || from_lineage(param.spell)
+}
+
+# Whether an ability came from an origin feat, such as Magic Initiate
+function "from_feat" {
+  param "ability" {}
+
+  value = ability_source(param.ability) != null && is_a(ability_source(param.ability), entity_type.origin_feat)
+}
+
+# Whether an ability came from a lineage, such as a high elf's Detect Magic
+function "from_lineage" {
+  param "ability" {}
+
+  value = ability_source(param.ability) != null && is_a(ability_source(param.ability), entity_type.lineage)
+}
+
+function "has_feature" {
+  param "who" {}
+  param "feature" {}
+
+  value = has_ability(param.who, param.feature)
+}
+
+# Spellcasting, with an ability: "INT", "WIS" or "CHA"
+function "spell_mod" {
+  param "who" {}
+  param "ability" {
+    type = string
+  }
+
+  value = mod_of(param.who, param.ability)
+}
+
+function "spell_dc" {
+  param "who" {}
+  param "ability" {
+    type = string
+  }
+
+  value = 8 + param.who.PROF + spell_mod(param.who, param.ability) + (has_status(param.who, status.innate_sorcery) ? 1 : 0)
+}
+
+function "spell_attack" {
+  param "who" {}
+  param "ability" {
+    type = string
+  }
+
+  value = param.who.PROF + spell_mod(param.who, param.ability)
+}
+
+# The ability a spell is cast with, by where it came from: a class casts
+# with its own, an origin feat such as Magic Initiate with the one chosen
+# with it, and a species or lineage with the one chosen for the origin's
+# spells. One with no source, given by the GM, by its list
+function "casting" {
+  param "who" {}
+  param "spell" {}
+
+  value = (ability_source(param.spell) == null ? class_casting(param.spell.CLASS) : (
+    is_a(ability_source(param.spell), entity_type.class) ? ability_source(param.spell).CASTING : (
+    is_a(ability_source(param.spell), entity_type.origin_feat) ? ability_source(param.spell).CASTING
+    : (is_a(ability_source(param.spell), entity_type.subclass) ? class_casting(ability_source(param.spell).CLASS)
+      : default(param.who.origin_casting.KEY, "INT")))))
+}
+
+# A class's spellcasting ability, by its key
+function "class_casting" {
+  param "class" {
+    type = string
+  }
+
+  value = switch(param.class, { cleric = "WIS", druid = "WIS", ranger = "WIS", bard = "CHA", paladin = "CHA", sorcerer = "CHA", warlock = "CHA" }, "INT")
+}
+
+# Casters' levels add up, for multiclassing (SRD 5.2.1): all of a full
+# caster's, and half of a paladin's or ranger's, rounded up. A warlock's
+# Pact Magic is apart (see pact_slots)
+function "caster_level" {
+  param "who" {}
+
+  value = (param.who.WIZARD_LEVEL + param.who.CLERIC_LEVEL + param.who.BARD_LEVEL + param.who.DRUID_LEVEL
+    + param.who.SORCERER_LEVEL + floor((param.who.PALADIN_LEVEL + 1) / 2) + floor((param.who.RANGER_LEVEL + 1) / 2))
+}
+
+# The caster level once a class gains a level
+function "caster_level_after" {
+  param "who" {}
+  param "class" {
+    type = string
+  }
+
+  value = (caster_level(param.who) + (contains(["wizard", "cleric", "bard", "druid", "sorcerer"], param.class) ? 1 : (
+      param.class == "paladin" || param.class == "ranger"
+      ? floor((class_level(param.who, param.class) + 2) / 2) - floor((class_level(param.who, param.class) + 1) / 2)
+      : 0)))
+}
+
+# A warlock's Pact Magic slots of a spell level, at a warlock level: all
+# its slots are of one level, which rises (see warlock.csv). They are kept
+# in SLOTS with the others, and a short rest gives them back
+function "pact_slots" {
+  param "level" {
+    type = number
+  }
+  param "slot" {
+    type = number
+  }
+
+  value = param.level < 1 ? 0 : (table.warlock[param.level].PACT_LEVEL == param.slot ? table.warlock[param.level].PACT_SLOTS : 0)
+}
+
+# Every spell slot of a level a character has when rested
+function "slots_full" {
+  param "who" {}
+  param "slot" {
+    type = number
+  }
+
+  value = slots_max(caster_level(param.who), param.slot) + pact_slots(param.who.WARLOCK_LEVEL, param.slot)
+}
+
+# A full caster's spell slots of a level, at a caster level (see levels.csv)
+function "slots_max" {
+  param "level" {
+    type = number
+  }
+  param "slot" {
+    type = number
+  }
+
+  value = try(lookup(table.levels, param.level).SLOTS[param.slot - 1], 0)
+}
+
+# A character's spell slots of a level left
+function "slots_left" {
+  param "who" {}
+  param "slot" {
+    type = number
+  }
+
+  value = param.who.SLOTS[param.slot - 1]
+}
+
+# A spellcasting class's row of its table at one of its levels: the
+# cantrips it knows and the spells it prepares (see wizard.csv and
+# cleric.csv). Nothing below 1st level, or for a class which casts none
+function "caster_row" {
+  param "class" {
+    type = string
+  }
+  param "level" {
+    type = number
+  }
+
+  value = (param.level < 1 ? null : switch(param.class, {
+        wizard   = table.wizard[param.level]
+        cleric   = table.cleric[param.level]
+        bard     = table.bard[param.level]
+        druid    = table.druid[param.level]
+        sorcerer = table.sorcerer[param.level]
+        paladin  = table.paladin[param.level]
+        ranger   = table.ranger[param.level]
+        warlock  = table.warlock[param.level]
+      }, null))
+}
+
+# Cantrips grow at 5th, 11th and 17th level
+function "cantrip_dice" {
+  param "level" {
+    type = number
+  }
+
+  value = lookup(table.cantrip_dice, param.level).DICE
+}
+
+# Divine Spark dice: 1d8, and one more at Cleric levels 7, 13 and 18
+function "divine_spark_dice" {
+  param "level" {
+    type = number
+  }
+
+  value = 1 + (param.level >= 7 ? 1 : 0) + (param.level >= 13 ? 1 : 0) + (param.level >= 18 ? 1 : 0)
+}
+
+# Sneak Attack dice: 1d6 at 1st level, one more every two levels
+function "sneak_dice" {
+  param "level" {
+    type = number
+  }
+
+  value = ceil(param.level / 2)
+}
+
+# What stops a creature acting at all. Paralyzed, stunned, unconscious and
+# petrified count as incapacitated (see `counts_as` in conditions.charmrpg)
+function "incapacitated" {
+  param "who" {}
+
+  value = param.who.HP <= 0 || has_any_status(param.who, [status.incapacitated, status.dead, status.asleep, status.drowsy])
+}
+
+# Who `who` can take as a foe: every living creature of another side, those
+# of the side it fights first before the rest
+function "foes_of" {
+  param "who" {}
+
+  value = concat(
+    filter(others_of(param.who), each.SIDE == opposed_side(param.who)),
+    filter(others_of(param.who), each.SIDE != opposed_side(param.who)))
+}
+
+# The living creatures of another side than `who`'s, beside it
+function "others_of" {
+  param "who" {}
+
+  value = filter(contents(param.who.location), is_a(each, entity_type.creature) && each.SIDE != param.who.SIDE && each.HP > 0)
+}
+
+# The side `who` fights first: the party the monsters, and every other
+# side the party. A neutral side, as a village standing by, is
+# no one's first foe, so it comes after them in a list of targets
+function "opposed_side" {
+  param "who" {}
+
+  value = param.who.SIDE == "party" ? "monsters" : "party"
+}
+
+# What a list of targets says beside a creature which is not of the side
+# `who` fights first: a neutral, as a village standing by, or one of
+# another side. Nothing beside a foe
+function "side_note" {
+  param "who" {}
+  param "e" {}
+
+  value = param.e.SIDE == opposed_side(param.who) ? "" : (param.e.SIDE == "neutral" ? "Neutral" : "Not a foe")
+}
+
+# How hurt `e` is, beside its name where a player chooses whom to heal: a
+# character's hit points, which the party sees on its sheet's card, "19 of
+# 31 hit points", and a monster's, which are the GM's, only Bloodied
+# (SRD 5.2.1, Bloodied: at half its Hit Points or fewer), else nothing
+function "hurt_note" {
+  param "e" {}
+
+  value = is_a(param.e, entity_type.character) ? "${param.e.HP} of ${param.e.HP_MAX} hit points" : (bloodied(param.e) ? "Bloodied" : "")
+}
+
+# What a player is asked before a hostile act on a creature which is not a
+# foe of `who`, as a neutral village standing by or one of `who`'s own side:
+# nothing for a foe (see side_note)
+function "side_ask" {
+  param "who" {}
+  param "e" {}
+
+  value = param.e.SIDE == opposed_side(param.who) ? "" : "${param.e.name} is not your enemy. Attack anyway?"
+}
+
+# What a player is asked before an area is taken which catches creatures who
+# are no foe of `who`, as a neutral village standing by or `who`'s own party:
+# SRD 5.2.1's areas catch "each creature" in them, whoever they are. `caught`
+# is what the area covers, as its player knows of it, and `verb` finishes the
+# question, "Cast", "Breathe" or "Use it". Nothing where it catches no one but
+# foes (see `ask` of an area, and side_ask)
+function "area_ask" {
+  param "who" {}
+  param "caught" {}
+  param "verb" {}
+
+  value = (length(area_friends(param.who, param.caught)) == 0 ? ""
+    : "${list_names(area_friends(param.who, param.caught))} ${length(area_friends(param.who, param.caught)) == 1 ? "is" : "are"} in the blast. ${param.verb} anyway?")
+}
+
+# The living creatures in `caught` who are no foe of `who`, and not `who`
+function "area_friends" {
+  param "who" {}
+  param "caught" {}
+
+  value = filter(param.caught, is_a(each, entity_type.creature) && each != param.who && !has_status(each, status.dead) && each.SIDE != opposed_side(param.who))
+}
+
+# Names written as a list, "Mira, Brannoc and Tamsin"
+function "list_names" {
+  param "list" {}
+
+  value = length(param.list) < 2 ? join([for e in param.list : e.name], "") : "${join([for e in slice(param.list, 0, length(param.list) - 1) : e.name], ", ")} and ${param.list[length(param.list) - 1].name}"
+}
+
+# Bloodied, as SRD 5.2.1 has it: at half its Hit Points or fewer, and not
+# at 0
+function "bloodied" {
+  param "who" {}
+
+  value = param.who.HP > 0 && param.who.HP * 2 <= param.who.HP_MAX
+}
+
+# Whether a monster attack's other damage or rider counts (see EXTRA_WHEN,
+# OR_WHEN and RIDER_WHEN in monster_powers.charmrpg): "" always; "advantage"
+# when its attack roll had Advantage; "bloodied" when `who`, attacking, is
+# Bloodied; "target_bloodied" when its target is; "grappling" when its
+# target is Grappled by `who`; "fits" when its target is no bigger than
+# the attack's RIDER_MAX_SIZE; and "charge" when `who` charged it, as the
+# attack's CHARGE_FEET says
+function "hit_when" {
+  param "when" {
+    type = string
+  }
+  param "attack" {}
+  param "who" {}
+  param "target" {}
+  param "advantage" {
+    type = bool
+  }
+
+  value = (param.when == ""
+    || (param.when == "advantage" && param.advantage)
+    || (param.when == "bloodied" && bloodied(param.who))
+    || (param.when == "target_bloodied" && bloodied(param.target))
+    || (param.when == "grappling" && has_status(param.target, status.grappled, param.who))
+    || (param.when == "fits" && fits_size(param.target, param.attack.RIDER_MAX_SIZE))
+    || (param.when == "charge" && charged(param.who, param.target, param.attack.CHARGE_FEET)))
+}
+
+# Whether `who` has just run at least `feet` straight towards `target`, as a
+# charge needs: this turn's walk went no way but on (it is as far from where
+# it began as it has walked), and brought `who` that much nearer
+function "charged" {
+  param "who" {}
+  param "target" {}
+  param "feet" {
+    type = number
+  }
+
+  value = (param.feet > 0 && param.who.RUN_FEET >= param.feet && param.who.RUN_FROM != null
+    && distance(param.who.RUN_FROM, param.who) != null && distance(param.who.RUN_FROM, param.target) != null
+    && distance(param.who, param.target) != null
+    && distance(param.who.RUN_FROM, param.who) == param.who.RUN_FEET
+    && distance(param.who.RUN_FROM, param.target) - distance(param.who, param.target) >= param.feet)
+}
+
+# The creatures on its side, the living: a dead creature is no ally to help,
+# bless or heal (SRD 5.2.1, Dead, "has no Hit Points and can’t regain them")
+function "allies_of" {
+  param "who" {}
+
+  value = filter(contents(param.who.location), is_a(each, entity_type.creature) && each.SIDE == param.who.SIDE && !has_status(each, status.dead))
+}
+
+# Who a weapon can reach now: in reach, or in long range for a ranged or
+# thrown weapon
+function "in_reach" {
+  param "who" {}
+  param "weapon" {
+    type = weapon
+  }
+
+  value = filter(foes_of(param.who), (param.weapon.RANGED || param.weapon.THROWN
+      ? in_range(param.who, each, param.weapon.LONG_RANGE) : in_range(param.who, each, param.weapon.REACH)))
+}
+
+# The foes a monster's own attack reaches: its reach for a melee attack, its
+# long range for a ranged one (as the action `monster_attack` offers them)
+function "attack_reach" {
+  param "who" {}
+  param "attack" {}
+
+  value = filter(foes_of(param.who), (param.attack.MELEE && in_range(param.who, each, param.attack.REACH)) || (param.attack.RANGED && in_range(param.who, each, param.attack.LONG_RANGE)))
+}
+
+# How far a creature's melee attack reaches (SRD 5.2.1, Confusion: "a random
+# creature within reach"): a character's melee weapon in hand, or 5 feet for
+# an Unarmed Strike or a weapon which is not a melee one; a monster's longest
+# melee attack, or 5 feet if it has none
+function "melee_reach" {
+  param "who" {}
+
+  value = (is_a(param.who, entity_type.monster)
+    ? max(5, [for a in abilities(param.who, entity_type.monster_attack) : a.REACH if a.MELEE])
+    : param.who.main_hand != null && !param.who.main_hand.RANGED && !param.who.main_hand.THROWN ? max(5, param.who.main_hand.REACH) : 5)
+}
+
+# Whether an ally of the attacker, other than the attacker, is next to the
+# target and not Incapacitated: for Sneak Attack and Pack Tactics
+function "ally_beside" {
+  param "attacker" {}
+  param "target" {}
+
+  value = any(allies_of(param.attacker), each != param.attacker && !incapacitated(each) && in_range(each, param.target, 5))
+}
+
+# How hard a fight is (SRD 5.2.1, Combat Encounters): the monsters' XP
+# against the party's budget, the sum of each character's for its level
+# (see levels.csv). `tier` is 1 for low, 2 for moderate and 3 for high. A
+# fight costing more than the high budget is beyond it
+function "budget" {
+  param "with" {}
+  param "tier" {
+    type = number
+  }
+
+  value = sum([for e in param.with : lookup(table.levels, e.LEVEL).BUDGET[param.tier - 1] if is_a(e, entity_type.character)])
+}
+
+function "monster_xp" {
+  param "with" {}
+
+  value = sum([for e in param.with : e.XP_VALUE if is_a(e, entity_type.monster)])
+}
+
+# The party's XP budget for a fight of low, moderate and high difficulty
+function "xp_budget" {
+  param "with" {}
+
+  value = [budget(param.with, 1), budget(param.with, 2), budget(param.with, 3)]
+}
+
+function "encounter_difficulty" {
+  param "with" {}
+
+  value = (monster_xp(param.with) > budget(param.with, 3) ? "Beyond high" : (
+    monster_xp(param.with) > budget(param.with, 2) ? "High" : (
+    monster_xp(param.with) > budget(param.with, 1) ? "Moderate" : "Low")))
+}
+
+# The class a character was made with: the first it holds, or none
+function "class_of" {
+  param "who" {}
+
+  value = length(param.who.classes) > 0 ? param.who.classes[0] : null
+}
+
+# The class of a character with this key, or none
+function "class_named" {
+  param "who" {}
+  param "key" {
+    type = string
+  }
+
+  value = first(filter(param.who.classes, each.KEY == param.key))
+}
+
+# The cantrips of a class's list which a character can learn from a source:
+# those it does not know from that source already, by definition
+function "cantrips_to_learn" {
+  param "who" {}
+  param "class" {
+    type = string
+  }
+  param "source" {}
+
+  value = [for d in definitions(entity_type.cantrip) : d if on_list(d, param.class) && !any(abilities(param.who, entity_type.cantrip), each.definition == d && ability_source(each) == param.source)]
+}

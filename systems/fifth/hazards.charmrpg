@@ -1,0 +1,261 @@
+# Dangers of the world (SRD 5.2.1, Gameplay Toolbox): poisons and traps, a
+# GM command for each row of poisons.csv and traps.csv, for the creatures
+# selected. Each is a save; a failure deals the damage and gives the
+# conditions, and a success halves the damage where it says. What happens
+# after, such as saves made again on later turns, the description says and
+# the GM applies. Traps on a map spring through `trap_sprung` (see
+# toolbox.charmrpg), and a pit is a fall (see environment.charmrpg)
+
+# A save against a danger, and what failing it does
+procedure "hazard" {
+  param "ability" {
+    type = string
+  }
+  param "dc" {
+    type = number
+  }
+  # Dice of damage, or "" for none
+  param "dice" {
+    type = string
+  }
+  param "kind" {
+    type = string
+  }
+  param "half" {
+    type = bool
+  }
+  # Conditions on a failure, by name, or ""
+  param "condition" {
+    type = string
+  }
+  param "also" {
+    type    = string
+    default = ""
+  }
+  param "lasts" {}
+  # "poisoned" for a poison, so what saves with advantage against it does
+  param "against" {
+    type    = string
+    default = ""
+  }
+
+  effect "save" "resist" {
+    ability = param.ability
+    dc      = param.dc
+    against = param.against
+  }
+
+  result {
+    held  = call.resist.held
+    total = call.resist.total
+    said  = call.resist.said
+  }
+
+  # Evasion: none on a success, half on a failure
+  effect "deal" {
+    when   = param.dice != "" && (!call.resist.held || param.half) && !(evading(self, param.ability, param.half) && call.resist.held)
+    target = self
+    dice   = param.dice
+    kind   = param.kind
+    half   = call.resist.held || evading(self, param.ability, param.half)
+  }
+  # One immune to it is not given it, as an undead creature is not
+  # poisoned (see Immunity in docs/dsl/statuses.md)
+  effect "status" {
+    when   = !call.resist.held && param.condition != ""
+    status = condition_named(param.condition)
+    target = self
+    lasts  = param.lasts
+  }
+  effect "status" {
+    when   = !call.resist.held && param.also != ""
+    status = condition_named(param.also)
+    target = self
+    lasts  = param.lasts
+  }
+}
+
+table "poisons" {
+  source = "hazards/poisons.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "name" {
+    type = string
+  }
+  # "contact", "ingested", "inhaled" or "injury"
+  column "KIND" {
+    type = string
+  }
+  column "COST" {
+    type = number
+  }
+  column "DC" {
+    type = number
+  }
+  column "DICE" {
+    type    = string
+    default = ""
+  }
+  column "HALF" {
+    type    = bool
+    default = false
+  }
+  column "CONDITION" {
+    type    = string
+    default = ""
+  }
+  column "ALSO" {
+    type    = string
+    default = ""
+  }
+  # Rounds; 0 for until the GM ends it
+  column "LASTS" {
+    type    = number
+    default = 0
+  }
+  column "description" {
+    type = string
+  }
+}
+
+command "poison" {
+  for_each = table.poisons
+  label    = "${row.name} (${row.KIND}, DC ${row.DC})"
+  for      = creature
+  message  = "${self.name} is subjected to ${row.name}: ${call.dose.said} against ${row.DC}, ${call.dose.held ? "resisted" : "a failure"}. ${row.description}"
+
+  effect "hazard" "dose" {
+    ability   = "CON"
+    dc        = row.DC
+    dice      = row.DICE
+    kind      = "poison"
+    half      = row.HALF
+    condition = row.CONDITION
+    also      = row.ALSO
+    lasts     = row.LASTS > 0 ? row.LASTS : null
+    against   = "poisoned"
+  }
+}
+
+table "traps" {
+  source = "hazards/traps.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "name" {
+    type = string
+  }
+  column "SAVE" {
+    type = string
+  }
+  column "DC" {
+    type = number
+  }
+  column "DICE" {
+    type    = string
+    default = ""
+  }
+  column "KIND" {
+    type    = string
+    default = ""
+  }
+  column "HALF" {
+    type    = bool
+    default = false
+  }
+  column "CONDITION" {
+    type    = string
+    default = ""
+  }
+  # The SRD's lines under a trap's name, as values, in its words: "Deadly
+  # Trap" or "Nuisance Trap", the levels it is for, what triggers it and how
+  # long it lasts. They are not in its text
+  column "SEVERITY" {
+    type    = string
+    default = ""
+    label   = "Severity"
+  }
+  column "LEVELS" {
+    type    = string
+    default = ""
+    label   = "Levels"
+  }
+  column "TRIGGER" {
+    type    = string
+    default = ""
+    label   = "Trigger"
+  }
+  column "DURATION" {
+    type    = string
+    default = ""
+    label   = "Duration"
+  }
+  column "description" {
+    type = string
+  }
+}
+
+command "trap" {
+  for_each = table.traps
+  label    = "${row.name} (DC ${row.DC} ${row.SAVE})"
+  for      = creature
+  message  = "${row.name}! ${self.name} ${call.sprung.held ? "avoids the worst" : "is caught"}: ${call.sprung.said} against ${row.DC}."
+
+  effect "hazard" "sprung" {
+    ability   = row.SAVE
+    dc        = row.DC
+    dice      = row.DICE
+    kind      = row.KIND
+    half      = row.HALF
+    condition = row.CONDITION
+    lasts     = row.CONDITION == "poisoned" ? 600 : null
+  }
+}
+
+# Burning (SRD 5.2.1, Rules Glossary): 1d4 Fire at the start of each of its
+# turns, until it puts the fire out, as a fire elemental's Burn sets it
+status "burning" {
+  applies_to  = creature
+  label       = "Burning"
+  description = "A burning creature or object takes 1d4 Fire damage at the start of each of its turns. As an action, you can extinguish fire on yourself by giving yourself the Prone condition and rolling on the ground. The fire also goes out if it is doused, submerged, or suffocated."
+  repeat      = "keep"
+
+  rule "burns" {
+    on = engine.turn_started
+
+    effect "deal" "burn" {
+      target = self
+      dice   = "1d4"
+      kind   = "fire"
+    }
+
+    message = "${self.name} burns: ${call.burn.total} fire."
+  }
+}
+
+# Putting the fire out: Prone, rolling on the ground, as an action
+action "put_out_fire" {
+  label = "Roll on the ground to put out the fire"
+  actor = creature
+  when  = has_status(self, status.burning)
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} rolls on the ground and puts the fire out."
+
+  effect "status" {
+    status = prone
+    target = self
+  }
+  effect "end_status" {
+    status = burning
+    target = self
+  }
+}

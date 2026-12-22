@@ -1,0 +1,238 @@
+# The fen above ground: the marsh-kin village of five huts, the lizard pen,
+# and the temple precinct with its graveyard. 220 by 180 feet, by day
+
+map "fen" {
+  type        = place
+  name        = "Sesk's Hollow"
+  description = "A village of reed huts on a hummock in the fen, below a squat stone temple older than any of them."
+  grid        = "square"
+  columns     = 44
+  rows        = 36
+  scale       = 5
+  # How it looks: the hummock's grass, reeds at the fen's edges and over the
+  # terrain called difficult, a pool of black water in the south-west, the
+  # graves dug earth, earth trodden round the fire, gravel on the causeway,
+  # mud in the lizard pen, the temple's roof slate and the huts' thatch.
+  # The precinct's wall is dry stone, the temple stone, the longhouse
+  # timber, the pen a fence of stakes, and the huts reed and wattle
+  tilesets = ["swamp", "plains", "buildings"]
+  base     = "grass"
+
+  ground "murky_water" {
+    cells = [rect(point(3, 31), point(8, 35))]
+  }
+  ground "earth" {
+    area = circle(point(22, 29), 20)
+  }
+  # The graves, the cells the terrain below makes difficult
+  ground "dug_earth" {
+    cells = [
+      point(12, 3), point(14, 3), point(16, 3), point(18, 3), point(20, 3), point(22, 3), point(24, 3), point(26, 3), point(28, 3), point(30, 3), point(32, 3),
+      point(12, 6), point(14, 6), point(16, 6), point(18, 6), point(20, 6), point(22, 6), point(24, 6), point(26, 6), point(28, 6), point(30, 6), point(32, 6),
+    ]
+  }
+  ground "mud" {
+    cells = [rect(point(36, 12), point(40, 17))]
+  }
+  ground "slate" {
+    cells = [rect(point(14, 9), point(29, 20))]
+  }
+  ground "thatch" {
+    cells = [
+      rect(point(12, 27), point(14, 29)), rect(point(29, 27), point(31, 29)),
+      rect(point(15, 31), point(17, 33)), rect(point(26, 31), point(28, 33)),
+      rect(point(3, 12), point(8, 16)),
+    ]
+  }
+
+  # Arriving up the causeway from the south
+  entry {
+    at = point(22, 34)
+  }
+  # Coming out of the temple's door
+  entry {
+    from = temple
+    at   = point(22, 23)
+  }
+  # Coming out of the culvert from the undercroft, in the reeds
+  entry {
+    from = undercroft
+    at   = point(3, 20)
+  }
+
+  ## The precinct: a low wall, to climb over or come in by the gate, which
+  ## stops no one seeing
+
+  wall {
+    points = [point(20, 25), point(10, 25), point(10, 1), point(34, 1), point(34, 25), point(24, 25)]
+    stops  = ["move"]
+    look   = "dry_stone"
+  }
+
+  # The temple, a closed block here: inside is its own map (see temple.charmrpg),
+  # through the door in its south wall
+  wall {
+    points = [point(14, 9), point(30, 9), point(30, 21), point(14, 21), point(14, 9)]
+    look   = "stone"
+  }
+
+  ## The huts, each with its door towards the fire
+
+  wall {
+    points = [point(15, 28), point(15, 27), point(12, 27), point(12, 30), point(15, 30), point(15, 29)]
+    look   = "reed"
+  }
+  wall {
+    points = [point(29, 28), point(29, 27), point(32, 27), point(32, 30), point(29, 30), point(29, 29)]
+    look   = "reed"
+  }
+  wall {
+    points = [point(16, 31), point(15, 31), point(15, 34), point(18, 34), point(18, 31), point(17, 31)]
+    look   = "reed"
+  }
+  wall {
+    points = [point(27, 31), point(26, 31), point(26, 34), point(29, 34), point(29, 31), point(28, 31)]
+    look   = "reed"
+  }
+
+  # The elder's longhouse, standing empty since the priest took her
+  wall {
+    points = [point(9, 14), point(9, 12), point(3, 12), point(3, 17), point(9, 17), point(9, 15)]
+    look   = "timber"
+  }
+
+  # The lizard pen: a fence of stakes, which hides nothing
+  wall {
+    points = [point(36, 14), point(36, 12), point(41, 12), point(41, 18), point(36, 18), point(36, 15)]
+    stops  = ["move"]
+    look   = "stakes"
+  }
+
+  # The fen's edges, the pool and the graves: Fifth doubles a step's cost on
+  # terrain called difficult
+  terrain "difficult" {
+    label  = "Mud, reeds and graves"
+    color  = "#4f5d3a"
+    ground = "reeds"
+    cells  = [
+      rect(point(0, 0), point(1, 35)),
+      rect(point(42, 0), point(43, 35)),
+      rect(point(3, 31), point(8, 35)),
+      # The graves, every other cell along two rows of the graveyard
+      point(12, 3), point(14, 3), point(16, 3), point(18, 3), point(20, 3), point(22, 3), point(24, 3), point(26, 3), point(28, 3), point(30, 3), point(32, 3),
+      point(12, 6), point(14, 6), point(16, 6), point(18, 6), point(20, 6), point(22, 6), point(24, 6), point(26, 6), point(28, 6), point(30, 6), point(32, 6),
+    ]
+  }
+
+  terrain "causeway" {
+    label  = "The causeway"
+    color  = "#8a7b5c"
+    ground = "gravel"
+    area   = line(point(22, 35), point(22, 22), 15)
+  }
+
+  # The open ground round the fire, which every hut looks onto
+  region "village" {
+    label = "Round the fire"
+    area  = circle(point(22, 29), 20)
+  }
+
+  region "graveyard" {
+    label = "The graveyard"
+    cells = [rect(point(11, 2), point(33, 7))]
+  }
+
+  # The culvert's mouth in the reeds, the undercroft's other way in, which
+  # only the village knows
+  region "culvert" {
+    label   = "The culvert"
+    cells   = [point(2, 21)]
+    visible = false
+  }
+
+  region "temple_door" {
+    label = "The temple door"
+    cells = [point(21, 21), point(22, 21)]
+  }
+
+  # What the party can see for themselves, and the way in, which is a
+  # region and not a door, so nothing else draws it (see The door cannot be
+  # seen in docs/REVIEW_TEMPLE.md)
+  layer "marks" {
+    mark {
+      at   = point(21, 21)
+      text = "The temple door, up the steps."
+      icon = "door"
+    }
+    mark {
+      at   = point(22, 29)
+      text = "The fire pit, and the totem of the Mother Croc."
+      icon = "note"
+    }
+    mark {
+      at   = point(38, 15)
+      text = "Two giant lizards, penned and hungry."
+      icon = "danger"
+    }
+  }
+
+  # The GM's notes, which the players do not see
+  layer "notes" {
+    visible = false
+    mark {
+      at   = point(6, 14)
+      text = "Sesk's longhouse: her clutch of eggs is gone, to the temple's ossuary on the first night, and from the second to the egg chamber in the undercroft below it."
+      icon = "note"
+    }
+    mark {
+      at   = point(2, 21)
+      text = "A culvert's mouth under the reeds, into the undercroft. The village knows it; a party with a guide is shown it."
+      icon = "door"
+    }
+  }
+
+  # The marsh-kin see anyone coming up the causeway to the fire
+  trigger "seen" {
+    label  = "the village"
+    where  = region.village
+    on     = "enter"
+    remind = "The marsh-kin have seen the party. They do not attack first: play the parley, or start The village stirs if the party draws steel."
+  }
+
+  # The graves are freshly dug from below
+  trigger "graves" {
+    label  = "the graves"
+    where  = region.graveyard
+    on     = "enter"
+    remind = "Open graves, dug out from below. By night, or if the bone bell rings, start The dead rise."
+  }
+
+  # Into the culvert, and along it to the undercroft
+  trigger "into_the_culvert" {
+    where  = region.culvert
+    on     = "stop"
+    who    = is_a(each, entity_type.creature)
+    repeat = "each"
+
+    effect "move" {
+      entity = trigger.entity
+      to     = entity.undercroft
+    }
+  }
+
+  # Up the steps and through the door, into the temple's own map. Anyone
+  # may use it, not only the characters in seats, and only by stopping on
+  # it, so a walk across the steps goes on by
+  trigger "into_the_temple" {
+    label  = "The temple door"
+    where  = region.temple_door
+    on     = "stop"
+    who    = is_a(each, entity_type.creature)
+    repeat = "each"
+
+    effect "move" {
+      entity = trigger.entity
+      to     = entity.temple
+    }
+  }
+}

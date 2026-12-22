@@ -1,0 +1,167 @@
+{
+  "style": "Gouache storybook illustration, soft flat shapes with visible brush texture on warm paper, a warm muted palette of ochre, moss green, slate blue and brick red, gentle low light, one clear subject centred with a plain painted background, simple composition, no words",
+  "negative": "text, letters, words, numbers, caption, signature, watermark, logo, brand, emblem, crest, coat of arms, mascot, 3d render, photograph, anime, famous character, fan art, deformed hands, extra fingers, extra limbs, blurry",
+  "width": 640,
+  "height": 384,
+  "webp": {
+    "quality": 72,
+    "size": [
+      480,
+      288
+    ]
+  },
+  "cards": {
+    "class_barbarian": {
+      "seed": 100001,
+      "subject": "A broad figure in furs and a plain leather cap, seen from behind, resting a huge two-handed axe on one shoulder, standing on a windswept cliff at dawn"
+    },
+    "class_bard": {
+      "seed": 101003,
+      "subject": "A travelling musician strumming a lute on an old stone bridge at evening, small coloured ribbons of music drifting from the strings, face turned away"
+    },
+    "class_cleric": {
+      "seed": 102003,
+      "subject": "A figure in plain robes raising a glowing sun disc before a small stone chapel, soft golden light, hood hiding the face"
+    },
+    "class_druid": {
+      "seed": 103004,
+      "subject": "A figure in a leaf-green cloak kneeling among tall ancient trees with a stag beside them, holding a living vine staff, seen from behind"
+    },
+    "class_fighter": {
+      "seed": 104001,
+      "subject": "A figure in plate armour and an open helm, seen from behind, a sword planted point-down beside a plain round shield, a field at sunrise"
+    },
+    "class_monk": {
+      "seed": 105001,
+      "subject": "A barefoot figure in a simple tunic in a balanced high kick on the stone steps of a mountain monastery, drifting mist, seen from far off"
+    },
+    "class_paladin": {
+      "seed": 106003,
+      "subject": "A knight in shining armour kneeling in prayer, sword held point-down before them, a beam of golden light falling through a ruined stone roof"
+    },
+    "class_ranger": {
+      "seed": 107002,
+      "subject": "A hooded archer with a longbow crouched on a forest ridge, looking over a misty valley, a grey wolf at their side"
+    },
+    "class_rogue": {
+      "seed": 108003,
+      "subject": "A hooded figure crouched on a moonlit rooftop among chimneys, a dagger in one hand and a coin spinning in the air"
+    },
+    "class_sorcerer": {
+      "seed": 109002,
+      "subject": "A figure with arms flung wide as raw arcs of coloured energy swirl about them in an empty stone courtyard at dusk, seen from behind"
+    },
+    "class_warlock": {
+      "seed": 110004,
+      "subject": "A cloaked figure beside a single candle and a dark book with a glowing seal, one bright violet star above in a black sky, long shadows"
+    },
+    "class_wizard": {
+      "seed": 111001,
+      "subject": "An old figure in a tall pointed hat reading a glowing book in a cluttered tower study, candles, shelves of books, stars through a round window"
+    },
+    "species_dragonborn": {
+      "seed": 112001,
+      "subject": "A dragonborn, a tall humanoid with a scaled bronze dragon head, a snout and a frill, in a plain tunic, in profile, a wisp of smoke curling from the nostrils, mountains behind"
+    },
+    "species_dwarf": {
+      "seed": 113002,
+      "subject": "A stout bearded dwarf with long braided beard and a pickaxe on the shoulder at the lantern-lit mouth of a mine tunnel"
+    },
+    "species_elf": {
+      "seed": 114002,
+      "subject": "A slender elf with long pointed ears and a green cloak standing under moonlit tree boughs, soft silver glow"
+    },
+    "species_gnome": {
+      "seed": 115003,
+      "subject": "A small gnome with a pointed cap and goggles pushed up on the forehead, tinkering with a clockwork gadget at a cluttered workbench"
+    },
+    "species_goliath": {
+      "seed": 116003,
+      "subject": "A towering goliath with grey skin marked by pale stone-like patterns, bald and very broad, standing on a mountain crag with a great stone-headed spear"
+    },
+    "species_halfling": {
+      "seed": 117003,
+      "subject": "A small halfling with curly hair and bare feet carrying a basket of apples along a sunny country lane between hedges, a cottage behind"
+    },
+    "species_human": {
+      "seed": 118002,
+      "subject": "A traveller of ordinary build in a cloak with a pack and walking staff, stopped at a crossroads with a blank wooden signpost under a wide sky"
+    },
+    "species_orc": {
+      "seed": 119001,
+      "subject": "A tall orc with green-grey skin, small tusks rising from the lower jaw and braided hair, in hide armour, sitting by a campfire on a wild open plain"
+    },
+    "species_tiefling": {
+      "seed": 120003,
+      "subject": "A tiefling with curling horns and a long tail, deep red-violet skin, in a dark long coat, standing on a lantern-lit city street at night"
+    },
+    "background_acolyte": {
+      "seed": 121001,
+      "subject": "A temple attendant lighting rows of candles in a quiet stone shrine, an open prayer book on a stand, warm light"
+    },
+    "background_criminal": {
+      "seed": 122002,
+      "subject": "A hooded figure picking a lock on a heavy iron-banded door in a dark alley, a shuttered lantern at their feet"
+    },
+    "background_sage": {
+      "seed": 123002,
+      "subject": "A scholar at a desk piled with scrolls and books in a vast library, holding a quill, a globe beside them, light from a tall window"
+    },
+    "background_soldier": {
+      "seed": 124001,
+      "subject": "A soldier's gear laid beside a campfire, a plain helmet, a spear, a bedroll and a standard pole with no flag, tents at dusk"
+    },
+    "feat_alert": {
+      "seed": 300002,
+      "subject": "A cloaked traveller springing up from a dying campfire at night, one hand already on a sword hilt, turned towards the dark trees, seen from behind at a distance"
+    },
+    "feat_magic_initiate": {
+      "seed": 301002,
+      "subject": "A young apprentice seen from behind at a wooden table, two small glowing motes of light floating above an open book, a single candle in a small room"
+    },
+    "feat_savage_attacker": {
+      "seed": 302001,
+      "subject": "A broad figure seen from behind bringing a heavy mace down on a wooden practice post that splinters apart, chips flying, in a dusty training yard"
+    },
+    "feat_skilled": {
+      "seed": 303002,
+      "subject": "A tidy workbench with a lute, a set of small metal picks, a folded map, a hammer and a small book laid out side by side, warm workshop light, no people"
+    },
+    "feat_asi": {
+      "seed": 304002,
+      "subject": "A figure seen from behind lifting a heavy round stone above their head at the top of a mountain path at sunrise"
+    },
+    "feat_grappler": {
+      "seed": 305003,
+      "subject": "Two wrestlers in plain tunics locked in a grapple in a sandy ring, seen from a distance, dust rising around their feet"
+    },
+    "feat_boon_combat_prowess": {
+      "seed": 306003,
+      "subject": "An archer seen from behind on a hilltop, their arrow curving through the air towards a distant target, leaving a trail of golden light"
+    },
+    "feat_boon_dimensional_travel": {
+      "seed": 307001,
+      "subject": "A cloaked figure stepping out of a shimmering violet doorway of light onto a grassy hill, a matching doorway glowing far behind them"
+    },
+    "feat_boon_fate": {
+      "seed": 308004,
+      "subject": "A cloaked figure seen from behind under a starry sky, three glowing threads of silver light twisting around their raised hand"
+    },
+    "feat_boon_irresistible_offense": {
+      "seed": 309001,
+      "subject": "A warrior seen from behind shattering a great iron shield with one blow of a hammer, fragments flying in a bright crack of light"
+    },
+    "feat_boon_spell_recall": {
+      "seed": 310001,
+      "subject": "A robed figure seen from behind in a quiet library, a small glowing ring of light returning to their open palm like a bird coming home"
+    },
+    "feat_boon_night_spirit": {
+      "seed": 311001,
+      "subject": "A cloaked figure fading into soft shadow at the edge of a moonlit forest, half of their outline already dark smoke"
+    },
+    "feat_boon_truesight": {
+      "seed": 312003,
+      "subject": "A figure seen from behind on a cliff edge, a pale silver light from their eyes revealing a ghostly hidden castle in the mist ahead"
+    }
+  }
+}

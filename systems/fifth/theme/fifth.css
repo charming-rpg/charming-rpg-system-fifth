@@ -1,0 +1,11 @@
+/* Fifth: parchment, with a deeper red for what is trained. */
+
+--accent: #7a1f14;
+
+@media (prefers-color-scheme: dark) {
+  --accent: #e98a6b;
+}
+
+.sheet-group.layout-cards .sheet-card {
+  border-top: 3px solid var(--gold);
+}

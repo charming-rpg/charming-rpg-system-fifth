@@ -1,0 +1,257 @@
+# The party: The Crypt's four characters of 3rd level, a fighter, a rogue,
+# a wizard and a cleric, arriving up the causeway from the south. Each is
+# written as the choices Fifth's character maker made it by, at 1st level
+# and then two levels by the advancement, and the engine works out the
+# rest, by SRD 5.2.1's class, species and background (see Characters made
+# by choices in docs/dsl/scenarios.md). What each found, not chose, is written after it.
+# A table bringing its own characters puts them in these seats instead
+
+# A human soldier. His scores were rolled, 4d6 dropping the lowest die, and
+# his background raises Strength, Dexterity and Constitution by 1 each.
+# His hit points are the average at each level after the first
+entity "brannoc" {
+  location = fen
+  at       = point(21, 34)
+
+  choices {
+    version = "0.1.0"
+
+    step "name" { text = "Brannoc" }
+    step "class" { chosen = [fighter] }
+    step "species" { chosen = [human] }
+    step "size" { chosen = [size_medium] }
+    step "background" { chosen = [soldier] }
+    step "background_scores" { values = { STR_BG = 1, DEX_BG = 1, CON_BG = 1 } }
+    step "kit_choice" { chosen = [background_kit] }
+    step "method" { chosen = [rolled] }
+    step "roll" { rolled = [16, 15, 13, 13, 12, 10] }
+    step "rolled_scores" { values = { STR_BASE = 16, DEX_BASE = 13, CON_BASE = 15, INT_BASE = 10, WIS_BASE = 13, CHA_BASE = 12 } }
+    step "origin_feat" { chosen = [feat_savage_attacker] }
+    step "versatile" { chosen = [feat_skilled] }
+    # A fighter's two, Skillful's one and Skilled's three, besides the
+    # Soldier's Athletics and Intimidation
+    step "skills" { chosen = [skill_perception, skill_survival] }
+    step "skillful" { chosen = [skill_insight] }
+    step "skilled" { chosen = [skill_acrobatics, skill_history, skill_medicine] }
+    # Common, and two standard languages
+    step "languages" { chosen = [dwarvish_tongue, orc_tongue] }
+    step "background_tool" { chosen = [dice_set] }
+    step "style" { chosen = [defense] }
+    # A fighter's three masteries, of weapons he carries
+    step "masteries" { chosen = [mastery_longsword, mastery_greatsword, mastery_javelin] }
+    # The fighter's kit A: chain mail, a greatsword, a flail, 8 javelins, a
+    # dungeoneer's pack and 4 gp. The soldier's: a spear, a shortbow, 20
+    # arrows, a healer's kit, a quiver, traveller's clothes and 14 gp. Of
+    # the 18 gp he paid 10 for his shield
+    step "class_kit" { chosen = [fighter_kit_a] }
+    # No weapon in hand from the kit: the GM gives his +1 longsword
+    step "weapon" { chosen = [] }
+    step "armour" { chosen = [chain_mail] }
+    step "shield" { chosen = [shield] }
+
+    level {
+      step "class" { chosen = [fighter] }
+      step "hp_method" { chosen = [average_hp] }
+    }
+    level {
+      step "class" { chosen = [fighter] }
+      step "subclass" { chosen = [champion] }
+    }
+  }
+}
+
+# His +1 longsword and potion were found
+entity "brannoc_sword" {
+  definition = longsword_plus_1
+  location   = brannoc
+  holder     = "main_hand"
+}
+
+entity "brannoc_potion" {
+  definition = potion_of_healing
+  location   = brannoc
+  holder     = "pack"
+}
+
+# A halfling criminal. Her scores were bought with 26 of point buy's 27
+# points, and her background raises Dexterity by 2 and Constitution by 1
+entity "wren" {
+  location = fen
+  at       = point(23, 34)
+
+  choices {
+    version = "0.1.0"
+
+    step "name" { text = "Wren" }
+    step "class" { chosen = [rogue] }
+    step "species" { chosen = [halfling] }
+    step "background" { chosen = [criminal] }
+    step "background_scores" { values = { DEX_BG = 2, CON_BG = 1 } }
+    # The criminal's 50 gp, in place of its kit
+    step "kit_choice" { chosen = [background_gold] }
+    step "method" { chosen = [point_buy] }
+    step "point_buy" { values = { STR_BASE = 8, DEX_BASE = 15, CON_BASE = 13, INT_BASE = 12, WIS_BASE = 13, CHA_BASE = 11 } }
+    step "origin_feat" { chosen = [feat_alert] }
+    # A rogue's four, besides the Criminal's Sleight of Hand and Stealth
+    step "skills" { chosen = [skill_acrobatics, skill_perception, skill_investigation, skill_deception] }
+    step "languages" { chosen = [halfling_tongue, elvish_tongue] }
+    # The rogue and the criminal both give thieves' tools: another in place
+    step "other_tools" { chosen = [disguise_kit] }
+    step "masteries" { chosen = [mastery_shortsword, mastery_shortbow] }
+    step "expertise" { chosen = [skill_stealth, skill_perception] }
+    # Thieves' Cant, and one more language
+    step "rogue_language" { chosen = [undercommon_tongue] }
+    # The rogue's kit: leather armour, two daggers, a shortsword, a
+    # shortbow, a quiver of 20 arrows, thieves' tools, a burglar's pack and
+    # 8 gp. Of the 58 gp she paid 45 for studded leather
+    step "class_kit" { chosen = [rogue_kit] }
+    step "weapon" { chosen = [shortsword] }
+    step "off_hand" { chosen = [dagger] }
+    step "armour" { chosen = [studded_leather] }
+
+    level {
+      step "class" { chosen = [rogue] }
+      step "hp_method" { chosen = [average_hp] }
+    }
+    level {
+      step "class" { chosen = [rogue] }
+      step "subclass" { chosen = [thief] }
+    }
+  }
+}
+
+# Her boots were found
+entity "wren_boots" {
+  definition = boots_of_elvenkind
+  location   = wren
+  holder     = "boots"
+}
+
+# An elf sage. Her scores are the standard array, and her background raises
+# Intelligence by 2 and Constitution by 1, to the modifiers she had
+entity "ilse" {
+  location = fen
+  at       = point(21, 35)
+  choices {
+    version = "0.1.0"
+
+    step "name" { text = "Ilse" }
+    step "class" { chosen = [wizard] }
+    step "species" { chosen = [elf] }
+    step "lineage" { chosen = [high_elf] }
+    step "origin_casting" { chosen = [casting_intelligence] }
+    step "background" { chosen = [sage] }
+    step "background_scores" { values = { INT_BG = 2, CON_BG = 1 } }
+    # The Sage's kit would give a staff and robe again, so she took its
+    # 50 gp in its place
+    step "kit_choice" { chosen = [background_gold] }
+    step "method" { chosen = [standard_array] }
+    step "abilities" { values = { STR_BASE = 8, DEX_BASE = 14, CON_BASE = 13, INT_BASE = 15, WIS_BASE = 12, CHA_BASE = 10 } }
+    step "origin_feat" { chosen = [feat_mi_wizard_int] }
+    # A wizard's two, besides the Sage's Arcana and History, and Perception
+    # from an elf's Keen Senses
+    step "skills" { chosen = [skill_investigation, skill_religion] }
+    step "keen_senses" { chosen = [skill_perception] }
+    step "languages" { chosen = [elvish_tongue, draconic_tongue] }
+    step "cantrips" { chosen = [fire_bolt, ray_of_frost, mage_hand] }
+    step "spellbook" { chosen = [magic_missile, burning_hands, sleep, mage_armor, detect_magic, feather_fall] }
+    step "wizard_prepared" { chosen = [magic_missile, burning_hands, sleep, mage_armor] }
+    step "initiate_cantrips" { chosen = [light, minor_illusion] }
+    step "initiate_spell" { chosen = [shield_spell] }
+    # The wizard's kit: two daggers, her quarterstaff, a robe, a spellbook,
+    # a scholar's pack and 5 gp
+    step "class_kit" { chosen = [wizard_kit] }
+    step "weapon" { chosen = [quarterstaff] }
+
+    level {
+      step "class" { chosen = [wizard] }
+      step "hp_method" { chosen = [average_hp] }
+      step "spellbook" { chosen = [comprehend_languages, thunderwave] }
+      step "scholar" { chosen = [skill_arcana] }
+      step "prepared" { chosen = [detect_magic] }
+    }
+    level {
+      step "class" { chosen = [wizard] }
+      step "subclass" { chosen = [evoker] }
+      step "spellbook" { chosen = [misty_step, web] }
+      step "evocation_savant" { chosen = [scorching_ray, shatter] }
+      step "prepared" { chosen = [feather_fall] }
+    }
+  }
+}
+
+# Her wand was found
+entity "ilse_wand" {
+  definition = wand_of_magic_missiles
+  location   = ilse
+  holder     = "focus"
+}
+
+# A dwarf acolyte. Her scores were rolled, 4d6 dropping the lowest die,
+# and her background raises Wisdom by 2 and Charisma by 1
+entity "tamsin" {
+  location = fen
+  at       = point(23, 35)
+
+  choices {
+    version = "0.1.0"
+
+    step "name" { text = "Tamsin" }
+    step "class" { chosen = [cleric] }
+    step "species" { chosen = [dwarf] }
+    step "background" { chosen = [acolyte] }
+    step "background_scores" { values = { WIS_BG = 2, CHA_BG = 1 } }
+    step "kit_choice" { chosen = [background_kit] }
+    step "method" { chosen = [rolled] }
+    step "roll" { rolled = [16, 15, 14, 11, 10, 10] }
+    step "rolled_scores" { values = { STR_BASE = 14, DEX_BASE = 10, CON_BASE = 16, INT_BASE = 10, WIS_BASE = 15, CHA_BASE = 11 } }
+    step "origin_feat" { chosen = [feat_mi_cleric_wis] }
+    # A cleric's two, besides the Acolyte's Insight and Religion
+    step "skills" { chosen = [skill_medicine, skill_persuasion] }
+    step "languages" { chosen = [dwarvish_tongue, giant_tongue] }
+    step "divine_order" { chosen = [protector] }
+    step "cantrips" { chosen = [sacred_flame, guidance, spare_the_dying] }
+    step "prepared" { chosen = [healing_word, guiding_bolt, shield_of_faith, sanctuary] }
+    step "initiate_cantrips" { chosen = [light, thaumaturgy] }
+    step "initiate_spell" { chosen = [command] }
+    # A Protector, she took the cleric's 110 gp for its kit, not the chain
+    # shirt she would not wear, and bought chain mail, shield, mace and an
+    # explorer's pack (the priest's, 33 gp, was too dear). The Acolyte's kit:
+    # calligrapher's supplies, prayers, holy symbol, parchment, robe, 8 gp
+    step "class_kit" { chosen = [class_gold] }
+    step "weapon" { chosen = [mace] }
+    step "armour" { chosen = [chain_mail] }
+    step "shield" { chosen = [shield] }
+    step "gear" { chosen = [explorers_pack] }
+
+    level {
+      step "class" { chosen = [cleric] }
+      step "hp_method" { chosen = [average_hp] }
+      step "prepared" { chosen = [bless] }
+    }
+    level {
+      step "class" { chosen = [cleric] }
+      step "subclass" { chosen = [life] }
+      # Life Domain gives Bless always prepared, so her own copy goes, and
+      # she prepares another in its place, besides the one her level adds
+      # (see free_spells in Fifth)
+      step "free_spells" { chosen = [bless] }
+      step "prepared" { chosen = [protection_from_evil_and_good, detect_magic] }
+    }
+  }
+}
+
+# Her cloak was found
+entity "tamsin_cloak" {
+  definition = cloak_of_protection
+  location   = tamsin
+  holder     = "cloak"
+  ATTUNED    = true
+}
+
+# What the GM gives the party as a whole, to share out later (see
+# treasure.charmrpg in Fifth)
+entity "treasure" {
+  type = treasure
+  name = "The party's treasure"
+}

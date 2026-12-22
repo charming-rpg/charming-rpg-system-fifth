@@ -1,0 +1,1580 @@
+# Fifth's character sheet, after docs/design/CHARACTER_SHEET.md (see
+# Sheets in docs/dsl/sheets.md): Character, Spells, Inventory, Features and Notes
+
+# An ability's score, by its short name
+function "score_of" {
+  param "who" {}
+  param "ability" {
+    type = string
+  }
+
+  value = switch(param.ability, {
+      STR = param.who.STR
+      DEX = param.who.DEX
+      CON = param.who.CON
+      INT = param.who.INT
+      WIS = param.who.WIS
+      CHA = param.who.CHA
+    }, null)
+}
+
+# A status as a line shows it: its name, and how long it has left where it
+# ends by itself, in the game's units, e.g. "Poisoned, 10 rounds" or "Mage
+# Armor, 8 hours"
+function "status_text" {
+  param "instance" {}
+
+  value = param.instance.left == null ? param.instance.name : "${param.instance.name}, ${time_text(param.instance.left)}"
+}
+
+# The statuses on a creature, its conditions first, each with its time left
+function "statuses_text" {
+  param "who" {}
+
+  value = concat([for s in statuses(param.who) : status_text(s) if s.condition], [for s in statuses(param.who) : status_text(s) if !s.condition])
+}
+
+# The chance, in percent, that a creature's weapon in hand hits a target:
+# a d20 and its bonus against the target's armour, where a 1 always misses
+# and a 20 always hits. Null for one with no weapon in hand; advantage and
+# cover are the GM's to weigh. A target's card shows it (see The GM's table on the page in docs/page/gm-screen.md)
+function "attack_odds" {
+  param "who" {}
+  param "target" {}
+
+  value = param.who.main_hand == null ? null : 5 * clamp(21 - param.target.AC + attack_bonus(param.who, param.who.main_hand), 1, 19)
+}
+
+# The marks a token shows: Bloodied for a monster at half its hit points or
+# fewer, then its conditions, and Turned, which is Frightened and
+# Incapacitated by the SRD's words but is no condition the GM starts by hand
+function "marks_of" {
+  param "who" {}
+
+  value = concat(is_a(param.who, entity_type.monster) && param.who.HP > 0 && param.who.HP * 2 <= param.who.HP_MAX ? ["Bloodied"] : [], [for s in statuses(param.who) : s.name if s.condition || s.stops_acting || s.status == status.turned])
+}
+
+# A saving throw's bonus, by its ability's key
+function "save_of" {
+  param "who" {}
+  param "ability" {
+    type = string
+  }
+
+  value = switch(param.ability, {
+      STR = param.who.STR_SAVE
+      DEX = param.who.DEX_SAVE
+      CON = param.who.CON_SAVE
+      INT = param.who.INT_SAVE
+      WIS = param.who.WIS_SAVE
+      CHA = param.who.CHA_SAVE
+    }, null)
+}
+
+# Which class a character casts by: its levels, or while it is made, the
+# class it has chosen. None for one which casts no spells
+function "caster_class" {
+  param "who" {}
+
+  value = default(one_of(filter(["wizard", "cleric", "bard", "druid", "sorcerer", "paladin", "ranger", "warlock"], class_level(param.who, each) > 0 || default(class_of(param.who).KEY, "") == each)), null)
+}
+
+# A number as text, with its sign, as `format = "signed"` writes it
+function "signed_text" {
+  param "n" {
+    type = number
+  }
+
+  value = param.n >= 0 ? "+${param.n}" : "−${0 - param.n}"
+}
+
+# An attack with a weapon, as a player would write it on a sheet:
+# "+4 to hit, 1d12+2 slashing", and a bow's or a thrown weapon's range,
+# "+5 to hit, 1d6+3 piercing, 80/320 feet" or "thrown 20/60 feet". An off-hand attack adds no
+# ability modifier to its damage, unless it is negative or the
+# Two-Weapon Fighting style gives it
+function "attack_line" {
+  param "who" {}
+  param "weapon" {}
+  param "add_mod" {
+    type = bool
+  }
+
+  value = "${signed_text(attack_bonus(param.who, param.weapon))} to hit, ${damage_text(param.who, param.weapon, param.add_mod)}${range_text(param.weapon)}"
+}
+
+# What a monster alone has, for its stat block, which a familiar's shares:
+# its challenge, "1/4 (XP 50; PB +2)", its Multiattack, and its legendary
+# actions. Each is empty for a creature which is not a monster
+function "challenge_text" {
+  param "who" {}
+
+  value = join([for m in [param.who] : "${m.CR} (XP ${m.XP_VALUE}; PB ${signed_text(m.PROF)})" if is_a(m, entity_type.monster)], "")
+}
+
+function "multiattack_text" {
+  param "who" {}
+
+  value = join([for m in [param.who] : m.MULTIATTACK > 1 ? "It makes ${m.MULTIATTACK} attacks." : "" if is_a(m, entity_type.monster)], "")
+}
+
+function "legendary_text" {
+  param "who" {}
+
+  value = join([for m in [param.who] : "${m.LEGENDARY_LEFT} of ${m.LEGENDARY_MAX} left until its next turn." if is_a(m, entity_type.monster)], "")
+}
+
+# A creature's powers which cost an action, a bonus action, a reaction or
+# a legendary action, in the order it has them
+function "powers_costing" {
+  param "who" {}
+  param "cost" {
+    type = string
+  }
+
+  value = filter(abilities(param.who, entity_type.monster_power), each.COST == param.cost)
+}
+
+# A power's name as a stat block heads it: "Fire Breath (Recharge 5–6)",
+# "Spellcasting (1/Day, 1 left)" or "Pounce (Costs 2 Actions)", and spent
+# when it is
+function "power_name" {
+  param "p" {}
+
+  value = "${param.p.name}%{ if param.p.RECHARGE > 0 } (Recharge ${param.p.RECHARGE == 6 ? "6" : "${param.p.RECHARGE}–6"}%{ if uses_left(param.p) == 0 }, spent%{ endif })%{ endif }%{ if param.p.USES > 0 && param.p.RECHARGE == 0 } (${param.p.USES}/Day, ${default(uses_left(param.p), param.p.USES)} left)%{ endif }%{ if param.p.LEGENDARY_COST > 1 } (Costs ${param.p.LEGENDARY_COST} Actions)%{ endif }"
+}
+
+# A weapon's damage: "1d12+2 slashing", or "1d4 piercing" with nothing added
+function "damage_text" {
+  param "who" {}
+  param "weapon" {}
+  param "add_mod" {
+    type = bool
+  }
+
+  value = "${param.weapon.DICE_COUNT == 0 ? "${param.weapon.FLAT_DAMAGE}" : "${param.weapon.DICE_COUNT}d${damage_sides(param.who, param.weapon)}"}${added_text(damage_mod(param.who, param.weapon, param.add_mod) + magic_bonus(param.weapon, param.who))} ${param.weapon.DAMAGE_TYPE}"
+}
+
+# A number added to dice, with its sign, or nothing for 0
+function "added_text" {
+  param "n" {
+    type = number
+  }
+
+  value = param.n == 0 ? "" : signed_text(param.n)
+}
+
+# A bow's or a thrown weapon's range, ", 80/320 feet" or ", thrown 20/60
+# feet", and nothing for a weapon used only in reach
+function "range_text" {
+  param "weapon" {}
+
+  value = param.weapon.RANGE > 0 ? ", ${param.weapon.RANGED ? "" : "thrown "}${param.weapon.RANGE}/${param.weapon.LONG_RANGE} feet" : ""
+}
+
+# The weapons carried in the pack, as Attacks lists them
+function "carried_weapons" {
+  param "who" {}
+
+  value = filter(param.who.pack, is_a(each, entity_type.weapon))
+}
+
+# The weapons carried, one of each name, so a kit's six javelins are one
+# line of attacks, not six
+function "carried_kinds" {
+  param "who" {}
+
+  value = [for n, w in carried_weapons(param.who) : w if index_of([for v in carried_weapons(param.who) : v.name], w.name) == n]
+}
+
+# How many weapons carried share this one's name
+function "carried_alike" {
+  param "who" {}
+  param "weapon" {}
+
+  value = count(carried_weapons(param.who), each.name == param.weapon.name)
+}
+
+# The cantrips a creature knows which deal damage, as Attacks lists them:
+# what it can do every turn besides its weapons (A sixth play, 1, in
+# docs/REVIEW_FIFTH_CREATION.md)
+function "attack_cantrips" {
+  param "who" {}
+
+  value = filter(abilities(param.who, entity_type.cantrip), each.DICE_SIDES > 0)
+}
+
+# A cantrip's attack, as a weapon's is written on a sheet: "+5 to hit, 1d10
+# fire, 120 feet", or for a save, "Dex save DC 13, 1d8 radiant, 60 feet". Its
+# dice grow with the caster's level, but Eldritch Blast's, which makes more
+# beams instead
+function "cantrip_line" {
+  param "who" {}
+  param "cantrip" {}
+
+  value = "%{ if param.cantrip.SAVE != "" }${switch(param.cantrip.SAVE, { STR = "Str", DEX = "Dex", CON = "Con", INT = "Int", WIS = "Wis", CHA = "Cha" }, param.cantrip.SAVE)} save DC ${spell_dc(param.who, casting(param.who, param.cantrip))}%{ else }${signed_text(spell_attack(param.who, casting(param.who, param.cantrip)))} to hit%{ endif }, ${cantrip_damage(param.who, param.cantrip)}, %{ if param.cantrip.ATTACK == "melee" && param.cantrip.RANGE <= 5 }touch%{ else }${param.cantrip.RANGE} feet%{ endif }%{ if param.cantrip.definition == definition.eldritch_blast && eldritch_beams(param.who.LEVEL) > 1 }, ${eldritch_beams(param.who.LEVEL)} beams%{ endif }"
+}
+
+# A cantrip's damage: "1d10 fire", "2d8+3 radiant", or "1d8, of a type you
+# choose" for one whose type is chosen as it is cast
+function "cantrip_damage" {
+  param "who" {}
+  param "cantrip" {}
+
+  value = "${(param.cantrip.definition == definition.eldritch_blast ? 1 : cantrip_dice(param.who.LEVEL)) * param.cantrip.DICE_COUNT}d${param.cantrip.DICE_SIDES}%{ if cantrip_plus(param.who, param.cantrip) != 0 }${signed_text(cantrip_plus(param.who, param.cantrip))}%{ endif }%{ if param.cantrip.DAMAGE_TYPE == "" }, of a type you choose%{ else } ${param.cantrip.DAMAGE_TYPE}%{ endif }"
+}
+
+# What a cantrip adds to its damage: Potent Spellcasting, and Agonizing
+# Blast (see spell_damage_bonus)
+function "cantrip_plus" {
+  param "who" {}
+  param "cantrip" {}
+
+  value = spell_damage_bonus(param.who, param.cantrip, param.cantrip.DAMAGE_TYPE)
+}
+
+# The levelled spells a creature can cast now: those it has prepared, or a
+# known-spells caster's, which are all ready
+function "castable_spells" {
+  param "who" {}
+
+  value = ready_abilities(param.who, entity_type.spell)
+}
+
+# What Attacks says of them, last, opening the Spells page: "4 of 4
+# prepared, 1 always prepared, 2 slots: cast from Spells". It counts as the
+# Casting box does, the spells chosen against the class's number apart
+# from those always prepared, so the two agree (A seventh play, 1, in
+# docs/REVIEW_FIFTH_CREATION.md). A sheet in the library cannot cast, so
+# it says where they are rather than that pressing casts. While a
+# character is made its slots are not filled yet, so it counts those it
+# will have
+function "spells_line" {
+  param "who" {}
+  param "drafting" {
+    type = bool
+  }
+
+  value = "${prepared_count(param.who)}%{ if prepared_allowed(param.who) > 0 } of ${prepared_allowed(param.who)}%{ endif } prepared%{ if always_count(param.who) > 0 }, ${always_count(param.who)} always prepared%{ endif }${spells_slots(param.who, param.drafting)}: cast from Spells"
+}
+
+# Spells always prepared, which take none of the class's number
+function "always_count" {
+  param "who" {}
+
+  value = length(castable_spells(param.who)) - prepared_count(param.who)
+}
+
+# The slots part of that line: ", 2 slots", or ", no slots left"
+function "spells_slots" {
+  param "who" {}
+  param "drafting" {
+    type = bool
+  }
+
+  value = slots_counted(param.who, param.drafting) == 0 ? ", no slots left" : ", ${slots_counted(param.who, param.drafting)} ${slots_counted(param.who, param.drafting) == 1 ? "slot" : "slots"}"
+}
+
+# The slots a creature has left, or, while it is made, those it will have
+function "slots_counted" {
+  param "who" {}
+  param "drafting" {
+    type = bool
+  }
+
+  value = param.drafting ? sum([for r in table.spell_slots : slots_max(made_caster_level(param.who), r.LEVEL) + pact_slots(made_warlock_level(param.who), r.LEVEL)]) : slots_total(param.who)
+}
+
+# How many spells a character prepares by choice: its classes' number, or,
+# while it is made and has no levels yet, its class's at 1st level
+function "prepared_allowed" {
+  param "who" {}
+
+  value = prepared_by_table(param.who) > 0 ? prepared_by_table(param.who) : class_prepared(param.who)
+}
+
+# A character's caster level, or, while it is made and has no levels yet,
+# what its class gives at 1st level
+function "made_caster_level" {
+  param "who" {}
+
+  value = caster_level(param.who) > 0 ? caster_level(param.who) : caster_level_after(param.who, default(class_of(param.who).KEY, ""))
+}
+
+# The same for a warlock's Pact Magic
+function "made_warlock_level" {
+  param "who" {}
+
+  value = max(param.who.WARLOCK_LEVEL, default(class_of(param.who).KEY, "") == "warlock" ? 1 : 0)
+}
+
+# The spell slots a creature has left, of every level
+function "slots_total" {
+  param "who" {}
+
+  value = sum([for r in table.spell_slots : slots_left(param.who, r.LEVEL)])
+}
+
+# Who a character is, under its name: "High elf · Rogue 1 · Criminal". Its
+# levels in each class, or while it is made, its class at 1st level
+function "character_line" {
+  param "who" {}
+
+  value = join(compact([
+        param.who.lineage != null ? param.who.lineage.SHOWN : param.who.species.name,
+        levels_text(param.who),
+        param.who.background.name,
+      ]), " · ")
+}
+
+function "levels_text" {
+  param "who" {}
+
+  value = (count(class_keys(), class_level(param.who, each) > 0) > 0
+    ? join([for k in class_keys() : "${class_title(k)} ${class_level(param.who, k)}" if class_level(param.who, k) > 0], ", ")
+    : (class_of(param.who) != null ? "${class_of(param.who).name} 1" : null))
+}
+
+# Passive Perception: 10 and the Perception bonus
+function "passive_perception" {
+  param "who" {}
+
+  value = 10 + skill_bonus(param.who, "Perception")
+}
+
+# The slots a creature has left, by level, on a card: "1st 3/4 · 2nd 2/2",
+# and nothing for a creature with none
+function "slots_card_text" {
+  param "who" {}
+
+  value = join([for r in table.spell_slots : "${r.NAME} ${slots_left(param.who, r.LEVEL)}/${slots_max(caster_level(param.who), r.LEVEL)}" if slots_max(caster_level(param.who), r.LEVEL) > 0], " · ")
+}
+
+# What is worn and held, as Inventory lists it beside the pack
+function "worn_of" {
+  param "who" {}
+
+  value = worn_items(param.who)
+}
+
+# Everything carried, in pounds: what is worn and held, and the pack
+function "carried_weight" {
+  param "who" {}
+
+  value = sum([for i in concat(worn_of(param.who), param.who.pack) : default(i.WEIGHT, 0)])
+}
+
+# The experience as the sheet says it: "300 XP, 900 for level 3", and no
+# more at 20th level, where there is no next
+function "xp_text" {
+  param "who" {}
+
+  value = param.who.LEVEL >= 20 ? "${param.who.XP} XP" : "${param.who.XP} XP, ${xp_for(param.who.LEVEL + 1)} for level ${param.who.LEVEL + 1}"
+}
+
+sheet "character" {
+  subject_type = character
+  theme        = "fifth"
+  # In a library: "Level 1 · High elf · Rogue 1 · Criminal"
+  summary = character_line(subject) == "" ? "Level ${subject.LEVEL}" : "Level ${subject.LEVEL} · ${character_line(subject)}"
+
+  # In the turn order and the GM's lists: a party's hit points are the
+  # table's to see (see Forms in docs/dsl/sheets.md)
+  line {
+    track "hp" {
+      bands = true
+      label = "Hit points"
+      value = subject.HP
+      max   = subject.HP_MAX
+    }
+    track "deaths" {
+      label = "Death saves failed"
+      value = subject.DEATH_FAILURES
+      max   = 3
+      style = "boxes"
+      when  = subject.HP <= 0 && subject.HP_MAX > 0
+    }
+    stat "ac" {
+      label = "AC"
+      value = subject.AC
+    }
+    chips "statuses" {
+      label = "Statuses"
+      items = statuses_text(subject)
+      empty = ""
+    }
+    # The GM's, on this creature alone
+    actions "gm" {
+      label = "GM"
+      command "deal_damage" {
+        label = "Damage"
+      }
+      command "heal" {}
+      # Treasure, where a GM looks for it, not among every command
+      command "give_item" {
+        label = "Give item"
+      }
+      command "give_gold" {
+        label = "Give gold"
+      }
+      ask "check" {
+        label = "Check"
+      }
+      ask "save" {
+        label = "Save"
+      }
+    }
+  }
+
+  # Pointing at a character's token, or choosing it as a target
+  card {
+    track "hp" {
+      bands = true
+      label = "Hit points"
+      value = subject.HP
+      max   = subject.HP_MAX
+    }
+    stat "ac" {
+      label = "AC"
+      value = subject.AC
+    }
+    track "deaths" {
+      label = "Death saves failed"
+      value = subject.DEATH_FAILURES
+      max   = 3
+      style = "boxes"
+      when  = subject.HP <= 0 && subject.HP_MAX > 0
+    }
+    chips "statuses" {
+      label = "Statuses"
+      items = statuses_text(subject)
+      empty = ""
+    }
+    # Passive Perception (SRD 5.2.1, Playing the Game: 10 plus the check's
+    # modifier), which the GM weighs against what is hidden
+    row "passive_perception" {
+      label = "Passive Perception"
+      value = passive_perception(subject)
+    }
+    # The spell slots left, by level, for a character who has slots
+    row "slots" {
+      label = "Slots"
+      value = slots_card_text(subject)
+      when  = slots_card_text(subject) != ""
+    }
+    # What the GM hands out, where the party's cards are, so a gift is seen
+    # to land with no sheet opened
+    row "party_xp" {
+      label = "Experience"
+      value = "${subject.XP} XP"
+      when  = place.name == "party"
+    }
+    row "party_gold" {
+      label = "Gold"
+      value = coins(subject.GOLD)
+      when  = place.name == "party"
+    }
+    row "odds" {
+      label = "To hit"
+      value = "${attack_odds(place.actor, subject)}%"
+      when  = place.actor != null && place.actor != subject && place.actor.main_hand != null
+    }
+    # The GM's, on this character alone, in the party panel: the same four
+    # as a creature's card has
+    actions "gm" {
+      label = "GM"
+      command "deal_damage" {
+        label = "Damage"
+      }
+      command "heal" {}
+      # Treasure, where a GM looks for it, not among every command
+      command "give_item" {
+        label = "Give item"
+      }
+      command "give_gold" {
+        label = "Give gold"
+      }
+      ask "check" {
+        label = "Check"
+      }
+      ask "save" {
+        label = "Save"
+      }
+    }
+  }
+
+  # On its token: its hit points, and its conditions as marks
+  badge {
+    track "hp" {
+      bands = true
+      label = "Hit points"
+      value = subject.HP
+      max   = subject.HP_MAX
+    }
+    chips "marks" {
+      label = "Conditions"
+      items = marks_of(subject)
+    }
+  }
+
+  page "character" {
+    label = "Character"
+
+    column {
+      width = "narrow"
+
+      # While a character is made or gains a level, the level it is at, and
+      # for a level being gained, the one it reaches: the group below, with
+      # who the character is, is left off until it is made
+      group "reaching" {
+        label = "Level"
+        when  = drafting
+
+        row "level" {
+          label = "Level"
+          value = draft.advancing == true ? "${subject.LEVEL} to ${subject.LEVEL + 1}" : "${subject.LEVEL}"
+        }
+      }
+
+      # The level and who the character is, as a player looks for it
+      # first
+      group "who" {
+        label = "Level ${subject.LEVEL}"
+        when  = !drafting
+
+        text "line" {
+          value = character_line(subject)
+        }
+        # The experience, and what the next level needs: a level is due
+        # at the XP levels.csv gives (SRD 5.2.1, Character Advancement)
+        row "xp" {
+          label = "Experience"
+          value = xp_text(subject)
+        }
+        # Its conditions and other statuses, where the player looks first;
+        # the tracker's line and the party's card had them, the sheet not
+        chips "statuses" {
+          label = "Statuses"
+          items = statuses_text(subject)
+          empty = ""
+        }
+      }
+
+      group "life" {
+        label = "Health"
+        when  = !drafting
+
+        track "hp" {
+          bands = true
+          label = "Hit points"
+          value = subject.HP
+          max   = subject.HP_MAX
+        }
+        track "deaths" {
+          label = "Death saves"
+          value = subject.DEATH_FAILURES
+          max   = 3
+          style = "boxes"
+          when  = subject.HP <= 0 && subject.HP_MAX > 0
+        }
+        row "hit_dice" {
+          label = "Hit dice left"
+          value = hit_dice_text(subject)
+        }
+      }
+
+      group "fight" {
+        label  = "In a fight"
+        layout = "badges"
+
+        stat "ac" {
+          label = "Armour"
+          value = subject.AC
+          shape = "shield"
+        }
+        stat "initiative" {
+          label  = "Initiative"
+          value  = initiative_bonus(subject)
+          format = "signed"
+        }
+        stat "speed" {
+          label  = "Speed"
+          value  = subject.SPEED
+          format = "distance"
+        }
+        stat "fly_speed" {
+          label  = "Fly Speed"
+          value  = subject.FLY_SPEED
+          format = "distance"
+          when   = subject.FLY_SPEED > 0
+        }
+        stat "climb_speed" {
+          label  = "Climb Speed"
+          value  = subject.CLIMB_SPEED
+          format = "distance"
+          when   = subject.CLIMB_SPEED > 0
+        }
+        # While drafting, hit points at 1st level, as finishing sets them,
+        # and past it those of the levels gained
+        stat "hp" {
+          label = "Hit points"
+          value = subject.LEVEL > 1 ? subject.HP_MAX : first_hp(subject)
+          when  = drafting && class_of(subject) != null
+        }
+        stat "proficiency" {
+          label  = "Proficiency"
+          value  = subject.PROF
+          format = "signed"
+          shape  = "hexagon"
+        }
+      }
+
+      group "equipped" {
+        label = "Equipped"
+
+        # Each side top to bottom, as the body goes, but for the hands, which
+        # sit level, Main hand beside Off hand: the figure's right on the
+        # viewer's left
+        figure "body" {
+          image = "figure.svg"
+          slot "headwear" {
+            label  = "Headwear"
+            anchor = "head"
+            side   = "left"
+          }
+          slot "cloak" {
+            label  = "Cloak"
+            anchor = "back"
+            side   = "left"
+            worn   = "cloak.svg"
+          }
+          slot "main_hand" {
+            label  = "Main hand"
+            anchor = "hand-right"
+            side   = "left"
+          }
+          slot "armour" {
+            label  = "Armour"
+            anchor = "torso"
+            side   = "left"
+            worn   = "jerkin.svg"
+          }
+          slot "bracers" {
+            label  = "Bracers"
+            anchor = "arm-right"
+            side   = "left"
+          }
+          slot "focus" {
+            label  = "Held"
+            anchor = "hand-right"
+            side   = "left"
+          }
+          slot "worn" {
+            label  = "Also worn"
+            anchor = "neck"
+            side   = "right"
+          }
+          slot "shield" {
+            label  = "Shield"
+            anchor = "arm-left"
+            side   = "right"
+          }
+          slot "off_hand" {
+            label  = "Off hand"
+            anchor = "hand-left"
+            side   = "right"
+          }
+          slot "gloves" {
+            label  = "Gloves"
+            anchor = "hand-left"
+            side   = "right"
+          }
+          slot "rings" {
+            label  = "Rings"
+            anchor = "ring"
+            side   = "right"
+          }
+          slot "boots" {
+            label  = "Boots"
+            anchor = "feet"
+            side   = "right"
+          }
+        }
+        row "gold" {
+          value = coins(drafting ? draft.left.gold : subject.GOLD)
+          label = "Gold"
+        }
+      }
+
+      group "chosen" {
+        label = "Chosen so far"
+        when  = drafting
+
+        row "class" {
+          label = "Class"
+          value = class_of(subject)
+        }
+        text "class_gives" {
+          label = "Your class gives"
+          when  = class_of(subject) != null
+          value = "${class_of(subject).description}"
+        }
+        row "species" {
+          label = "Species"
+          value = subject.species
+        }
+        # What the species and its lineage give, by name: their traits.
+        # Each trait's own words are on the Features page, and the species'
+        # whole text with the species, where a goliath's six ancestries
+        # were too long for here (A human QA pass, 28)
+        chips "species_gives" {
+          label = "Your species gives"
+          when  = subject.species != null
+          items = filter(abilities(subject), !is_a(each, entity_type.spell) && ability_source(each) == subject.species || (subject.lineage != null && ability_source(each) == subject.lineage))
+          empty = "Nothing more"
+        }
+        row "lineage" {
+          label = default(subject.species.LINEAGE, "Lineage")
+          value = subject.lineage
+          when  = subject.lineage != null
+        }
+        row "background" {
+          label = "Background"
+          value = subject.background
+        }
+        chips "skills" {
+          label = "Skills chosen"
+          items = subject.trained
+          empty = "None yet."
+        }
+        row "style" {
+          label = "Fighting style"
+          value = subject.style
+          when  = subject.style != null
+        }
+        chips "expertise" {
+          label = "Expertise"
+          items = subject.expert
+          when  = length(subject.expert) > 0
+        }
+      }
+    }
+
+    column {
+      width = "wide"
+
+      group "abilities" {
+        label  = "Abilities and skills"
+        layout = "cards"
+
+        repeat {
+          for_each = table.abilities
+          card {
+            label = each.NAME
+            stat {
+              value  = mod_of(subject, each.KEY)
+              format = "signed"
+              small  = score_of(subject, each.KEY)
+              help   = "Added to every ${each.NAME} check, save and skill."
+            }
+            repeat {
+              for_each = [for r in table.skills : r if r.ABILITY == each.KEY]
+              row {
+                label  = each.SKILL
+                value  = skill_bonus(subject, each.SKILL)
+                format = "signed"
+                mark   = expert(subject, each.SKILL) ? "expert" : (proficient(subject, each.SKILL) ? "trained" : null)
+              }
+            }
+          }
+        }
+      }
+
+      # The six saving throws in a box of their own, apart from each
+      # ability's modifier and skills, as a paper sheet has them (A human QA
+      # pass, 31). Where a skill's training came from is in its explanation,
+      # not a tag beside it (33)
+      group "saves" {
+        label = "Saving throws"
+
+        row "str" {
+          label  = "Strength"
+          value  = subject.STR_SAVE
+          format = "signed"
+          mark   = save_proficient(subject, "STR") ? "trained" : null
+        }
+        row "dex" {
+          label  = "Dexterity"
+          value  = subject.DEX_SAVE
+          format = "signed"
+          mark   = save_proficient(subject, "DEX") ? "trained" : null
+        }
+        row "con" {
+          label  = "Constitution"
+          value  = subject.CON_SAVE
+          format = "signed"
+          mark   = save_proficient(subject, "CON") ? "trained" : null
+        }
+        row "int" {
+          label  = "Intelligence"
+          value  = subject.INT_SAVE
+          format = "signed"
+          mark   = save_proficient(subject, "INT") ? "trained" : null
+        }
+        row "wis" {
+          label  = "Wisdom"
+          value  = subject.WIS_SAVE
+          format = "signed"
+          mark   = save_proficient(subject, "WIS") ? "trained" : null
+        }
+        row "cha" {
+          label  = "Charisma"
+          value  = subject.CHA_SAVE
+          format = "signed"
+          mark   = save_proficient(subject, "CHA") ? "trained" : null
+        }
+      }
+    }
+
+    column {
+      width = "medium"
+
+      group "attacks" {
+        label = "Attacks"
+        when  = subject.main_hand != null || length(carried_weapons(subject)) > 0 || subject.ROGUE_LEVEL > 0 || class_of(subject).KEY == "rogue" || length(attack_cantrips(subject)) > 0 || length(castable_spells(subject)) > 0 || prepared_allowed(subject) > 0
+
+        row "main_hand" {
+          label = subject.main_hand.name
+          value = attack_line(subject, subject.main_hand, true)
+          when  = subject.main_hand != null
+        }
+        row "off_hand" {
+          label = "${off_weapon(subject).name}, off hand"
+          value = attack_line(subject, off_weapon(subject), has_feature(subject, definition.two_weapon_style))
+          when  = off_weapon(subject) != null
+        }
+        # Weapons in the pack, drawn as they are needed: a bow, a spare
+        # dagger; several alike are one line, "Javelin ×8"
+        repeat {
+          for_each = carried_kinds(subject)
+          row {
+            label = carried_alike(subject, each) > 1 ? "${each.name} ×${carried_alike(subject, each)}" : each.name
+            value = attack_line(subject, each, true)
+          }
+        }
+        row "sneak_attack" {
+          label = "Sneak Attack"
+          value = "+${sneak_dice(max(1, subject.ROGUE_LEVEL))}d6 damage, once a turn"
+          when  = subject.ROGUE_LEVEL > 0 || class_of(subject).KEY == "rogue"
+        }
+        # Cantrips which deal damage: what a caster does every turn, as a
+        # paper sheet's "Weapons & Damage Cantrips" lists them
+        repeat {
+          for_each = attack_cantrips(subject)
+          row {
+            label = each.name
+            value = cantrip_line(subject, each)
+          }
+        }
+        # Last, the levelled spells, which spend a slot, on their own page
+        row "spells" {
+          label = "Spells"
+          value = spells_line(subject, drafting)
+          when  = length(castable_spells(subject)) > 0 || prepared_allowed(subject) > 0
+          opens = "spells"
+        }
+      }
+
+      group "turn" {
+        label = "This turn"
+        when  = !drafting && in_encounter(subject)
+
+        track "actions" {
+          label = "Actions"
+          value = subject.ACTIONS
+          max   = 1
+          style = "pips"
+        }
+        track "move" {
+          label = "Movement"
+          value = subject.MOVE_LEFT
+          max   = max(subject.TOP_SPEED, subject.MOVE_LEFT)
+        }
+      }
+
+      # Values in one group, and lists of what the character is trained
+      # in, as pills, in another, where one group mixed them (A human QA
+      # pass, 34). Saves are in their own box, beside the abilities
+      group "defences" {
+        label = "Senses and defences"
+
+        row "passive_perception" {
+          label = "Passive Perception"
+          value = passive_perception(subject)
+        }
+        row "darkvision" {
+          label  = "Darkvision"
+          value  = subject.DARKVISION
+          format = "distance"
+          when   = subject.DARKVISION > 0
+        }
+        row "resist" {
+          label = "Resists"
+          value = length(subject.RESIST) > 0 ? join(subject.RESIST, ", ") : "None"
+        }
+      }
+
+      group "proficiencies" {
+        label = "Proficiencies"
+
+        chips "languages" {
+          label = "Languages"
+          items = languages_of(subject)
+          empty = "None"
+        }
+        chips "tools" {
+          label = "Tools"
+          items = tools_of(subject)
+          mark  = expert(subject, each) ? "expert" : null
+          empty = "None"
+        }
+        chips "training" {
+          label = "Armour and weapons"
+          items = training_of(subject)
+          empty = "None"
+        }
+        # The kinds of weapon mastered, with the property each gives
+        chips "masteries" {
+          label = "Weapon mastery"
+          items = [for m in subject.masteries : m.name]
+          when  = length(subject.masteries) > 0
+          empty = "None"
+        }
+      }
+    }
+  }
+
+  page "spells" {
+    label = "Spells"
+    when  = subject.WIZARD_LEVEL > 0 || subject.CLERIC_LEVEL > 0 || length(abilities(subject, entity_type.cantrip)) + length(abilities(subject, entity_type.spell)) > 0 || caster_class(subject) != null
+
+    column {
+      width = "narrow"
+
+      group "casting" {
+        label  = "Casting"
+        layout = "badges"
+
+        stat "dc" {
+          label = "Save DC"
+          value = spell_dc(subject, class_casting(default(caster_class(subject), "wizard")))
+        }
+        stat "attack" {
+          label  = "Attack"
+          value  = spell_attack(subject, class_casting(default(caster_class(subject), "wizard")))
+          format = "signed"
+        }
+        stat "prepared" {
+          label = "Prepared"
+          help  = "How many spells you prepare, after a long rest. Those always prepared are on top."
+          value = prepared_allowed(subject)
+          when  = prepared_allowed(subject) > 0
+        }
+        # Each level of slot the character has, but 1st level's in a
+        # draft of a 1st level caster, where they are full and say nothing
+        # new
+        repeat {
+          for_each = filter(table.spell_slots, slots_max(caster_level(subject), each.LEVEL) > 0 && !(drafting && each.LEVEL == 1 && caster_level(subject) <= 1))
+          track {
+            label = "${each.NAME} level slots"
+            value = slots_left(subject, each.LEVEL)
+            max   = slots_max(caster_level(subject), each.LEVEL)
+            style = "pips"
+          }
+        }
+      }
+    }
+
+    column {
+      width = "wide"
+
+      group "known" {
+        label  = caster_class(subject) == "wizard" ? "Spellbook" : "Spells"
+        scroll = true
+
+        # An empty list says how to get some (A human QA pass, 22)
+        abilities "cantrips" {
+          kind  = cantrip
+          empty = drafting ? "None yet: your class, species or origin feat may give some, at their steps." : "None. Gaining a level may give some."
+        }
+        abilities "spells" {
+          kind  = spell
+          empty = drafting ? "None yet: a spellcasting class chooses them at its spell steps." : "None. A spellcasting class learns or prepares them as it gains levels."
+        }
+      }
+    }
+  }
+
+  page "inventory" {
+    label = "Inventory"
+
+    column {
+      width = "wide"
+
+      group "carried" {
+        label   = "Carried"
+        compact = true
+
+        # Its own gold, apart from the party's treasure below
+        row "own_gold" {
+          label = "Gold carried"
+          value = coins(subject.GOLD)
+        }
+
+        # Carrying capacity is 15 pounds for each point of Strength
+        row "weight" {
+          label = "Carrying"
+          value = "${carried_weight(subject)} lb of ${15 * subject.STR} lb"
+        }
+        list "worn" {
+          label = "Worn and held"
+          items = worn_of(subject)
+          column "weight" {
+            label = "Weight"
+            value = "${default(each.WEIGHT, 0)} lb"
+          }
+        }
+        list "pack" {
+          label = "Pack"
+          items = subject.pack
+          column "weight" {
+            label = "Weight"
+            value = "${default(each.WEIGHT, 0)} lb"
+          }
+        }
+      }
+
+      # What the party holds together, apart from what this character
+      # carries: the party's treasure, shared out by its actions (see
+      # treasure.charmrpg)
+      group "party_treasure" {
+        label   = "The party's treasure"
+        compact = true
+        when    = subject.SIDE == "party"
+
+        repeat {
+          select {
+            from = treasure
+          }
+          row "gold" {
+            label = "Gold"
+            value = coins(each.GOLD)
+          }
+          list "items" {
+            label = "Items"
+            items = each.pack
+          }
+        }
+      }
+
+      # What the party's animals carry, a mule's or a pony's: creatures of
+      # the party which no seat plays, and are no characters
+      group "pack_animals" {
+        label   = "Carried by the party's animals"
+        compact = true
+        when    = subject.SIDE == "party"
+
+        repeat {
+          select {
+            from  = creature
+            where = pack_animal(each)
+          }
+          list "load" {
+            label = each.name
+            items = each.pack
+          }
+        }
+      }
+    }
+  }
+
+  page "features" {
+    label = "Features"
+
+    # A familiar's stat block, beside its master's features
+    group "companions" {
+      label = "Companions"
+      when  = length(familiars_of(subject)) > 0
+
+      repeat {
+        for_each = familiars_of(subject)
+        sheet {
+          sheet = stat_block
+          of    = each
+        }
+      }
+    }
+
+    group "features" {
+      label = "Species, class and background"
+
+      row "class" {
+        label = "Class"
+        value = class_of(subject)
+      }
+      # A Circle of the Land druid's land now, which may change after a
+      # Long Rest (see choose_land)
+      row "land" {
+        label = "Land"
+        help  = "Its circle spells are always prepared. After each Long Rest you may choose another, with Choose a land."
+        value = switch(land_of(subject), { arid = "Arid", polar = "Polar", temperate = "Temperate", tropical = "Tropical" }, "")
+        when  = land_of(subject) != ""
+      }
+      row "style" {
+        label = "Fighting style"
+        value = subject.style
+        when  = subject.style != null
+      }
+      row "species" {
+        label = "Species"
+        value = subject.species
+      }
+      row "lineage" {
+        label = default(subject.species.LINEAGE, "Lineage")
+        value = subject.lineage
+        when  = subject.lineage != null
+      }
+      row "origin_feat" {
+        label = "Origin feat"
+        value = subject.origin_feat
+        when  = subject.origin_feat != null
+      }
+      # A human's second origin feat, and the general feats of later
+      # levels, each with its picture, as the first is
+      row "versatile_feat" {
+        label = "Origin feat"
+        value = subject.versatile_feat
+        when  = subject.versatile_feat != null
+      }
+      repeat {
+        for_each = subject.feats
+        row {
+          label = "Feat"
+          value = each
+        }
+      }
+      row "background" {
+        label = "Background"
+        value = subject.background
+      }
+      row "alignment" {
+        label = "Alignment"
+        value = subject.alignment
+        when  = subject.alignment != null
+      }
+      abilities "features" {
+        kind = feature
+      }
+      abilities "divine_order" {
+        kind = divine_order
+        when = length(abilities(subject, entity_type.divine_order)) > 0
+      }
+      abilities "primal_order" {
+        kind = primal_order
+        when = length(abilities(subject, entity_type.primal_order)) > 0
+      }
+      abilities "short_rest" {
+        kind = short_rest_feature
+        when = length(abilities(subject, entity_type.short_rest_feature)) > 0
+      }
+      abilities "long_rest" {
+        kind = long_rest_feature
+        when = length(abilities(subject, entity_type.long_rest_feature)) > 0
+      }
+      abilities "traits" {
+        kind = trait
+        when = length(abilities(subject, entity_type.trait)) > 0
+      }
+      abilities "species_long_rest" {
+        kind = long_rest_trait
+        when = length(abilities(subject, entity_type.long_rest_trait)) > 0
+      }
+      abilities "species_short_rest" {
+        kind = short_rest_trait
+        when = length(abilities(subject, entity_type.short_rest_trait)) > 0
+      }
+      abilities "feats" {
+        kind = feat
+        when = length(abilities(subject, entity_type.feat)) > 0
+      }
+    }
+  }
+
+  page "notes" {
+    label = "Notes"
+    when  = !drafting
+
+    # Who the character was, as its player wrote it when making it, and
+    # writes it still
+    group "backstory" {
+      label = "Backstory"
+
+      text "backstory" {
+        value = subject.BACKSTORY
+      }
+    }
+    group "notes" {
+      label = "Notes"
+
+      text "notes" {
+        value = subject.NOTES
+      }
+      journal {
+        label = "Journal"
+        about = subject
+        limit = 20
+      }
+      seats {}
+    }
+  }
+}
+
+# A monster, as the GM runs it: in the turn order and the GM's lists, its
+# hit points and armour are the GM's, and players see it Bloodied at half
+# its hit points or fewer, as SRD 5.2.1 calls it (see Forms in docs/dsl/sheets.md)
+sheet "monster" {
+  subject_type = monster
+  theme        = "fifth"
+  # What it is, which a GM reads by: the stat block it was made from where
+  # its name is another, and its size and type, e.g. "Goblin warrior ·
+  # Small fey" for one named Snarl; its challenge is on its stat block
+  summary = join(compact([
+        subject.definition != null && subject.definition.name != subject.name ? subject.definition.name : null,
+        "${subject.SIZE} ${join(subject.KIND, ", ")}",
+      ]), " · ")
+
+  line {
+    track "hp" {
+      bands   = true
+      label   = "Hit points"
+      value   = subject.HP
+      max     = subject.HP_MAX
+      visible = false
+    }
+    chips "bloodied" {
+      label = "Bloodied"
+      items = subject.HP > 0 && subject.HP * 2 <= subject.HP_MAX ? ["Bloodied"] : []
+      empty = ""
+    }
+    stat "ac" {
+      label   = "AC"
+      value   = subject.AC
+      visible = false
+    }
+    track "legendary" {
+      label   = "Legendary actions"
+      value   = subject.LEGENDARY_LEFT
+      style   = "pips"
+      when    = subject.LEGENDARY_MAX > 0
+      visible = false
+    }
+    chips "statuses" {
+      label = "Statuses"
+      items = statuses_text(subject)
+      empty = ""
+    }
+    # The GM's, on this creature alone
+    actions "gm" {
+      label = "GM"
+      command "deal_damage" {
+        label = "Damage"
+      }
+      command "heal" {}
+      # A captive freed, a guard turned: one press, not one of thirty
+      command "change_side" {
+        label = "Side"
+      }
+      ask "check" {
+        label = "Check"
+      }
+      ask "save" {
+        label = "Save"
+      }
+    }
+  }
+
+  # Pointing at a monster's token, or choosing it as a target: the odds of
+  # hitting it, for whoever acts
+  card {
+    track "hp" {
+      bands   = true
+      label   = "Hit points"
+      value   = subject.HP
+      max     = subject.HP_MAX
+      visible = false
+    }
+    stat "ac" {
+      label   = "AC"
+      value   = subject.AC
+      visible = false
+    }
+    chips "statuses" {
+      label = "Statuses"
+      items = concat(subject.HP > 0 && subject.HP * 2 <= subject.HP_MAX ? ["Bloodied"] : [], statuses_text(subject))
+      empty = ""
+    }
+    row "odds" {
+      label = "To hit"
+      value = "${attack_odds(place.actor, subject)}%"
+      when  = place.actor != null && place.actor.main_hand != null
+    }
+  }
+
+  # On its token: its hit points, the GM's, and Bloodied and its conditions
+  # as marks, everyone's
+  badge {
+    track "hp" {
+      bands   = true
+      label   = "Hit points"
+      value   = subject.HP
+      max     = subject.HP_MAX
+      visible = false
+    }
+    chips "marks" {
+      label = "Conditions"
+      items = marks_of(subject)
+    }
+  }
+
+  # Its stat block first, as the GM looks for it (see The GM's table on the page in docs/page/gm-screen.md)
+  page "stat_block" {
+    label = "Stat block"
+
+    group "stat_block" {
+      label = "Stat block"
+
+      sheet "block" {
+        sheet = stat_block
+      }
+    }
+  }
+}
+
+# A creature's stat block, as SRD 5.2.1 sets one out: how it defends, its
+# abilities, what it is good at, and what it can do. A monster's sheet and
+# a familiar's master's show it (see Sheets in docs/dsl/sheets.md)
+sheet "stat_block" {
+  subject_type = creature
+  theme        = "fifth"
+
+  page "stat_block" {
+    label = "Stat block"
+
+    group "defences" {
+      label  = "${subject.SIZE} ${join(subject.KIND, ", ")}"
+      layout = "badges"
+
+      stat "ac" {
+        label = "Armour"
+        value = subject.AC
+        shape = "shield"
+      }
+      stat "initiative" {
+        label  = "Initiative"
+        value  = initiative_bonus(subject)
+        format = "signed"
+      }
+      stat "speed" {
+        label  = "Speed"
+        value  = subject.SPEED
+        format = "distance"
+      }
+      stat "fly_speed" {
+        label  = "Fly Speed"
+        value  = subject.FLY_SPEED
+        format = "distance"
+        when   = subject.FLY_SPEED > 0
+      }
+      stat "climb_speed" {
+        label  = "Climb Speed"
+        value  = subject.CLIMB_SPEED
+        format = "distance"
+        when   = subject.CLIMB_SPEED > 0
+      }
+      track "hp" {
+        bands = true
+        label = "Hit points"
+        value = subject.HP
+        max   = subject.HP_MAX
+      }
+    }
+
+    group "abilities" {
+      label  = "Abilities"
+      layout = "grid"
+
+      repeat {
+        for_each = table.abilities
+        stat {
+          label = each.KEY
+          value = score_of(subject, each.KEY)
+          small = signed_text(mod_of(subject, each.KEY))
+        }
+      }
+    }
+
+    group "details" {
+      label  = "Details"
+      layout = "prose"
+
+      row "saves" {
+        label = "Saving throws"
+        value = join([for a in table.abilities : "${a.NAME} ${signed_text(save_of(subject, a.KEY))}" if save_proficient(subject, a.KEY)], ", ")
+        when  = any(table.abilities, save_proficient(subject, each.KEY))
+      }
+      row "skills" {
+        label = "Skills"
+        value = join([for r in table.skills : "${r.SKILL} ${signed_text(skill_bonus(subject, r.SKILL))}" if proficient(subject, r.SKILL)], ", ")
+        when  = any(table.skills, proficient(subject, each.SKILL))
+      }
+      row "vulnerable" {
+        label = "Vulnerabilities"
+        value = join(subject.VULNERABLE, ", ")
+        when  = length(subject.VULNERABLE) > 0
+      }
+      row "resist" {
+        label = "Resistances"
+        value = join(subject.RESIST, ", ")
+        when  = length(subject.RESIST) > 0
+      }
+      row "immune" {
+        label = "Immunities"
+        value = join(concat(subject.IMMUNE, [for c in subject.IMMUNE_CONDITIONS : c.label]), ", ")
+        when  = length(subject.IMMUNE) + length(subject.IMMUNE_CONDITIONS) > 0
+      }
+      row "gear" {
+        label = "Gear"
+        value = subject.main_hand.name
+        when  = subject.main_hand != null
+      }
+      row "senses" {
+        label = "Senses"
+        value = join(compact([subject.DARKVISION > 0 ? "Darkvision ${subject.DARKVISION} ft." : null, "Passive Perception ${passive_perception(subject)}"]), "; ")
+      }
+      row "challenge" {
+        label = "CR"
+        value = challenge_text(subject)
+        when  = challenge_text(subject) != ""
+      }
+      text "about" {
+        label = "About"
+        value = subject.description
+        when  = length(subject.TRAITS) == 0 && subject.description != null && subject.description != ""
+      }
+    }
+
+    # Its traits, as the book writes them: a monster with traits has their
+    # text as its description, each run in by its name
+    group "traits" {
+      label  = "Traits"
+      layout = "prose"
+      when   = length(subject.TRAITS) > 0
+
+      text "about" {
+        label = ""
+        value = subject.description
+        when  = subject.description != null && subject.description != ""
+      }
+      row "names" {
+        label = "Traits"
+        value = join(subject.TRAITS, ", ")
+        when  = subject.description == null || subject.description == ""
+      }
+    }
+
+    # What it does, each written out as the book writes it, under the
+    # action it costs
+    group "actions" {
+      label  = "Actions"
+      layout = "prose"
+
+      row "multiattack" {
+        label = "Multiattack"
+        value = multiattack_text(subject)
+        when  = multiattack_text(subject) != ""
+      }
+      row "main_hand" {
+        label = subject.main_hand.name
+        value = attack_line(subject, subject.main_hand, true)
+        when  = subject.main_hand != null
+      }
+      repeat {
+        for_each = filter(abilities(subject, entity_type.monster_attack), !each.BONUS_ACTION)
+        row {
+          label = each.name
+          value = each.description
+        }
+      }
+      repeat {
+        for_each = powers_costing(subject, "action")
+        row {
+          label = power_name(each)
+          value = each.description
+        }
+      }
+    }
+
+    group "bonus_actions" {
+      label  = "Bonus actions"
+      layout = "prose"
+      when   = count(abilities(subject, entity_type.monster_attack), each.BONUS_ACTION) + length(powers_costing(subject, "bonus action")) > 0
+
+      repeat {
+        for_each = filter(abilities(subject, entity_type.monster_attack), each.BONUS_ACTION)
+        row {
+          label = each.name
+          value = each.description
+        }
+      }
+      repeat {
+        for_each = powers_costing(subject, "bonus action")
+        row {
+          label = power_name(each)
+          value = each.description
+        }
+      }
+    }
+
+    group "reactions" {
+      label  = "Reactions"
+      layout = "prose"
+      when   = length(powers_costing(subject, "reaction")) > 0
+
+      repeat {
+        for_each = powers_costing(subject, "reaction")
+        row {
+          label = power_name(each)
+          value = each.description
+        }
+      }
+    }
+
+    group "legendary" {
+      label  = "Legendary actions"
+      layout = "prose"
+      when   = length(powers_costing(subject, "legendary")) > 0
+
+      row "uses" {
+        label = "Uses"
+        value = legendary_text(subject)
+      }
+      repeat {
+        for_each = powers_costing(subject, "legendary")
+        row {
+          label = power_name(each)
+          value = each.description
+        }
+      }
+    }
+  }
+}

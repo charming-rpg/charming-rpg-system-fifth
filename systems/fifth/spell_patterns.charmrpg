@@ -1,0 +1,1300 @@
+# Spells played by pattern: most of SRD 5.2.1's spells differ only in their
+# numbers, so each pattern is one action, made for every row of its table
+# (see Generating actions and rules from tables in docs/dsl/procedures.md). Each row names
+# its spell, defined in spells.csv or cantrips.csv, and a spell is cast with
+# any slot of its level or higher, adding its upcast dice for each level
+# above; a cantrip grows by character level instead. What the spell does to
+# a target, its attack or save, range, dice, damage type and upcast dice, is
+# on the spell (see entity_type "spell" in spells.charmrpg), read here as
+# `source.X`, so the sheet reads the same numbers; a row holds only how the
+# pattern casts it: targets, area, half on a save, a condition.
+#
+# * spell_attacks.csv: a spell attack on each of up to `TARGETS` creatures,
+#   each its own roll, for damage and maybe a condition on a hit
+# * spell_save_targets.csv: up to `TARGETS` creatures chosen make a save
+# * spell_save_areas.csv: every creature in an area within range, or a cone
+#   or line from the caster, makes a save
+# * spell_save_selfs.csv: every other creature within `SIZE` feet of the
+#   caster makes a save
+# * spell_heals.csv: up to `TARGETS` creatures regain hit points
+#
+# Anything else is cast by "Cast", spending its slot and saying what it
+# does, which the GM applies (see cast_spell below). What a pattern leaves
+# out, such as damage on later turns, its description says the GM applies.
+# A monster's Spellcasting casts the same spells by the same rows, with its
+# stat block's DC and attack bonus (see monster_spells.charmrpg).
+
+# The columns each pattern table shares: the spell, how many it targets,
+# and a condition with how long it lasts
+table "spell_attacks" {
+  source = "spells/spell_attacks.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "SPELL" {
+    type = definition
+  }
+  column "SPELL_LEVEL" {
+    type = number
+  }
+  column "CONCENTRATION" {
+    type    = bool
+    default = false
+  }
+  column "BONUS" {
+    type    = bool
+    default = false
+  }
+  column "TARGETS" {
+    type = number
+  }
+  column "CONDITION" {
+    type    = string
+    default = ""
+  }
+  column "LASTS" {
+    type    = number
+    default = 0
+  }
+}
+
+table "spell_save_targets" {
+  source = "spells/spell_save_targets.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "SPELL" {
+    type = definition
+  }
+  column "SPELL_LEVEL" {
+    type = number
+  }
+  column "CONCENTRATION" {
+    type    = bool
+    default = false
+  }
+  column "BONUS" {
+    type    = bool
+    default = false
+  }
+  column "HALF" {
+    type    = bool
+    default = false
+  }
+  column "TARGETS" {
+    type = number
+  }
+  column "CONDITION" {
+    type    = string
+    default = ""
+  }
+  column "LASTS" {
+    type    = number
+    default = 0
+  }
+  # Targets more for each slot level above the spell's, as Bane's
+  column "TARGETS_UPCAST" {
+    type    = number
+    default = 0
+  }
+  # The creatures chosen are all within one Cube this many feet across, as
+  # Slow's 40-foot Cube; 0 for none
+  column "CUBE" {
+    type    = number
+    default = 0
+  }
+}
+
+table "spell_save_areas" {
+  source = "spells/spell_save_areas.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "SPELL" {
+    type = definition
+  }
+  column "SPELL_LEVEL" {
+    type = number
+  }
+  column "CONCENTRATION" {
+    type    = bool
+    default = false
+  }
+  column "BONUS" {
+    type    = bool
+    default = false
+  }
+  column "HALF" {
+    type    = bool
+    default = false
+  }
+  # Where the area may be placed, as the spell's own RANGE: an area's
+  # `range` is worked out with only `self` (see An area's range reading the
+  # spell, in BACKLOG.md), so it is here too, and a test in fifth_play.rs
+  # holds the two the same
+  column "RANGE" {
+    type = number
+  }
+  # sphere (the default), cone, line, cube, or cube_self, a Cube
+  # originating from the caster, as Thunderwave's
+  column "SHAPE" {
+    type = string
+  }
+  column "SIZE" {
+    type = number
+  }
+  # The feet its size grows for each slot level above the spell's own (the
+  # area's `shape` reads the slot chosen before it, as `input.level`), as
+  # Confusion's Sphere: "The Sphere's radius increases by 5 feet for each
+  # spell slot level above 4" (SRD 5.2.1, Confusion)
+  column "SIZE_UPCAST" {
+    type    = number
+    default = 0
+  }
+  column "CONDITION" {
+    type    = string
+    default = ""
+  }
+  column "LASTS" {
+    type    = number
+    default = 0
+  }
+  # A second damage type's dice, as Flame Strike's radiant beside its fire,
+  # and the dice each slot level above adds
+  column "EXTRA_COUNT" {
+    type    = number
+    default = 0
+  }
+  column "EXTRA_SIDES" {
+    type    = number
+    default = 0
+  }
+  column "EXTRA_TYPE" {
+    type    = string
+    default = ""
+  }
+  column "EXTRA_UPCAST" {
+    type    = number
+    default = 0
+  }
+  # Feet a creature which fails is pushed away from the caster, as by
+  # Thunderwave
+  column "PUSH" {
+    type    = number
+    default = 0
+  }
+}
+
+table "spell_save_selfs" {
+  source = "spells/spell_save_selfs.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "SPELL" {
+    type = definition
+  }
+  column "SPELL_LEVEL" {
+    type = number
+  }
+  column "CONCENTRATION" {
+    type    = bool
+    default = false
+  }
+  column "BONUS" {
+    type    = bool
+    default = false
+  }
+  column "HALF" {
+    type    = bool
+    default = false
+  }
+  column "SIZE" {
+    type = number
+  }
+  column "CONDITION" {
+    type    = string
+    default = ""
+  }
+  column "LASTS" {
+    type    = number
+    default = 0
+  }
+}
+
+table "spell_heals" {
+  source = "spells/spell_heals.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "SPELL" {
+    type = definition
+  }
+  column "SPELL_LEVEL" {
+    type = number
+  }
+  column "CONCENTRATION" {
+    type    = bool
+    default = false
+  }
+  column "BONUS" {
+    type    = bool
+    default = false
+  }
+  column "TARGETS" {
+    type = number
+  }
+  column "PLUS_MOD" {
+    type    = bool
+    default = false
+  }
+}
+
+# Whether a spell can be cast without a slot: Magic Initiate's 1st level
+# spell ("You can cast it once without a spell slot, and you regain the
+# ability to cast it in that way when you finish a Long Rest"), and the
+# spells a lineage gives, an elf's or a tiefling's once, and a forest gnome's
+# as often as the Proficiency Bonus, while the uses are not spent. Each is
+# counted by its source: a feat's list, which one character takes once, or
+# the lineage's name with the spell's. The spell a character has from two
+# sources, a lineage and a spellbook, is two abilities, and only the one
+# the lineage gave is cast so
+function "initiate_ready" {
+  param "who" {}
+  param "spell" {}
+
+  value = param.spell != null && free_cast_source(param.spell) && param.spell.SPELL_LEVEL >= 1 && count(param.who.INITIATE_USED, each == free_cast_key(param.spell)) < free_cast_uses(param.who, param.spell)
+}
+
+# Whether an ability is one a feat or a lineage gives, which is cast
+# without a slot
+function "free_cast_source" {
+  param "spell" {}
+
+  value = from_feat(param.spell) || from_lineage(param.spell)
+}
+
+# What counts the uses of a spell cast without a slot, kept in INITIATE_USED
+# until a Long Rest: the feat's list, or the lineage with the spell
+function "free_cast_key" {
+  param "spell" {}
+
+  value = from_feat(param.spell) ? ability_source(param.spell).KEY : "${ability_source(param.spell).name}: ${param.spell.name}"
+}
+
+# How many times it is cast without a slot between Long Rests
+function "free_cast_uses" {
+  param "who" {}
+  param "spell" {}
+
+  value = try(ability_source(param.spell).FREE_PROF, false) ? param.who.PROF : 1
+}
+
+# Spells which use no spellcasting ability (no save DC, attack or modifier),
+# so a copy of one cast with another ability is cast the same
+function "ability_free" {
+  param "spell" {}
+
+  value = any([definition.magic_missile, definition.mage_armor, definition.detect_magic, definition.bless, definition.aid,
+      definition.protection_from_evil_and_good, definition.invisibility, definition.shield_of_faith, definition.misty_step, definition.haste,
+      definition.animate_dead, definition.find_familiar, definition.find_steed, definition.giant_insect, definition.summon_dragon,
+      definition.hunters_mark, definition.divine_favor, definition.hex], param.spell.definition == each)
+}
+
+# Where a copy of a spell comes from, as the first of those which keep a
+# spell's slot casts: a class's, then a subclass's, a feat's and a lineage's
+function "copy_rank" {
+  param "spell" {}
+
+  value = (ability_source(param.spell) == null || is_a(ability_source(param.spell), entity_type.class) ? 0
+    : (is_a(ability_source(param.spell), entity_type.subclass) ? 1 : (from_feat(param.spell) ? 2 : (from_lineage(param.spell) ? 3 : 4))))
+}
+
+# The ready copies of a spell which are cast as one is: of the same spell,
+# with the same spellcasting ability (the same DC, attack and modifier), or any
+# ability where the spell uses none
+function "cast_alikes" {
+  param "who" {}
+  param "spell" {}
+
+  value = filter(ready_abilities(param.who), each.definition == param.spell.definition && (ability_free(param.spell) || casting(param.who, each) == casting(param.who, param.spell)))
+}
+
+# Whether another ready copy of the spell casts it with slots in this copy's
+# place: the lowest ranked of those cast alike does (see copy_rank), the
+# first of them where two rank alike. A copy's cast without a slot, which has
+# uses of its own, is never merged away (see initiate_ready)
+function "slot_yielded" {
+  param "who" {}
+  param "spell" {}
+
+  value = param.spell != null && length(cast_alikes(param.who, param.spell)) > 1 && min_by(cast_alikes(param.who, param.spell), copy_rank(each)) != param.spell
+}
+
+# The ability a copy is cast with, where another ready copy of the spell is
+# cast with a different one, which a lower ranked copy leaves unsaid: its name,
+# or nothing
+function "ability_word" {
+  param "who" {}
+  param "spell" {}
+
+  value = (param.spell == null || ability_free(param.spell) ? ""
+    : (any(ready_abilities(param.who), each.definition == param.spell.definition && casting(param.who, each) != casting(param.who, param.spell) && copy_rank(each) <= copy_rank(param.spell) && each != param.spell)
+      ? table.abilities[casting(param.who, param.spell)].NAME : ""))
+}
+
+# The same, said inside the brackets of a DC or an attack bonus: ", Intelligence"
+function "ability_note" {
+  param "who" {}
+  param "spell" {}
+
+  value = ability_word(param.who, param.spell) == "" ? "" : ", ${ability_word(param.who, param.spell)}"
+}
+
+# The same, for a label with no DC or attack bonus: " (Intelligence)"
+function "ability_tag" {
+  param "who" {}
+  param "spell" {}
+
+  value = ability_word(param.who, param.spell) == "" ? "" : " (${ability_word(param.who, param.spell)})"
+}
+
+# What tells a copy's casts apart in a label: a cast without a slot says whose
+# it is (also where the slot is chosen after the label is made, and the copy
+# can cast without one), and how many uses are left until a Long Rest; a cast with a slot
+# says nothing unless it has an ability of its own (see ability_note), which
+# a label with a DC or an attack bonus says inside its brackets
+function "free_note" {
+  param "who" {}
+  param "spell" {}
+  param "level" {}
+
+  value = (param.spell != null && param.spell.SPELL_LEVEL > 0 && free_cast_source(param.spell) && (param.level == 0 || (param.level == null && initiate_ready(param.who, param.spell)))
+    ? " (${ability_source(param.spell).name}, ${free_cast_uses(param.who, param.spell) - count(param.who.INITIATE_USED, each == free_cast_key(param.spell))} left until a Long Rest)" : "")
+}
+
+# Whether a copy of a spell is offered at all: with slots, unless another ready
+# copy casts them, and without one while it has a use left. For an action which
+# asks what to cast at after what to cast on, so a copy with nothing to choose
+# there must be left out in its `when`
+function "cast_offered" {
+  param "who" {}
+  param "spell" {}
+
+  value = !slot_yielded(param.who, param.spell) || initiate_ready(param.who, param.spell)
+}
+
+# The slot levels a spell of a level can be cast with, those with a slot
+# left, and 0 first for a cast without one, as Magic Initiate gives; a
+# cantrip's is 0, which spends nothing. A copy another ready copy casts with
+# slots in its place (see slot_yielded) has only its cast without one
+function "cast_levels" {
+  param "who" {}
+  param "level" {
+    type = number
+  }
+  param "spell" {}
+
+  value = param.level == 0 ? [0] : concat(initiate_ready(param.who, param.spell) ? [0] : [], slot_yielded(param.who, param.spell) ? [] : [for r in table.spell_slots : r.LEVEL if r.LEVEL >= param.level && slots_left(param.who, r.LEVEL) > 0])
+}
+
+# The level a spell is cast at: the slot's, and for a cast without one, its own
+function "cast_at" {
+  param "slot" {
+    type = number
+  }
+  param "spell_level" {
+    type = number
+  }
+
+  value = param.slot == 0 ? param.spell_level : param.slot
+}
+
+# A cast without a slot spends one of its uses until a Long Rest
+procedure "spent_initiate_cast" {
+  param "spell" {}
+
+  effect "set" {
+    attribute = self.INITIATE_USED
+    value     = concat(self.INITIATE_USED, [free_cast_key(param.spell)])
+  }
+}
+
+# How many dice a spell rolls: a cantrip's grow by character level, and a
+# spell's by its upcast dice for each slot level above its own
+function "spell_dice" {
+  param "who" {}
+  param "count" {
+    type = number
+  }
+  param "upcast" {
+    type = number
+  }
+  param "spell_level" {
+    type = number
+  }
+  param "slot" {
+    type = number
+  }
+
+  value = param.spell_level == 0 ? param.count * cantrip_dice(param.who.LEVEL) : param.count + param.upcast * max(0, param.slot - param.spell_level)
+}
+
+# "at 3rd level" for a spell cast with a higher slot, " with no slot" for a
+# spell cast without one, and nothing otherwise, or while the slot is not yet
+# chosen
+function "slot_text" {
+  param "slot" {}
+  param "spell_level" {
+    type = number
+  }
+
+  value = param.slot != null && param.slot > param.spell_level ? " at ${join([for r in table.spell_slots : r.NAME if r.LEVEL == param.slot], "")} level" : (param.slot == 0 && param.spell_level > 0 ? " with no slot" : "")
+}
+
+# A condition by its name, as the pattern tables give it
+function "condition_named" {
+  param "name" {
+    type = string
+  }
+
+  value = {
+    baned              = status.baned
+    blinded            = status.blinded
+    charmed            = status.charmed
+    confused           = status.confused
+    cursed_str         = status.cursed_str
+    cursed_dex         = status.cursed_dex
+    cursed_con         = status.cursed_con
+    cursed_int         = status.cursed_int
+    cursed_wis         = status.cursed_wis
+    cursed_cha         = status.cursed_cha
+    cursed_attacks     = status.cursed_attacks
+    cursed_dodge       = status.cursed_dodge
+    cursed_necrotic    = status.cursed_necrotic
+    deafened           = status.deafened
+    frightened         = status.frightened
+    grappled           = status.grappled
+    incapacitated      = status.incapacitated
+    faerie_fire_lit    = status.faerie_fire_lit
+    hideously_laughing = status.hideously_laughing
+    hypnotized         = status.hypnotized
+    slowed             = status.slowed
+    spell_blinded      = status.spell_blinded
+    spell_deafened     = status.spell_deafened
+    enfeebled          = status.enfeebled
+    enfeeble_glanced   = status.enfeeble_glanced
+    enlarged           = status.enlarged
+    reduced            = status.reduced
+    paralyzed          = status.paralyzed
+    poisoned           = status.poisoned
+    scorched           = status.scorched
+    prone              = status.prone
+    restrained         = status.restrained
+    stunned            = status.stunned
+    unconscious        = status.unconscious
+  }[param.name]
+}
+
+# The middle of a Cube "originating from" a creature, on one of its faces
+# (SRD 5.2.1, Areas of Effect), towards the place beside it chosen, as
+# Thunderwave's
+function "cube_from" {
+  param "who" {}
+  param "towards" {}
+  param "size" {
+    type = number
+  }
+
+  value = point(param.who.position.x + (param.towards.x - param.who.position.x) * (param.size + 5) / 10, param.who.position.y + (param.towards.y - param.who.position.y) * (param.size + 5) / 10)
+}
+
+# How far from the caster an area's place is chosen: a cone or line
+# reaches its length, a cube from the caster is aimed at a place beside it,
+# and the rest are at a place within the spell's range
+function "spell_area_range" {
+  param "shape" {
+    type = string
+  }
+  param "size" {
+    type = number
+  }
+  param "range" {
+    type = number
+  }
+
+  value = param.shape == "cone" || param.shape == "line" ? param.size : (param.shape == "cube_self" ? 5 : max(5, param.range))
+}
+
+# Creatures in an area, other than the caster
+function "creatures_in" {
+  param "caster" {}
+  param "area" {}
+
+  value = filter(contents(param.caster.location), is_a(each, entity_type.creature) && each != param.caster && !has_status(each, status.dead) && inside(each, param.area))
+}
+
+# A spell attack on one target: its dice of damage on a hit, doubled on a
+# critical hit, and a condition if it gives one
+action "spell_attack_pattern" {
+  for_each = table.spell_attacks
+  label    = "${source.name} at ${input.target.name}${slot_text(input.level, row.SPELL_LEVEL)} (+${spell_attack(self, casting(self, source))}${ability_note(self, source)})${free_note(self, source, input.level)}"
+  actor    = character
+  ability  = row.SPELL
+  when     = can_cast(self) && cast_offered(self, source)
+  settings {
+    kind  = "attack"
+    range = max(5, source.RANGE)
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, row.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  costs {
+    ACTIONS         = row.BONUS ? 0 : 1
+    BONUS_ACTIONS   = row.BONUS ? 1 : 0
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} casts ${source.name} at ${input.target.name}: ${call.attack.said}. ${call.attack.crit ? "A critical hit!" : (call.attack.hit ? "A hit." : "A miss.")}"
+
+  effect "spell_attack" "attack" {
+    target  = input.target
+    ability = casting(self, source)
+    ranged  = source.ATTACK != "melee"
+  }
+  effect "deal" {
+    when   = call.attack.hit
+    target = input.target
+    dice   = dice(spell_dice(self, source.DICE_COUNT, source.UPCAST, row.SPELL_LEVEL, input.level) * (call.attack.crit ? 2 : 1), source.DICE_SIDES)
+    attack = true
+    crit   = call.attack.crit
+    plus   = spell_damage_bonus(self, source, source.DAMAGE_TYPE)
+    kind   = source.DAMAGE_TYPE
+  }
+  effect "status" {
+    when    = call.attack.hit && row.CONDITION != ""
+    status  = condition_named(row.CONDITION)
+    target  = input.target
+    lasts   = row.LASTS > 0 ? row.LASTS : null
+    sustain = row.CONCENTRATION ? concentration : null
+    params {
+      level = cast_at(input.level, row.SPELL_LEVEL)
+    }
+  }
+  # One kept up with no condition to hold it, as Vampiric Touch
+  effect "status" {
+    when    = row.CONCENTRATION && row.CONDITION == ""
+    status  = concentrating_on_spell
+    target  = self
+    sustain = concentration
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && row.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# A save: each target takes the damage rolled once by the caster, half on a
+# success if the spell says so, and the condition on a failure, kept up by
+# the caster's concentration if the spell needs it
+event "spell_save" {
+  param "source" {}
+  # A spell's, rather than a monster's breath, for Magic Resistance
+  param "spell" {
+    type    = bool
+    default = true
+  }
+  param "ability" {
+    type = string
+  }
+  param "dc" {
+    type = number
+  }
+  # The damage's parts, each with its type (see A roll's parts in docs/dsl/rolls.md)
+  param "parts" {}
+  param "half" {
+    type = bool
+  }
+  param "condition" {
+    type = string
+  }
+  param "lasts" {}
+  param "concentrate" {
+    type = bool
+  }
+  # Feet pushed away from the source on a failure
+  param "push" {
+    type    = number
+    default = 0
+  }
+  # A status on a success, which says itself how long it lasts, as Ray of
+  # Enfeeblement's Disadvantage on the next attack; "" for none
+  param "saved" {
+    type    = string
+    default = ""
+  }
+  # The level the spell was cast at, which the status it gives keeps for
+  # Dispel Magic (see spell_dispel.charmrpg); null for a hazard's, a
+  # monster's breath or anything which is not a spell, whose status has none
+  param "level" {
+    type    = number
+    default = null
+  }
+}
+
+rule "spell_save" {
+  applies_to = creature
+  on         = spell_save
+  when       = !has_status(self, status.dead)
+
+  effect "save" "save" {
+    ability = trigger.ability
+    dc      = trigger.dc
+    against = trigger.condition
+    spell   = trigger.spell
+  }
+
+  message = "${self.name} ${call.save.held ? "resists" : "fails"}: ${call.save.said} against ${trigger.dc}."
+
+  effect "take_parts" {
+    when   = save_share(self, trigger.ability, trigger.half, call.save.held) != "none" && sum([for p in trigger.parts : p.total]) > 0
+    target = self
+    parts  = trigger.parts
+    half   = save_share(self, trigger.ability, trigger.half, call.save.held) == "half"
+  }
+  # For as long as it says, or with no time, as a hazard's restraint, until
+  # it is ended
+  effect "status" {
+    when    = !call.save.held && trigger.condition != ""
+    status  = condition_named(trigger.condition)
+    target  = self
+    source  = trigger.source
+    lasts   = trigger.lasts
+    sustain = trigger.concentrate ? concentration : null
+    params {
+      level = trigger.level
+    }
+  }
+  effect "status" {
+    when   = call.save.held && trigger.saved != ""
+    status = condition_named(trigger.saved)
+    target = self
+    source = trigger.source
+    params {
+      level = trigger.level
+    }
+  }
+  # Pushed straight away from the caster, as Thunderwave pushes: a wall or
+  # a creature stops it (see `away_from` in docs/dsl/maps.md)
+  effect "walk" {
+    when   = !call.save.held && trigger.push > 0 && self.position != null
+    entity = self
+    path   = away_from(self, trigger.source, floor(trigger.push / 5))
+    forced = true
+  }
+  # Confusion's layer keeps the DC its save is repeated against
+  effect "set" {
+    when      = !call.save.held && trigger.condition == "confused"
+    attribute = self.CONFUSED_DC
+    value     = trigger.dc
+  }
+  # and so does Hideous Laughter's
+  effect "set" {
+    when      = !call.save.held && trigger.condition == "hideously_laughing"
+    attribute = self.LAUGH_DC
+    value     = trigger.dc
+  }
+  # and Slow's
+  effect "set" {
+    when      = !call.save.held && trigger.condition == "slowed"
+    attribute = self.SLOW_DC
+    value     = trigger.dc
+  }
+  # and Blindness/Deafness's
+  effect "set" {
+    when      = !call.save.held && trigger.condition == "spell_blinded"
+    attribute = self.BLIND_SPELL_DC
+    value     = trigger.dc
+  }
+  effect "set" {
+    when      = !call.save.held && trigger.condition == "spell_deafened"
+    attribute = self.DEAF_SPELL_DC
+    value     = trigger.dc
+  }
+  # and Bestow Curse's Dodge
+  effect "set" {
+    when      = !call.save.held && trigger.condition == "cursed_dodge"
+    attribute = self.CURSE_DC
+    value     = trigger.dc
+  }
+  # and Ray of Enfeeblement's
+  effect "set" {
+    when      = !call.save.held && trigger.condition == "enfeebled"
+    attribute = self.ENFEEBLE_DC
+    value     = trigger.dc
+  }
+}
+
+# Up to a number of creatures chosen make the save
+action "spell_save_target_pattern" {
+  for_each = table.spell_save_targets
+  label    = "${source.name} on ${join([for t in input.targets : t.name], ", ")}${slot_text(input.level, row.SPELL_LEVEL)} (DC ${spell_dc(self, casting(self, source))}${ability_note(self, source)})${free_note(self, source, input.level)}"
+  actor    = character
+  ability  = row.SPELL
+  when     = can_cast(self) && cast_offered(self, source)
+  settings {
+    kind  = "save"
+    range = max(5, source.RANGE)
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, row.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "targets" {
+    label       = "On whom?"
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+    min         = 1
+    max         = row.TARGETS + row.TARGETS_UPCAST * max(0, input.level - row.SPELL_LEVEL)
+  }
+
+  require {
+    condition = row.CUBE == 0 || (max([for t in input.targets : t.position.x]) - min([for t in input.targets : t.position.x]) < row.CUBE / 5 && max([for t in input.targets : t.position.y]) - min([for t in input.targets : t.position.y]) < row.CUBE / 5)
+    reason    = "${source.name} takes creatures within one ${row.CUBE}-foot Cube, and those chosen are further apart."
+  }
+
+  roll "damage" {
+    label = "damage"
+    dice  = dice(max(1, spell_dice(self, source.DICE_COUNT, source.UPCAST, row.SPELL_LEVEL, input.level)), max(2, source.DICE_SIDES))
+    # Its type, for what adds to damage of one, e.g. Elemental Affinity
+    tags = concat([roll_tag.damage], kind_tags(source.DAMAGE_TYPE))
+  }
+
+  costs {
+    ACTIONS         = row.BONUS ? 0 : 1
+    BONUS_ACTIONS   = row.BONUS ? 1 : 0
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} casts ${source.name}. ${call.ward.said}"
+
+  # A creature warded with Sanctuary is asked the caster's save first, if the
+  # spell damages (see ward_targets)
+  effect "ward_targets" "ward" {
+    targets  = input.targets
+    damaging = source.DICE_COUNT > 0
+  }
+  effect "emit" {
+    event   = spell_save
+    targets = call.ward.targets
+    args {
+      source      = self
+      ability     = source.SAVE
+      dc          = spell_dc(self, casting(self, source))
+      parts       = damage_parts(source.DICE_COUNT > 0 ? roll.damage.total + spell_damage_bonus(self, source, source.DAMAGE_TYPE) : 0, source.DAMAGE_TYPE)
+      half        = row.HALF
+      condition   = row.CONDITION
+      level       = cast_at(input.level, row.SPELL_LEVEL)
+      lasts       = row.LASTS > 0 ? row.LASTS : null
+      concentrate = row.CONCENTRATION
+    }
+  }
+  # One kept up with no condition to hold it, as Mind Spike
+  effect "status" {
+    when    = row.CONCENTRATION && row.CONDITION == ""
+    status  = concentrating_on_spell
+    target  = self
+    sustain = concentration
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && row.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Every creature in an area: a sphere, cylinder or cube at a point within
+# range, or a cone or line from the caster
+action "spell_save_area_pattern" {
+  for_each = table.spell_save_areas
+  label    = "${source.name}${slot_text(input.level, row.SPELL_LEVEL)} (DC ${spell_dc(self, casting(self, source))}${ability_note(self, source)})${free_note(self, source, input.level)}"
+  actor    = character
+  ability  = row.SPELL
+  when     = can_cast(self) && cast_offered(self, source)
+  settings {
+    kind = "area"
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, row.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "area" {
+    area {
+      shape = switch(row.SHAPE, {
+          cone      = cone(self, each, row.SIZE, 1)
+          line      = line(self, each, 5)
+          cube      = square(each, row.SIZE + row.SIZE_UPCAST * max(0, input.level - row.SPELL_LEVEL))
+          cube_self = square(cube_from(self, each, row.SIZE), row.SIZE)
+        }, circle(each, row.SIZE + row.SIZE_UPCAST * max(0, input.level - row.SPELL_LEVEL)))
+      range = spell_area_range(row.SHAPE, row.SIZE, row.RANGE)
+      ask   = area_ask(self, caught, "Cast")
+    }
+  }
+
+  # Its dice and what adds to them, of its type, and a second type's dice,
+  # as Flame Strike's radiant beside its fire (see A roll's parts in docs/dsl/rolls.md)
+  roll "damage" {
+    label = "damage"
+    when  = source.DICE_COUNT > 0
+    tags  = [damage]
+
+    term "dice" {
+      dice = dice(spell_dice(self, source.DICE_COUNT, source.UPCAST, row.SPELL_LEVEL, input.level), max(2, source.DICE_SIDES))
+      tags = kind_tags(source.DAMAGE_TYPE)
+    }
+    term "plus" {
+      dice = spell_damage_bonus(self, source, source.DAMAGE_TYPE)
+      tags = kind_tags(source.DAMAGE_TYPE)
+    }
+    term "extra" {
+      dice = row.EXTRA_COUNT > 0 ? dice(spell_dice(self, row.EXTRA_COUNT, row.EXTRA_UPCAST, row.SPELL_LEVEL, input.level), row.EXTRA_SIDES) : 0
+      tags = kind_tags(row.EXTRA_TYPE)
+    }
+  }
+
+  require {
+    condition = row.SHAPE != "cube_self" || !inside(self, input.area)
+    reason    = "${source.name} starts beside ${self.name}: choose a place next to them."
+  }
+  costs {
+    ACTIONS         = row.BONUS ? 0 : 1
+    BONUS_ACTIONS   = row.BONUS ? 1 : 0
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} casts ${source.name}."
+
+  effect "emit" {
+    event   = spell_save
+    targets = creatures_in(self, input.area)
+    args {
+      source      = self
+      ability     = source.SAVE
+      dc          = spell_dc(self, casting(self, source))
+      parts       = source.DICE_COUNT > 0 ? roll.damage.parts : []
+      half        = row.HALF
+      condition   = row.CONDITION
+      level       = cast_at(input.level, row.SPELL_LEVEL)
+      lasts       = row.LASTS > 0 ? row.LASTS : null
+      concentrate = row.CONCENTRATION
+      push        = row.PUSH
+    }
+  }
+  # One kept up with no condition to hold it, as Mind Spike
+  effect "status" {
+    when    = row.CONCENTRATION && row.CONDITION == ""
+    status  = concentrating_on_spell
+    target  = self
+    sustain = concentration
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && row.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Every other creature within a distance of the caster
+action "spell_save_self_pattern" {
+  for_each = table.spell_save_selfs
+  label    = "${source.name}${slot_text(input.level, row.SPELL_LEVEL)} (DC ${spell_dc(self, casting(self, source))}${ability_note(self, source)})${free_note(self, source, input.level)}"
+  actor    = character
+  ability  = row.SPELL
+  when     = can_cast(self) && cast_offered(self, source)
+  settings {
+    kind = "area"
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, row.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  roll "damage" {
+    label = "damage"
+    dice  = dice(max(1, spell_dice(self, source.DICE_COUNT, source.UPCAST, row.SPELL_LEVEL, input.level)), max(2, source.DICE_SIDES))
+    # Its type, for what adds to damage of one, e.g. Elemental Affinity
+    tags = concat([roll_tag.damage], kind_tags(source.DAMAGE_TYPE))
+  }
+
+  costs {
+    ACTIONS         = row.BONUS ? 0 : 1
+    BONUS_ACTIONS   = row.BONUS ? 1 : 0
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} casts ${source.name}."
+
+  effect "emit" {
+    event   = spell_save
+    targets = filter(contents(self.location), is_a(each, entity_type.creature) && each != self && !has_status(each, status.dead) && distance(self, each) <= row.SIZE)
+    args {
+      source      = self
+      ability     = source.SAVE
+      dc          = spell_dc(self, casting(self, source))
+      parts       = damage_parts(source.DICE_COUNT > 0 ? roll.damage.total + spell_damage_bonus(self, source, source.DAMAGE_TYPE) : 0, source.DAMAGE_TYPE)
+      half        = row.HALF
+      condition   = row.CONDITION
+      level       = cast_at(input.level, row.SPELL_LEVEL)
+      lasts       = row.LASTS > 0 ? row.LASTS : null
+      concentrate = row.CONCENTRATION
+    }
+  }
+  # One kept up with no condition to hold it, as Mind Spike
+  effect "status" {
+    when    = row.CONCENTRATION && row.CONDITION == ""
+    status  = concentrating_on_spell
+    target  = self
+    sustain = concentration
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && row.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Up to a number of creatures regain hit points, rolled once
+event "spell_heal" {
+  param "amount" {
+    type = number
+  }
+  # The most the roll could have given, which a creature with Beacon of
+  # Hope regains instead, as the roll is one for all and cannot name each
+  param "most" {
+    type = number
+  }
+}
+
+rule "spell_heal" {
+  applies_to = creature
+  on         = spell_heal
+  when       = !has_status(self, status.dead)
+
+  effect "heal" {
+    target = self
+    amount = has_status(self, status.beaconed) ? trigger.most : trigger.amount
+  }
+}
+
+action "spell_heal_pattern" {
+  for_each = table.spell_heals
+  label    = "${source.name} on ${join([for t in input.targets : t.name], ", ")}${slot_text(input.level, row.SPELL_LEVEL)}${free_note(self, source, input.level)}${ability_tag(self, source)}"
+  actor    = character
+  ability  = row.SPELL
+  when     = can_cast(self) && cast_offered(self, source)
+  settings {
+    kind  = "other"
+    range = max(5, source.RANGE)
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, row.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "targets" {
+    label   = "Whom?"
+    options = filter(allies_of(self), in_range(self, each, setting.range))
+    min     = 1
+    max     = row.TARGETS
+  }
+
+  roll "healing" {
+    label = "healing"
+    tags  = [healing]
+
+    term "dice" {
+      dice = dice(spell_dice(self, source.DICE_COUNT, source.UPCAST, row.SPELL_LEVEL, input.level), source.DICE_SIDES)
+    }
+    term "mod" {
+      dice = row.PLUS_MOD ? spell_mod(self, casting(self, source)) : 0
+    }
+  }
+
+  costs {
+    ACTIONS         = row.BONUS ? 0 : 1
+    BONUS_ACTIONS   = row.BONUS ? 1 : 0
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} casts ${source.name}."
+
+  effect "emit" {
+    event   = spell_heal
+    targets = input.targets
+    args {
+      amount = roll.healing.total
+      most   = spell_dice(self, source.DICE_COUNT, source.UPCAST, row.SPELL_LEVEL, input.level) * source.DICE_SIDES + (row.PLUS_MOD ? spell_mod(self, casting(self, source)) : 0)
+    }
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && row.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+# Concentration on a spell the GM applies, so it ends as concentration does
+status "concentrating_on_spell" {
+  applies_to  = creature
+  label       = "Concentrating"
+  description = "On a spell, which the GM applies."
+}
+
+# Any other spell: cast with a slot, its words said, the GM applying the
+# rest; one needing concentration is kept up as any is. Made for each spell
+# the rules do not play (spell_gm.csv and cantrip_gm.csv)
+table "spell_gm" {
+  source = "spells/spell_gm.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "SPELL" {
+    type = definition
+  }
+  column "SPELL_LEVEL" {
+    type = number
+  }
+  column "CASTING" {
+    type = string
+  }
+  column "CONCENTRATION" {
+    type    = bool
+    default = false
+  }
+}
+
+# The spells of spell_gm.csv which have the Ritual tag (see cast_ritual)
+table "spell_ritual" {
+  source = "spells/spell_ritual.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "SPELL" {
+    type = definition
+  }
+  # The ritual's rounds: the spell's own casting time and 10 minutes more
+  # (an action, 101; 1 minute, 110; 10 minutes, 200)
+  column "ROUNDS" {
+    type = number
+  }
+}
+
+table "spell_ritual_book" {
+  source = "spells/spell_ritual_book.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "SPELL" {
+    type = definition
+  }
+  column "ROUNDS" {
+    type = number
+  }
+}
+
+table "cantrip_gm" {
+  source = "spells/cantrip_gm.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "SPELL" {
+    type = definition
+  }
+  column "CASTING" {
+    type = string
+  }
+  column "CONCENTRATION" {
+    type    = bool
+    default = false
+  }
+}
+
+action "cast_spell" {
+  for_each = table.spell_gm
+  label    = "Cast ${source.name}${slot_text(input.level, row.SPELL_LEVEL)}${free_note(self, source, input.level)}"
+  actor    = character
+  ability  = row.SPELL
+  when     = can_cast(self) && cast_offered(self, source)
+  settings {
+    kind = "any"
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, row.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+
+  costs {
+    ACTIONS         = row.CASTING == "action" ? 1 : 0
+    BONUS_ACTIONS   = row.CASTING == "bonus action" ? 1 : 0
+    REACTIONS       = row.CASTING == "reaction" ? 1 : 0
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = row.CASTING == "reaction" ? 0 : 1
+  }
+
+  message = "${self.name} casts ${source.name}${slot_text(input.level, row.SPELL_LEVEL)}.${for_gm(" What it does is for the GM to say.")}"
+
+  effect "status" {
+    when    = row.CONCENTRATION
+    status  = concentrating_on_spell
+    target  = self
+    sustain = concentration
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && row.SPELL_LEVEL > 0
+    spell = source
+  }
+}
+
+action "cast_cantrip" {
+  for_each = table.cantrip_gm
+  label    = "Cast ${source.name}"
+  actor    = character
+  ability  = row.SPELL
+  when     = can_cast(self) && !slot_yielded(self, source)
+  settings {
+    kind = "any"
+  }
+
+  costs {
+    ACTIONS       = row.CASTING == "action" ? 1 : 0
+    BONUS_ACTIONS = row.CASTING == "bonus action" ? 1 : 0
+    REACTIONS     = row.CASTING == "reaction" ? 1 : 0
+  }
+
+  message = "${self.name} casts ${source.name}.${for_gm(" What it does is for the GM to say.")}"
+
+  effect "status" {
+    when    = row.CONCENTRATION
+    status  = concentrating_on_spell
+    target  = self
+    sustain = concentration
+  }
+}
+
+# Any other spell with the Ritual tag, cast as a Ritual (SRD 5.2.1,
+# Spellcasting: "The Ritual version of a spell takes 10 minutes longer to
+# cast than normal" and spends no slot), as Detect Magic's is (see
+# detect_magic_ritual). A spell prepared is cast as a ritual by whoever has
+# it prepared; a wizard's Ritual Adept ("You can cast any spell as a Ritual
+# if that spell has the Ritual tag and the spell is in your spellbook. You
+# needn't have the spell prepared") adds one only in the book. Its effects
+# are the GM's to say, as the spell cast with a slot is; the ritual is the
+# time and the concentration, and it takes effect as it ends
+action "cast_ritual" {
+  for_each = table.spell_ritual
+  label    = "Cast ${source.name} (ritual, ${floor(row.ROUNDS / 10)} minutes)"
+  actor    = character
+  ability  = row.SPELL
+  takes    = 0
+  when     = can_cast(self) && !slot_yielded(self, source) && !has_status(self, status.performing_ritual)
+
+  message = "${self.name} performs the ritual of ${source.name}."
+
+  effect "status" {
+    status  = performing_ritual
+    target  = self
+    sustain = concentration
+  }
+  effect "request_time" {
+    amount = row.ROUNDS
+    reason = "the ritual of ${source.name}"
+    long   = true
+    key    = ["ritual", self]
+  }
+  effect "schedule" {
+    event  = gm_ritual_ends
+    target = self
+    after  = row.ROUNDS
+    key    = ["ritual", self]
+  }
+}
+
+action "cast_ritual_from_book" {
+  for_each = table.spell_ritual_book
+  label    = "Cast ${row.SPELL.name} (ritual, ${floor(row.ROUNDS / 10)} minutes, from the spellbook)"
+  actor    = character
+  takes    = 0
+  when     = can_cast(self) && has_feature(self, definition.ritual_adept) && !has_status(self, status.performing_ritual) && count(abilities(self, entity_type.spell), is_a(each, row.SPELL)) > 0 && count(ready_abilities(self, entity_type.spell), is_a(each, row.SPELL)) == 0
+
+  message = "${self.name} reads the ritual of ${row.SPELL.name} from their spellbook."
+
+  effect "status" {
+    status  = performing_ritual
+    target  = self
+    sustain = concentration
+  }
+  effect "request_time" {
+    amount = row.ROUNDS
+    reason = "the ritual of ${row.SPELL.name}"
+    long   = true
+    key    = ["ritual", self]
+  }
+  effect "schedule" {
+    event  = gm_ritual_ends
+    target = self
+    after  = row.ROUNDS
+    key    = ["ritual", self]
+  }
+}
+
+event "gm_ritual_ends" {}
+
+rule "gm_ritual_ends" {
+  applies_to = character
+  on         = gm_ritual_ends
+  when       = !has_status(self, status.dead) && has_status(self, status.performing_ritual)
+
+  message = "${self.name} finishes the ritual, and the spell takes effect.${for_gm(" What it does is for the GM to say.")}"
+
+  effect "end_status" {
+    status = performing_ritual
+    target = self
+  }
+}

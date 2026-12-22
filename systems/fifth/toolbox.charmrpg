@@ -1,0 +1,1117 @@
+# The GM's tools (SRD 5.2.1, Gameplay Toolbox): traps, poisons, fear and
+# mental stress, trinkets, inspiration and exhaustion. Most are GM commands,
+# as the GM decides when they happen.
+
+# Traps: a map trigger in the scenario emits this to whoever
+# springs it, who makes the save. Its label offers it to a GM's Add a
+# trigger, which asks for each value by its label. A trap sent so only goes
+# off: the recipe's `trap` entity (below) is the one which can be found and
+# disarmed
+event "trap_sprung" {
+  label = "A trap"
+
+  param "name" {
+    type  = string
+    label = "What it is"
+  }
+  param "ability" {
+    type    = string
+    label   = "Save"
+    options = ["STR", "DEX", "CON", "INT", "WIS", "CHA"]
+    default = "DEX"
+  }
+  param "dc" {
+    type    = number
+    label   = "DC"
+    default = 15
+  }
+  param "dice" {
+    type    = string
+    label   = "Damage"
+    default = "2d6"
+  }
+  param "kind" {
+    type    = string
+    label   = "Damage type"
+    options = ["acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"]
+    default = "bludgeoning"
+  }
+  param "prone" {
+    type    = bool
+    label   = "Knocks them prone"
+    default = false
+  }
+}
+
+rule "trap_sprung" {
+  applies_to = creature
+  on         = trap_sprung
+
+  effect "save" "dodge" {
+    ability = trigger.ability
+    dc      = trigger.dc
+  }
+
+  message = "${trigger.name}! ${self.name} makes a ${table.abilities[trigger.ability].NAME} saving throw, ${call.dodge.said} against DC ${trigger.dc}, and ${call.dodge.held ? "avoids it" : "is caught"}."
+
+  effect "deal" {
+    when   = !call.dodge.held
+    target = self
+    dice   = trigger.dice
+    kind   = trigger.kind
+  }
+  effect "status" {
+    when   = !call.dodge.held && trigger.prone
+    status = prone
+    target = self
+  }
+}
+
+# A trap on a map (SRD 5.2.1, Traps): hidden, on the cells of its region,
+# it springs on whoever enters them, as `trap_sprung` says, and is inert
+# after, unless it resets. Sprung, everyone knows where it is. It is found
+# by a Search, a Wisdom (Perception) check, or by a Study, an Intelligence
+# (Investigation) check, as its own text says, e.g. a Hidden Pit's lid by
+# Study, against its DC to find; found, the party sees it and its cells.
+# Then one with thieves' tools disarms it (Utilize: disarm a trap), or,
+# where it needs no check, anyone makes it safe, as a trip wire is cut or a
+# pit's lid wedged shut. The trap stands on its first cell, for its token
+entity_type "trap" {
+  visible            = self.FOUND
+  attributes_visible = false
+
+  attribute "WHERE" {
+    type    = region
+    default = null
+    label   = "Where it is"
+  }
+  attribute "FOUND" {
+    type    = bool
+    default = false
+    label   = "Found"
+    visible = true
+  }
+  attribute "FIND_DC" {
+    type    = number
+    default = 15
+    label   = "DC to find"
+  }
+  # "Perception" for a Search, "Investigation" for a Study
+  attribute "FIND_SKILL" {
+    type    = string
+    default = "Perception"
+    label   = "Found with"
+  }
+  # With thieves' tools; 0 for one made safe without a check
+  attribute "DISARM_DC" {
+    type    = number
+    default = 15
+    label   = "DC to disarm"
+  }
+  attribute "DISARMED" {
+    type    = bool
+    default = false
+    label   = "Disarmed"
+    visible = true
+  }
+  attribute "SPRUNG" {
+    type    = bool
+    default = false
+    label   = "Sprung"
+  }
+  # Springs again on whoever comes next, where it is otherwise inert
+  attribute "RESETS" {
+    type    = bool
+    default = false
+    label   = "Resets"
+  }
+  attribute "SAVE" {
+    type    = string
+    default = "DEX"
+    label   = "Save"
+  }
+  attribute "DC" {
+    type    = number
+    default = 15
+    label   = "Save DC"
+  }
+  attribute "DICE" {
+    type    = string
+    default = "2d6"
+    label   = "Damage"
+  }
+  attribute "KIND" {
+    type    = string
+    default = "bludgeoning"
+    label   = "Damage type"
+  }
+  attribute "PRONE" {
+    type    = bool
+    default = false
+    label   = "Knocks them prone"
+  }
+
+  token {
+    scenery = true
+    color   = "#9c3b2a"
+    down    = self.DISARMED
+  }
+
+  zone {
+    color = "#9c3b2a"
+    area  = self.WHERE
+    who   = is_a(each, entity_type.creature)
+
+    trigger "spring" {
+      on   = "enter"
+      when = !self.DISARMED && (self.RESETS || !self.SPRUNG)
+
+      effect "emit" {
+        event  = trap_sprung
+        target = trigger.entity
+        args {
+          name    = self.name
+          ability = self.SAVE
+          dc      = self.DC
+          dice    = self.DICE
+          kind    = self.KIND
+          prone   = self.PRONE
+        }
+      }
+      effect "set" {
+        attribute = self.SPRUNG
+        value     = true
+      }
+      effect "set" {
+        attribute = self.FOUND
+        value     = true
+      }
+    }
+  }
+}
+
+# The traps one can look for: on their map, within 30 feet and in sight of
+# where they stand (Fifth's own reach for examining an area), not yet found
+function "traps_near" {
+  param "who" {}
+
+  value = filter(contents(param.who.location), is_a(each, entity_type.trap) && !each.FOUND && in_range(param.who, each, 30) && can_see(param.who, each))
+}
+
+# How many of those a check of the skill, with its total, would find (see
+# trap_found), so the one who looked reads whether anything was found, and
+# never which trap their roll missed
+function "traps_found_by" {
+  param "who" {}
+  param "skill" {}
+  param "total" {}
+
+  value = count(traps_near(param.who), param.skill == each.FIND_SKILL && param.total >= each.FIND_DC)
+}
+
+event "searched_for_traps" {
+  param "total" {
+    type = number
+  }
+  param "skill" {
+    type = string
+  }
+}
+
+# A trap is found by a check of the skill it is found with, beating its DC
+rule "trap_found" {
+  applies_to = trap
+  on         = searched_for_traps
+  when       = !self.FOUND && trigger.skill == self.FIND_SKILL && trigger.total >= self.FIND_DC
+
+  effect "set" {
+    attribute = self.FOUND
+    value     = true
+  }
+
+  message = "${default(actor_of(trigger.origin).name, "Someone")} finds ${self.name}."
+}
+
+# Search (SRD 5.2.1): a Wisdom (Perception) check, for a concealed object
+action "search_for_traps" {
+  label = "Search for traps (Wisdom, Perception)"
+  actor = character
+  when  = self.position != null
+
+  costs {
+    ACTIONS = 1
+  }
+
+  let {
+    found = traps_found_by(self, "Perception", call.look.total)
+  }
+
+  message = "${self.name} searches for traps: ${call.look.said}.${let.found == 0 ? " Nothing found." : ""}"
+
+  effect "check" "look" {
+    skill = "Perception"
+    dc    = 0
+  }
+  effect "emit" {
+    event   = searched_for_traps
+    targets = traps_near(self)
+    args {
+      total = call.look.total
+      skill = "Perception"
+    }
+  }
+}
+
+# Study (SRD 5.2.1): an Intelligence (Investigation) check, for traps and
+# gadgetry, as a Hidden Pit's lid is found
+action "study_for_traps" {
+  label = "Study the place for traps (Intelligence, Investigation)"
+  actor = character
+  when  = self.position != null
+
+  costs {
+    ACTIONS = 1
+  }
+
+  let {
+    found = traps_found_by(self, "Investigation", call.look.total)
+  }
+
+  message = "${self.name} studies the place for traps: ${call.look.said}.${let.found == 0 ? " Nothing found." : ""}"
+
+  effect "check" "look" {
+    skill = "Investigation"
+    dc    = 0
+  }
+  effect "emit" {
+    event   = searched_for_traps
+    targets = traps_near(self)
+    args {
+      total = call.look.total
+      skill = "Investigation"
+    }
+  }
+}
+
+# The GM calling for a search, as the actions above make one, outside a
+# character's turn
+command "search_for_traps" {
+  label = "Search for traps"
+  for   = character
+
+  param "skill" {
+    type    = string
+    label   = "Skill"
+    options = ["Perception", "Investigation"]
+    default = "Perception"
+  }
+
+  let {
+    found = traps_found_by(self, param.skill, call.look.total)
+  }
+
+  message = "${self.name} looks for traps: ${call.look.said}.${let.found == 0 ? " Nothing found." : ""}"
+
+  effect "check" "look" {
+    skill = param.skill
+    dc    = 0
+  }
+  effect "emit" {
+    event   = searched_for_traps
+    targets = traps_near(self)
+    args {
+      total = call.look.total
+      skill = param.skill
+    }
+  }
+}
+
+# Disarming a trap found: an action, with thieves' tools carried, a tool
+# check against its DC, with Advantage for one trained with them and in
+# Sleight of Hand, as picking a lock is. A failure leaves it as it was
+action "disarm_trap" {
+  label = "Disarm ${input.trap.name} (DC ${input.trap.DISARM_DC})"
+  actor = character
+  when  = any(self.pack, is_a(each, definition.thieves_tools))
+
+  input "trap" {
+    select {
+      from  = trap
+      where = each.FOUND && !each.DISARMED && each.DISARM_DC > 0 && in_range(self, each, 5)
+    }
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+  # Thieves' tools' Utilize action (SRD 5.2.1), which Haste's may be
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+
+  message = "${self.name} works at ${input.trap.name}: ${call.disarm.said} against ${input.trap.DISARM_DC}, ${call.disarm.success ? "and it is disarmed." : "and it is not."}"
+
+  effect "check" "disarm" {
+    tool  = "Thieves' tools"
+    skill = "Sleight of Hand"
+    dc    = input.trap.DISARM_DC
+  }
+  effect "set" {
+    when      = call.disarm.success
+    attribute = input.trap.DISARMED
+    value     = true
+  }
+}
+
+# Making safe a trap found which needs no check: a trip wire cut, or a
+# pit's lid wedged shut with an iron spike
+action "make_trap_safe" {
+  label = "Make ${input.trap.name} safe"
+  actor = character
+
+  input "trap" {
+    select {
+      from  = trap
+      where = each.FOUND && !each.DISARMED && each.DISARM_DC == 0 && in_range(self, each, 5)
+    }
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+  # Thieves' tools' Utilize action (SRD 5.2.1), which Haste's may be
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+
+  message = "${self.name} makes ${input.trap.name} safe."
+
+  effect "set" {
+    attribute = input.trap.DISARMED
+    value     = true
+  }
+}
+
+# Poisons: the GM applies one, and the poisoned creature saves (see
+# hazards.charmrpg)
+
+# Mental stress: a Wisdom save against psychic damage. The SRD's examples
+# are DC 10 and 1d6, DC 15 and 3d6, and DC 20 and 9d6. Half on a success is
+# the GM's choice
+command "mental_stress" {
+  label = "Mental stress"
+  for   = creature
+
+  param "dc" {
+    type    = number
+    label   = "DC"
+    default = 15
+  }
+  param "dice" {
+    type    = string
+    label   = "Psychic damage, e.g. 3d6"
+    default = "3d6"
+  }
+  param "half" {
+    type    = bool
+    label   = "Half on a success"
+    default = false
+  }
+
+  roll "stress" {
+    dice = param.dice
+    tags = [damage]
+  }
+
+  message = "Something tears at ${self.name}'s mind."
+
+  effect "save_or_damage" {
+    targets = [self]
+    ability = "WIS"
+    dc      = param.dc
+    amount  = roll.stress.total
+    kind    = "psychic"
+    half    = param.half
+  }
+}
+
+# Short-term effects of fear or stress: Frightened, Incapacitated or
+# Stunned for 1d10 minutes, as the GM chooses
+command "stress_effect" {
+  label = "Short-term effect of stress"
+  for   = creature
+
+  param "condition" {
+    type    = string
+    label   = "Condition"
+    options = ["Frightened", "Incapacitated", "Stunned"]
+    default = "Frightened"
+  }
+
+  roll "minutes" {
+    dice = "1d10"
+  }
+
+  message = "${self.name} has the ${param.condition} condition for ${roll.minutes.total} minutes."
+
+  effect "status" {
+    status = { Frightened = status.frightened, Incapacitated = status.incapacitated, Stunned = status.stunned }[param.condition]
+    target = self
+    lasts  = roll.minutes.total * 10
+  }
+}
+
+# Trinkets (SRD 5.2.1, Trinkets): one rolled on its d100 table, into the
+# character's pack. The GM may also roll on the table alone, to stock a
+# room or fill a creature's pockets
+command "roll_trinket" {
+  label = "Roll a trinket"
+  for   = character
+
+  roll "trinket" {
+    table = table.trinkets
+  }
+
+  message = "${self.name} finds a trinket: ${roll.trinket.row.TRINKET}."
+
+  effect "create" {
+    definition = definition.trinket
+    to         = self.pack
+    values {
+      WHAT = roll.trinket.row.TRINKET
+    }
+  }
+}
+
+# A built-in `description` cannot be set, so what it is goes in an
+# attribute, and the description reads it
+entity_type "trinket" {
+  extends = item
+
+  attribute "WHAT" {
+    type    = string
+    default = ""
+    label   = "What it is"
+  }
+}
+
+definition "trinket" {
+  type        = trinket
+  name        = "Trinket"
+  description = "${self.WHAT}"
+}
+
+# SRD 5.2.1's Trinkets, rolled on by `roll_trinket`, and by the GM
+table "trinkets" {
+  source = "tables/trinkets.csv"
+  dice   = "1d100"
+  key    = "ROLL"
+  label  = "Trinkets"
+
+  column "ROLL" {
+    type = range
+  }
+  column "TRINKET" {
+    type = string
+  }
+}
+
+# Heroic inspiration: the GM awards it. One who has it already keeps one,
+# and may give the other to a character without it, which is the GM's
+command "inspire" {
+  label   = "Give heroic inspiration"
+  for     = character
+  message = "${self.name} has heroic inspiration."
+
+  effect "set" {
+    attribute = self.HEROIC_INSPIRATION
+    value     = 1
+  }
+}
+
+# Exhaustion: the next level, from forced marches, hunger and the like
+command "exhaust" {
+  label   = "Add a level of exhaustion"
+  for     = creature
+  message = "${self.name} grows wearier."
+
+  require {
+    condition = !immune_to(self, status.exhaustion)
+    reason    = "${self.name} is immune to exhaustion."
+  }
+
+  effect "status" {
+    status = exhaustion
+    target = self
+  }
+}
+
+# Surprise (SRD 5.2.1, Combat): a creature caught unawares as a fight
+# starts rolls its Initiative with Disadvantage. The GM marks them before
+# starting it, and it ends as their first turn does
+command "surprise" {
+  label   = "Surprise"
+  for     = creature
+  message = "${self.name} is caught unawares."
+
+  effect "status" {
+    status = surprised
+    target = self
+  }
+}
+
+status "surprised" {
+  applies_to  = creature
+  label       = "Surprised"
+  description = "Caught unawares: Disadvantage on Initiative as the fight starts."
+
+  ends_on {
+    turn_end = target
+  }
+  roll_modifier {
+    rolls = [initiative]
+    flag  = disadvantage
+  }
+}
+
+# A creature changing sides: a captive freed, a guard who surrenders, a
+# friend turned. Who is a foe is by side, so it is no longer attacked, nor
+# gives opportunity attacks, by its new side's own
+command "change_side" {
+  label   = "Change side"
+  for     = creature
+  message = "${self.name} is now ${param.side == "party" ? "with the party" : param.side == "monsters" ? "against the party" : param.side == "captive" ? "a captive" : "on no one's side"}."
+
+  param "side" {
+    type    = string
+    label   = "Side"
+    options = ["party", "monsters", "neutral", "captive"]
+  }
+
+  effect "set" {
+    attribute = self.SIDE
+    value     = param.side
+  }
+}
+
+# A creature which gives in: a guard laying down arms, a captain who yields.
+# It is no foe, as a neutral is, and takes no more turns (see Change side).
+# By SRD 5.2.1's Attitude (Friendly, Indifferent or Hostile) a yielded one
+# is no longer Hostile
+command "yield" {
+  label   = "Yield"
+  for     = creature
+  fight   = true
+  message = "${self.name} yields, and is out of the fight."
+
+  effect "set" {
+    attribute = self.SIDE
+    value     = "neutral"
+  }
+  effect "leave_encounter" {
+    entity = self
+  }
+}
+
+# Gold found, paid or spent, in gold pieces: less than 0 takes it away. The
+# command and an ending's reward are one procedure, give_gold
+command "give_gold" {
+  label    = "Give gold"
+  for      = holder
+  party    = true
+  party_at = ["fight"]
+
+  param "amount" {
+    type  = number
+    label = "Gold pieces (less than 0 pays)"
+  }
+
+  # The procedure's own, here too, so a payment refused is not reported as
+  # made: a procedure's requirement skips its call, not the command
+  require {
+    condition = self.GOLD + param.amount >= 0
+    reason    = "${self.name} has ${coins(self.GOLD)}."
+  }
+
+  effect "give_gold" {
+    to     = self
+    amount = param.amount
+  }
+}
+
+# Treasure: an item found or given, into the pack, where the sheet lists
+# it, or into the party's treasure, to be shared out later (see
+# treasure.charmrpg). Any of the game's items, by name, magic ones too. The
+# command and an ending's reward are one procedure, give_item
+command "give_item" {
+  label    = "Give an item"
+  for      = holder
+  party    = true
+  party_at = ["fight"]
+
+  param "item" {
+    type  = definition(item)
+    label = "Item"
+  }
+  param "count" {
+    type    = number
+    label   = "How many"
+    default = 1
+  }
+
+  effect "give_item" {
+    to    = self
+    item  = param.item
+    count = param.count
+  }
+}
+
+procedure "give_item" {
+  label = "An item"
+
+  param "to" {
+    type  = holder
+    label = "To"
+  }
+  param "item" {
+    type  = definition(item)
+    label = "Item"
+  }
+  param "count" {
+    type    = number
+    label   = "How many"
+    default = 1
+  }
+
+  require {
+    condition = param.count >= 1 && param.count <= 20 && param.count == floor(param.count)
+    reason    = "How many is a whole number from 1 to 20."
+  }
+
+  effect "create" {
+    for_each   = range(0, param.count)
+    definition = param.item
+    to         = param.to.pack
+  }
+
+  # The Log says who was given what, whoever gave it: the GM's command or an
+  # ending's reward
+  effect "emit" {
+    event  = item_given
+    target = param.to
+    args {
+      item  = param.item
+      count = param.count
+    }
+  }
+}
+
+event "item_given" {
+  param "item" {
+    type = definition(item)
+  }
+  param "count" {
+    type = number
+  }
+}
+
+rule "say_item_given" {
+  applies_to = holder
+  on         = item_given
+
+  message = "${self.name} has ${trigger.count == 1 ? trigger.item.name : "${trigger.count} of ${trigger.item.name}"}."
+}
+
+# A sum shared between those chosen, as a party shares what it finds: each
+# is given a whole part, and what is left over, a piece at a time, goes to the
+# first in entity order
+command "share_gold" {
+  label = "Share gold"
+  for   = holder
+  party = true
+
+  param "amount" {
+    type  = number
+    label = "Gold pieces to share between those chosen"
+    share = true
+  }
+
+  require {
+    condition = self.GOLD + param.amount >= 0
+    reason    = "${self.name} has ${coins(self.GOLD)}."
+  }
+
+  effect "give_gold" {
+    to     = self
+    amount = param.amount
+  }
+}
+
+procedure "give_gold" {
+  label = "Gold"
+
+  param "to" {
+    type  = holder
+    label = "To"
+  }
+  param "amount" {
+    type  = number
+    label = "Gold pieces"
+  }
+
+  require {
+    condition = param.to.GOLD + param.amount >= 0
+    reason    = "${param.to.name} has ${coins(param.to.GOLD)}."
+  }
+
+  effect "change" {
+    attribute = param.to.GOLD
+    by        = param.amount
+  }
+
+  # Said as an item's is, whoever gave it
+  effect "emit" {
+    event  = gold_given
+    target = param.to
+    args {
+      amount = param.amount
+    }
+  }
+}
+
+event "gold_given" {
+  param "amount" {
+    type = number
+  }
+}
+
+rule "say_gold_given" {
+  applies_to = holder
+  on         = gold_given
+
+  message = "${self.name} ${trigger.amount < 0 ? "pays" : "gets"} ${coins(trigger.amount < 0 ? 0 - trigger.amount : trigger.amount)}."
+}
+
+# Damage from anything the GM says: falling, a collapsing ceiling, a
+# dragon's breath on everyone selected (through resistances)
+command "deal_damage" {
+  label = "Deal damage"
+  for   = creature
+
+  param "dice" {
+    type    = string
+    label   = "Dice, e.g. 2d6"
+    default = ""
+  }
+  param "plus" {
+    type    = number
+    label   = "Plus"
+    default = 0
+  }
+  param "kind" {
+    type    = string
+    label   = "Type"
+    options = ["acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"]
+  }
+  # A critical hit the GM runs by hand, its dice doubled in `dice`: two
+  # failed death saves at 0 Hit Points, and what else reads it
+  param "critical" {
+    type    = bool
+    label   = "From a critical hit"
+    default = false
+  }
+
+  message = "${self.name} is hurt: ${call.hurt.total} ${param.kind}${param.critical ? ", a critical hit" : ""}."
+
+  effect "deal" "hurt" {
+    target = self
+    dice   = param.dice
+    plus   = param.plus
+    kind   = param.kind
+    crit   = param.critical
+  }
+}
+
+# Healing the GM gives, as a potion or a friend's care would: dice or a
+# number, up to the maximum, by the rules' own healing (see The GM's table on the page in docs/page/gm-screen.md)
+command "heal" {
+  label = "Heal"
+  for   = creature
+
+  param "dice" {
+    type    = string
+    label   = "Dice, e.g. 2d4"
+    default = ""
+  }
+  param "plus" {
+    type    = number
+    label   = "Plus"
+    default = 0
+  }
+
+  roll "healing" {
+    label   = "healing"
+    tags    = [healing]
+    against = self
+
+    # A number written in place of dice, "1", heals that much
+    term "dice" {
+      dice = param.dice == "" ? 0 : default(to_number(param.dice), param.dice)
+    }
+    term "plus" {
+      dice = param.plus
+    }
+  }
+
+  message = "${self.name} is healed by ${roll.healing.total}."
+
+  effect "heal" {
+    target = self
+    amount = roll.healing.total
+  }
+}
+
+# What a player asked for a roll reads after what it is for: the edge the GM
+# gave ("Advantage" or "Disadvantage"), and what it must beat, or that the GM
+# keeps that to themselves (see Asks in docs/dsl/asks.md)
+function "asked_terms" {
+  param "edge" {
+    type = string
+  }
+  param "dc" {
+    type = number
+  }
+  param "tell" {
+    type = bool
+  }
+
+  value = "${param.edge == "Normal" ? "" : " with ${param.edge}"}, ${param.tell ? "DC ${param.dc}" : "the GM keeps the DC to themselves"}"
+}
+
+# A save the GM asks for, with the edge the GM gives it, and a DC the GM
+# tells the player or keeps to themselves (see Asks in docs/dsl/asks.md)
+ask "save" {
+  label    = "Saving throw"
+  for      = creature
+  question = "${param.ability} saving throw${asked_terms(param.edge, param.dc, param.tell)}"
+
+  param "ability" {
+    type    = string
+    label   = "Ability"
+    options = ["STR", "DEX", "CON", "INT", "WIS", "CHA"]
+  }
+  param "dc" {
+    type    = number
+    label   = "DC"
+    default = 12
+  }
+  param "edge" {
+    type    = string
+    label   = "Roll with"
+    options = ["Normal", "Advantage", "Disadvantage"]
+    default = "Normal"
+  }
+  param "tell" {
+    type    = bool
+    label   = "Tell the player the DC"
+    default = true
+  }
+
+  message = "${self.name} makes a ${param.ability} save: ${call.save.said} against ${param.dc}, ${call.save.held ? "a success" : "a failure"}."
+
+  effect "save" "save" {
+    ability = param.ability
+    dc      = param.dc
+    edge    = param.edge
+  }
+}
+
+# A save against a condition the GM asks for, such as a frightful
+# presence: a failure gives the condition, for as many rounds as the GM
+# says. What saves with advantage against it does, as against poison
+ask "condition_save" {
+  label    = "Save against a condition"
+  for      = creature
+  question = "${param.ability} saving throw against being ${param.condition}${asked_terms(param.edge, param.dc, param.tell)}"
+
+  param "ability" {
+    type    = string
+    label   = "Ability"
+    options = ["STR", "DEX", "CON", "INT", "WIS", "CHA"]
+  }
+  param "dc" {
+    type    = number
+    label   = "DC"
+    default = 12
+  }
+  param "condition" {
+    type    = string
+    label   = "Condition"
+    options = ["blinded", "charmed", "deafened", "frightened", "grappled", "incapacitated", "paralyzed", "poisoned", "prone", "restrained", "stunned", "unconscious"]
+  }
+  param "rounds" {
+    type    = number
+    label   = "Rounds (10 is a minute)"
+    default = 10
+  }
+  param "edge" {
+    type    = string
+    label   = "Roll with"
+    options = ["Normal", "Advantage", "Disadvantage"]
+    default = "Normal"
+  }
+  param "tell" {
+    type    = bool
+    label   = "Tell the player the DC"
+    default = true
+  }
+
+  message = "${self.name} saves against being ${param.condition}."
+
+  effect "save_or_status" {
+    targets = [self]
+    ability = param.ability
+    dc      = param.dc
+    status  = condition_named(param.condition)
+    lasts   = param.rounds
+    edge    = param.edge
+  }
+}
+
+# An ability check the GM asks for, the one Check (SRD 5.2.1, Ability
+# Checks: every check is an ability check): its ability, which is the
+# skill's or the tool's own unless the GM chooses one, such as Strength to
+# hold a door shut, then a skill, a tool, both or neither. With both and
+# proficiency in both, Advantage (Tool Proficiency). With the edge the GM
+# gives it, and a DC the GM tells the player or keeps to themselves. A
+# player may ask the GM for one, naming the ability, skill and tool they
+# think fit: the GM calls for a check and "determines that a skill or tool
+# proficiency is relevant" (SRD 5.2.1, Ability Checks), so the GM may change
+# any of them, and the edge, the DC and whether it is told are the GM's
+ask "check" {
+  label           = "Check"
+  for             = creature
+  players_may_ask = ["ability", "skill", "tool"]
+  question        = "${check_name(param.ability, param.skill, param.tool)} check${asked_terms(param.edge, param.dc, param.tell)}"
+
+  param "ability" {
+    type    = string
+    label   = "Ability"
+    options = concat(["As the skill or tool"], [for r in table.abilities : r.KEY])
+    default = "As the skill or tool"
+  }
+  param "skill" {
+    type    = string
+    label   = "Skill"
+    options = concat(["none"], [for r in table.skills : r.SKILL])
+    default = "none"
+  }
+  param "tool" {
+    type    = string
+    label   = "Tool"
+    options = concat(["none"], [for r in table.tool_abilities : r.TOOL])
+    default = "none"
+  }
+  param "dc" {
+    type    = number
+    label   = "DC"
+    default = 12
+  }
+  param "edge" {
+    type    = string
+    label   = "Roll with"
+    options = ["Normal", "Advantage", "Disadvantage"]
+    default = "Normal"
+  }
+  param "tell" {
+    type    = bool
+    label   = "Tell the player the DC"
+    default = true
+  }
+
+  require {
+    condition = param.ability != "As the skill or tool" || param.skill != "none" || param.tool != "none"
+    reason    = "Choose an ability, or a skill or a tool, for the check."
+  }
+
+  message = "${self.name} tries ${check_name(param.ability, param.skill, param.tool)}: ${call.try.said} against ${param.dc}, ${call.try.success ? "a success" : "a failure"}."
+
+  effect "check" "try" {
+    ability = param.ability == "As the skill or tool" ? "" : param.ability
+    skill   = param.skill == "none" ? "" : param.skill
+    tool    = param.tool == "none" ? "" : param.tool
+    dc      = param.dc
+    edge    = param.edge
+  }
+}
+
+# What a check is called as it is asked: a skill, with the ability if the
+# GM chose another ("Strength (Intimidation)"), a tool, or an ability alone
+function "check_name" {
+  param "ability" {
+    type = string
+  }
+  param "skill" {
+    type = string
+  }
+  param "tool" {
+    type = string
+  }
+
+  let {
+    own   = param.ability == "As the skill or tool"
+    parts = concat(param.skill != "none" ? [param.skill] : [], param.tool != "none" ? [param.tool] : [])
+  }
+
+  value = length(let.parts) == 0 ? param.ability : (let.own ? join(let.parts, " with ") : "${param.ability} (${join(let.parts, " with ")})")
+}
+
+# A group check: each makes the check, and the group succeeds if at least
+# half of them do, as SRD 5.2.1 says
+ask "group_check" {
+  label    = "Group check"
+  for      = creature
+  question = "${param.skill} check, as a group${asked_terms(param.edge, param.dc, param.tell)}"
+
+  param "skill" {
+    type    = string
+    label   = "Skill"
+    options = [for r in table.skills : r.SKILL]
+  }
+  param "dc" {
+    type    = number
+    label   = "DC"
+    default = 12
+  }
+  param "edge" {
+    type    = string
+    label   = "Roll with"
+    options = ["Normal", "Advantage", "Disadvantage"]
+    default = "Normal"
+  }
+  param "tell" {
+    type    = bool
+    label   = "Tell the player the DC"
+    default = true
+  }
+
+  message = "${self.name} tries ${param.skill}: ${call.try.said} against ${param.dc}, ${call.try.success ? "a success" : "a failure"}."
+
+  effect "check" "try" {
+    skill = param.skill
+    dc    = param.dc
+    edge  = param.edge
+  }
+
+  result {
+    success = call.try.success
+  }
+
+  together {
+    let {
+      passed = count(answers, each.success)
+    }
+
+    message = "The group ${let.passed * 2 >= length(answers) ? "succeeds" : "fails"} at ${param.skill} (${let.passed} of ${length(answers)})."
+  }
+}

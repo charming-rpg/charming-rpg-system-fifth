@@ -1,0 +1,225 @@
+# Weapon Mastery (SRD 5.2.1): a class with the Weapon Mastery feature
+# masters some kinds of weapon, chosen as it is made and as its table
+# gives more, and its attacks with them use the weapon's mastery property.
+# One mastery for each kind of weapon, from weapons.csv (masteries.csv).
+#
+# Played after each weapon attack: Graze, Push, Sap, Slow, Topple and Vex.
+# Not yet: Nick and Cleave, which change how many attacks an action makes,
+# as Extra Attack does, and are the GM's; and changing a mastery after a
+# long rest, which the GM does by an edit. Each property is used whenever
+# it can be, as SRD 5.2.1's "you can" is nearly always taken
+entity_type "mastery" {
+  # The kind of weapon, by name, as weapon_kind gives it
+  attribute "WEAPON" {
+    type   = string
+    hidden = true
+  }
+  attribute "PROPERTY" {
+    type  = string
+    label = "Mastery"
+  }
+  attribute "CATEGORY" {
+    type   = string
+    hidden = true
+  }
+  attribute "FINESSE" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  attribute "LIGHT" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  attribute "RANGED" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+}
+
+table "masteries" {
+  source = "items/masteries.csv"
+  key    = "id"
+  type   = mastery
+}
+
+definition "mastery" {
+  for_each   = table.masteries
+  type       = mastery
+  attributes = row
+}
+
+# How many kinds of weapon a class masters at one of its levels: a
+# fighter's 3, 4 at 4th, 5 at 10th and 6 at 16th; a barbarian's and a
+# ranger's by their tables; a rogue's and a paladin's 2
+function "class_masteries" {
+  param "class" {
+    type = string
+  }
+  param "level" {
+    type = number
+  }
+
+  value = (param.level < 1 ? 0 : (
+    param.class == "fighter" ? threshold(param.level, 3, [4, 4], [10, 5], [16, 6]) : (
+    param.class == "barbarian" ? table.barbarian[param.level].MASTERIES : (
+    param.class == "ranger" ? table.ranger[param.level].MASTERIES : (
+    contains(["rogue", "paladin"], param.class) ? 2 : 0)))))
+}
+
+# How many kinds of weapon a character masters: the most of its classes'
+function "mastery_count" {
+  param "who" {}
+
+  value = max(0, [for k in class_keys() : class_masteries(k, class_level(param.who, k))])
+}
+
+# The masteries a character could have by its first class, or a class
+# taken later: a fighter, paladin or ranger any simple or martial weapon,
+# a barbarian a simple or martial melee weapon, and a rogue a simple weapon
+# or a martial one which is finesse or light
+function "mastery_allowed" {
+  param "who" {}
+  param "mastery" {}
+
+  value = (any(["fighter", "paladin", "ranger"], class_level(param.who, each) > 0 || default(class_of(param.who).KEY, "") == each)
+    || param.mastery.CATEGORY == "simple"
+    || ((param.who.BARBARIAN_LEVEL > 0 || default(class_of(param.who).KEY, "") == "barbarian") && !param.mastery.RANGED)
+    || ((param.who.ROGUE_LEVEL > 0 || default(class_of(param.who).KEY, "") == "rogue") && (param.mastery.FINESSE || param.mastery.LIGHT)))
+}
+
+# The mastery property a character uses with a weapon: its kind's, if it
+# has mastered that kind and has the feature which lets it use masteries,
+# or "" if not. By kind, so a +1 longsword is a longsword
+function "mastery_of" {
+  param "who" {}
+  param "weapon" {
+    type = weapon
+  }
+
+  value = (any([definition.weapon_mastery, definition.weapon_mastery_barbarian, definition.weapon_mastery_paladin, definition.weapon_mastery_ranger, definition.weapon_mastery_rogue], has_feature(param.who, each))
+    ? default(one_of([for m in param.who.masteries : m.PROPERTY if m.WEAPON == weapon_kind(param.weapon)]), "")
+    : "")
+}
+
+# The first of a list, or null if it is empty
+function "one_of" {
+  param "list" {}
+
+  value = length(param.list) > 0 ? param.list[0] : null
+}
+
+# A weapon's mastery, after an attack with it by one who has mastered it
+procedure "weapon_mastery" {
+  param "target" {}
+  param "weapon" {
+    type = weapon
+  }
+  param "hit" {
+    type = bool
+  }
+  param "property" {
+    type = string
+  }
+
+  # Graze: a miss still deals the attack's ability modifier
+  effect "take_damage" {
+    when   = !param.hit && param.property == "Graze" && weapon_mod(self, param.weapon) > 0
+    target = param.target
+    amount = weapon_mod(self, param.weapon)
+    kind   = param.weapon.DAMAGE_TYPE
+  }
+  effect "status" {
+    when   = param.hit && param.property == "Vex"
+    status = vexed
+    target = param.target
+  }
+  effect "status" {
+    when   = param.hit && param.property == "Sap"
+    status = sapped
+    target = param.target
+  }
+  effect "status" {
+    when   = param.hit && param.property == "Slow"
+    status = slowed_by_mastery
+    target = param.target
+  }
+  # Topple: a Constitution save against 8 + the attack's modifier and
+  # proficiency, or prone
+  effect "save_or_status" {
+    when    = param.hit && param.property == "Topple"
+    targets = [param.target]
+    ability = "CON"
+    dc      = 8 + weapon_mod(self, param.weapon) + self.PROF
+    status  = status.prone
+    lasts   = null
+  }
+  # Push: 10 feet straight away, if Large or smaller. A wall or a creature
+  # stops it
+  effect "walk" {
+    when   = param.hit && param.property == "Push" && size_rank(param.target) <= 3
+    entity = param.target
+    path   = away_from(param.target, self, 2)
+    forced = true
+  }
+}
+
+# Vex: advantage on the attacker's next attack against it, before the end
+# of the attacker's next turn
+status "vexed" {
+  applies_to  = creature
+  label       = "Vexed"
+  description = "If you hit a creature with this weapon and deal damage to the creature, you have Advantage on your next attack roll against that creature before the end of your next turn."
+  charges     = 1
+
+  ends_on {
+    turn_end = source
+    next     = true
+  }
+  roll_modifier {
+    holder   = "rolled_against"
+    rolls    = [attack]
+    rolls_by = source
+    flag     = advantage
+  }
+}
+
+# Sap: disadvantage on its next attack, before the start of the attacker's
+# next turn
+status "sapped" {
+  applies_to  = creature
+  label       = "Sapped"
+  description = "If you hit a creature with this weapon, that creature has Disadvantage on its next attack roll before the start of your next turn."
+  charges     = 1
+
+  ends_on {
+    turn_start = source
+  }
+  roll_modifier {
+    rolls = [attack]
+    flag  = disadvantage
+  }
+}
+
+# Slow: 10 feet less speed until the start of the attacker's next turn, and
+# no more for being hit again
+status "slowed_by_mastery" {
+  applies_to  = creature
+  label       = "Slowed"
+  description = "If you hit a creature with this weapon and deal damage to it, you can reduce its Speed by 10 feet until the start of your next turn. If the creature is hit more than once by weapons that have this property, the Speed reduction doesn’t exceed 10 feet."
+  repeat      = "restart"
+  group       = mastery_slow
+
+  ends_on {
+    turn_start = source
+  }
+  bonus {
+    SPEED = -10
+  }
+}
+
+group "mastery_slow" {
+  label = "Slowed by a weapon"
+}

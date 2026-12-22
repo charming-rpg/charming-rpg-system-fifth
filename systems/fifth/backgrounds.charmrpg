@@ -1,0 +1,197 @@
+# Backgrounds (SRD 5.2.1, Character Origins): three ability scores to
+# raise, two skills, a tool, an origin feat, and a kit or 50 GP. Held in a
+# slot, so their skills count while it is there. The scores are raised by
+# the character's own increases, chosen as it is made (see creation.charmrpg),
+# and the feat is held in its own slot (see feats.charmrpg)
+entity_type "background" {
+  # The three abilities it may raise: 2 and 1, or 1 each
+  attribute "ABILITIES" {
+    type    = set(string)
+    values  = ["STR", "DEX", "CON", "INT", "WIS", "CHA"]
+    default = []
+    label   = "Ability scores"
+  }
+  attribute "SKILLS" {
+    type    = set(string)
+    values  = ["Acrobatics", "Animal Handling", "Arcana", "Athletics", "Deception", "History", "Insight", "Intimidation", "Investigation", "Medicine", "Nature", "Perception", "Performance", "Persuasion", "Religion", "Sleight of Hand", "Stealth", "Survival"]
+    default = []
+    label   = "Skills"
+  }
+  # A tool it gives, by name, or the kind of tool to choose, e.g. "Gaming
+  # sets"
+  attribute "TOOLS" {
+    type    = set(string)
+    default = []
+    label   = "Tools"
+  }
+  attribute "TOOL_KIND" {
+    type    = string
+    default = ""
+    label   = "Tool to choose"
+  }
+  # Its origin feat, by the KEY of the origin feats it may be (see
+  # feats.charmrpg)
+  attribute "FEAT" {
+    type    = string
+    default = ""
+    label   = "Feat"
+  }
+  # Its origin feat's name, for its card, which reads a background before
+  # the feat is given: the name of the feat FEAT names, which
+  # fifth_creation.rs holds it to
+  attribute "FEAT_NAME" {
+    type    = string
+    default = ""
+    label   = "Feat"
+  }
+  # Its kit, as gear by KEY and weapons by name, once for each it gives,
+  # and the gold beside it. Gold in place of the kit is 50
+  attribute "KIT" {
+    type    = list(string)
+    default = []
+    label   = "Kit"
+  }
+  # What the kit gives, in the SRD's words but where it points back at the
+  # background's own tool, for the maker's card of the kit
+  attribute "KIT_TEXT" {
+    type    = string
+    default = ""
+    label   = "Kit text"
+    hidden  = true
+  }
+  attribute "KIT_WEAPONS" {
+    type    = list(string)
+    default = []
+    label   = "Kit weapons"
+  }
+  attribute "GOLD" {
+    type    = number
+    default = 0
+    label   = "Gold with the kit"
+  }
+}
+
+definition "acolyte" {
+  type        = background
+  name        = "Acolyte"
+  image       = "background_acolyte.webp"
+  image_focus = 0
+  description = "**Equipment:** Choose A or B: (A) Calligrapher’s Supplies, Book (prayers), Holy Symbol, Parchment (10 sheets), Robe, 8 GP; or (B) 50 GP"
+  ABILITIES   = ["INT", "WIS", "CHA"]
+  SKILLS      = ["Insight", "Religion"]
+  TOOLS       = ["Calligrapher's supplies"]
+  FEAT        = "magic_initiate_cleric"
+  FEAT_NAME   = "Magic Initiate (Cleric)"
+  KIT         = ["calligraphers_supplies", "book", "holy_symbol", "parchment", "robe"]
+  KIT_TEXT    = "Calligrapher’s Supplies, Book (prayers), Holy Symbol, Parchment (10 sheets), Robe, 8 GP"
+  GOLD        = 8
+}
+
+definition "criminal" {
+  type        = background
+  name        = "Criminal"
+  image       = "background_criminal.webp"
+  image_focus = 18
+  description = "**Equipment:** Choose A or B: (A) 2 Daggers, Thieves’ Tools, Crowbar, 2 Pouches, Traveler’s Clothes, 16 GP; or (B) 50 GP"
+  ABILITIES   = ["DEX", "CON", "INT"]
+  SKILLS      = ["Sleight of Hand", "Stealth"]
+  TOOLS       = ["Thieves' tools"]
+  FEAT        = "alert"
+  FEAT_NAME   = "Alert"
+  KIT         = ["thieves_tools", "crowbar", "pouch", "pouch", "travelers_clothes"]
+  KIT_WEAPONS = ["Dagger", "Dagger"]
+  KIT_TEXT    = "2 Daggers, Thieves’ Tools, Crowbar, 2 Pouches, Traveler’s Clothes, 16 GP"
+  GOLD        = 16
+}
+
+definition "sage" {
+  type        = background
+  name        = "Sage"
+  image       = "background_sage.webp"
+  image_focus = 25
+  description = "**Equipment:** Choose A or B: (A) Quarterstaff, Calligrapher’s Supplies, Book (history), Parchment (8 sheets), Robe, 8 GP; or (B) 50 GP"
+  ABILITIES   = ["CON", "INT", "WIS"]
+  SKILLS      = ["Arcana", "History"]
+  TOOLS       = ["Calligrapher's supplies"]
+  FEAT        = "magic_initiate_wizard"
+  FEAT_NAME   = "Magic Initiate (Wizard)"
+  KIT         = ["calligraphers_supplies", "book", "parchment_8", "robe"]
+  KIT_WEAPONS = ["Quarterstaff"]
+  KIT_TEXT    = "Quarterstaff, Calligrapher’s Supplies, Book (history), Parchment (8 sheets), Robe, 8 GP"
+  GOLD        = 8
+}
+
+definition "soldier" {
+  type        = background
+  name        = "Soldier"
+  image       = "background_soldier.webp"
+  description = "**Equipment:** Choose A or B: (A) Spear, Shortbow, 20 Arrows, Gaming Set (same as above), Healer’s Kit, Quiver, Traveler’s Clothes, 14 GP; or (B) 50 GP"
+  ABILITIES   = ["STR", "DEX", "CON"]
+  SKILLS      = ["Athletics", "Intimidation"]
+  TOOL_KIND   = "Gaming sets"
+  FEAT        = "savage_attacker"
+  FEAT_NAME   = "Savage Attacker"
+  KIT         = ["arrows", "healers_kit", "quiver", "travelers_clothes"]
+  KIT_WEAPONS = ["Spear", "Shortbow"]
+  KIT_TEXT    = "Spear, Shortbow, 20 Arrows, Gaming Set (the kind you chose), Healer’s Kit, Quiver, Traveler’s Clothes, 14 GP"
+  GOLD        = 14
+}
+
+# A background's kit, or 50 GP in its place, chosen as a character is made
+entity_type "kit_choice" {}
+
+definition "background_kit" {
+  type        = kit_choice
+  name        = "The kit"
+  description = "What your background gives, and the gold beside it."
+}
+
+definition "background_gold" {
+  type        = kit_choice
+  name        = "50 gp"
+  description = "50 gp to spend, in place of the kit."
+}
+
+# The gold a background gives: the kit's, or 50 in its place
+function "background_gold" {
+  param "who" {}
+
+  value = param.who.background == null ? 0 : (is_a(param.who.kit_choice, definition.background_gold) ? 50 : param.who.background.GOLD)
+}
+
+# Skills, as entities to choose: one row each of skills.csv, with the
+# ability each uses
+entity_type "skill" {
+  attribute "SKILL" {
+    type  = string
+    label = "Skill"
+  }
+  attribute "ABILITY" {
+    type   = enum
+    values = ["STR", "DEX", "CON", "INT", "WIS", "CHA"]
+    label  = "Ability"
+  }
+}
+
+# A rogue may take expertise in thieves' tools in place of a skill, so
+# they are offered beside the skills, but not as one to be trained in
+definition "thieves_tools_expertise" {
+  type        = skill
+  name        = "Thieves' tools"
+  description = "Dexterity: locks and traps."
+  SKILL       = "Thieves' tools"
+  ABILITY     = "DEX"
+}
+
+table "skills" {
+  source = "character/skills.csv"
+  key    = "id"
+  type   = skill
+}
+
+definition "skill" {
+  for_each   = table.skills
+  type       = skill
+  name       = row.SKILL
+  attributes = row
+}
