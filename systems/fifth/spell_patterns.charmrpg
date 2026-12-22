@@ -665,12 +665,12 @@ event "spell_save" {
     type    = number
     default = null
   }
-  # The row of spell_save_targets.csv which cast it, for what a rule of one spell's own does with
-  # its save (see `finger_of_death_marks`); "" for a hazard's, a monster's
-  # breath or anything which is not a row of that table
+  # The spell cast, for a rule of one spell's own to know its save (see
+  # `finger_of_death_marks`); none for a hazard's, a monster's breath or
+  # anything which is not a spell of spell_save_targets.csv
   param "cast" {
-    type    = string
-    default = ""
+    type    = definition
+    default = null
   }
 }
 
@@ -839,7 +839,7 @@ action "spell_save_target_pattern" {
       level       = cast_at(input.level, row.SPELL_LEVEL)
       lasts       = row.LASTS > 0 ? row.LASTS : null
       concentrate = row.CONCENTRATION
-      cast        = row.id
+      cast        = row.SPELL
     }
   }
   # One kept up with no condition to hold it, as Mind Spike
@@ -1601,7 +1601,7 @@ function "finger_caster" {
 rule "finger_of_death_marks" {
   applies_to = creature
   on         = spell_save
-  when       = trigger.cast == "cast_finger_of_death" && contains(self.KIND, "humanoid") && !has_status(self, status.dead)
+  when       = trigger.cast == definition.finger_of_death && contains(self.KIND, "humanoid") && !has_status(self, status.dead)
 
   effect "status" {
     status = finger_marked

@@ -287,7 +287,7 @@ action "monster_spell_save_target" {
       level       = cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
       lasts       = row.LASTS > 0 ? row.LASTS : (table.spell_save_targets["cast_${row.SPELL}"].LASTS > 0 ? table.spell_save_targets["cast_${row.SPELL}"].LASTS : null)
       concentrate = table.spell_save_targets["cast_${row.SPELL}"].CONCENTRATION
-      cast        = "cast_${row.SPELL}"
+      cast        = table.spell_save_targets["cast_${row.SPELL}"].SPELL
     }
   }
   # One kept up with no condition to hold it, as Mind Spike
