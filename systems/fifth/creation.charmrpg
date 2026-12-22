@@ -119,6 +119,7 @@ table "point_costs" {
 choice_process "creation" {
   label       = "Make a character"
   creates     = character
+  level       = self.LEVEL
   sheet       = character_sheet
   sheet_pages = [character, spells, inventory, features]
 

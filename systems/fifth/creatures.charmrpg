@@ -203,6 +203,7 @@ entity_type "creature" {
     type    = number
     section = "Kind and challenge"
     default = 1
+    min     = 0
     label   = "Level"
     short   = "Character level, or for a monster, what sets its proficiency."
   }
