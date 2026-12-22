@@ -107,6 +107,17 @@ table "spell_save_targets" {
     type    = number
     default = 0
   }
+  # Damage added to the dice, as Finger of Death's 30
+  column "PLUS" {
+    type    = number
+    default = 0
+  }
+  # Whether a Humanoid it kills rises (Finger of Death), which the GM is
+  # reminded of
+  column "RAISES" {
+    type    = bool
+    default = false
+  }
 }
 
 table "spell_save_areas" {
@@ -492,6 +503,7 @@ function "condition_named" {
     spell_blinded      = status.spell_blinded
     spell_deafened     = status.spell_deafened
     enfeebled          = status.enfeebled
+    phantasmal_terror  = status.phantasmal_terror
     enfeeble_glanced   = status.enfeeble_glanced
     enlarged           = status.enlarged
     reduced            = status.reduced
@@ -659,6 +671,11 @@ event "spell_save" {
     type    = number
     default = null
   }
+  # Whether a Humanoid it kills rises as a Zombie (Finger of Death)
+  param "raises" {
+    type    = bool
+    default = false
+  }
 }
 
 rule "spell_save" {
@@ -680,6 +697,17 @@ rule "spell_save" {
     target = self
     parts  = trigger.parts
     half   = save_share(self, trigger.ability, trigger.half, call.save.held) == "half"
+  }
+  # Finger of Death (SRD 5.2.1): "A Humanoid killed by this spell rises at the
+  # start of your next turn as a Zombie ... that follows your verbal orders."
+  # What it raises is its caster's to command, which a monster cannot, so
+  # the GM is reminded to raise it (see `finger_marked`)
+  effect "status" {
+    when   = trigger.raises && contains(self.KIND, "humanoid")
+    status = finger_marked
+    target = self
+    source = trigger.source
+    lasts  = 1
   }
   # For as long as it says, or with no time, as a hazard's restraint, until
   # it is ended
@@ -727,6 +755,12 @@ rule "spell_save" {
   effect "set" {
     when      = !call.save.held && trigger.condition == "slowed"
     attribute = self.SLOW_DC
+    value     = trigger.dc
+  }
+  # and Phantasmal Killer's
+  effect "set" {
+    when      = !call.save.held && trigger.condition == "phantasmal_terror"
+    attribute = self.TERROR_DC
     value     = trigger.dc
   }
   # and Blindness/Deafness's
@@ -814,12 +848,13 @@ action "spell_save_target_pattern" {
       source      = self
       ability     = source.SAVE
       dc          = spell_dc(self, casting(self, source))
-      parts       = damage_parts(source.DICE_COUNT > 0 ? roll.damage.total + spell_damage_bonus(self, source, source.DAMAGE_TYPE) : 0, source.DAMAGE_TYPE)
+      parts       = damage_parts(source.DICE_COUNT > 0 ? roll.damage.total + row.PLUS + spell_damage_bonus(self, source, source.DAMAGE_TYPE) : 0, source.DAMAGE_TYPE)
       half        = row.HALF
       condition   = row.CONDITION
       level       = cast_at(input.level, row.SPELL_LEVEL)
       lasts       = row.LASTS > 0 ? row.LASTS : null
       concentrate = row.CONCENTRATION
+      raises      = row.RAISES
     }
   }
   # One kept up with no condition to hold it, as Mind Spike
@@ -1295,6 +1330,35 @@ rule "gm_ritual_ends" {
 
   effect "end_status" {
     status = performing_ritual
+    target = self
+  }
+}
+
+# A Humanoid Finger of Death has struck, for the round: if it dies, the GM is
+# reminded that it rises as its caster's Zombie
+status "finger_marked" {
+  applies_to = creature
+  label      = "Struck by Finger of Death"
+}
+
+# The caster of the Finger of Death which struck a creature
+function "finger_caster" {
+  param "who" {}
+
+  value = first([for i in statuses(param.who) : i.source if i.status == status.finger_marked])
+}
+
+rule "finger_of_death_raises" {
+  applies_to = creature
+  becomes    = has_status(self, status.dead) && has_status(self, status.finger_marked)
+
+  effect "remind" {
+    entity = self
+    title  = "${self.name} may rise"
+    note   = "${self.name} was killed by ${finger_caster(self).name}'s Finger of Death: at the start of ${finger_caster(self).name}'s next turn it rises as a Zombie, which follows ${finger_caster(self).name}'s verbal orders."
+  }
+  effect "end_status" {
+    status = finger_marked
     target = self
   }
 }

@@ -65,7 +65,6 @@ cast_eyebite,eyebite,6,action,true
 cast_fabricate,fabricate,4,longer,
 cast_faithful_hound,faithful_hound,4,action,
 cast_find_traps,find_traps,2,action,
-cast_finger_of_death,finger_of_death,7,action,
 cast_find_the_path,find_the_path,6,longer,true
 cast_fire_shield,fire_shield,4,action,
 cast_fire_storm,fire_storm,7,action,
@@ -122,7 +121,6 @@ cast_nondetection,nondetection,3,action,
 cast_passwall,passwall,5,action,
 cast_pass_without_trace,pass_without_trace,2,action,true
 cast_phantasmal_force,phantasmal_force,2,action,true
-cast_phantasmal_killer,phantasmal_killer,4,action,true
 cast_phantom_steed,phantom_steed,3,longer,
 cast_planar_ally,planar_ally,6,longer,
 cast_planar_binding,planar_binding,5,longer,

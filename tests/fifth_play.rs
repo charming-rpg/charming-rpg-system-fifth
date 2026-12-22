@@ -33,6 +33,8 @@ mod species;
 mod spellcasting;
 #[path = "fifth_play/spells_first.rs"]
 mod spells_first;
+#[path = "fifth_play/spells_high.rs"]
+mod spells_high;
 #[path = "fifth_play/spells_second.rs"]
 mod spells_second;
 #[path = "fifth_play/spells_third.rs"]

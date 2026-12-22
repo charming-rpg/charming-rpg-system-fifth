@@ -770,7 +770,7 @@ locate_creature,Locate Creature,4,divination,bard,cleric;druid;paladin;ranger;wi
 The spell can locate a specific creature known to you or the nearest creature of a specific kind (such as a human or a unicorn) if you have seen such a creature up close—within 30 feet—at least once. If the creature you described or named is in a different form, such as under the effects of a Flesh to Stone or Polymorph spell, this spell doesn’t locate the creature.
 
 This spell can’t locate a creature if any thickness of lead blocks a direct path between you and the creature.",Action,Self,"V, S, M",fur from a bloodhound,0,,"Concentration, up to 1 hour"
-phantasmal_killer,Phantasmal Killer,4,illusion,bard,wizard,true,,action,,,,,,,,,"You tap into the nightmares of a creature you can see within range and create an illusion of its deepest fears, visible only to that creature. The target makes a Wisdom saving throw. On a failed save, the target takes 4d10 Psychic damage and has Disadvantage on ability checks and attack rolls for the duration. On a successful save, the target takes half as much damage, and the spell ends.
+phantasmal_killer,Phantasmal Killer,4,illusion,bard,wizard,true,,action,true,,WIS,120,4,10,1,psychic,"You tap into the nightmares of a creature you can see within range and create an illusion of its deepest fears, visible only to that creature. The target makes a Wisdom saving throw. On a failed save, the target takes 4d10 Psychic damage and has Disadvantage on ability checks and attack rolls for the duration. On a successful save, the target takes half as much damage, and the spell ends.
 
 For the duration, the target makes a Wisdom saving throw at the end of each of its turns. On a failed save, it takes the Psychic damage again. On a successful save, the spell ends.
 
@@ -1301,7 +1301,7 @@ When the spell ends, you return to the plane you left in the spot that correspon
 This spell ends instantly if you cast it while you are on the Ethereal Plane or a plane that doesn’t border it, such as one of the Outer Planes.
 
 **Using a Higher-Level Spell Slot.** You can target up to three willing creatures (including yourself) for each spell slot level above 7. The creatures must be within 10 feet of you when you cast the spell.",Action,Self,"V, S",,,,Up to 8 hours
-finger_of_death,Finger of Death,7,necromancy,sorcerer,warlock;wizard,,,action,,,,,,,,,"You unleash negative energy toward a creature you can see within range. The target makes a Constitution saving throw, taking 7d8 + 30 Necrotic damage on a failed save or half as much damage on a successful one.
+finger_of_death,Finger of Death,7,necromancy,sorcerer,warlock;wizard,,,action,true,,CON,60,7,8,,necrotic,"You unleash negative energy toward a creature you can see within range. The target makes a Constitution saving throw, taking 7d8 + 30 Necrotic damage on a failed save or half as much damage on a successful one.
 
 A Humanoid killed by this spell rises at the start of your next turn as a Zombie (see “Monsters”) that follows your verbal orders.",Action,60 feet,"V, S",,,,Instantaneous
 fire_storm,Fire Storm,7,evocation,cleric,druid;sorcerer,,,action,,,,,,,,,"A storm of fire appears within range. The area of the storm consists of up to ten 10-foot Cubes, which you arrange as you like. Each Cube must be contiguous with at least one other Cube. Each creature in the area makes a Dexterity saving throw, taking 7d10 Fire damage on a failed save or half as much damage on a successful one.

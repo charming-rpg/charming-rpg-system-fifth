@@ -105,3 +105,5 @@ rakshasa_spellcasting_fly,fly,rakshasa_spellcasting_fly,fly,Fly,0,Charisma,18,0,
 dryad_spellcasting_charm_monster,save_target,dryad_spellcasting_charm_monster,charm_monster,Charm Monster,0,Charisma,14,0,dryad_spellcasting,14400
 efreeti_spellcasting_wall_of_fire,wall,efreeti_spellcasting_wall_of_fire,wall_of_fire,Wall of Fire,7,Charisma,16,0,efreeti_spellcasting,
 mummy_lord_spellcasting_insect_plague,hazard,mummy_lord_spellcasting_insect_plague,insect_plague,Insect Plague,7,Wisdom,17,9,mummy_lord_spellcasting,
+night_hag_spellcasting_phantasmal_killer,save_target,night_hag_spellcasting_phantasmal_killer,phantasmal_killer,Phantasmal Killer,0,Intelligence,14,0,night_hag_spellcasting,
+lich_spellcasting_finger_of_death,save_target,lich_spellcasting_finger_of_death,finger_of_death,Finger of Death,0,Intelligence,20,0,lich_spellcasting,

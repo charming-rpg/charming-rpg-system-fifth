@@ -1400,6 +1400,84 @@ fn a_dryads_charm_monster_charms_a_foe_for_a_day_at_the_stat_blocks_dc() {
     panic!("Brannoc always held the save");
 }
 
+/// A night hag's Phantasmal Killer, played as a character's is (SRD 5.2.1: 4d10
+/// Psychic damage, Disadvantage on ability checks and attack rolls, and a
+/// Wisdom save at the end of each of the target's turns, which ends it on a
+/// success) at the stat block's DC 14, for a spell the same row serves.
+#[test]
+fn a_night_hags_phantasmal_killer_is_played_at_the_stat_blocks_dc() {
+    for seed in 1..=60 {
+        let mut game = crypt(seed);
+        let (hag, brannoc) = (bring(&mut game, "night_hag", 3, 4), id(&game, "brannoc"));
+        stand(&mut game, brannoc, 6, 4);
+        set_level(&mut game, brannoc, "HP_MAX", 500);
+        set_level(&mut game, brannoc, "HP", 500);
+        let action = "night_hag_spellcasting_phantasmal_killer";
+        let mut given = offer(&game, hag, action, "Cast Phantasmal Killer on");
+        given.insert(
+            "targets".to_string(),
+            Input::List(vec![Input::Entity(brannoc)]),
+        );
+        accepted(take(&mut game, hag, action, given));
+        let first = messages(&game)
+            .into_iter()
+            .find(|l| l.starts_with("Brannoc"))
+            .unwrap_or_default();
+        assert!(first.contains("against 14"), "{first}");
+        assert_eq!(last_roll(&game, "damage").notation, "4d10");
+        if !has(&game, brannoc, "phantasmal_terror") {
+            continue;
+        }
+        let args = BTreeMap::from([
+            ("skill".to_string(), Value::String("Athletics".into())),
+            ("dc".to_string(), Value::whole(1)),
+        ]);
+        accepted(ask_and_answer(&mut game, "check", brannoc, args));
+        assert_eq!(
+            last_roll(&game, "check").flags.get("disadvantage").copied(),
+            Some(1)
+        );
+        return;
+    }
+    panic!("Brannoc always held the save");
+}
+
+/// A lich's Finger of Death at its DC 20: 7d8 + 30 Necrotic damage, and a
+/// Humanoid it kills is left to the GM to raise as the lich's Zombie, which a
+/// monster cannot command in the rules.
+#[test]
+fn a_liches_finger_of_death_deals_its_damage_and_reminds_the_gm_of_the_zombie() {
+    let mut game = crypt(1);
+    let (lich, commoner) = (
+        bring(&mut game, "lich", 3, 4),
+        bring(&mut game, "commoner", 6, 4),
+    );
+    // On the party's side, so a foe of the lich
+    let side = game.attribute(id(&game, "brannoc"), "SIDE").unwrap();
+    game.edit(
+        Edit::Set {
+            entity: commoner,
+            attribute: "SIDE".into(),
+            value: side,
+        },
+        None,
+    )
+    .unwrap();
+    let action = "lich_spellcasting_finger_of_death";
+    let mut given = offer(&game, lich, action, "Cast Finger of Death on");
+    given.insert(
+        "targets".to_string(),
+        Input::List(vec![Input::Entity(commoner)]),
+    );
+    accepted(take(&mut game, lich, action, given));
+    assert_eq!(last_roll(&game, "damage").notation, "7d8");
+    assert!(has(&game, commoner, "dead"), "{:?}", game.event_log());
+    let reminded = game.timeline().unwrap().iter().any(|e| {
+        matches!(&e.kind, EntryKind::Reminded { note } if note.contains("rises as a Zombie, which follows lich's verbal orders"))
+    });
+    assert!(reminded, "{:?}", game.event_log());
+}
+
 /// An efreeti's Wall of Fire and a mummy lord's Insect Plague, cast at the 7th
 /// level of their version, played as a character's are, with the stat blocks'
 /// DC 16 and 17: the wall of 8d8 (5d8, and 1d8 for each level above the 4th),

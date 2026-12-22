@@ -79,7 +79,7 @@ effect to the GM, who has a command or an edit for it. Roughly:
   areas and healing, and many written by hand, with zones, walls, summons
   and hazards on the map); and the magic items which add to AC, saves or
   scores, or give resistance or immunity
-* **Said and left to the GM:** the other spells (187 levelled spells and 14
+* **Said and left to the GM:** the other spells (185 levelled spells and 14
   cantrips in `spell_gm.csv` and `cantrip_gm.csv`, and most of the spells
   in monsters' stat blocks), most monster traits and powers outside
   attacks, most magic items, and the class features listed under "What is
@@ -225,9 +225,13 @@ spent, and the effect left to the GM.
 * Monsters' traits other than the six above, and the powers of most stat
   blocks which are not attacks, saves by area, recharges or spells
 * Charged items casting spells, and most wondrous items. The GM applies them
-* Some spells the rules do not play for a monster: Phantasmal Killer,
-  Finger of Death, Power Word Stun and Kill, Telekinesis, Shapechange and
-  Animate Dead as the lich and mummy lord cast them
+* Some spells the rules do not play for a monster: Power Word Stun and
+  Kill, Telekinesis, Shapechange and Animate Dead as the lich and mummy
+  lord cast them
+* Finger of Death's Zombie: the damage is played, for a character and a
+  monster alike, and a Humanoid it kills leaves the GM a reminder that it
+  rises at the start of the caster's next turn and follows its caster's
+  orders, as a monster cannot command what it raises in the rules
 * A Giant Insect's Wasp Fly Speed and Climb, the Giant Fly and the Avatar
   of Death (no rows)
 

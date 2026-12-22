@@ -4845,6 +4845,61 @@ status "enfeeble_glanced" {
   }
 }
 
+# Phantasmal Killer (SRD 5.2.1): a creature within 120 feet "makes a Wisdom
+# saving throw. On a failed save, the target takes 4d10 Psychic damage and has
+# Disadvantage on ability checks and attack rolls for the duration. On a
+# successful save, the target takes half as much damage, and the spell ends.
+# For the duration, the target makes a Wisdom saving throw at the end of each
+# of its turns. On a failed save, it takes the Psychic damage again. On a
+# successful save, the spell ends." 1d10 more for each slot level above the
+# 4th, a minute of concentration. Its first save is spell_save_targets.csv's,
+# which keeps the DC for these; a success there gives no status, and so no
+# concentration, as the spell ends. The damage again is rolled again, with
+# the dice of the slot it was cast with, and ending the status ends the
+# caster's concentration
+status "phantasmal_terror" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Phantasmal Killer"
+  description = "Terrified by ${source.name}'s Phantasmal Killer: Disadvantage on ability checks and attack rolls, and ${4 + max(0, instance.level - 4)}d10 Psychic damage at the end of each turn it fails a Wisdom save against ${instance.TERROR_DC}, which ends the spell when it succeeds."
+
+  stores {
+    TERROR_DC = 0
+  }
+
+  roll_modifier {
+    rolls = [attack, check]
+    flag  = disadvantage
+  }
+
+  rule "again" {
+    on = engine.turn_ended
+
+    effect "save" "save" {
+      ability = "WIS"
+      dc      = instance.TERROR_DC
+      spell   = true
+    }
+    effect "deal" "terror" {
+      when   = !call.save.held
+      target = self
+      dice   = dice(4 + max(0, instance.level - 4), 10)
+      kind   = "psychic"
+    }
+
+    message = "${self.name} ${call.save.held ? "wakes from the nightmare" : "is still in the nightmare, and takes ${call.terror.total} Psychic damage"}: ${call.save.said} against ${instance.TERROR_DC}."
+
+    effect "end_status" {
+      when   = call.save.held
+      status = phantasmal_terror
+      target = self
+    }
+  }
+}
+
 # Magic Weapon (SRD 5.2.1): "You touch a nonmagical weapon. Until the spell
 # ends, that weapon becomes a magic weapon with a +1 bonus to attack rolls
 # and damage rolls. The spell ends early if you cast it again", +2 with a

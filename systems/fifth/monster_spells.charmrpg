@@ -281,12 +281,13 @@ action "monster_spell_save_target" {
       source      = self
       ability     = default(table.spells[row.SPELL].SAVE, "")
       dc          = row.DC
-      parts       = damage_parts(default(table.spells[row.SPELL].DICE_COUNT, 0) > 0 ? roll.damage.total : 0, default(table.spells[row.SPELL].DAMAGE_TYPE, ""))
+      parts       = damage_parts(default(table.spells[row.SPELL].DICE_COUNT, 0) > 0 ? roll.damage.total + table.spell_save_targets["cast_${row.SPELL}"].PLUS : 0, default(table.spells[row.SPELL].DAMAGE_TYPE, ""))
       half        = table.spell_save_targets["cast_${row.SPELL}"].HALF
       condition   = table.spell_save_targets["cast_${row.SPELL}"].CONDITION
       level       = cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
       lasts       = row.LASTS > 0 ? row.LASTS : (table.spell_save_targets["cast_${row.SPELL}"].LASTS > 0 ? table.spell_save_targets["cast_${row.SPELL}"].LASTS : null)
       concentrate = table.spell_save_targets["cast_${row.SPELL}"].CONCENTRATION
+      raises      = table.spell_save_targets["cast_${row.SPELL}"].RAISES
     }
   }
   # One kept up with no condition to hold it, as Mind Spike
