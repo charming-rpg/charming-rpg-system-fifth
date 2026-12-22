@@ -259,3 +259,97 @@ fn finger_of_death_deals_seven_d8_and_thirty_and_reminds_the_gm_of_the_zombie() 
         game.event_log()
     );
 }
+
+/// Power Word Kill (SRD 5.2.1): "You compel one creature you can see within
+/// range to die. If the target has 100 Hit Points or fewer, it dies.
+/// Otherwise, it takes 12d12 Psychic damage." The creature's current Hit
+/// Points count, a character's as a monster's.
+#[test]
+fn power_word_kill_kills_at_a_hundred_hit_points_and_hurts_above() {
+    let kill = |hit_points: i64, who: &str| {
+        let mut game = vesper_game(1, "word_kill");
+        let vesper = id(&game, "vesper");
+        let target = bring(&mut game, who, 6, 5);
+        set_level(&mut game, target, "HP_MAX", 300);
+        set_level(&mut game, target, "HP", hit_points);
+        let mut given = offer(&game, vesper, "cast_power_word_kill", "Power Word Kill on");
+        given.insert("level".to_string(), Input::of(&Value::whole(9)));
+        given.insert("target".to_string(), Input::Entity(target));
+        accepted(take(&mut game, vesper, "cast_power_word_kill", given));
+        assert_eq!(slot(&game, vesper, 9), 0);
+        (game, target)
+    };
+    // (A character's Hit Points count as a monster's in fifth_gm/casting.rs)
+    for who in ["ogre", "troll"] {
+        let (game, target) = kill(100, who);
+        assert!(has(&game, target, "dead"), "{who}: {:?}", game.event_log());
+        assert_eq!(number(&game, target, "HP"), 0);
+        // Over it, damage and no more (a hundred and one Hit Points could be
+        // taken to 0 by it, so far over)
+        let (game, target) = kill(101, who);
+        assert!(number(&game, target, "HP") >= 0, "{who}");
+        let (game, target) = kill(250, who);
+        assert!(!has(&game, target, "dead"), "{who}");
+        let record = last_roll(&game, "damage");
+        assert_eq!(record.notation, "12d12");
+        let rolled: i64 = record.total.to_string().parse().unwrap();
+        assert_eq!(250 - number(&game, target, "HP"), rolled, "{who}");
+    }
+}
+
+/// Power Word Stun: "If the target has 150 Hit Points or fewer, it has the
+/// Stunned condition. Otherwise, its Speed is 0 until the start of your next
+/// turn. The Stunned target makes a Constitution saving throw at the end of
+/// each of its turns, ending the condition on itself on a success."
+#[test]
+fn power_word_stun_stuns_to_a_hundred_and_fifty_and_holds_those_above() {
+    let stun = |seed: u64, hit_points: i64| {
+        let mut game = vesper_game(seed, "word_stun");
+        let (vesper, ogre) = (id(&game, "vesper"), bring(&mut game, "ogre", 6, 5));
+        set_level(&mut game, ogre, "HP_MAX", 300);
+        set_level(&mut game, ogre, "HP", hit_points);
+        let mut given = offer(&game, vesper, "cast_power_word_stun", "Power Word Stun on");
+        given.insert("level".to_string(), Input::of(&Value::whole(8)));
+        given.insert("target".to_string(), Input::Entity(ogre));
+        accepted(take(&mut game, vesper, "cast_power_word_stun", given));
+        assert_eq!(slot(&game, vesper, 8), 0);
+        (game, vesper, ogre)
+    };
+    // Over the limit: no Speed, until the start of her next turn
+    let (mut game, vesper, ogre) = stun(1, 151);
+    assert!(!has(&game, ogre, "stunned"));
+    assert_eq!(number(&game, ogre, "SPEED"), 0);
+    accepted(game.set_encounter(true, Some(vec![vesper, ogre])).unwrap());
+    let mut turns = 0;
+    while has(&game, ogre, "word_stilled") {
+        next_turn(&mut game);
+        turns += 1;
+        assert!(turns < 4, "held for good");
+    }
+    assert_ne!(number(&game, ogre, "SPEED"), 0);
+
+    // At the limit: Stunned, until a Constitution save at the end of its turn
+    let (mut ended, mut stayed) = (false, false);
+    for seed in 1..=80 {
+        let (mut game, vesper, ogre) = stun(seed, 150);
+        assert!(has(&game, ogre, "stunned"), "{:?}", game.event_log());
+        accepted(game.set_encounter(true, Some(vec![vesper, ogre])).unwrap());
+        let saves = saves_with(&game, "con_save").len();
+        while saves_with(&game, "con_save").len() == saves {
+            next_turn(&mut game);
+        }
+        let save = last_roll(&game, "con_save");
+        assert!(save.succeeded.is_some());
+        if save.succeeded.unwrap() {
+            assert!(!has(&game, ogre, "stunned") && !has(&game, ogre, "word_stunned"));
+            ended = true;
+        } else {
+            assert!(has(&game, ogre, "stunned"));
+            stayed = true;
+        }
+        if ended && stayed {
+            return;
+        }
+    }
+    panic!("ended {ended}, stayed {stayed}");
+}

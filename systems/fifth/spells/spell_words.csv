@@ -1,0 +1,3 @@
+id,SPELL,SPELL_LEVEL,LIMIT,WORD
+cast_power_word_kill,power_word_kill,9,100,kill
+cast_power_word_stun,power_word_stun,8,150,stun

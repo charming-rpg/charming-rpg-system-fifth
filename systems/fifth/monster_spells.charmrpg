@@ -32,7 +32,7 @@ table "monster_played_spells" {
   # Which action below plays it
   column "PATTERN" {
     type   = enum
-    values = ["attack", "save_target", "save_area", "heal", "bless", "sanctuary", "invisibility", "command", "hold_person", "ice_knife", "misty_step", "lesser_restoration", "dispel", "magic_missile", "guiding_bolt", "place", "spiritual_weapon", "scorching_ray", "sleep", "fly", "wall", "hazard"]
+    values = ["attack", "save_target", "save_area", "heal", "bless", "sanctuary", "invisibility", "command", "hold_person", "ice_knife", "misty_step", "lesser_restoration", "dispel", "magic_missile", "guiding_bolt", "place", "spiritual_weapon", "scorching_ray", "sleep", "fly", "wall", "hazard", "word"]
   }
   column "POWER" {
     type = definition
@@ -296,6 +296,53 @@ action "monster_spell_save_target" {
     status  = concentrating_on_spell
     target  = self
     sustain = concentration
+  }
+}
+
+# A word of power, as spell_word_pattern: the target's Hit Points against the
+# spell's limit, with no save, and Power Word Stun's Stunned target saving
+# against the stat block's DC
+action "monster_spell_word" {
+  for_each  = filter(table.monster_played_spells, each.PATTERN == "word")
+  label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)} on ${input.target.name}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
+  actor     = monster
+  ability   = row.POWER
+  announces = true
+  free      = true
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, max(5, default(table.spells[row.SPELL].RANGE, 0))) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  roll "damage" {
+    label = "damage"
+    dice  = dice(max(1, monster_spell_dice(table.spells[row.SPELL], row.VERSION)), max(2, default(table.spells[row.SPELL].DICE_SIDES, 0)))
+    tags  = concat([roll_tag.damage], kind_tags(default(table.spells[row.SPELL].DAMAGE_TYPE, "")))
+  }
+
+  costs {
+    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
+    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
+    REACTIONS      = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+  }
+
+  message = "${self.name} speaks ${monster_spell_name(row.NAME, row.VERSION)} at ${input.target.name}."
+
+  effect "emit" {
+    event  = spell_word
+    target = input.target
+    args {
+      source = self
+      word   = table.spell_words["cast_${row.SPELL}"].WORD
+      limit  = table.spell_words["cast_${row.SPELL}"].LIMIT
+      dc     = row.DC
+      parts  = damage_parts(default(table.spells[row.SPELL].DICE_COUNT, 0) > 0 ? roll.damage.total : 0, default(table.spells[row.SPELL].DAMAGE_TYPE, ""))
+      level  = cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
+    }
   }
 }
 

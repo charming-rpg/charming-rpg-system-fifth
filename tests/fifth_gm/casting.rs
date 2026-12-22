@@ -67,6 +67,7 @@ fn a_monster_casts_by_the_rules_each_spell_a_character_does() {
         ("attack", "spells/spell_attacks.csv"),
         ("save_target", "spells/spell_save_targets.csv"),
         ("save_area", "spells/spell_save_areas.csv"),
+        ("word", "spells/spell_words.csv"),
     ] {
         let theirs = pattern(characters);
         played.extend(theirs.iter().cloned());
@@ -1476,6 +1477,47 @@ fn a_liches_finger_of_death_deals_its_damage_and_reminds_the_gm_of_the_zombie() 
         matches!(&e.kind, EntryKind::Reminded { note } if note.contains("rises as a Zombie, which follows lich's verbal orders"))
     });
     assert!(reminded, "{:?}", game.event_log());
+}
+
+/// A lich's Power Word Kill and a glabrezu's Power Word Stun, played as a
+/// character's are (SRD 5.2.1: "If the target has 100 Hit Points or fewer, it
+/// dies"; "If the target has 150 Hit Points or fewer, it has the Stunned
+/// condition"), with no save to begin with, at the stat blocks' DCs for the
+/// Stunned target's own.
+#[test]
+fn a_liches_power_word_kill_and_a_glabrezus_power_word_stun_go_by_hit_points() {
+    let word = |monster: &str, action: &str, label: &str, hit_points: i64| {
+        let mut game = crypt(1);
+        let (caster, brannoc) = (bring(&mut game, monster, 3, 4), id(&game, "brannoc"));
+        stand(&mut game, brannoc, 6, 4);
+        set_level(&mut game, brannoc, "HP_MAX", 300);
+        set_level(&mut game, brannoc, "HP", hit_points);
+        let given = offer(&game, caster, action, label);
+        accepted(take(&mut game, caster, action, given));
+        (game, brannoc)
+    };
+    let kill = "lich_spellcasting_power_word_kill";
+    let (game, brannoc) = word("lich", kill, "Cast Power Word Kill on", 100);
+    assert!(has(&game, brannoc, "dead"), "{:?}", game.event_log());
+    assert_eq!(number(&game, brannoc, "HP"), 0);
+    let (game, brannoc) = word("lich", kill, "Cast Power Word Kill on", 250);
+    assert!(!has(&game, brannoc, "dead"));
+    let hurt = 250 - number(&game, brannoc, "HP");
+    let rolled: i64 = last_roll(&game, "damage")
+        .total
+        .to_string()
+        .parse()
+        .unwrap();
+    assert_eq!(last_roll(&game, "damage").notation, "12d12");
+    assert_eq!(hurt, rolled);
+
+    let stun = "glabrezu_spellcasting_power_word_stun";
+    let (game, brannoc) = word("glabrezu", stun, "Cast Power Word Stun on", 150);
+    assert!(has(&game, brannoc, "stunned"), "{:?}", game.event_log());
+    assert_eq!(number(&game, brannoc, "HP"), 150);
+    let (game, brannoc) = word("glabrezu", stun, "Cast Power Word Stun on", 151);
+    assert!(!has(&game, brannoc, "stunned"));
+    assert_eq!(number(&game, brannoc, "SPEED"), 0, "Speed 0");
 }
 
 /// An efreeti's Wall of Fire and a mummy lord's Insect Plague, cast at the 7th

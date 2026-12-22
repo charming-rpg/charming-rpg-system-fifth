@@ -128,8 +128,6 @@ cast_plane_shift,plane_shift,7,action,
 cast_plant_growth,plant_growth,3,action,
 cast_polymorph,polymorph,4,action,true
 cast_power_word_heal,power_word_heal,9,action,
-cast_power_word_kill,power_word_kill,9,action,
-cast_power_word_stun,power_word_stun,8,action,
 cast_prayer_of_healing,prayer_of_healing,2,longer,
 cast_prismatic_spray,prismatic_spray,7,action,
 cast_prismatic_wall,prismatic_wall,9,action,

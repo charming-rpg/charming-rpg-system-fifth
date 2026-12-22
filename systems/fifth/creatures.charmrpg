@@ -79,6 +79,12 @@ entity_type "creature" {
     default = 0
     hidden  = true
   }
+  # and Power Word Stun's
+  attribute "WORD_DC" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
   # Flame Blade's, with what its blade is struck with: the dice of its damage,
   # what is added to them and to the attack
   attribute "BLADE_DICE" {
