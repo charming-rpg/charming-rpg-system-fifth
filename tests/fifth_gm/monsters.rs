@@ -1128,6 +1128,30 @@ fn a_gray_ooze_wears_armour_down() {
     assert_eq!(game.attribute(brannoc, "armour").unwrap(), Value::Null);
 }
 
+/// A black pudding's Dissolving Pseudopod wears Brannoc's armour down as a
+/// gray ooze's does, and an ochre jelly's Pseudopod, acid and no more, does
+/// not.
+#[test]
+fn a_black_pudding_wears_armour_down_and_an_ochre_jelly_does_not() {
+    let (game, _) = monster_hits(
+        "black_pudding",
+        "black_pudding_dissolving_pseudopod",
+        "Dissolving Pseudopod Brannoc",
+        "brannoc",
+        |_, _, _| {},
+    );
+    let brannoc = id(&game, "brannoc");
+    assert_eq!(number(&game, worn_armour(&game, brannoc), "WORN"), 1);
+    let (game, _) = monster_hits(
+        "ochre_jelly",
+        "ochre_jelly_pseudopod",
+        "Pseudopod Brannoc",
+        "brannoc",
+        |_, _, _| {},
+    );
+    assert_eq!(number(&game, worn_armour(&game, brannoc), "WORN"), 0);
+}
+
 /// What a creature wears as armour.
 fn worn_armour(game: &Game<MemoryStorage>, who: EntityId) -> EntityId {
     match game.attribute(who, "armour").unwrap() {

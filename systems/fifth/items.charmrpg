@@ -294,7 +294,7 @@ entity_type "armour" {
     label   = "Strength needed"
   }
   # AC it has lost to acid, as a black pudding's Pseudopod takes it, until
-  # Mending puts it back (see RIDER_CORRODES in monster_powers.charmrpg)
+  # Mending puts it back (see corrodes_armour in monster_powers.charmrpg)
   attribute "WORN" {
     type    = number
     default = 0

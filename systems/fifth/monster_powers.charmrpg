@@ -272,16 +272,6 @@ entity_type "monster_attack" {
     section = "Riders and rare cases"
     folded  = true
   }
-  # Whether the hit wears down the target's nonmagical armour, 1 from the AC
-  # it gives, destroying it at 10, as a black pudding's Pseudopod does
-  attribute "RIDER_CORRODES" {
-    type    = bool
-    default = false
-    hidden  = true
-    label   = "Wears down armour"
-    section = "Riders and rare cases"
-    folded  = true
-  }
   # Whether its words say more than the hit plays, which the GM applies
   attribute "RIDER_PARTLY" {
     type    = bool
@@ -743,13 +733,22 @@ function "fits_size" {
   value = param.size == "" || size_rank(param.who) <= default(index_of(["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"], param.size), 5)
 }
 
+# Whether an attack wears down the armour of the one it hits, 1 from the AC it
+# gives, destroying it at 10: the black pudding's and the gray ooze's
+# pseudopods
+function "corrodes_armour" {
+  param "attack" {}
+
+  value = contains([definition.black_pudding_dissolving_pseudopod, definition.gray_ooze_pseudopod], param.attack.definition)
+}
+
 # Whether the hit applies an attack's rider, which it gives as data, or the
 # GM does
 function "rider_played" {
   param "attack" {}
 
-  value = (param.attack.RIDER_CONDITION != "" || param.attack.RIDER_STATUS != "" || param.attack.RIDER_SELF_STATUS != "" || param.attack.RIDER_CORRODES
-    || param.attack.RIDER_PUSH > 0 || param.attack.RIDER_PULL > 0)
+  value = (param.attack.RIDER_CONDITION != "" || param.attack.RIDER_STATUS != "" || param.attack.RIDER_SELF_STATUS != ""
+    || corrodes_armour(param.attack) || param.attack.RIDER_PUSH > 0 || param.attack.RIDER_PULL > 0)
 }
 
 # What a hit does beside its damage, where the attack gives it as data: a
@@ -793,12 +792,12 @@ procedure "monster_rider" {
   }
   # Nonmagical armour, which has no bonus, worn down, and gone at AC 10
   effect "change" {
-    when      = param.attack.RIDER_CORRODES && let.corrodes && !let.ruined
+    when      = corrodes_armour(param.attack) && let.corrodes && !let.ruined
     attribute = param.target.armour.WORN
     by        = 1
   }
   effect "remove" {
-    when   = param.attack.RIDER_CORRODES && let.corrodes && let.ruined
+    when   = corrodes_armour(param.attack) && let.corrodes && let.ruined
     entity = param.target.armour
   }
   effect "emit" {
