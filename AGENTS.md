@@ -40,6 +40,17 @@ Fifth is content. Where Fifth needs something Charming's language cannot say, th
 
 A column of a CSV table says a value which several rows may give (a number, dice, a condition, a damage type), read the same way for each. A column which only one row sets, or whose values choose between branches written for particular rows (a flag such as "raises a zombie", an enum such as "kill" or "stun"), is behaviour in disguise: write it as rules or definitions of their own in the DSL, keyed on the thing they are for. For example, Finger of Death's flat 30 is `DAMAGE_PLUS`, a value Disintegrate's 40 shares, but the zombie it raises is a rule on Finger of Death.
 
+## A table's columns are what others write to
+
+A table of the game system with a `type`, such as `monster_attacks` of `monster_attack` or `spells` of `spell`, has a column for each attribute it gives, and others write to the same shape: a scenario adds rows to it with `adds_to`, as The Drowned Temple's `marsh_kin_attacks.csv` does, and its file must have every one of the table's columns; a definition of the type sets its attributes by name; and so do other people's scenarios and house rules, and what GMs make in the workshop and download. Charming refuses a column which names no attribute, and an added file missing one of the table's columns.
+
+So treat a change to a type's attributes, or to a game system table's columns, with special care:
+
+* **Adding** a column, with a default which keeps every row as it was, is safe for a definition, and needs the column added to every scenario file which adds rows to the table, here and elsewhere: say so as for a removal
+* **Removing or renaming** one breaks every table and definition which names it, and those outside this repository cannot be fixed here. Do it only for a reason (as Tables hold values, the DSL holds behaviour gives one), update every scenario here which names it in the same change, and say so in the pull request under **Columns changed**, with what a scenario elsewhere must do, e.g. "remove the `RIDER_DEEP` column; the homunculus's own rules now give the deep venom"
+* **Changing** a column's type, default or meaning breaks nothing as Charming loads, and quietly changes every row elsewhere: the same care, and the same note
+* **Re-ordering** breaks every scenario which adds rows to the table, for now: Charming reads added rows by position ([charming-rpg/charming-rpg#14](https://github.com/charming-rpg/charming-rpg/issues/14)), so do not re-order until that is fixed. Even then it rewrites every line of a long table, hiding what else changed, and moves a spreadsheet's columns under the person editing it: only for a reason, and never in the same change as anything else
+
 ## Checking a change
 
 * `scripts/check.sh` runs `charming-rpg check` and `charming-rpg fmt --check` over the system and each scenario. Content stays formatted with `charming-rpg fmt`
