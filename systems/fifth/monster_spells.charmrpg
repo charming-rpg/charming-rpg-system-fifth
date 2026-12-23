@@ -390,18 +390,18 @@ action "monster_spell_save_area" {
   free      = true
 
   let {
-    shape = table.spell_save_areas["cast_${row.SPELL}"].SHAPE
-    size  = table.spell_save_areas["cast_${row.SPELL}"].SIZE
+    shape  = table.spell_save_areas["cast_${row.SPELL}"].SHAPE
+    size   = table.spell_save_areas["cast_${row.SPELL}"].SIZE
+    beside = starts_beside_caster(table.spell_save_areas["cast_${row.SPELL}"].SPELL)
   }
   input "area" {
     area {
-      shape = switch(let.shape, {
-          cone      = cone(self, each, let.size, 1)
-          line      = line(self, each, 5)
-          cube      = square(each, let.size)
-          cube_self = square(cube_from(self, each, let.size), let.size)
+      shape = let.beside ? square(cube_from(self, each, let.size), let.size) : switch(let.shape, {
+          cone = cone(self, each, let.size, 1)
+          line = line(self, each, 5)
+          cube = square(each, let.size)
         }, circle(each, let.size))
-      range = spell_area_range(let.shape, let.size, table.spell_save_areas["cast_${row.SPELL}"].RANGE)
+      range = spell_area_range(let.shape, let.size, table.spell_save_areas["cast_${row.SPELL}"].RANGE, let.beside)
       ask   = area_ask(self, caught, "Cast")
     }
   }
@@ -424,7 +424,7 @@ action "monster_spell_save_area" {
   }
 
   require {
-    condition = let.shape != "cube_self" || !inside(self, input.area)
+    condition = !let.beside || !inside(self, input.area)
     reason    = "${row.NAME} starts beside ${self.name}: choose a place next to them."
   }
   costs {

@@ -146,8 +146,7 @@ table "spell_save_areas" {
   column "RANGE" {
     type = number
   }
-  # sphere (the default), cone, line, cube, or cube_self, a Cube
-  # originating from the caster, as Thunderwave's
+  # sphere (the default), cone, line or cube
   column "SHAPE" {
     type = string
   }
@@ -526,9 +525,21 @@ function "cube_from" {
   value = point(param.who.position.x + (param.towards.x - param.who.position.x) * (param.size + 5) / 10, param.who.position.y + (param.towards.y - param.who.position.y) * (param.size + 5) / 10)
 }
 
+# Whether a spell's area is a Cube originating from the caster, on one of
+# its faces, aimed at a place beside them (SRD 5.2.1, Areas of Effect): only
+# Thunderwave's, of the SRD's spells
+function "starts_beside_caster" {
+  param "spell" {
+    type = definition
+  }
+
+  value = param.spell == definition.thunderwave
+}
+
 # How far from the caster an area's place is chosen: a cone or line
-# reaches its length, a cube from the caster is aimed at a place beside it,
-# and the rest are at a place within the spell's range
+# reaches its length, a cube from the caster (see starts_beside_caster) is
+# aimed at a place beside it, and the rest are at a place within the spell's
+# range
 function "spell_area_range" {
   param "shape" {
     type = string
@@ -539,8 +550,11 @@ function "spell_area_range" {
   param "range" {
     type = number
   }
+  param "beside" {
+    type = bool
+  }
 
-  value = param.shape == "cone" || param.shape == "line" ? param.size : (param.shape == "cube_self" ? 5 : max(5, param.range))
+  value = param.beside ? 5 : (param.shape == "cone" || param.shape == "line" ? param.size : max(5, param.range))
 }
 
 # Creatures in an area, other than the caster
@@ -1137,13 +1151,12 @@ action "spell_save_area_pattern" {
   }
   input "area" {
     area {
-      shape = switch(row.SHAPE, {
-          cone      = cone(self, each, row.SIZE, 1)
-          line      = line(self, each, 5)
-          cube      = square(each, row.SIZE + row.SIZE_UPCAST * max(0, input.level - row.SPELL_LEVEL))
-          cube_self = square(cube_from(self, each, row.SIZE), row.SIZE)
+      shape = starts_beside_caster(row.SPELL) ? square(cube_from(self, each, row.SIZE), row.SIZE) : switch(row.SHAPE, {
+          cone = cone(self, each, row.SIZE, 1)
+          line = line(self, each, 5)
+          cube = square(each, row.SIZE + row.SIZE_UPCAST * max(0, input.level - row.SPELL_LEVEL))
         }, circle(each, row.SIZE + row.SIZE_UPCAST * max(0, input.level - row.SPELL_LEVEL)))
-      range = spell_area_range(row.SHAPE, row.SIZE, row.RANGE)
+      range = spell_area_range(row.SHAPE, row.SIZE, row.RANGE, starts_beside_caster(row.SPELL))
       ask   = area_ask(self, caught, "Cast")
     }
   }
@@ -1170,7 +1183,7 @@ action "spell_save_area_pattern" {
   }
 
   require {
-    condition = row.SHAPE != "cube_self" || !inside(self, input.area)
+    condition = !starts_beside_caster(row.SPELL) || !inside(self, input.area)
     reason    = "${source.name} starts beside ${self.name}: choose a place next to them."
   }
   costs {

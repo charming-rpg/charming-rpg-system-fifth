@@ -16,5 +16,5 @@ cast_sunburst,sunburst,8,,,true,150,sphere,60,blinded,10,0,0,,0,0,0
 cast_vitriolic_sphere,vitriolic_sphere,4,,,true,150,sphere,20,,,0,0,,0,0,0
 cast_weird,weird,9,true,,true,120,sphere,30,frightened,10,0,0,,0,0,0
 cast_faerie_fire,faerie_fire,1,true,,,60,cube,20,faerie_fire_lit,10,0,0,,0,0,0
-cast_thunderwave,thunderwave,1,,,true,0,cube_self,15,,,0,0,,0,0,10
+cast_thunderwave,thunderwave,1,,,true,0,cube,15,,,0,0,,0,0,10
 cast_hypnotic_pattern,hypnotic_pattern,3,true,,,120,cube,30,hypnotized,10,0,0,,0,0,0
