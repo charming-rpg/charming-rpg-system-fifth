@@ -853,8 +853,11 @@ rule "monster_rider" {
     args {
       source = trigger.source
       attack = trigger.attack
-      held   = default(call.resist.held, false)
-      total  = default(call.resist.total, 0)
+      # With no save result, held: a rule reading rider_saved errs towards no
+      # effect (the total is read only when the save was not held). The
+      # save and this event share a `when`, so today a result is always there
+      held  = default(call.resist.held, true)
+      total = default(call.resist.total, 0)
     }
   }
 
