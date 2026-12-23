@@ -63,17 +63,13 @@ jobs:
           rustup toolchain install "$RUST" --profile minimal --component clippy,rustfmt
           rustup default "$RUST"
 
-      - name: Cache Cargo's downloads and the build
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cargo/git/db
-            charming-rpg-system-fifth/target
-          key: fifth-${{ runner.os }}-${{ env.RUST }}-${{ steps.rev.outputs.charming }}-${{ hashFiles('charming-rpg-system-fifth/Cargo.lock') }}
-          restore-keys: |
-            fifth-${{ runner.os }}-${{ env.RUST }}-
+      # The build is kept on the container's own disk, outside the checkout,
+      # which each run cleans: so a run builds only what changed, and
+      # Charming's command again only when CHARMING_REV moves. GitHub's cache
+      # is not used: it took a minute to download 1.9 GB, and the command was
+      # built again. Cargo's downloads stay in the runner's home as well
+      - name: Keep the build on the container's disk
+        run: echo "CARGO_TARGET_DIR=$HOME/target/fifth" >> "$GITHUB_ENV"
 
       - name: charming-rpg check and fmt --check, links to lines, and no trademarks
         working-directory: charming-rpg-system-fifth
@@ -90,3 +86,11 @@ jobs:
       - name: Every group of Fifth's tests
         working-directory: charming-rpg-system-fifth
         run: FIFTH_TEST_JOBS=$(nproc) scripts/test.sh
+
+      # Builds a newer one has replaced, Fifth's and Charming's command's, so
+      # the kept build does not grow without end (Charming's script, in the
+      # checkout beside)
+      - name: Prune the kept build
+        if: always()
+        working-directory: charming-rpg-system-fifth
+        run: ../charming-rpg/scripts/prune-target.sh 3 "$CARGO_TARGET_DIR" "$CARGO_TARGET_DIR"/charming-rpg-* || true
