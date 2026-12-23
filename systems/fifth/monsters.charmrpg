@@ -181,6 +181,13 @@ function "undone" {
   value = param.crit || has_kind(param.parts, [roll_tag.radiant])
 }
 
+# Whether a monster has Undead Fortitude: the zombie and the ogre zombie
+function "has_undead_fortitude" {
+  param "who" {}
+
+  value = contains([definition.zombie, definition.ogre_zombie], param.who.definition)
+}
+
 # Undead Fortitude: dropped to 0 by anything but radiant damage or a
 # critical hit, a zombie makes a Constitution save, DC 5 + the damage, to
 # stay at 1 hit point. It runs before monster_dies (combat.charmrpg), which
@@ -190,7 +197,7 @@ rule "undead_fortitude" {
   applies_to = monster
   on         = hurt
   priority   = "first"
-  when       = self.definition == definition.zombie && self.HP <= 0 && !has_status(self, status.dead) && !undone(trigger.parts, trigger.crit)
+  when       = has_undead_fortitude(self) && self.HP <= 0 && !has_status(self, status.dead) && !undone(trigger.parts, trigger.crit)
 
   effect "save" "fort" {
     ability = "CON"

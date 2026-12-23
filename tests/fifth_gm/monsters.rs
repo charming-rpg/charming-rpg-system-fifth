@@ -1917,3 +1917,86 @@ fn undead_fortitude_keeps_a_zombie_at_one_hit_point_or_lets_it_fall() {
     }
     assert!(stood && fell, "stood {stood}, fell {fell}");
 }
+
+/// Undead Fortitude (SRD 5.2.1) is the ogre zombie's too: dropped to 0 by a
+/// blow which is not Radiant or critical, it makes a Constitution save, DC 5
+/// plus the damage. On a success it stays at 1 hit point and is not dead; on
+/// a failure, or whatever the save, against Radiant damage, it dies.
+#[test]
+fn undead_fortitude_keeps_an_ogre_zombie_at_one_hit_point_or_lets_it_fall() {
+    let hurt = |seed: u64, dice: &str, kind: &str| {
+        let mut game = crypt(seed);
+        let ogre = bring(&mut game, "ogre_zombie", 14, 5);
+        let low = Edit::Set {
+            entity: ogre,
+            attribute: "HP".into(),
+            value: Value::whole(1),
+        };
+        game.edit(low, None).unwrap();
+        let blow = BTreeMap::from([
+            ("dice".to_string(), Value::String(dice.into())),
+            ("kind".to_string(), Value::String(kind.into())),
+        ]);
+        accepted(game.run_command("deal_damage", &[ogre], blow).unwrap());
+        while game.prompt().is_some() {
+            accepted(game.answer(false, Answerer::Player).unwrap());
+        }
+        (
+            number(&game, ogre, "HP"),
+            has(&game, ogre, "dead"),
+            saves_with(&game, "con_save"),
+            game.event_log(),
+        )
+    };
+    let (mut stood, mut fell) = (false, false);
+    for seed in 1..=40 {
+        // A blow of 1 or 2: DC 6 or 7, which most rolls on the d20 meet
+        let (hp, dead, saves, log) = hurt(seed, "1d2", "slashing");
+        assert_eq!(saves.len(), 1, "seed {seed}");
+        if dead {
+            fell = true;
+        } else {
+            assert_eq!(hp, 1, "seed {seed} {log:?}");
+            assert!(!log.iter().any(|l| l.contains("dies")), "{log:?}");
+            stood = true;
+        }
+        // Radiant damage allows no save
+        let (_, dead, saves, _) = hurt(seed, "1d2", "radiant");
+        assert!(saves.is_empty(), "seed {seed}");
+        assert!(dead, "seed {seed}");
+    }
+    assert!(stood && fell, "stood {stood}, fell {fell}");
+}
+
+/// ... but not from a critical hit: a paralyzed ogre zombie, hit from beside
+/// it, falls with no save.
+#[test]
+fn undead_fortitude_falls_to_a_critical_hit_on_an_ogre_zombie() {
+    for seed in 1..=40 {
+        let mut game = crypt(seed);
+        let brannoc = id(&game, "brannoc");
+        let ogre = bring(&mut game, "ogre_zombie", 14, 5);
+        let low = Edit::Set {
+            entity: ogre,
+            attribute: "HP".into(),
+            value: Value::whole(1),
+        };
+        game.edit(low, None).unwrap();
+        start(&mut game, ogre, "paralyzed");
+        stand(&mut game, brannoc, 13, 5);
+        let given = offer(&game, brannoc, "attack", "Attack ogre_zombie");
+        let given = Inputs::from([("target".to_string(), given["target"].clone())]);
+        accepted(take(&mut game, brannoc, "attack", given));
+        while game.prompt().is_some() {
+            accepted(game.answer(false, Answerer::Player).unwrap());
+        }
+        let Some(hit) = damage_taken(&game).pop() else {
+            continue; // a miss
+        };
+        assert!(hit.contains("crit = true"), "{hit}");
+        assert!(has(&game, ogre, "dead"));
+        assert!(saves_with(&game, "con_save").is_empty());
+        return;
+    }
+    panic!("Brannoc never hit");
+}
