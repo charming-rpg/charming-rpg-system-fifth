@@ -91,14 +91,6 @@ entity_type "item" {
     default = null
     hidden  = true
   }
-  # What a magic item gives, a score it sets or a bonus to AC, saves or
-  # checks, is a status it grants (see magic_items.charmrpg). An item which
-  # gives it only with no armour or shield says so
-  attribute "UNARMOURED" {
-    type    = bool
-    default = false
-    hidden  = true
-  }
   # Damage types its wearer has Resistance to. One the GM chooses, as a
   # Ring of Resistance's, is set on the item in play
   attribute "RESISTS" {

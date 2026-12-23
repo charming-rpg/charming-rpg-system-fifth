@@ -520,9 +520,10 @@ definition "magic_item" {
   attributes = row
   ignore     = ["GIVES"]
 
+  # The Bracers of Defense give their bonus only with no armour or shield
   grant "magic" {
     status = row.GIVES
-    when   = while_worn(self, bearer) && while_attuned(self, bearer) && (!self.UNARMOURED || with_no_armour(self, bearer))
+    when   = while_worn(self, bearer) && while_attuned(self, bearer) && (self.definition != definition.bracers_of_defense || with_no_armour(self, bearer))
   }
 }
 
