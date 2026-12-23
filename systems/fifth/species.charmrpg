@@ -136,13 +136,6 @@ entity_type "lineage" {
     type   = string
     hidden = true
   }
-  # Whether its spells are cast without a slot as often as the Proficiency
-  # Bonus (a forest gnome's), rather than once (an elf's or a tiefling's)
-  attribute "FREE_PROF" {
-    type    = bool
-    default = false
-    hidden  = true
-  }
 }
 
 table "lineages" {

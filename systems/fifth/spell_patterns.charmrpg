@@ -296,12 +296,14 @@ function "free_cast_key" {
   value = from_feat(param.spell) ? ability_source(param.spell).KEY : "${ability_source(param.spell).name}: ${param.spell.name}"
 }
 
-# How many times it is cast without a slot between Long Rests
+# How many times it is cast without a slot between Long Rests: as often as the
+# Proficiency Bonus for a forest gnome's, once for any other feat's or
+# lineage's
 function "free_cast_uses" {
   param "who" {}
   param "spell" {}
 
-  value = try(ability_source(param.spell).FREE_PROF, false) ? param.who.PROF : 1
+  value = try(ability_source(param.spell).definition == definition.forest_gnome, false) ? param.who.PROF : 1
 }
 
 # Spells which use no spellcasting ability (no save DC, attack or modifier),
