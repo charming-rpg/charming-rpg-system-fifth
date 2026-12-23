@@ -1,6 +1,11 @@
 # Fifth's checks and tests, on every push to trunk and every pull request:
 # what prek runs on a push (see .pre-commit-config.yaml), against Charming at
 # the revision in CHARMING_REV, checked out beside Fifth as ../charming-rpg.
+#
+# They run on a maintainer's machine, a self-hosted runner labelled fifth-ci:
+# an unprivileged LXD container of its own, made by Charming's
+# deploy/runner/make-runner.sh (see its README.md). The repository requires
+# approval for every outside contributor's workflow before it runs there.
 name: CI
 
 on:
@@ -25,7 +30,7 @@ env:
 jobs:
   check-and-test:
     name: Checks and tests
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, fifth-ci]
     timeout-minutes: 90
     steps:
       - name: Check out Fifth
@@ -48,6 +53,13 @@ jobs:
 
       - name: Install Rust ${{ env.RUST }}
         run: |
+          # GitHub's own runners have rustup; the container has it, in the
+          # runner's home, once a job has installed it
+          export PATH="$HOME/.cargo/bin:$PATH"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          if ! command -v rustup >/dev/null; then
+            curl -sSf --proto '=https' --tlsv1.2 https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none --no-modify-path
+          fi
           rustup toolchain install "$RUST" --profile minimal --component clippy,rustfmt
           rustup default "$RUST"
 
