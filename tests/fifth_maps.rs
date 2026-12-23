@@ -21,7 +21,7 @@ entity "mira" {
   LEVEL        = 11
   WIZARD_LEVEL = 11
   SLOTS        = [4, 3, 3, 3, 2, 1, 0, 0, 0]
-  abilities    = [black_tentacles, grease, gust_of_wind, ice_storm, silence, wall_of_thorns]
+  abilities    = [black_tentacles, grease, guardian_of_faith, gust_of_wind, ice_storm, silence, wall_of_thorns]
 }
 "#;
 
@@ -278,6 +278,73 @@ fn black_tentacles_seize_who_is_there_as_they_appear() {
         "{seized:?}"
     );
     assert!(!seized.contains(&mira));
+}
+
+/// A step by the walk action, as the GM answers for it, onto a point on
+/// the map: into a hazard, which it then reaches as one who enters.
+fn walk_to(game: &mut Game<MemoryStorage>, who: EntityId, to: (i64, i64)) {
+    let route = Input::Path {
+        path: vec![Point::whole(to.0, to.1).unwrap()],
+        version: None,
+    };
+    accepted(
+        game.submit_as(
+            Some(who),
+            "walk",
+            &Inputs::from([("route".to_string(), route)]),
+            Answerer::Gm,
+        )
+        .unwrap(),
+    );
+}
+
+/// Guardian of Faith (SRD 5.2.1): "Any enemy that moves to a space within 10
+/// feet of the guardian for the first time on a turn ... makes a Dexterity
+/// saving throw". A goblin which comes near it saves, and Brannoc, who is
+/// Mira's ally, does not. Grease, which says "creature", reaches both.
+#[test]
+fn guardian_of_faith_reaches_its_casters_enemies_and_not_her_allies() {
+    let mut game = mira_crypt(1);
+    let mira = id(&game, "mira");
+    let (goblin, brannoc) = (id(&game, "goblin_1"), id(&game, "brannoc"));
+    cast(
+        &mut game,
+        mira,
+        "cast_guardian_of_faith",
+        "Guardian of Faith",
+        &[],
+        (8, 4),
+        None,
+    );
+    stand(&mut game, goblin, 8, 7);
+    stand(&mut game, brannoc, 5, 4);
+    walk_to(&mut game, goblin, (8, 6));
+    walk_to(&mut game, brannoc, (6, 4));
+    let near = fired(&game, "hazard.entering_or_starting");
+    assert!(near.contains(&goblin), "{near:?}");
+    assert!(!near.contains(&brannoc), "{near:?}");
+    assert!(!near.contains(&mira), "{near:?}");
+}
+
+/// A hazard which does not name enemies reaches Mira's ally as it does a
+/// goblin: Grease's save, as one enters it.
+#[test]
+fn a_hazard_which_says_creature_reaches_the_casters_allies_too() {
+    let mut game = mira_crypt(1);
+    let mira = id(&game, "mira");
+    let (goblin, brannoc) = (id(&game, "goblin_1"), id(&game, "brannoc"));
+    stand(&mut game, goblin, 12, 10);
+    stand(&mut game, brannoc, 12, 11);
+    cast(&mut game, mira, "cast_grease", "Grease", &[], (9, 4), None);
+    stand(&mut game, goblin, 9, 6);
+    stand(&mut game, brannoc, 11, 4);
+    walk_to(&mut game, goblin, (9, 5));
+    walk_to(&mut game, brannoc, (10, 4));
+    let slipped = fired(&game, "hazard.as_it_comes");
+    assert!(
+        slipped.contains(&goblin) && slipped.contains(&brannoc),
+        "{slipped:?}"
+    );
 }
 
 /// Grease lasts its minute with no concentration, so a spell which needs

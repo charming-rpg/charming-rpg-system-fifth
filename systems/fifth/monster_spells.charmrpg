@@ -1426,7 +1426,6 @@ action "monster_spell_hazard" {
       CONDITION       = let.spell.CONDITION
       CONDITION_LASTS = let.spell.CONDITION_LASTS
       TIMING          = let.spell.TIMING
-      FOES            = let.spell.FOES
       DIFFICULT       = let.spell.DIFFICULT
       OBSCURED        = let.spell.OBSCURED
     }

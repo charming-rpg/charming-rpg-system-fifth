@@ -69,7 +69,7 @@ entity_type "hazard" {
     default = "appear_enter_end"
     hidden  = true
   }
-  # Only the caster's foes, as Guardian of Faith's enemies
+  # Only the caster's foes, as a definition sets it: Guardian of Faith's enemies
   attribute "FOES" {
     type    = bool
     default = false
@@ -256,6 +256,7 @@ definition "black_tentacles_area" {
 definition "guardian_of_faith_area" {
   type = hazard
   name = "Guardian of Faith"
+  FOES = true
 }
 
 # Cloudkill: a 20-foot-radius sphere, Heavily Obscured; 5d8 Poison, half on
@@ -345,9 +346,6 @@ table "spell_hazards" {
   column "TIMING" {
     type = string
   }
-  column "FOES" {
-    type = bool
-  }
   column "DIFFICULT" {
     type = bool
   }
@@ -411,7 +409,6 @@ action "spell_hazard_pattern" {
       CONDITION       = row.CONDITION
       CONDITION_LASTS = row.CONDITION_LASTS
       TIMING          = row.TIMING
-      FOES            = row.FOES
       DIFFICULT       = row.DIFFICULT
       OBSCURED        = row.OBSCURED
     }
