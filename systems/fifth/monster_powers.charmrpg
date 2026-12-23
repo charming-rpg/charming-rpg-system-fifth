@@ -252,16 +252,6 @@ entity_type "monster_attack" {
     section = "Riders and rare cases"
     folded  = true
   }
-  # The status given in place of RIDER_STATUS when the save fails by 5 or
-  # more, as a homunculus's "Failure by 5 or More", for RIDER_LASTS rounds
-  attribute "RIDER_DEEP" {
-    type    = string
-    default = ""
-    hidden  = true
-    label   = "Status instead when the save fails by 5 or more"
-    section = "Riders and rare cases"
-    folded  = true
-  }
   # How long its status lasts, in rounds, if it says, e.g. 10 for "after
   # 1 minute"; 0 until it ends
   attribute "RIDER_LASTS" {
@@ -758,7 +748,7 @@ function "fits_size" {
 function "rider_played" {
   param "attack" {}
 
-  value = (param.attack.RIDER_CONDITION != "" || param.attack.RIDER_STATUS != "" || param.attack.RIDER_SELF_STATUS != "" || param.attack.RIDER_DEEP != "" || param.attack.RIDER_CORRODES
+  value = (param.attack.RIDER_CONDITION != "" || param.attack.RIDER_STATUS != "" || param.attack.RIDER_SELF_STATUS != "" || param.attack.RIDER_CORRODES
     || param.attack.RIDER_PUSH > 0 || param.attack.RIDER_PULL > 0)
 }
 
@@ -812,7 +802,7 @@ procedure "monster_rider" {
     entity = param.target.armour
   }
   effect "emit" {
-    when = let.fits && !let.spared && (param.attack.RIDER_CONDITION != "" || param.attack.RIDER_STATUS != "" || param.attack.RIDER_DEEP != ""
+    when = let.fits && !let.spared && (param.attack.RIDER_CONDITION != "" || param.attack.RIDER_STATUS != ""
       || param.attack.RIDER_SELF_STATUS != "")
     event   = monster_rider
     targets = [param.target]
@@ -833,6 +823,19 @@ event "monster_rider" {
   }
 }
 
+# What a rider's save came to, sent to the target once it is made, for a rule
+# of an attack's own to read, as the homunculus's (see below)
+event "rider_saved" {
+  param "source" {}
+  param "attack" {}
+  param "held" {
+    type = bool
+  }
+  param "total" {
+    type = number
+  }
+}
+
 rule "monster_rider" {
   applies_to = creature
   on         = monster_rider
@@ -844,7 +847,19 @@ rule "monster_rider" {
     dc      = trigger.attack.RIDER_DC
   }
 
-  message = "%{ if trigger.attack.RIDER_SAVE != "" }${self.name} ${call.resist.held ? "resists" : (failed_deep(trigger.attack, default(call.resist.held, true), default(call.resist.total, 0)) ? "fails by 5 or more" : "fails")}: ${call.resist.said} against ${trigger.attack.RIDER_DC}.%{ endif }"
+  effect "emit" {
+    when    = trigger.attack.RIDER_SAVE != ""
+    event   = rider_saved
+    targets = [self]
+    args {
+      source = trigger.source
+      attack = trigger.attack
+      held   = default(call.resist.held, false)
+      total  = default(call.resist.total, 0)
+    }
+  }
+
+  message = "%{ if trigger.attack.RIDER_SAVE != "" }${self.name} ${call.resist.held ? "resists" : "fails"}: ${call.resist.said} against ${trigger.attack.RIDER_DC}.%{ endif }"
 
   # The attacker's own status beside the target's, so each sees the other as
   # it starts
@@ -868,21 +883,14 @@ rule "monster_rider" {
     source = trigger.source
   }
   effect "status" {
-    when   = !default(call.resist.held, false) && !failed_deep(trigger.attack, default(call.resist.held, true), default(call.resist.total, 0)) && trigger.attack.RIDER_STATUS != "" && trigger.attack.RIDER_LASTS == 0
+    when   = !default(call.resist.held, false) && trigger.attack.RIDER_STATUS != "" && trigger.attack.RIDER_LASTS == 0
     status = rider_status(trigger.attack.RIDER_STATUS)
     target = self
     source = trigger.source
   }
   effect "status" {
-    when   = !default(call.resist.held, false) && !failed_deep(trigger.attack, default(call.resist.held, true), default(call.resist.total, 0)) && trigger.attack.RIDER_STATUS != "" && trigger.attack.RIDER_LASTS > 0
+    when   = !default(call.resist.held, false) && trigger.attack.RIDER_STATUS != "" && trigger.attack.RIDER_LASTS > 0
     status = rider_status(trigger.attack.RIDER_STATUS)
-    target = self
-    source = trigger.source
-    lasts  = max(1, trigger.attack.RIDER_LASTS)
-  }
-  effect "status" {
-    when   = failed_deep(trigger.attack, default(call.resist.held, true), default(call.resist.total, 0))
-    status = rider_status(trigger.attack.RIDER_DEEP)
     target = self
     source = trigger.source
     lasts  = max(1, trigger.attack.RIDER_LASTS)
@@ -902,6 +910,36 @@ rule "monster_rider" {
     }[trigger.attack.RIDER_UNTIL]
     target = self
     source = trigger.source
+  }
+}
+
+# A homunculus's Bite, failing the save: the venom, until the end of its next
+# turn, or, failing by 5 or more, for a minute (RIDER_LASTS), Unconscious as
+# well. The Poisoned condition it gives is the rider's (RIDER_CONDITION)
+rule "homunculus_venom_brief" {
+  applies_to = creature
+  on         = rider_saved
+  when       = trigger.attack.definition == definition.homunculus_bite && !trigger.held && trigger.total > trigger.attack.RIDER_DC - 5 && !has_status(self, status.dead)
+
+  effect "status" {
+    status = venom_brief
+    target = self
+    source = trigger.source
+    lasts  = max(1, trigger.attack.RIDER_LASTS)
+  }
+}
+
+rule "homunculus_venom_deep" {
+  applies_to = creature
+  on         = rider_saved
+  when       = trigger.attack.definition == definition.homunculus_bite && !trigger.held && trigger.total <= trigger.attack.RIDER_DC - 5 && !has_status(self, status.dead)
+  message    = "${self.name} fails by 5 or more."
+
+  effect "status" {
+    status = venom_deep
+    target = self
+    source = trigger.source
+    lasts  = max(1, trigger.attack.RIDER_LASTS)
   }
 }
 
@@ -950,20 +988,6 @@ status "rider_to_target_end" {
   }
 }
 
-# Whether a rider's save failed by 5 or more, where the rider says what
-# that does (RIDER_DEEP)
-function "failed_deep" {
-  param "attack" {}
-  param "held" {
-    type = bool
-  }
-  param "total" {
-    type = number
-  }
-
-  value = param.attack.RIDER_DEEP != "" && !param.held && param.total <= param.attack.RIDER_DC - 5
-}
-
 # A rider's short status by its name in RIDER_STATUS or RIDER_SELF_STATUS
 function "rider_status" {
   param "name" {
@@ -983,8 +1007,6 @@ function "rider_status" {
     infernal_wound      = status.infernal_wound
     stirge_attached     = status.stirge_attached
     petrifying          = status.petrifying
-    venom_brief         = status.venom_brief
-    venom_deep          = status.venom_deep
     life_drained        = status.life_drained
     acid_drained        = status.acid_drained
     death_dog_sickness  = status.death_dog_sickness

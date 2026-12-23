@@ -1034,10 +1034,12 @@ fn a_homunculus_poisons_and_a_deep_failure_knocks_out() {
         if has(&game, wren, "venom_brief") {
             assert!(has(&game, wren, "poisoned"));
             assert!(!has(&game, wren, "unconscious"));
+            assert!(!has(&game, wren, "venom_deep"));
             seen.insert("brief");
         } else if has(&game, wren, "venom_deep") {
             assert!(has(&game, wren, "poisoned"));
             assert!(has(&game, wren, "unconscious"));
+            assert!(!has(&game, wren, "venom_brief"));
             let one = BTreeMap::from([
                 ("dice".to_string(), Value::String("1".into())),
                 ("kind".to_string(), Value::String("bludgeoning".into())),
