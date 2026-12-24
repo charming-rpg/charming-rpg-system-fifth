@@ -929,6 +929,77 @@ action "sorcerous_burst" {
   }
 }
 
+# Produce Flame (SRD 5.2.1): a Bonus Action puts a flickering flame in the
+# caster's hand for 10 minutes, which "sheds Bright Light in a 20-foot radius and
+# Dim Light for an additional 20 feet" (as Light's object does, see
+# light_shed), and "The spell ends if you cast it again", so casting it again
+# starts it afresh. "Until the spell ends, you can take a Magic action to hurl
+# fire at a creature or an object within 60 feet of you. Make a ranged spell
+# attack. On a hit, the target takes 1d8 Fire damage", more at 5th, 11th and
+# 17th level; the flame stays in the hand, to hurl again
+status "flame_in_hand" {
+  applies_to  = creature
+  label       = "Flame in hand"
+  description = "A flame in the hand which sheds Bright Light in a 20-foot radius and Dim Light for 20 feet more, and which a Magic action hurls."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+}
+
+action "produce_flame" {
+  label   = "Produce Flame"
+  actor   = character
+  ability = produce_flame
+  when    = can_cast(self) && !slot_yielded(self, source)
+  settings {
+    kind = "other"
+  }
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "A flame appears in ${self.name}'s hand.${has_status(self, status.flame_in_hand) ? " The earlier flame goes out." : ""}"
+
+  effect "status" {
+    status = flame_in_hand
+    target = self
+    lasts  = 100
+    params {
+      level = 0
+    }
+  }
+}
+
+action "hurl_flame" {
+  label   = "Hurl the flame at ${input.target.name} (+${spell_attack(self, casting(self, source))}${ability_note(self, source)})"
+  actor   = character
+  ability = produce_flame
+  when    = can_cast(self) && !slot_yielded(self, source) && has_status(self, status.flame_in_hand)
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, source.RANGE) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} hurls fire at ${input.target.name}: ${call.flame.said}. ${call.flame.crit ? "A critical hit!" : (call.flame.hit ? "A hit." : "A miss.")}"
+
+  effect "cantrip_attack" "flame" {
+    target  = input.target
+    ability = casting(self, source)
+    die     = source.DICE_SIDES
+    kind    = source.DAMAGE_TYPE
+    plus    = spell_damage_bonus(self, source, source.DAMAGE_TYPE)
+  }
+}
+
 # Chill Touch: no healing until the end of the caster's next turn
 status "grave_chill" {
   applies_to  = creature
@@ -1186,6 +1257,15 @@ status "light_shed" {
   }
   label       = "Shedding light"
   description = "Carries an object which sheds Bright Light in a 20-foot radius and Dim Light for 20 feet more, for an hour, from Light."
+}
+
+# Whether a creature carries a light of its own spell: an object Light touched,
+# or the flame of Produce Flame, each of which sheds Bright Light in a 20-foot
+# radius and Dim Light for 20 feet more
+function "lit_by_spell" {
+  param "who" {}
+
+  value = has_any_status(param.who, [status.light_shed, status.flame_in_hand])
 }
 
 action "light" {

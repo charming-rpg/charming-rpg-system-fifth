@@ -762,6 +762,71 @@ fn a_cleric_casts_one_spell_with_a_slot_a_turn() {
     assert_eq!(slot(&game, tamsin, 1), slots - 2);
 }
 
+/// Produce Flame (SRD 5.2.1): a Bonus Action puts a flame in the caster's
+/// hand, and "you can take a Magic action to hurl fire" at a creature within
+/// 60 feet: a ranged spell attack of 1d8 fire damage, 2d8 at 5th level. The
+/// flame stays in the hand to hurl again, and casting the spell again starts
+/// it afresh. There is nothing to hurl before the spell is cast.
+#[test]
+fn produce_flame_is_a_bonus_action_and_each_hurl_a_magic_action() {
+    let druid = DRUID
+        .replace(
+            "abilities   = [moonbeam, spike_growth, bless, bane, detect_poison_and_disease]",
+            "abilities   = [produce_flame]",
+        )
+        .replace("LEVEL       = 3", "LEVEL       = 5");
+    let defs = crypt_defs_with(&druid, SEAT_FERN, "flame");
+    for seed in 1..=40 {
+        let mut game = Game::create_seeded(
+            defs.clone(),
+            MemoryStorage::default(),
+            Box::new(FixedClock(0)),
+            seed,
+        )
+        .unwrap();
+        let fern = id(&game, "fern");
+        let brannoc = id(&game, "brannoc");
+        let goblin = id(&game, "goblin_1");
+        stand(&mut game, goblin, 8, 3);
+        automatic(&mut game);
+        accepted(game.set_encounter(true, Some(vec![fern, brannoc])).unwrap());
+        if !game.turn_of().contains(&fern) {
+            accepted(game.end_turn(Some(brannoc), Answerer::Player).unwrap());
+        }
+        assert!(labels(&game, fern, "hurl_flame").is_empty());
+        let cast = offer(&game, fern, "produce_flame", "Produce Flame");
+        accepted(take(&mut game, fern, "produce_flame", cast));
+        assert!(has(&game, fern, "flame_in_hand"));
+        // A bonus action, so the action is still to take
+        assert_eq!(number(&game, fern, "BONUS_ACTIONS"), 0);
+        assert_eq!(number(&game, fern, "ACTIONS"), 1);
+        let hurl = offer(&game, fern, "hurl_flame", "Hurl the flame at Goblin");
+        accepted(take(&mut game, fern, "hurl_flame", hurl));
+        assert_eq!(number(&game, fern, "ACTIONS"), 0);
+        let taken = damage_taken(&game);
+        if taken.is_empty() {
+            continue; // a miss
+        }
+        assert_eq!(damage_dice(&game), ["2d8"]);
+        assert!(taken[0].contains("roll_tag.fire"), "{taken:?}");
+        // The flame is still in her hand, for the next turn's hurl
+        assert!(has(&game, fern, "flame_in_hand"));
+        accepted(game.end_turn(Some(fern), Answerer::Player).unwrap());
+        accepted(game.end_turn(Some(brannoc), Answerer::Player).unwrap());
+        assert!(!labels(&game, fern, "hurl_flame").is_empty());
+        // Cast again, and the first goes out as a new one starts
+        let cast = offer(&game, fern, "produce_flame", "Produce Flame");
+        accepted(take(&mut game, fern, "produce_flame", cast));
+        assert!(
+            said(&game)
+                .iter()
+                .any(|m| m.contains("The earlier flame goes out"))
+        );
+        return;
+    }
+    panic!("Fern never hit");
+}
+
 /// Pyra, a wizard who knows Mage Armor and Misty Step, in a seat of her own.
 const CASTER: &str = r#"
 entity "pyra" {

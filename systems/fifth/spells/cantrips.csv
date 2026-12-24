@@ -19,7 +19,7 @@ elementalism,Elementalism,0,transmutation,druid,sorcerer;wizard,,,action,,,,,,,,
 message,Message,0,transmutation,bard,druid;sorcerer;wizard,,,action,,,,,,,,,"You point toward a creature within range and whisper a message. The target (and only the target) hears the message and can reply in a whisper that only you can hear.
 
 You can cast this spell through solid objects if you are familiar with the target and know it is beyond the barrier. Magical silence; 1 foot of stone, metal, or wood; or a thin sheet of lead blocks the spell.",Action,120 feet,"S, M",a copper wire,0,,1 round
-produce_flame,Produce Flame,0,conjuration,druid,,,,bonus action,,ranged,,60,1,8,,fire,"A flickering flame appears in your hand and remains there for the duration. While there, the flame emits no heat and ignites nothing, and it sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. The spell ends if you cast it again.
+produce_flame,Produce Flame,0,conjuration,druid,,,,bonus action,true,ranged,,60,1,8,,fire,"A flickering flame appears in your hand and remains there for the duration. While there, the flame emits no heat and ignites nothing, and it sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. The spell ends if you cast it again.
 
 Until the spell ends, you can take a Magic action to hurl fire at a creature or an object within 60 feet of you. Make a ranged spell attack. On a hit, the target takes 1d8 Fire damage.
 

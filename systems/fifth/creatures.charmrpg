@@ -1518,16 +1518,17 @@ entity_type "creature" {
     # 5-foot radius"; with both, Faerie Fire's Dim Light, which reaches further.
     # A creature carrying an object which Light touched sheds its Bright Light
     # in 20 feet, which reaches further than either (see light_shed), and its
-    # Dim Light for 20 feet more is the second light below
+    # Dim Light for 20 feet more is the second light below. So does one with a
+    # flame in its hand (Produce Flame)
     light {
-      level  = has_status(self, status.light_shed) || (has_status(self, status.shining) && !has_status(self, status.faerie_fire_lit)) ? 2 : 1
-      radius = has_status(self, status.light_shed) ? 20 : (has_status(self, status.faerie_fire_lit) ? 10 : (has_status(self, status.shining) ? 5 : 0))
+      level  = lit_by_spell(self) || (has_status(self, status.shining) && !has_status(self, status.faerie_fire_lit)) ? 2 : 1
+      radius = lit_by_spell(self) ? 20 : (has_status(self, status.faerie_fire_lit) ? 10 : (has_status(self, status.shining) ? 5 : 0))
     }
     # Light (SRD 5.2.1): "Bright Light in a 20-foot radius and Dim Light for an
     # additional 20 feet", 40 feet from the object
     light {
       level  = 1
-      radius = has_status(self, status.light_shed) ? 40 : 0
+      radius = lit_by_spell(self) ? 40 : 0
     }
     # Across a region's map, as far as its land lets anyone see (see
     # travel.charmrpg)

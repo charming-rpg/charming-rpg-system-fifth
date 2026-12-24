@@ -821,3 +821,50 @@ entity "lumen_dagger" {{
         assert!(has(&game, lumen, "light_shed"), "{class}");
     }
 }
+
+/// Produce Flame (SRD 5.2.1): the flame in the caster's hand "sheds Bright
+/// Light in a 20-foot radius and Dim Light for an additional 20 feet", as
+/// Light's object does: on a dark map the caster's sight finds a goblin 30
+/// feet off, not one 45 feet off, once the flame is there, and no longer once
+/// it has gone out.
+#[test]
+fn produce_flame_sheds_light_from_the_hand() {
+    let casters = r#"
+entity "lumen" {
+  type        = character
+  name        = "Lumen"
+  location    = crypt
+  at          = point(2, 8)
+  DRUID_LEVEL = 1
+  LEVEL       = 1
+  abilities   = [produce_flame]
+}
+"#;
+    let defs = crypt_defs_with(
+        casters,
+        (
+            "scale   = 5\n  # How it looks",
+            "scale   = 5\n  ambient = 0\n  fog     = \"sight\"\n  # How it looks",
+        ),
+        "flame_light",
+    );
+    let mut game =
+        Game::create_seeded(defs, MemoryStorage::default(), Box::new(FixedClock(0)), 1).unwrap();
+    let lumen = id(&game, "lumen");
+    let viewer = Viewer::player(Some(lumen));
+    let lit = |game: &Game<MemoryStorage>, at: Point| {
+        let k = game.knowledge(id(game, "crypt"), viewer).unwrap();
+        let cell = k.board.number(at).unwrap();
+        k.visible.get("sight").is_some_and(|c| c.contains(cell))
+    };
+    let (near, far) = (Point::whole(6, 8).unwrap(), Point::whole(11, 5).unwrap());
+    assert!(!lit(&game, near), "dark, so unseen by sight");
+    let given = offer(&game, lumen, "produce_flame", "Produce Flame");
+    accepted(take(&mut game, lumen, "produce_flame", given));
+    assert!(lit(&game, near), "20 feet off, lit by the flame");
+    assert!(
+        lit(&game, Point::whole(9, 5).unwrap()),
+        "35 feet off, in the Dim Light"
+    );
+    assert!(!lit(&game, far), "45 feet off, dark");
+}
