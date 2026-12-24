@@ -55,6 +55,7 @@ You are free to share what you make, as long as it is free of anyone else's copy
 * The game's lists are tables, which GitHub shows as tables you can search: for example [monsters](systems/fifth/monsters/monsters.csv), [spells](systems/fifth/spells/spells.csv), [weapons](systems/fifth/items/weapons.csv), [magic items](systems/fifth/items/magic_items.csv) and [species](systems/fifth/character/species.csv), with 74 tables in all, in folders by subject in `systems/fifth/`: `classes/`, `character/`, `spells/`, `monsters/`, `items/`, `hazards/` and `tables/` (the GM's random tables)
 * `scenarios/`: The Crypt and The Drowned Temple
 * `tests/`: tests that play Fifth on Charming's engine, from making a character to the end of The Drowned Temple
+* `web-tests/`: tests that play Fifth through Charming's page in a browser (Playwright), against a whole stack: a character made on a phone and on a laptop, a fight in The Crypt, and The Drowned Temple's fog and a trap
 * `docs/`: a step-by-step account of how The Drowned Temple was designed, the design of the character sheet, and what reviews of making a character and of a play session found
 * `themes` and `tilesets`: links into the copy of Charming beside this one, for the colour schemes and map pictures the scenarios use
 
@@ -67,12 +68,15 @@ git clone git@github.com:charming-rpg/charming-rpg.git ../charming-rpg
 scripts/check.sh           # checks the game's files and their formatting
 scripts/test.sh            # runs every test
 scripts/test.sh creation   # or one group: creation, maps, gm, play or scale
+scripts/test-web.sh        # plays Fifth through Charming's page (needs Docker and Node, see below)
 scripts/release.sh         # runs every check and test, then builds the release archive in dist/
 ```
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says how to report a bug or send a change.
 
 `CHARMING_REV` records the version of Charming that Fifth last passed every test with. `scripts/pin.sh` updates it.
+
+**The page's tests.** `scripts/test-web.sh` builds Charming from `../charming-rpg` into a Docker image with Fifth and its scenarios as its content, starts it with Dex and PostgreSQL, and plays Fifth in Chromium (`web-tests/`), as Charming's own page tests do for its small games, whose helpers they use. It needs Docker, OpenSSL and Node 24, and ports 17910 and 15590 free (`FIFTH_WEB_TEST_PORT`, `FIFTH_WEB_TEST_DEX_PORT` and `FIFTH_WEB_TEST_PROJECT` choose others). The first run builds Charming, which takes a while. Anything after the script's name goes to Playwright, e.g. `scripts/test-web.sh --grep phone`; the results are kept in `web-tests/test-results`. `FIFTH_WEB_TEST_KEEP=1` leaves the stack running for the next run, which `FIFTH_WEB_TEST_USE=<its folder>` runs against. These tests do not run with `scripts/test.sh`, as they need Docker; GitHub runs them on each pull request and nightly.
 
 Fifth is written in Charming's game language as it is at that version: [DSL.md at `CHARMING_REV`](https://github.com/charming-rpg/charming-rpg/blob/fdae575616f2ebaa1b5c0ad0782bf2343942753a/DSL.md). The language on Charming's `trunk` may be ahead of it.
 

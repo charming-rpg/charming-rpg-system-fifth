@@ -12,6 +12,8 @@ on:
   push:
     branches: [trunk]
   pull_request:
+  schedule:
+    - cron: "43 3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -28,6 +30,72 @@ env:
   RUST: "1.96"
 
 jobs:
+  # Fifth played through Charming's page (scripts/test-web.sh): its own job,
+  # so a failure says which, and the first of the file, so a change to the
+  # checks' job below does not touch it. Not on a push to trunk: a pull
+  # request is tested before it is merged, and once a night as well, as
+  # Charming's page job is
+  page-tests:
+    name: The page's tests (scripts/test-web.sh)
+    if: github.event_name != 'push'
+    # The runner's container has Docker, Chromium's libraries and fonts, as
+    # Charming's page job needs: see Charming's deploy/runner/README.md. It
+    # keeps Docker's build cache and Playwright's Chromium between runs
+    runs-on: [self-hosted, fifth-ci]
+    timeout-minutes: 90
+    steps:
+      - name: Check out Fifth
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: charming-rpg-system-fifth
+          persist-credentials: false
+
+      - name: Read CHARMING_REV
+        id: rev
+        run: echo "charming=$(cat charming-rpg-system-fifth/CHARMING_REV)" >> "$GITHUB_OUTPUT"
+
+      - name: Check out Charming at CHARMING_REV
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: charming-rpg/charming-rpg
+          ref: ${{ steps.rev.outputs.charming }}
+          path: charming-rpg
+          persist-credentials: false
+
+      # Node 24, not 26: under Node 26, Playwright 1.57 hangs unpacking
+      # Chromium once it is downloaded (see Charming's docs/DEVELOPERS.md)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      # A step of its own, with its output shown and a time limit, before the
+      # stack is started: test-web.sh installs it too, quietly, and a stall
+      # there would last until the job's limit
+      - name: Install Playwright's Chromium
+        timeout-minutes: 15
+        working-directory: charming-rpg-system-fifth/web-tests
+        run: |
+          npm ci --silent
+          npx playwright install --with-deps chromium
+
+      # Builds Charming's image with Fifth as its content, starts the stack
+      # with Dex and PostgreSQL, and plays Fifth on its page
+      - name: scripts/test-web.sh
+        timeout-minutes: 70
+        working-directory: charming-rpg-system-fifth
+        run: scripts/test-web.sh
+
+      # Traces of a test which failed, and of one which passed on its second
+      # try, as Playwright keeps them (retain-on-failure)
+      - name: Keep the page tests' results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: page-test-results
+          path: charming-rpg-system-fifth/web-tests/test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
   check-and-test:
     name: Checks and tests
     runs-on: [self-hosted, fifth-ci]

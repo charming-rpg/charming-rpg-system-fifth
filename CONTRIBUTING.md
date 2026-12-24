@@ -47,6 +47,8 @@ scripts/test.sh
 
 GitHub runs the same checks and every test on each pull request, and on each push to `trunk`, against Charming at the revision in `CHARMING_REV` (see `.github/workflows/ci.yml`). A pull request is merged only when they pass.
 
+A change to the character maker, the sheet, a scenario or what the page shows of Fifth should also pass `scripts/test-web.sh`, which plays Fifth through Charming's page (see [README.md](README.md#working-on-fifth)). It needs Docker and Node, and runs on each pull request and nightly too.
+
 ## Sharing your own scenarios and house rules
 
 Your own scenarios and house rules don't need to come here: you can share them yourself, as archives or in a repository of your own. A scenario or house rules for one table can then be played by any group with Fifth installed.
