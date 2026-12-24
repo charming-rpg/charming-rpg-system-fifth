@@ -9,7 +9,9 @@
 # free. FIFTH_WEB_TEST_PORT, FIFTH_WEB_TEST_DEX_PORT and FIFTH_WEB_TEST_PROJECT
 # choose others, so two trees can run it at once. Anything after the script's
 # name goes to Playwright, e.g. `scripts/test-web.sh --grep phone`. The results
-# are kept in web-tests/test-results.
+# are kept in web-tests/test-results, with the server's, Dex's and
+# PostgreSQL's logs, with timestamps, in its stack-logs/. A run first removes
+# whatever an earlier run of its project left, e.g. one killed outright.
 # FIFTH_WEB_TEST_KEEP=1 leaves the stack running afterwards, and says its
 # folder; FIFTH_WEB_TEST_USE=<that folder> runs against it, without building
 # or starting anything, and leaves it. Remove one kept with `docker compose -p
@@ -35,16 +37,41 @@ fi
 
 if [ -n "${FIFTH_WEB_TEST_USE:-}" ]; then STACK=$FIFTH_WEB_TEST_USE; else STACK=$(mktemp -d); fi
 TARFILE=$(mktemp)
+
+# Removes what the compose project has, by the labels compose gives it: its
+# containers, networks and volumes, whether or not the folder it was started
+# from is still there. A run which was killed (SIGKILL, or a cancelled job)
+# leaves its stack behind, volumes with their own secrets included, and
+# PostgreSQL then refuses the next run's passwords (as Charming's
+# scripts/test-web.sh does)
+remove_project() {
+    local kind
+    docker ps -aq --filter "label=com.docker.compose.project=$PROJECT" | xargs -r docker rm -f -v >/dev/null 2>&1 || true
+    for kind in network volume; do
+        docker "$kind" ls -q --filter "label=com.docker.compose.project=$PROJECT" | xargs -r docker "$kind" rm -f >/dev/null 2>&1 || true
+    done
+}
+
 # shellcheck disable=SC2329 # run by the trap below
 finish() {
+    local service
     rm -f "$TARFILE"
+    # Each service's log, with the time of each line, beside the traces, so a
+    # failed or flaky test can be read against what the server said then
+    mkdir -p "$RESULTS/stack-logs"
+    for service in $(cd "$STACK" && docker compose -p "$PROJECT" ps -a --services 2>/dev/null); do
+        (cd "$STACK" && docker compose -p "$PROJECT" logs --timestamps --no-color "$service") >"$RESULTS/stack-logs/$PROJECT-$service.log" 2>&1 || true
+    done
     [ -z "${FIFTH_WEB_TEST_USE:-}${FIFTH_WEB_TEST_KEEP:-}" ] || return 0
     (cd "$STACK" && docker compose -p "$PROJECT" down -v >/dev/null 2>&1) || true
+    remove_project
     rm -rf "$STACK"
 }
 trap finish EXIT
 
 if [ -z "${FIFTH_WEB_TEST_USE:-}" ]; then
+    # What an earlier run of this project left, e.g. one killed outright
+    remove_project
     # Charming as it is, but for its own game systems and scenarios, and its
     # tests: Fifth's are the content. Its themes and tile sets are Charming's
     # (themes and tilesets here are links to them)
