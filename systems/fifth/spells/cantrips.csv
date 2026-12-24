@@ -24,7 +24,7 @@ produce_flame,Produce Flame,0,conjuration,druid,,,,bonus action,true,ranged,,60,
 Until the spell ends, you can take a Magic action to hurl fire at a creature or an object within 60 feet of you. Make a ranged spell attack. On a hit, the target takes 1d8 Fire damage.
 
 **Cantrip Upgrade.** The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",Bonus Action,Self,"V, S",,,,10 minutes
-shillelagh,Shillelagh,0,transmutation,druid,,,,bonus action,,,,,,,,,"A Club or Quarterstaff you are holding is imbued with nature’s power. For the duration, you can use your spellcasting ability instead of Strength for the attack and damage rolls of melee attacks using that weapon, and the weapon’s damage die becomes a d8. If the attack deals damage, it can be Force damage or the weapon’s normal damage type (your choice).
+shillelagh,Shillelagh,0,transmutation,druid,,,,bonus action,true,,,,,,,,"A Club or Quarterstaff you are holding is imbued with nature’s power. For the duration, you can use your spellcasting ability instead of Strength for the attack and damage rolls of melee attacks using that weapon, and the weapon’s damage die becomes a d8. If the attack deals damage, it can be Force damage or the weapon’s normal damage type (your choice).
 
 The spell ends early if you cast it again or if you let go of the weapon.
 

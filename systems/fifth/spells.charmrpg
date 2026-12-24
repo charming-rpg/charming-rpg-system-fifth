@@ -1208,6 +1208,139 @@ rule "true_strike_blow" {
   }
 }
 
+# Shillelagh (SRD 5.2.1): "A Club or Quarterstaff you are holding is imbued with
+# nature's power. For the duration, you can use your spellcasting ability
+# instead of Strength for the attack and damage rolls of melee attacks using that
+# weapon, and the weapon's damage die becomes a d8. If the attack deals damage,
+# it can be Force damage or the weapon's normal damage type (your choice). The
+# spell ends early if you cast it again or if you let go of the weapon", and
+# "The damage die changes when you reach levels 5 (d10), 11 (d12), and 17
+# (2d6)", for a minute, as a Bonus Action. The weapon carries the status, which
+# gives it the casting's ability (the better of it and Strength, as "you can
+# use" says, see weapon_mod), its die and its damage type, so the Attack action
+# reads them as it reads any weapon's. The damage type is chosen as each attack is
+# made: Force until Shillelagh's own action, which takes no time, says
+# the weapon's own, and back. Casting it again, on a weapon or the same, ends
+# the last as one use of `shillelagh_cast`
+sustain "shillelagh_cast" {
+  applies_to = creature
+  label      = "Shillelagh"
+  limit      = 1
+}
+
+# The die Shillelagh makes of a weapon's, at a character level
+function "shillelagh_sides" {
+  param "level" {
+    type = number
+  }
+
+  value = threshold(param.level, 8, [5, 10], [11, 12], [17, 6])
+}
+
+# The weapons a creature holds which Shillelagh can imbue
+function "shillelagh_weapons" {
+  param "who" {}
+
+  value = filter(compact([param.who.main_hand, off_weapon(param.who)]), contains(["Club", "Quarterstaff"], weapon_kind(each)) || contains([definition.club, definition.quarterstaff], each.definition))
+}
+
+# Whether a weapon is held in a hand of a creature's
+function "held_by" {
+  param "who" {}
+  param "weapon" {}
+
+  value = param.who.main_hand == param.weapon || off_weapon(param.who) == param.weapon
+}
+
+status "shillelagh_imbued" {
+  applies_to  = weapon
+  label       = "Shillelagh"
+  description = "Imbued with nature's power by ${source.name}'s Shillelagh: attacks with it can use the spellcasting ability, its die is a d${self.DICE_SIDES}${self.DICE_COUNT > 1 ? " (${self.DICE_COUNT} dice)" : ""}, and its damage may be Force. It ends if ${source.name} lets go of it."
+  until       = !held_by(source, self)
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  # Its die, set as it is cast from the caster's level: a versatile weapon's
+  # bigger die in two hands is the same die
+  stores {
+    SPELL_ABILITY = ""
+    SPELL_INSTEAD = false
+    DAMAGE_TYPE   = "force"
+    DICE_COUNT    = 1
+    DICE_SIDES    = 8
+    VERSATILE     = 0
+  }
+}
+
+action "shillelagh" {
+  label   = "Shillelagh on ${input.weapon.name}"
+  actor   = character
+  ability = shillelagh
+  when    = can_cast(self) && !slot_yielded(self, source) && length(shillelagh_weapons(self)) > 0
+  settings {
+    kind = "other"
+  }
+
+  input "weapon" {
+    label   = "Which weapon?"
+    options = shillelagh_weapons(self)
+  }
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name}'s ${input.weapon.name} is imbued with nature's power."
+
+  effect "status" {
+    status  = shillelagh_imbued
+    target  = input.weapon
+    source  = self
+    lasts   = 10
+    sustain = shillelagh_cast
+    params {
+      level = 0
+    }
+  }
+  effect "set" {
+    entity = input.weapon
+    values {
+      SPELL_ABILITY = casting(self, source)
+      DICE_COUNT    = self.LEVEL >= 17 ? 2 : 1
+      DICE_SIDES    = shillelagh_sides(self.LEVEL)
+      VERSATILE     = input.weapon.VERSATILE > 0 ? shillelagh_sides(self.LEVEL) : 0
+    }
+  }
+}
+
+# The weapon Shillelagh imbues which a creature holds, or null
+function "imbued_weapon" {
+  param "who" {}
+
+  value = first(filter(compact([param.who.main_hand, off_weapon(param.who)]), has_status(each, status.shillelagh_imbued, param.who)))
+}
+
+# "it can be Force damage or the weapon's normal damage type (your choice)",
+# for the attacks which follow
+action "shillelagh_damage" {
+  label   = "Shillelagh: ${imbued_weapon(self).DAMAGE_TYPE == "force" ? "deal ${underlying(imbued_weapon(self)).DAMAGE_TYPE}" : "deal force"} damage"
+  actor   = character
+  ability = shillelagh
+  when    = can_cast(self) && imbued_weapon(self) != null
+
+  message = "${self.name}'s ${imbued_weapon(self).name} now deals ${imbued_weapon(self).DAMAGE_TYPE == "force" ? underlying(imbued_weapon(self)).DAMAGE_TYPE : "force"} damage."
+
+  effect "set" {
+    entity = imbued_weapon(self)
+    values {
+      DAMAGE_TYPE = imbued_weapon(self).DAMAGE_TYPE == "force" ? underlying(imbued_weapon(self)).DAMAGE_TYPE : "force"
+    }
+  }
+}
+
 # Chill Touch: no healing until the end of the caster's next turn
 status "grave_chill" {
   applies_to  = creature

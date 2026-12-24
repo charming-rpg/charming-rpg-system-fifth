@@ -968,6 +968,169 @@ fn true_strike_uses_the_spellcasting_ability_though_dexterity_is_better() {
     assert_eq!(last_bonus(&game, "attack"), int + prof);
 }
 
+/// Fern, a druid with a quarterstaff, who knows Shillelagh, at 5th level.
+fn fern_with_a_staff() -> String {
+    DRUID
+        .replace(
+            "abilities   = [moonbeam, spike_growth, bless, bane, detect_poison_and_disease]",
+            "abilities   = [shillelagh]",
+        )
+        .replace("LEVEL       = 3", "LEVEL       = 5")
+        + r#"
+entity "fern_staff" {
+  definition = quarterstaff
+  location   = fern
+  holder     = "main_hand"
+}
+"#
+}
+
+/// Shillelagh (SRD 5.2.1): "A Club or Quarterstaff you are holding is imbued
+/// ... you can use your spellcasting ability instead of Strength for the attack
+/// and damage rolls ... the weapon's damage die becomes a d8" (d10 at 5th level,
+/// d12 at 11th, 2d6 at 17th); it "can be Force damage or the weapon's normal
+/// damage type (your choice)", and "ends early if you cast it again or if you
+/// let go of the weapon". Fern's Wisdom is 16 and her Strength 10: with it her
+/// attack is +3 higher, and a quarterstaff deals 1d10 and 3 Force, or
+/// bludgeoning where she chooses.
+#[test]
+fn shillelagh_imbues_a_staff_with_wisdom_a_bigger_die_and_force() {
+    let defs = crypt_defs_with(&fern_with_a_staff(), SEAT_FERN, "shillelagh");
+    let (mut checked, mut toggled) = (false, false);
+    for seed in 1..=40 {
+        let mut game = Game::create_seeded(
+            defs.clone(),
+            MemoryStorage::default(),
+            Box::new(FixedClock(0)),
+            seed,
+        )
+        .unwrap();
+        let (fern, goblin, staff) = (
+            id(&game, "fern"),
+            id(&game, "goblin_1"),
+            id(&game, "fern_staff"),
+        );
+        stand(&mut game, goblin, 5, 3);
+        set_level(&mut game, goblin, "HP_MAX", 100);
+        set_level(&mut game, goblin, "HP", 100);
+        let (prof, wis, strength) = (
+            number(&game, fern, "PROF"),
+            number(&game, fern, "WIS_MOD"),
+            number(&game, fern, "STR_MOD"),
+        );
+        assert!(wis > strength);
+        assert!(labels(&game, fern, "attack")[0].contains(&format!("(+{}", strength + prof)));
+        assert!(labels(&game, fern, "shillelagh_damage").is_empty());
+        let cast = offer(&game, fern, "shillelagh", "Shillelagh on Quarterstaff");
+        accepted(take(&mut game, fern, "shillelagh", cast));
+        assert!(has(&game, staff, "shillelagh_imbued"));
+        assert!(labels(&game, fern, "attack")[0].contains(&format!("(+{}", wis + prof)));
+        let attack = offer(&game, fern, "attack", "Attack Goblin");
+        accepted(take(&mut game, fern, "attack", attack));
+        let taken = damage_taken(&game);
+        if taken.is_empty() {
+            continue; // a miss
+        }
+        checked = true;
+        // The die and Wisdom, of Force
+        assert_eq!(damage_dice(&game), ["1d10"]);
+        assert_eq!(part_of(&game, "damage", "bonus"), wis);
+        assert!(
+            taken[0].contains("roll_tag.force") && !taken[0].contains("roll_tag.bludgeoning"),
+            "{taken:?}"
+        );
+        // Or the staff's own type, as chosen
+        let own = offer(
+            &game,
+            fern,
+            "shillelagh_damage",
+            "Shillelagh: deal bludgeoning",
+        );
+        accepted(take(&mut game, fern, "shillelagh_damage", own));
+        assert!(labels(&game, fern, "shillelagh_damage")[0].contains("deal force"));
+        for _ in 0..40 {
+            set_level(&mut game, fern, "ACTIONS", 1);
+            let attack = offer(&game, fern, "attack", "Attack Goblin");
+            accepted(take(&mut game, fern, "attack", attack));
+            let hits = damage_taken(&game);
+            if hits.len() > taken.len() {
+                let last = hits.last().unwrap();
+                assert!(
+                    last.contains("roll_tag.bludgeoning") && !last.contains("roll_tag.force"),
+                    "{last}"
+                );
+                toggled = true;
+                break;
+            }
+        }
+        break;
+    }
+    assert!(checked && toggled, "Fern never hit");
+}
+
+/// Shillelagh's die by level, which a versatile weapon's bigger die in two
+/// hands is too; it ends where the weapon is let go, or Shillelagh is cast
+/// again on another; and it takes only a Club or a Quarterstaff.
+#[test]
+fn shillelaghs_die_grows_and_it_ends_as_the_weapon_is_let_go_or_it_is_cast_again() {
+    let defs = crypt_defs_with(&fern_with_a_staff(), SEAT_FERN, "shillelagh_die");
+    let mut game =
+        Game::create_seeded(defs, MemoryStorage::default(), Box::new(FixedClock(0)), 1).unwrap();
+    let (fern, staff) = (id(&game, "fern"), id(&game, "fern_staff"));
+    let die = |game: &Game<MemoryStorage>, who: EntityId| {
+        (
+            number(game, who, "DICE_COUNT"),
+            number(game, who, "DICE_SIDES"),
+            number(game, who, "VERSATILE"),
+        )
+    };
+    assert_eq!(die(&game, staff), (1, 6, 8));
+    for (level, expected) in [
+        (1, (1, 8, 8)),
+        (5, (1, 10, 10)),
+        (11, (1, 12, 12)),
+        (17, (2, 6, 6)),
+    ] {
+        set_level(&mut game, fern, "LEVEL", level);
+        set_level(&mut game, fern, "BONUS_ACTIONS", 1);
+        let cast = offer(&game, fern, "shillelagh", "Shillelagh on Quarterstaff");
+        accepted(take(&mut game, fern, "shillelagh", cast));
+        assert_eq!(die(&game, staff), expected, "at level {level}");
+    }
+    // Cast again, it is the one imbuing, not two
+    assert_eq!(stacks(&game, staff, "shillelagh_imbued"), 1);
+    // Let go of the staff and it is over, and a club takes it as well
+    let away = Edit::Move {
+        entity: staff,
+        to: fern,
+        holder: Some("pack".into()),
+    };
+    game.edit(away, None).unwrap();
+    assert!(!has(&game, staff, "shillelagh_imbued"));
+    assert_eq!(die(&game, staff), (1, 6, 8));
+    hold(&mut game, fern, "club", "main_hand");
+    let club = id(&game, "club_held");
+    set_level(&mut game, fern, "BONUS_ACTIONS", 1);
+    let cast = offer(&game, fern, "shillelagh", "Shillelagh on club");
+    accepted(take(&mut game, fern, "shillelagh", cast));
+    assert!(has(&game, club, "shillelagh_imbued"));
+    // A club has no bigger die for two hands
+    assert_eq!(die(&game, club), (2, 6, 0));
+    // Let go of it, and it is over
+    let away = Edit::Move {
+        entity: club,
+        to: fern,
+        holder: Some("pack".into()),
+    };
+    game.edit(away, None).unwrap();
+    assert!(!has(&game, club, "shillelagh_imbued"));
+    assert_eq!(die(&game, club), (1, 4, 0));
+    // No other weapon takes it
+    hold(&mut game, fern, "dagger", "main_hand");
+    set_level(&mut game, fern, "BONUS_ACTIONS", 1);
+    assert!(labels(&game, fern, "shillelagh").is_empty());
+}
+
 /// Pyra, a wizard who knows Mage Armor and Misty Step, in a seat of her own.
 const CASTER: &str = r#"
 entity "pyra" {
