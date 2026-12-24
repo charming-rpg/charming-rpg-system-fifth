@@ -419,6 +419,92 @@ fn eldritch_blast_fires_a_beam_for_each_tier_with_agonizing_blast() {
     }
 }
 
+/// The d8s of each throw of Sorcerous Burst's dice, in the order thrown (see
+/// `burst_dice` in spells.charmrpg).
+fn burst_throws(game: &Game<MemoryStorage>) -> Vec<Vec<i64>> {
+    game.timeline()
+        .unwrap()
+        .iter()
+        .filter_map(|e| match &e.kind {
+            EntryKind::Roll { name, record, .. } if name == "dice" => {
+                Some(record.dice.iter().map(|d| d.face).collect())
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// Sorcerous Burst (SRD 5.2.1): "If you roll an 8 on a d8 for this spell, you
+/// can roll another d8, and add it to the damage ... the maximum number of
+/// these d8s you can add ... equals your spellcasting ability modifier". Each
+/// extra d8 may roll an 8 too. A 17th-level sorcerer throws four d8s, and with
+/// a modifier of +1 may add one in all, however many 8s come up; with a
+/// modifier of 0, none.
+#[test]
+fn sorcerous_burst_adds_a_d8_for_each_eight_up_to_the_modifier() {
+    for (cha, cap, seeds) in [(12, 1, 120), (10, 0, 20), (18, 4, 30)] {
+        let sorcerer = SORCERER
+            .replace(
+                "abilities      = [fire_bolt, hold_person, quickened_spell, heightened_spell, seeking_spell, subtle_spell]",
+                "abilities      = [sorcerous_burst]",
+            )
+            .replace("CHA_BASE       = 18", &format!("CHA_BASE       = {cha}"))
+            .replace("LEVEL          = 5", "LEVEL          = 17");
+        let defs = crypt_defs_with(&sorcerer, SEAT_SABLE, "burst");
+        let (mut hits, mut extras, mut capped) = (0, 0, 0);
+        for seed in 1..=seeds {
+            let mut game = Game::create_seeded(
+                defs.clone(),
+                MemoryStorage::default(),
+                Box::new(FixedClock(0)),
+                seed,
+            )
+            .unwrap();
+            let sable = id(&game, "sable");
+            let mut burst = offer(&game, sable, "sorcerous_burst", "Sorcerous Burst at Goblin");
+            burst.insert("kind".to_string(), Input::of(&Value::String("fire".into())));
+            accepted(take(&mut game, sable, "sorcerous_burst", burst));
+            let throws = burst_throws(&game);
+            let taken = damage_taken(&game);
+            if taken.is_empty() {
+                // A miss deals no damage, so throws no dice
+                assert!(throws.is_empty(), "seed {seed}: {throws:?}");
+                continue;
+            }
+            hits += 1;
+            // Four d8s, or eight on a critical hit; then each throw is the
+            // d8s earned by the 8s of the last, while the modifier lasts
+            assert!(throws[0].len() == 4 || throws[0].len() == 8, "{throws:?}");
+            let mut left = cap;
+            for pair in throws.windows(2) {
+                let earned = pair[0].iter().filter(|f| **f == 8).count().min(left);
+                assert_eq!(pair[1].len(), earned, "seed {seed}: {throws:?}");
+                left -= earned;
+            }
+            let last = throws.last().unwrap();
+            let earned = last.iter().filter(|f| **f == 8).count().min(left);
+            assert_eq!(earned, 0, "seed {seed} stopped early: {throws:?}");
+            let added: usize = throws[1..].iter().map(Vec::len).sum();
+            assert!(added <= cap, "seed {seed}: {throws:?}");
+            extras += usize::from(added > 0);
+            capped += usize::from(added == cap && cap > 0);
+            // All the dice are the damage, of the type chosen, and no more
+            let dice: i64 = throws.iter().flatten().sum();
+            assert_eq!(hit_total(&taken[0]), dice, "seed {seed}: {taken:?}");
+            assert!(taken[0].contains("roll_tag.fire"), "{taken:?}");
+        }
+        assert!(hits > 8, "cap {cap}: only {hits} hits");
+        if cap > 0 {
+            assert!(extras > 0, "cap {cap}: no extra d8 in {hits} hits");
+        } else {
+            assert_eq!(extras, 0);
+        }
+        if cap == 1 {
+            assert!(capped > 0, "no 8 was ever held back by the modifier");
+        }
+    }
+}
+
 /// Metamagic (SRD 5.2.1): action modifiers, each chosen as a spell is cast,
 /// which fit the spells they say and can be paid for. Quickened Spell casts
 /// Fire Bolt with a Bonus Action, keeping the action, for 2 Sorcery Points;

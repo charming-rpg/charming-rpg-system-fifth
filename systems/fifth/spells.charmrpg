@@ -768,6 +768,167 @@ action "poison_spray" {
   }
 }
 
+# Sorcerous Burst (SRD 5.2.1): a ranged spell attack, 1d8 damage of a type the
+# caster chooses, and "If you roll an 8 on a d8 for this spell, you can roll
+# another d8, and add it to the damage. When you cast this spell, the maximum
+# number of these d8s you can add to the spell's damage equals your
+# spellcasting ability modifier". The extra d8s may roll an 8 too, so each
+# throw of dice earns the next, up to what is left of the modifier. The dice
+# are thrown in rolls of their own, as the next throw is told by the last,
+# and their total is the damage's dice (a cap of up to 10, a score of 30's
+# modifier, is held to exactly; a throw with no dice rolls nothing)
+procedure "burst_dice" {
+  param "count" {
+    type = number
+  }
+  # How many more d8s the modifier lets it add
+  param "left" {
+    type = number
+  }
+
+  roll "dice" {
+    when  = param.count > 0
+    label = "Sorcerous Burst dice"
+    dice  = "${param.count}d8"
+  }
+
+  let {
+    eights = roll.dice.made ? count(roll.dice.rolled, each == 8) : 0
+  }
+
+  result {
+    total = roll.dice.made ? roll.dice.total : 0
+    # The d8s the next throw adds, and the modifier left after them
+    more = min(let.eights, param.left)
+    left = param.left - min(let.eights, param.left)
+  }
+}
+
+procedure "burst_attack" {
+  param "target" {}
+  param "ability" {
+    type = string
+  }
+  param "kind" {
+    type = string
+  }
+  # Potent Spellcasting (see spell_damage_bonus)
+  param "plus" {
+    type    = number
+    default = 0
+  }
+
+  effect "spell_attack" "attack" {
+    target  = param.target
+    ability = param.ability
+    ranged  = true
+  }
+  # A wizard's Potent Cantrip deals half on a miss, so the dice are thrown then too
+  effect "burst_dice" "d0" {
+    count = (call.attack.hit || has_feature(self, definition.potent_cantrip) ? cantrip_dice(self.LEVEL) * (call.attack.crit ? 2 : 1) : 0)
+    left  = max(0, spell_mod(self, param.ability))
+  }
+  effect "burst_dice" "d1" {
+    count = call.d0.more
+    left  = call.d0.left
+  }
+  effect "burst_dice" "d2" {
+    count = call.d1.more
+    left  = call.d1.left
+  }
+  effect "burst_dice" "d3" {
+    count = call.d2.more
+    left  = call.d2.left
+  }
+  effect "burst_dice" "d4" {
+    count = call.d3.more
+    left  = call.d3.left
+  }
+  effect "burst_dice" "d5" {
+    count = call.d4.more
+    left  = call.d4.left
+  }
+  effect "burst_dice" "d6" {
+    count = call.d5.more
+    left  = call.d5.left
+  }
+  effect "burst_dice" "d7" {
+    count = call.d6.more
+    left  = call.d6.left
+  }
+  effect "burst_dice" "d8" {
+    count = call.d7.more
+    left  = call.d7.left
+  }
+  effect "burst_dice" "d9" {
+    count = call.d8.more
+    left  = call.d8.left
+  }
+  effect "burst_dice" "d10" {
+    count = call.d9.more
+    left  = call.d9.left
+  }
+  effect "deal" {
+    when   = call.attack.hit
+    target = param.target
+    dice   = ""
+    plus   = call.d0.total + call.d1.total + call.d2.total + call.d3.total + call.d4.total + call.d5.total + call.d6.total + call.d7.total + call.d8.total + call.d9.total + call.d10.total + param.plus
+    attack = true
+    crit   = call.attack.crit
+    kind   = param.kind
+  }
+  effect "deal" {
+    when      = !call.attack.hit && has_feature(self, definition.potent_cantrip)
+    target    = param.target
+    dice      = ""
+    plus      = call.d0.total + call.d1.total + call.d2.total + call.d3.total + call.d4.total + call.d5.total + call.d6.total + call.d7.total + call.d8.total + call.d9.total + call.d10.total + param.plus
+    kind      = param.kind
+    half      = true
+    halved_by = "Potent Cantrip"
+  }
+
+  result {
+    hit   = call.attack.hit
+    crit  = call.attack.crit
+    total = call.attack.total
+    said  = call.attack.said
+  }
+}
+
+action "sorcerous_burst" {
+  label   = "Sorcerous Burst at ${input.target.name} (+${spell_attack(self, casting(self, source))}${ability_note(self, source)})"
+  actor   = character
+  ability = sorcerous_burst
+  when    = can_cast(self) && !slot_yielded(self, source)
+  settings {
+    kind  = "attack"
+    range = source.RANGE
+  }
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+  input "kind" {
+    label   = "Which damage?"
+    options = ["acid", "cold", "fire", "lightning", "poison", "psychic", "thunder"]
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} casts sorcerous energy at ${input.target.name}: ${call.burst.said}. ${call.burst.crit ? "A critical hit!" : (call.burst.hit ? "A hit." : "A miss.")}"
+
+  effect "burst_attack" "burst" {
+    target  = input.target
+    ability = casting(self, source)
+    kind    = input.kind
+    plus    = spell_damage_bonus(self, source, input.kind)
+  }
+}
+
 # Chill Touch: no healing until the end of the caster's next turn
 status "grave_chill" {
   applies_to  = creature
