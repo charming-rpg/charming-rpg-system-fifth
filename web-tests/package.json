@@ -1,0 +1,11 @@
+{
+  "name": "fifth-web-tests",
+  "private": true,
+  "description": "Fifth played through Charming's page, run by scripts/test-web.sh",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.57.0"
+  }
+}

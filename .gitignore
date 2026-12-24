@@ -24,3 +24,7 @@ Thumbs.db
 # Python's compiled caches, from running the scripts
 __pycache__/
 *.pyc
+
+# The page tests' packages and results
+/web-tests/node_modules/
+/web-tests/test-results/
