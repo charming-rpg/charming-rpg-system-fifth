@@ -434,6 +434,7 @@ definition "resistance" {
   SPELL_RANGE = "Touch"
   COMPONENTS  = "V, S"
   DURATION    = "Concentration, up to 1 minute"
+  PLAYED      = true
 }
 
 # Cantrips with no action: the GM applies them
@@ -997,6 +998,71 @@ action "hurl_flame" {
     die     = source.DICE_SIDES
     kind    = source.DAMAGE_TYPE
     plus    = spell_damage_bonus(self, source, source.DAMAGE_TYPE)
+  }
+}
+
+# Resistance (SRD 5.2.1): "You touch a willing creature and choose a damage
+# type ... When the creature takes damage of the chosen type before the spell
+# ends, the creature reduces the total damage taken by 1d4. A creature can
+# benefit from this spell only once per turn", while the caster concentrates, up
+# to a minute. The type is kept on the creature (`RESISTANCE_KIND`) as Protection
+# from Energy's is, and goes as the status does; the 1d4 is taken off in
+# apply_damage, where a hit's damage is worked out, and spent (`RESISTANCE_USED`,
+# which fills again as each turn starts)
+status "resisting" {
+  applies_to  = creature
+  label       = "Resistance"
+  description = "Takes 1d4 less from damage of one type, once a turn: ${self.RESISTANCE_KIND}, from ${source.name}'s Resistance."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  on_end {
+    effect "set" {
+      attribute = self.RESISTANCE_KIND
+      value     = ""
+    }
+  }
+}
+
+action "resistance" {
+  label   = "Resistance on ${input.target.name}, against ${input.kind}"
+  actor   = character
+  ability = resistance
+  when    = can_cast(self) && !slot_yielded(self, source)
+  settings {
+    kind  = "other"
+    range = 5
+  }
+
+  input "target" {
+    options = filter(allies_of(self), in_range(self, each, setting.range) && each.HP > 0)
+  }
+  input "kind" {
+    label   = "Against which damage?"
+    options = ["acid", "bludgeoning", "cold", "fire", "lightning", "necrotic", "piercing", "poison", "radiant", "slashing", "thunder"]
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} wards ${input.target.name} against ${input.kind} damage."
+
+  effect "status" {
+    status  = resisting
+    target  = input.target
+    lasts   = 10
+    sustain = concentration
+    params {
+      level = 0
+    }
+  }
+  effect "set" {
+    attribute = input.target.RESISTANCE_KIND
+    value     = input.kind
   }
 }
 

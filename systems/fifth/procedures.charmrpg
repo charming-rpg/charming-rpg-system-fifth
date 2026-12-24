@@ -574,7 +574,7 @@ rule "take_damage" {
     crit  = trigger.crit
   }
 
-  message = "${self.name} takes ${call.hit.taken} damage${trigger.half ? ", halved${trigger.halved_by == "" ? "" : " by ${trigger.halved_by}"}," : ""} from ${parts_text(trigger.parts)}."
+  message = "${self.name} takes ${call.hit.taken} damage${trigger.half ? ", halved${trigger.halved_by == "" ? "" : " by ${trigger.halved_by}"}," : ""} from ${parts_text(trigger.parts)}${call.hit.eased > 0 ? ", eased by ${call.hit.eased} by Resistance" : ""}."
 }
 
 # A hit's parts as the Event Log says them, e.g. "9 slashing, 2 slashing
@@ -660,13 +660,28 @@ procedure "apply_damage" {
     type = bool
   }
 
+  # Resistance (the spell): "When the creature takes damage of the chosen type
+  # ... the creature reduces the total damage taken by 1d4. A creature can
+  # benefit from this spell only once per turn", when the hit has some of the
+  # type and something is left to reduce
   let {
     deflected = has_kind(param.parts, [roll_tag.bludgeoning, roll_tag.piercing, roll_tag.slashing]) || has_feature(self, definition.deflect_energy)
-    taken     = max(0, damage_taken(self, param.parts, param.half) - (let.deflected ? self.DEFLECT_BY : 0) - self.ENDURE_BY)
+    hit       = max(0, damage_taken(self, param.parts, param.half) - (let.deflected ? self.DEFLECT_BY : 0) - self.ENDURE_BY)
+    turn      = first(filter(contents(self.location), is_a(each, entity_type.creature) && has_turn(each)))
+    eased     = self.RESISTANCE_KIND != "" && !(self.RESISTANCE_USED && self.RESISTANCE_TURN == let.turn) && let.hit > 0 && any(param.parts, contains(each.tags, roll_tag_named(self.RESISTANCE_KIND)) && each.total > 0)
+    easing    = let.eased ? min(let.hit, roll.ease.total) : 0
+    taken     = let.hit - let.easing
+  }
+
+  roll "ease" {
+    when  = let.eased
+    label = "Resistance"
+    dice  = "1d4"
   }
 
   result {
     taken = let.taken
+    eased = let.easing
   }
 
   # Deflect Attacks takes its amount off, once
@@ -680,6 +695,14 @@ procedure "apply_damage" {
     when      = self.ENDURE_BY > 0
     attribute = self.ENDURE_BY
     value     = 0
+  }
+  # Resistance (the spell) has eased a hit in this turn
+  effect "set" {
+    when = let.eased
+    values {
+      RESISTANCE_USED = true
+      RESISTANCE_TURN = let.turn
+    }
   }
   # Uncanny Dodge halves the damage of the attack it was taken against
   effect "end_status" {

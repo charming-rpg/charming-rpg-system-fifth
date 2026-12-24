@@ -650,6 +650,29 @@ entity_type "creature" {
     default = 0
     hidden  = true
   }
+  # The damage type Resistance (the spell) eases, while it lasts (see
+  # resisting in spells.charmrpg), whether it has eased a hit, and in whose
+  # turn: "only once per turn" is any creature's turn, so it fills again as
+  # a turn starts, and where the turn is another's, a hit in it is not eased
+  # twice
+  attribute "RESISTANCE_KIND" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+  attribute "RESISTANCE_USED" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
+  attribute "RESISTANCE_TURN" {
+    type    = creature
+    default = null
+    hidden  = true
+  }
   # Persistent Rage used since a long rest
   attribute "PERSISTENT_USED" {
     type    = bool

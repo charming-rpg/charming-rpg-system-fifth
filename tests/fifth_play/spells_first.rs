@@ -868,3 +868,107 @@ entity "lumen" {
     );
     assert!(!lit(&game, far), "45 feet off, dark");
 }
+
+/// What a hit of `plus` damage of `kind` takes from a creature, dealt by the
+/// GM's command.
+fn hurt_by(game: &mut Game<MemoryStorage>, who: EntityId, kind: &str, plus: i64) -> i64 {
+    let before = number(game, who, "HP");
+    let blow = BTreeMap::from([
+        ("plus".to_string(), Value::whole(plus)),
+        ("kind".to_string(), Value::String(kind.into())),
+    ]);
+    accepted(game.run_command("deal_damage", &[who], blow).unwrap());
+    before - number(game, who, "HP")
+}
+
+/// Resistance (SRD 5.2.1): a touched creature "reduces the total damage taken
+/// by 1d4" when it takes damage "of the chosen type", "only once per turn",
+/// while the caster concentrates. A hit of 10 slashing is eased by 1 to 4, a
+/// second in the same turn is not, another type never is, a hit in the next
+/// creature's turn is, and so is one in the creature's own turn after that;
+/// and none is once the caster stops concentrating.
+#[test]
+fn resistance_takes_a_d4_off_one_hit_of_its_type_each_turn() {
+    let druid = DRUID
+        .replace(
+            "abilities   = [moonbeam, spike_growth, bless, bane, detect_poison_and_disease]",
+            "abilities   = [resistance]",
+        )
+        .replace("LEVEL       = 3", "LEVEL       = 5");
+    let defs = crypt_defs_with(&druid, SEAT_FERN, "resistance");
+    let mut eased = std::collections::BTreeSet::new();
+    let mut played = 0;
+    for seed in 1..=14 {
+        let mut game = Game::create_seeded(
+            defs.clone(),
+            MemoryStorage::default(),
+            Box::new(FixedClock(0)),
+            seed,
+        )
+        .unwrap();
+        let (fern, wren, brannoc) = (id(&game, "fern"), id(&game, "wren"), id(&game, "brannoc"));
+        stand(&mut game, brannoc, 5, 3);
+        set_level(&mut game, brannoc, "HP_MAX", 80);
+        set_level(&mut game, brannoc, "HP", 80);
+        automatic(&mut game);
+        accepted(
+            game.set_encounter(true, Some(vec![fern, wren, brannoc]))
+                .unwrap(),
+        );
+        while !game.turn_of().contains(&fern) {
+            next_turn(&mut game);
+        }
+        assert_eq!(hurt_by(&mut game, brannoc, "slashing", 10), 10);
+        let mut cast = offer(&game, fern, "resistance", "Resistance on Brannoc");
+        cast.insert(
+            "kind".to_string(),
+            Input::of(&Value::String("slashing".into())),
+        );
+        accepted(take(&mut game, fern, "resistance", cast));
+        assert!(has(&game, brannoc, "resisting"));
+        // Not another type's damage
+        assert_eq!(hurt_by(&mut game, brannoc, "fire", 10), 10);
+        let first = hurt_by(&mut game, brannoc, "slashing", 10);
+        assert!((6..=9).contains(&first), "eased by {}", 10 - first);
+        eased.insert(10 - first);
+        // Only once in the turn
+        assert_eq!(hurt_by(&mut game, brannoc, "slashing", 10), 10);
+        // The log says it
+        assert!(
+            said(&game)
+                .iter()
+                .any(|m| m.contains("eased by") && m.contains("by Resistance"))
+        );
+        // Wren's turn is another, though Brannoc's has not come round (where
+        // the order of initiative has it so)
+        next_turn(&mut game);
+        if !game.turn_of().contains(&wren) {
+            continue;
+        }
+        played += 1;
+        let theirs = hurt_by(&mut game, brannoc, "slashing", 10);
+        assert!((6..=9).contains(&theirs), "eased by {}", 10 - theirs);
+        eased.insert(10 - theirs);
+        assert_eq!(hurt_by(&mut game, brannoc, "slashing", 10), 10);
+        // And his own turn is another again
+        next_turn(&mut game);
+        assert!(game.turn_of().contains(&brannoc));
+        let own = hurt_by(&mut game, brannoc, "slashing", 10);
+        assert!((6..=9).contains(&own), "eased by {}", 10 - own);
+        eased.insert(10 - own);
+        // The caster stops concentrating, and it is over
+        let stop = offer(&game, fern, "end_sustain", "Stop Concentrating: Resistance");
+        accepted(take(&mut game, fern, "end_sustain", stop));
+        assert!(!has(&game, brannoc, "resisting"));
+        next_turn(&mut game);
+        next_turn(&mut game);
+        assert!(game.turn_of().contains(&wren));
+        assert_eq!(hurt_by(&mut game, brannoc, "slashing", 10), 10);
+    }
+    assert!(
+        played >= 3,
+        "Wren's turn came after Fern's in {played} games"
+    );
+    // Over the seeds, every roll of the d4 shows
+    assert_eq!(eased.len(), 4, "{eased:?}");
+}
