@@ -74,7 +74,7 @@ scripts/release.sh         # runs every check and test, then builds the release 
 
 `CHARMING_REV` records the version of Charming that Fifth last passed every test with. `scripts/pin.sh` updates it.
 
-Fifth is written in Charming's game language as it is at that version: [DSL.md at `CHARMING_REV`](https://github.com/charming-rpg/charming-rpg/blob/a76b43acb17c2dae9c1ac6ca839c73bc7731809e/DSL.md). The language on Charming's `trunk` may be ahead of it.
+Fifth is written in Charming's game language as it is at that version: [DSL.md at `CHARMING_REV`](https://github.com/charming-rpg/charming-rpg/blob/fdae575616f2ebaa1b5c0ad0782bf2343942753a/DSL.md). The language on Charming's `trunk` may be ahead of it.
 
 Fifth takes its rules from the SRD alone. [AGENTS.md](AGENTS.md) explains what that means for a change, and how to check one.
 

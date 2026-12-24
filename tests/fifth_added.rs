@@ -198,7 +198,9 @@ fn the_editor_offers_the_scenarios_own_with_the_books() {
     let monsters = kind("monsters");
     assert_eq!(monsters.label, "Monster");
     let sections: Vec<&str> = monsters.sections.iter().map(|s| s.label.as_str()).collect();
-    // As its attributes say, every one of them, in the order of its file
+    // As its attributes say, every one of them, in the order of its file,
+    // but for those few of the book's monsters fill, folded last: Legendary's
+    // one, LEGENDARY_MAX, which only the legendary few set
     assert_eq!(
         sections,
         [
@@ -209,9 +211,16 @@ fn the_editor_offers_the_scenarios_own_with_the_books() {
             "Abilities",
             "Skills",
             "Actions",
-            "Legendary",
-            "Traits"
+            "Traits",
+            "Seldom filled"
         ]
+    );
+    let seldom = monsters.sections.last().unwrap();
+    assert!(seldom.folded);
+    assert!(
+        seldom.fields.contains(&"LEGENDARY_MAX".to_string()),
+        "{:?}",
+        seldom.fields
     );
     assert!(monsters.filters.contains(&"KIND".to_string()));
     assert_eq!(monsters.sheet.as_deref(), Some("monster"));
