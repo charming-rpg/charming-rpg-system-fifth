@@ -153,8 +153,19 @@ function "save_bonus" {
     }, null)
 }
 
-# Finesse uses the better of Strength and Dexterity, ranged Dexterity
+# Finesse uses the better of Strength and Dexterity, ranged Dexterity; a weapon
+# a spell has given its ability (True Strike's) uses that in their place
 function "weapon_mod" {
+  param "who" {}
+  param "weapon" {
+    type = weapon
+  }
+
+  value = uses_spell_ability(param.who, param.weapon) ? spell_mod(param.who, param.weapon.SPELL_ABILITY) : physical_mod(param.who, param.weapon)
+}
+
+# What Strength and Dexterity give an attack with a weapon
+function "physical_mod" {
   param "who" {}
   param "weapon" {
     type = weapon
@@ -162,6 +173,18 @@ function "weapon_mod" {
 
   value = (param.weapon.FINESSE ? max(param.who.STR_MOD, param.who.DEX_MOD) : (
     param.weapon.RANGED ? param.who.DEX_MOD : param.who.STR_MOD))
+}
+
+# Whether an attack with a weapon uses the ability a spell gave it: always
+# where the spell says "instead of using Strength or Dexterity", and where
+# it is the better, where the spell only lets the wielder
+function "uses_spell_ability" {
+  param "who" {}
+  param "weapon" {
+    type = weapon
+  }
+
+  value = param.weapon.SPELL_ABILITY != "" && (param.weapon.SPELL_INSTEAD || spell_mod(param.who, param.weapon.SPELL_ABILITY) > physical_mod(param.who, param.weapon))
 }
 
 # What a weapon's damage adds: its ability modifier, or for an off-hand

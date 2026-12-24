@@ -827,6 +827,147 @@ fn produce_flame_is_a_bonus_action_and_each_hurl_a_magic_action() {
     panic!("Fern never hit");
 }
 
+/// True Strike (SRD 5.2.1): "you make one attack with the weapon used in the
+/// spell's casting. The attack uses your spellcasting ability for the attack
+/// and damage rolls instead of using Strength or Dexterity ... it can be
+/// Radiant damage or the weapon's normal damage type (your choice)", and
+/// "extra Radiant damage when you reach levels 5 (1d6), 11 (2d6), and 17
+/// (3d6)". Ilse, a wizard with a quarterstaff, Intelligence 17 and Strength 8,
+/// strikes with her Intelligence in place of her Strength, and the
+/// quarterstaff is as it was after.
+#[test]
+fn true_strike_attacks_with_the_spellcasting_ability_and_radiant_damage() {
+    let defs = crypt_defs_with(
+        "",
+        (
+            r#"step "cantrips" { chosen = [ray_of_frost, fire_bolt, light] }"#,
+            r#"step "cantrips" { chosen = [ray_of_frost, fire_bolt, true_strike] }"#,
+        ),
+        "true_strike",
+    );
+    // The damage chosen, her level, and the d6s of extra Radiant damage
+    for (damage, level, extra) in [("radiant", 5, 1), ("bludgeoning", 5, 1), ("radiant", 3, 0)] {
+        let mut checked = false;
+        for seed in 1..=40 {
+            let mut game = Game::create_seeded(
+                defs.clone(),
+                MemoryStorage::default(),
+                Box::new(FixedClock(0)),
+                seed,
+            )
+            .unwrap();
+            let ilse = id(&game, "ilse");
+            let goblin = id(&game, "goblin_1");
+            set_level(&mut game, ilse, "LEVEL", level);
+            stand(&mut game, goblin, 2, 5);
+            set_level(&mut game, goblin, "HP_MAX", 100);
+            set_level(&mut game, goblin, "HP", 100);
+            let Ok(Value::Entity(staff)) = game.attribute(ilse, "main_hand") else {
+                panic!("no quarterstaff in her hand");
+            };
+            let (prof, int, strength) = (
+                number(&game, ilse, "PROF"),
+                number(&game, ilse, "INT_MOD"),
+                number(&game, ilse, "STR_MOD"),
+            );
+            assert!(int > strength, "{int} {strength}");
+            let plain = format!("(+{}", strength + prof);
+            assert!(labels(&game, ilse, "attack")[0].contains(&plain));
+            let mut strike = offer(&game, ilse, "true_strike", "True Strike with Quarterstaff");
+            strike.insert("target".to_string(), Input::Entity(goblin));
+            strike.insert(
+                "damage".to_string(),
+                Input::of(&Value::String(damage.into())),
+            );
+            accepted(take(&mut game, ilse, "true_strike", strike));
+            // One attack, with Intelligence in place of Strength
+            assert_eq!(last_bonus(&game, "attack"), int + prof);
+            // The weapon is as it was
+            assert!(!has(&game, staff, "true_struck"));
+            assert_eq!(
+                game.attribute(staff, "SPELL_ABILITY").unwrap(),
+                Value::String(String::new())
+            );
+            set_level(&mut game, ilse, "ACTIONS", 1);
+            assert!(labels(&game, ilse, "attack")[0].contains(&plain));
+            let taken = damage_taken(&game);
+            if taken.is_empty() {
+                continue; // a miss
+            }
+            checked = true;
+            // The weapon's die, its damage type as chosen, and Intelligence
+            assert_eq!(part_of(&game, "damage", "bonus"), int);
+            assert!(
+                taken[0].contains(&format!("roll_tag.{damage}")),
+                "{taken:?}"
+            );
+            let radiant = taken[0].matches("roll_tag.radiant").count();
+            // Radiant: the die and its modifier, and the extra dice; the
+            // staff's own type: the die and its modifier, and the extra dice
+            // alone
+            match (damage, extra) {
+                ("radiant", 0) => assert_eq!(radiant, 2, "{taken:?}"),
+                ("radiant", _) => assert_eq!(radiant, 3, "{taken:?}"),
+                _ => {
+                    assert_eq!(radiant, 1, "{taken:?}");
+                    assert_eq!(
+                        taken[0].matches("roll_tag.bludgeoning").count(),
+                        2,
+                        "{taken:?}"
+                    );
+                }
+            }
+            assert_eq!(
+                damage_dice(&game).len(),
+                1 + extra,
+                "{:?}",
+                damage_dice(&game)
+            );
+            break;
+        }
+        assert!(checked, "Ilse never hit with {damage} at {level}");
+    }
+}
+
+/// True Strike uses the spellcasting ability "instead of using Strength or
+/// Dexterity", so a finesse weapon does not take the better of them: Ilse with
+/// a dagger and Intelligence below her Dexterity strikes with her Intelligence,
+/// where the Attack action takes her Dexterity.
+#[test]
+fn true_strike_uses_the_spellcasting_ability_though_dexterity_is_better() {
+    let defs = crypt_defs_with(
+        "",
+        (
+            r#"step "cantrips" { chosen = [ray_of_frost, fire_bolt, light] }"#,
+            r#"step "cantrips" { chosen = [ray_of_frost, fire_bolt, true_strike] }"#,
+        ),
+        "true_strike_finesse",
+    );
+    let mut game =
+        Game::create_seeded(defs, MemoryStorage::default(), Box::new(FixedClock(0)), 1).unwrap();
+    let ilse = id(&game, "ilse");
+    let goblin = id(&game, "goblin_1");
+    stand(&mut game, goblin, 2, 5);
+    set_level(&mut game, ilse, "INT_BASE", 6);
+    let wield = offer(&game, ilse, "wield", "Wield Dagger");
+    accepted(take(&mut game, ilse, "wield", wield));
+    let (prof, int, dex) = (
+        number(&game, ilse, "PROF"),
+        number(&game, ilse, "INT_MOD"),
+        number(&game, ilse, "DEX_MOD"),
+    );
+    assert!(int < dex, "{int} {dex}");
+    assert!(labels(&game, ilse, "attack")[0].contains(&format!("(+{}", dex + prof)));
+    let mut strike = offer(&game, ilse, "true_strike", "True Strike with Dagger");
+    strike.insert("target".to_string(), Input::Entity(goblin));
+    strike.insert(
+        "damage".to_string(),
+        Input::of(&Value::String("radiant".into())),
+    );
+    accepted(take(&mut game, ilse, "true_strike", strike));
+    assert_eq!(last_bonus(&game, "attack"), int + prof);
+}
+
 /// Pyra, a wizard who knows Mage Armor and Misty Step, in a seat of her own.
 const CASTER: &str = r#"
 entity "pyra" {

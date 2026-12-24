@@ -1066,6 +1066,148 @@ action "resistance" {
   }
 }
 
+# True Strike (SRD 5.2.1): "you make one attack with the weapon used in the
+# spell's casting. The attack uses your spellcasting ability for the attack and
+# damage rolls instead of using Strength or Dexterity. If the attack deals
+# damage, it can be Radiant damage or the weapon's normal damage type (your
+# choice)", and "the attack deals extra Radiant damage when you reach levels 5
+# (1d6), 11 (2d6), and 17 (3d6)". The weapon is one the caster holds and is
+# proficient with. For the attack it is struck true: it has the casting's
+# ability, which its modifier reads (see weapon_mod), and the damage type
+# chosen, and the status goes with the attack. It is not the Attack action, so
+# Extra Attack gives no more
+status "true_struck" {
+  applies_to  = weapon
+  label       = "Struck true"
+  description = "Attacks with it use ${self.SPELL_ABILITY} in place of Strength or Dexterity, for one attack."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  stores {
+    SPELL_ABILITY = ""
+    SPELL_INSTEAD = true
+    DAMAGE_TYPE   = "radiant"
+  }
+}
+
+# The d6s of extra Radiant damage True Strike gives at a character level
+function "true_strike_dice" {
+  param "level" {
+    type = number
+  }
+
+  value = threshold(param.level, 0, [5, 1], [11, 2], [17, 3])
+}
+
+rule "true_strike_damage" {
+  applies_to = creature
+  on         = engine.roll_made
+  rolls      = [weapon_hit]
+  when       = true_strike_dice(self.LEVEL) > 0 && any(compact([self.main_hand, off_weapon(self)]), has_status(each, status.true_struck, self))
+
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = crit_dice(trigger.roll, true_strike_dice(self.LEVEL), 6)
+    tags   = [radiant]
+    source = own_ability(self, definition.true_strike)
+  }
+}
+
+action "true_strike" {
+  label   = "True Strike with ${input.weapon.name} at ${input.target.name} (+${spell_attack(self, casting(self, source)) + magic_bonus(input.weapon, self) + (input.weapon.RANGED && has_feature(self, definition.archery_style) ? 2 : 0)}${ability_note(self, source)})"
+  actor   = character
+  ability = true_strike
+  when    = can_cast(self) && !slot_yielded(self, source)
+  settings {
+    kind = "attack"
+  }
+
+  input "weapon" {
+    label   = "With which weapon?"
+    options = filter(compact([self.main_hand, off_weapon(self)]), weapon_proficient(self, each) && each.CATEGORY != "natural")
+  }
+  input "target" {
+    options     = in_reach(self, input.weapon)
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+  input "damage" {
+    label   = "Which damage?"
+    options = ["radiant", input.weapon.DAMAGE_TYPE]
+  }
+
+  require {
+    condition = !has_status(self, status.charmed, input.target)
+    reason    = "${self.name} is charmed by ${input.target.name}."
+  }
+  require {
+    condition = hands_used(self) <= 2
+    reason    = "${self.name} holds more than two hands can."
+  }
+  require {
+    condition = can_shoot(self, input.weapon)
+    reason    = "${self.name} has no ${lower(input.weapon.AMMUNITION)}s left for ${input.weapon.name}."
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} strikes true with ${input.weapon.name}."
+
+  effect "status" {
+    status = true_struck
+    target = input.weapon
+    source = self
+    params {
+      level = 0
+    }
+  }
+  effect "set" {
+    entity = input.weapon
+    values {
+      SPELL_ABILITY = casting(self, source)
+      DAMAGE_TYPE   = input.damage
+    }
+  }
+  # The attack is made when the weapon is struck true, not in the same moment
+  # (see take_parts)
+  effect "emit" {
+    event  = true_strike_blow
+    target = self
+    args {
+      victim = input.target
+      weapon = input.weapon
+    }
+  }
+}
+
+event "true_strike_blow" {
+  param "victim" {}
+  param "weapon" {
+    type = weapon
+  }
+}
+
+rule "true_strike_blow" {
+  applies_to = character
+  on         = true_strike_blow
+
+  message = "${self.name} attacks ${trigger.victim.name} with ${trigger.weapon.name}: ${call.blow.said} against AC ${trigger.victim.AC}. %{ if call.blow.crit }A critical hit!%{ else }%{ if call.blow.hit }A hit.%{ else }A miss.%{ endif }%{ endif }"
+
+  effect "weapon_attack" "blow" {
+    target = trigger.victim
+    weapon = trigger.weapon
+  }
+  effect "end_status" {
+    status = true_struck
+    target = trigger.weapon
+  }
+}
+
 # Chill Touch: no healing until the end of the caster's next turn
 status "grave_chill" {
   applies_to  = creature

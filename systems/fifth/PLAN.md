@@ -79,7 +79,7 @@ effect to the GM, who has a command or an edit for it. Roughly:
   areas and healing, and many written by hand, with zones, walls, summons
   and hazards on the map); and the magic items which add to AC, saves or
   scores, or give resistance or immunity
-* **Said and left to the GM:** the other spells (183 levelled spells and 11
+* **Said and left to the GM:** the other spells (183 levelled spells and 10
   cantrips in `spell_gm.csv` and `cantrip_gm.csv`, and most of the spells
   in monsters' stat blocks), most monster traits and powers outside
   attacks, most magic items, and the class features listed under "What is

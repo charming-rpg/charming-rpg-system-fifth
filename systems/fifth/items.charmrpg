@@ -163,6 +163,19 @@ entity_type "weapon" {
     default = 4
     hidden  = true
   }
+  # The spellcasting ability an attack with it uses while a spell has it so
+  # (True Strike), by key; "" for none. `SPELL_INSTEAD` says it is used in
+  # place of Strength or Dexterity, and not only where it is the better
+  attribute "SPELL_ABILITY" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
+  attribute "SPELL_INSTEAD" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
   # Damage with no dice, for a weapon whose DICE_COUNT is 0: a blowgun's 1
   attribute "FLAT_DAMAGE" {
     type    = number

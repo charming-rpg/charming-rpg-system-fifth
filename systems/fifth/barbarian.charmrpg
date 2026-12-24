@@ -22,14 +22,15 @@ function "rage_damage" {
 }
 
 # Whether an attack with a weapon uses Strength: a melee weapon, unless it
-# is finesse and Dexterity is the better
+# is finesse and Dexterity is the better, or a spell has given it its own
+# ability (see weapon_mod)
 function "strength_attack" {
   param "who" {}
   param "weapon" {
     type = weapon
   }
 
-  value = !param.weapon.RANGED && !(param.weapon.FINESSE && param.who.DEX_MOD > param.who.STR_MOD)
+  value = !param.weapon.RANGED && !(param.weapon.FINESSE && param.who.DEX_MOD > param.who.STR_MOD) && !uses_spell_ability(param.who, param.weapon)
 }
 
 # What Unarmored Defense adds to 10 + Dexterity with no armour: a

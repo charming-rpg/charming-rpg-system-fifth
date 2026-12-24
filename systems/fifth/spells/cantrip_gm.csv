@@ -2,7 +2,6 @@ id,SPELL,CASTING,CONCENTRATION
 cast_elementalism,elementalism,action,
 cast_message,message,action,
 cast_shillelagh,shillelagh,bonus action,
-cast_true_strike,true_strike,action,
 cast_mage_hand,mage_hand,action,
 cast_minor_illusion,minor_illusion,action,
 cast_thaumaturgy,thaumaturgy,action,
