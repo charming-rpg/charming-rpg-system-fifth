@@ -6,9 +6,9 @@
 # and its first priest
 scenario "fifth_temple" {
   name               = "The Drowned Temple"
-  version            = "0.1.0"
+  version            = "0.2.0"
   system             = fifth
-  min_system_version = "0.1.0"
+  min_system_version = "0.2.0"
   players            = [brannoc, wren, ilse, tamsin]
   gm                 = "manual"
   starting_level     = 3 # a party at 3rd level: a character made for a seat, or brought from a library, is asked for the same (see Characters fitting a scenario in docs/dsl/scenarios.md)
