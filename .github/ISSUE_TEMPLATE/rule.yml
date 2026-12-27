@@ -1,0 +1,42 @@
+# What Reporting a bug in CONTRIBUTING.md asks for, as a form.
+name: A rule is played wrongly
+description: Fifth did something SRD 5.2.1 does not say, or left out something it does
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for telling us. If no rule is broken, the problem may be in how Charming shows it: report it in [Charming's repository](https://github.com/charming-rpg/charming-rpg/issues) instead.
+
+        Please don't report a security problem here: use **Report a vulnerability** on the repository's Security tab.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what did you expect?
+      description: What the roll's Explain says helps. Leave out anything private, such as a player's name or an invitation link.
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: Which rule does it break?
+      description: The section of SRD 5.2.1 which says so. Please name no other book, site or app.
+      placeholder: "Rules Glossary: Grappled"
+    validations:
+      required: true
+  - type: input
+    id: who
+    attributes:
+      label: Whose turn or sheet was it?
+      description: The character's class, species, background and level, or the scenario and the place in it.
+      placeholder: A level 3 dwarf cleric, Acolyte
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Which versions of Fifth and Charming?
+      description: If you play on someone else's server and can't tell, say so.
+      placeholder: Fifth 0.2.0, Charming 0.2.0
+    validations:
+      required: true

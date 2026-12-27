@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Something is wrong with Charming itself
+    url: https://github.com/charming-rpg/charming-rpg/issues/new/choose
+    about: The page, the map, signing in, or anything which breaks no rule of the SRD
+  - name: Report a security problem
+    url: https://github.com/charming-rpg/charming-rpg-system-fifth/security/advisories/new
+    about: In private, so it can be fixed before it is known

@@ -1,0 +1,21 @@
+# See Suggesting a change in CONTRIBUTING.md.
+name: Suggest a change
+description: A rule not built yet, clearer words, or something your table needs
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fifth is built from SRD 5.2.1 alone, so nothing can be added from any other book, website, app or product.
+  - type: textarea
+    id: need
+    attributes:
+      label: What happened at your table, and what would you like instead?
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: Which section of SRD 5.2.1 is it in?
+      description: If it is a rule. Leave it empty for wording, or a scenario.
+      placeholder: "Spells: Counterspell"
