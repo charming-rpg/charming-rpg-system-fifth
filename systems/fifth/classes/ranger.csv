@@ -1,5 +1,5 @@
 LEVEL,FEATURES,CANTRIPS,PREPARED,FAVORED_ENEMY,MASTERIES
-1,ranger_spellcasting;favored_enemy;weapon_mastery_ranger,0,2,2,2
+1,ranger_spellcasting;favored_enemy;hunters_mark;weapon_mastery_ranger,0,2,2,2
 2,deft_explorer;ranger_fighting_style,0,3,2,
 3,,0,4,2,
 4,,0,5,2,

@@ -1492,3 +1492,21 @@ fn agonizing_blast_is_for_the_cantrip_it_was_taken_for() {
         assert_eq!(lost, dice + plus, "{invocation}");
     }
 }
+
+/// A scenario's `abilities = [...]` may still say a ranger's Hunter's Mark,
+/// which Favored Enemy gives too: it is offered once.
+#[test]
+fn a_scenarios_hunters_mark_beside_the_features_is_offered_once() {
+    let defs = crypt_defs_with(SMITERS, ("crypt", "crypt"), "rhea_once");
+    let mut game =
+        Game::create_seeded(defs, MemoryStorage::default(), Box::new(FixedClock(0)), 1).unwrap();
+    let (rhea, goblin) = (id(&game, "rhea"), id(&game, "goblin_1"));
+    stand(&mut game, goblin, 6, 5);
+    let marks: Vec<String> = labels(&game, rhea, "hunters_mark")
+        .into_iter()
+        .filter(|l| l.contains("Goblin warrior"))
+        .collect();
+    let mut once = marks.clone();
+    once.dedup();
+    assert!(!marks.is_empty() && marks == once, "{marks:?}");
+}

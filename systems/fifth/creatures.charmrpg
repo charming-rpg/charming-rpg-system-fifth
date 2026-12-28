@@ -1641,7 +1641,8 @@ entity_type "character" {
   # How many spells may be ready at once, as the spell kind counts them:
   # those chosen, by each class's table (see prepared_by_table), and an
   # origin feat's, which is learnt ready, on top. A Life cleric's domain
-  # spells are granted, which the kind does not count
+  # spells are granted, which the kind does not count, as is what a class's
+  # own feature gives
   derived "PREPARED_MAX" {
     label = "Spells prepared"
     value = prepared_by_table(self) + count(abilities(self, entity_type.spell), from_feat(each))

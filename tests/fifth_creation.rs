@@ -21,6 +21,8 @@ use charming_rpg_engine::world::{EntityId, Value};
 use charming_rpg_engine::{Game, Viewer};
 
 // Its tests, by what they are of; what several use is below
+#[path = "fifth_creation/always_prepared.rs"]
+mod always_prepared;
 #[path = "fifth_creation/classes.rs"]
 mod classes;
 #[path = "fifth_creation/design.rs"]

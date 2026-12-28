@@ -1,6 +1,6 @@
 LEVEL,FEATURES,CANTRIPS,PREPARED,CHANNEL_DIVINITY
 1,lay_on_hands;paladin_spellcasting;weapon_mastery_paladin,0,2,0
-2,paladin_fighting_style;paladins_smite,0,3,0
+2,paladin_fighting_style;paladins_smite;divine_smite,0,3,0
 3,channel_divinity,0,4,2
 4,,0,5,2
 5,extra_attack;faithful_steed,0,6,2

@@ -154,8 +154,8 @@ status "sacred_weapon" {
 }
 
 # Favored Enemy: Hunter's Mark without a slot, as often a long rest as the
-# ranger's table says (see hunters_mark in spells_on_hit.charmrpg). It being
-# always prepared is not played: a ranger chooses it as any spell
+# ranger's table says (see hunters_mark in spells_on_hit.charmrpg). It is
+# always prepared too, granted by ranger.csv (see class_grants)
 function "favored_left" {
   param "who" {}
 
@@ -165,7 +165,7 @@ function "favored_left" {
 
 # Paladin's Smite: Divine Smite without a slot, once a long rest, asked
 # before one with a slot (see divine_smite in spells_on_hit.charmrpg). Divine
-# Smite being always prepared is not played
+# Smite is always prepared too, granted by paladin.csv (see class_grants)
 reaction "free_divine_smite" {
   actor    = character
   actor_is = "rolling"

@@ -661,7 +661,8 @@ choice_process "creation" {
     ready  = true
     min    = class_prepared(self)
     max    = class_prepared(self)
-    where  = on_list(this.option, class_of(self).KEY) && this.option.SPELL_LEVEL == 1
+    where  = (on_list(this.option, class_of(self).KEY) && this.option.SPELL_LEVEL == 1
+      && !class_grants(this.option, class_of(self).KEY, 1))
   }
 
   # Magic Initiate's spells, from the feat's list, which they then say they
