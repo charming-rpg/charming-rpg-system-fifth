@@ -4,10 +4,11 @@
 # One mastery for each kind of weapon, from weapons.csv (masteries.csv).
 #
 # Played after each weapon attack: Graze, Push, Sap, Slow, Topple and Vex.
-# Nick is played by the Light property's extra attack (see off_hand_attack).
-# Not yet: Cleave, which adds an attack, and is the GM's; and changing a
-# mastery after a long rest, which the GM does by an edit. Each property is
-# used whenever it can be, as SRD 5.2.1's "you can" is nearly always taken
+# Nick is played by the Light property's extra attack (see off_hand_attack),
+# and Cleave is offered on a hit (see the reaction `cleave`). Not yet:
+# changing a mastery after a long rest, which the GM does by an edit. Each
+# property but Cleave is used whenever it can be, as SRD 5.2.1's "you can"
+# is nearly always taken
 entity_type "mastery" {
   # The kind of weapon, by name, as weapon_kind gives it
   attribute "WEAPON" {
@@ -115,6 +116,52 @@ function "light_by_nick" {
   value = (param.who.ATTACKING && !has_status(param.who, status.slowed)
     && param.who.main_hand != null && off_weapon(param.who) != null
     && (mastery_of(param.who, param.who.main_hand) == "Nick" || mastery_of(param.who, off_weapon(param.who)) == "Nick"))
+}
+
+# Cleave (SRD 5.2.1): "If you hit a creature with a melee attack roll using
+# this weapon, you can make a melee attack roll with the weapon against a
+# second creature within 5 feet of the first that is also within your
+# reach." Offered on such a hit, once a turn, where there is a second to
+# strike. Its damage adds no ability modifier unless that is negative, and
+# its own hit gives no more: the turn's Cleave is spent before it is rolled
+reaction "cleave" {
+  actor    = character
+  actor_is = "target"
+  on       = hit
+  when     = (is_a(trigger.weapon, entity_type.weapon) && !default(trigger.weapon.RANGED, true)
+    && mastery_of(self, trigger.weapon) == "Cleave" && !self.CLEAVED)
+
+  input "target" {
+    label       = "Whom?"
+    options     = cleave_targets(self, trigger.victim, trigger.weapon)
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  label   = "Cleave: attack a second creature, beside ${trigger.victim.name}?"
+  message = "${self.name} cleaves on into ${input.target.name}."
+
+  effect "set" {
+    attribute = self.CLEAVED
+    value     = true
+  }
+  effect "weapon_attack" {
+    target  = input.target
+    weapon  = trigger.weapon
+    add_mod = false
+  }
+}
+
+# Whom a Cleave may strike after a hit on `first`: whom an attack is offered
+# (see foes_of), within the weapon's reach and 5 feet of the first
+function "cleave_targets" {
+  param "who" {}
+  param "first" {}
+  param "weapon" {
+    type = weapon
+  }
+
+  value = filter(foes_of(param.who), each != param.first && in_range(param.who, each, param.weapon.REACH) && in_range(param.first, each, 5))
 }
 
 # The first of a list, or null if it is empty

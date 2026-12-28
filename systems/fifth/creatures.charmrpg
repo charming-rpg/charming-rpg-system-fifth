@@ -568,6 +568,15 @@ entity_type "creature" {
       on = [each_turn]
     }
   }
+  # The Cleave mastery's extra attack was made this turn (see `cleave`)
+  attribute "CLEAVED" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
 
   # Rages spent since a long rest (see barbarian.charmrpg), and a monk's Focus
   # Points, a paladin's Lay On Hands and a bard's Bardic Inspiration spent

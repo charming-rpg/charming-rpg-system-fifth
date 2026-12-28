@@ -15,6 +15,8 @@ use support::rejected;
 mod attuning;
 #[path = "fifth_play/classes.rs"]
 mod classes;
+#[path = "fifth_play/cleave.rs"]
+mod cleave;
 #[path = "fifth_play/fighting.rs"]
 mod fighting;
 #[path = "fifth_play/healing.rs"]
