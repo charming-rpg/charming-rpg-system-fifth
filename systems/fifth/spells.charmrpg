@@ -4,22 +4,16 @@
 # spells.csv and cantrips.csv. Of those, the rules play the ones in a
 # pattern's table (see spell_patterns.charmrpg); every other is cast by "Cast",
 # which says what it does, and the GM applies it
-entity_type "cantrip" {
-  ability {
-    holder    = character
-    label     = "Cantrips"
-    announces = true
-  }
+
+# What a cantrip and a spell have alike: every attribute but the level, which
+# a spell shows and a cantrip, always 0, does not
+entity_type "spell_or_cantrip" {
+  abstract = true
 
   attribute "CLASS" {
     type    = string
     default = "wizard"
     label   = "Class"
-  }
-  attribute "SPELL_LEVEL" {
-    type    = number
-    default = 0
-    hidden  = true
   }
   attribute "SCHOOL" {
     type    = string
@@ -137,6 +131,22 @@ entity_type "cantrip" {
     type    = number
     default = 0
     label   = "Dice for each slot level above"
+  }
+}
+
+entity_type "cantrip" {
+  extends = spell_or_cantrip
+
+  ability {
+    holder    = character
+    label     = "Cantrips"
+    announces = true
+  }
+
+  attribute "SPELL_LEVEL" {
+    type    = number
+    default = 0
+    hidden  = true
   }
 }
 
@@ -153,6 +163,8 @@ definition "cantrip" {
 }
 
 entity_type "spell" {
+  extends = spell_or_cantrip
+
   ability {
     holder    = character
     label     = "Spells"
@@ -164,132 +176,10 @@ entity_type "spell" {
     }
   }
 
-  attribute "CLASS" {
-    type    = string
-    default = "wizard"
-    label   = "Class"
-  }
   attribute "SPELL_LEVEL" {
     type    = number
     default = 1
     label   = "Level"
-  }
-  attribute "SCHOOL" {
-    type    = string
-    default = "evocation"
-    label   = "School"
-  }
-  # Other classes' lists it is on, e.g. Light is a wizard's and a cleric's
-  attribute "ALSO" {
-    type    = set(string)
-    default = []
-    label   = "Also on"
-  }
-  attribute "CONCENTRATION" {
-    type    = bool
-    default = false
-    label   = "Concentration"
-  }
-  attribute "RITUAL" {
-    type    = bool
-    default = false
-    label   = "Ritual"
-  }
-  # "action", "bonus action", "reaction", or "longer", as the rules play it
-  attribute "CASTING" {
-    type    = string
-    default = "action"
-    label   = "Cast as"
-  }
-  # The SRD's header line of the spell, in its own words, as values: what a
-  # card shows. Its casting time ("Action", "1 minute or Ritual", "Reaction,
-  # which you take when ..."), range ("Self", "120 feet"), components ("V, S,
-  # M"), the material in the parentheses after M, its cost in GP (what it must
-  # be worth at least, all of them added; 0 for none, or for coins of less than
-  # a gold piece), whether the spell consumes it, and its duration. The rules
-  # play the other attributes (CASTING, RANGE, CONCENTRATION, RITUAL), which
-  # agree with these
-  attribute "CAST_TIME" {
-    type    = string
-    default = "Action"
-    label   = "Casting time"
-  }
-  attribute "SPELL_RANGE" {
-    type    = string
-    default = ""
-    label   = "Range"
-  }
-  attribute "COMPONENTS" {
-    type    = string
-    default = ""
-    label   = "Components"
-  }
-  attribute "MATERIAL" {
-    type    = string
-    default = ""
-    label   = "Material"
-  }
-  attribute "MATERIAL_COST" {
-    type    = number
-    default = 0
-    label   = "Material cost (gp)"
-  }
-  attribute "MATERIAL_CONSUMED" {
-    type    = bool
-    default = false
-    label   = "Material consumed"
-  }
-  attribute "DURATION" {
-    type    = string
-    default = ""
-    label   = "Duration"
-  }
-  # The rules play it by an action of its own, or a pattern's (see
-  # spell_patterns.charmrpg); otherwise "Cast" says it, and the GM applies it
-  attribute "PLAYED" {
-    type    = bool
-    default = false
-    hidden  = true
-  }
-  # What it does to a target, for the rules which cast it and the sheet
-  # which lists it: an attack ("ranged" or "melee") or a save (an ability's
-  # key), its range in feet, and its dice, their type and the dice more for
-  # each slot level above its own. A cantrip's dice grow by character level
-  # instead (see spell_patterns.charmrpg)
-  attribute "ATTACK" {
-    type    = string
-    default = ""
-    label   = "Spell attack"
-  }
-  attribute "SAVE" {
-    type    = string
-    default = ""
-    label   = "Saving throw"
-  }
-  attribute "RANGE" {
-    type    = number
-    default = 0
-    label   = "Range in feet"
-  }
-  attribute "DICE_COUNT" {
-    type    = number
-    default = 0
-    label   = "Dice"
-  }
-  attribute "DICE_SIDES" {
-    type    = number
-    default = 0
-    label   = "Die"
-  }
-  attribute "DAMAGE_TYPE" {
-    type    = string
-    default = ""
-    label   = "Damage type"
-  }
-  attribute "UPCAST" {
-    type    = number
-    default = 0
-    label   = "Dice for each slot level above"
   }
 }
 

@@ -49,7 +49,7 @@ So treat a change to a type's attributes, or to a game system table's columns, w
 * **Adding** a column, with a default which keeps every row as it was, is safe for a definition, and needs the column added to every scenario file which adds rows to the table, here and elsewhere: say so as for a removal
 * **Removing or renaming** one breaks every table and definition which names it, and those outside this repository cannot be fixed here. Do it only for a reason (as Tables hold values, the DSL holds behaviour gives one), update every scenario here which names it in the same change, and say so in the pull request under **Columns changed**, with what a scenario elsewhere must do, e.g. "remove the `RIDER_DEEP` column; the homunculus's own rules now give the deep venom"
 * **Changing** a column's type, default or meaning breaks nothing as Charming loads, and quietly changes every row elsewhere: the same care, and the same note
-* **Re-ordering** breaks every scenario which adds rows to the table, for now: Charming reads added rows by position ([charming-rpg/charming-rpg#14](https://github.com/charming-rpg/charming-rpg/issues/14)), so do not re-order until that is fixed. Even then it rewrites every line of a long table, hiding what else changed, and moves a spreadsheet's columns under the person editing it: only for a reason, and never in the same change as anything else
+* **Re-ordering** breaks nothing: Charming reads a table's added rows by their columns' names. It still rewrites every line of a long table, hiding what else changed, and moves a spreadsheet's columns under the person editing it: only for a reason, and never in the same change as anything else
 
 ## Checking a change
 
