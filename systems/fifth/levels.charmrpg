@@ -329,6 +329,22 @@ choice_process "advance" {
     where  = contains(subclass_overlap(self, this.class, new_prepared(self, this.class) > 0), this.option)
   }
 
+  # A spell the player chose which a feature of the class gives from this
+  # level, always prepared (a paladin's Divine Smite at 2nd). They may have
+  # both, or change the one they chose for another, which the step which
+  # learns then asks for: nothing in SRD 5.2.1 takes it from them
+  step "feature_spells" {
+    kind   = "forget"
+    label  = "A spell your class now gives"
+    short  = "Your class now gives you this spell always prepared, beside the one you chose. Choose it to change yours for another, or none to keep both."
+    help   = "The one your class gives does not count among those you prepare, and the one you chose does. If you change yours, you choose another ${this.class.name} spell in its place at the next step, and still have the one your class gives."
+    when   = length(feature_overlap(self, this.class)) > 0
+    from   = spell
+    source = this.class
+    max    = length(feature_overlap(self, this.class)) + this.forgot.feature_spells
+    where  = contains(feature_overlap(self, this.class), this.option)
+  }
+
   # A cleric knows every cleric spell of a level they can cast, so a level
   # which reaches a new spell level learns its spells. A Life cleric's
   # domain spells are its domain's, always prepared, so not learnt as well:
@@ -345,7 +361,7 @@ choice_process "advance" {
     source = this.class
     all    = true
     where  = (on_list(this.option, this.class.KEY) && this.option.SPELL_LEVEL <= class_top_spell(this.class.KEY, class_level(self, this.class.KEY) + 1)
-      && !knows_from(self, this.option, this.class) && !subclass_grants(self, this.option, this.class.KEY, class_level(self, this.class.KEY) + 1))
+      && !knows_from(self, this.option, this.class) && !level_grants(self, this.option, this.class.KEY, class_level(self, this.class.KEY) + 1))
     filter_by = spell_group(this.option.SPELL_LEVEL)
   }
 
@@ -361,7 +377,7 @@ choice_process "advance" {
     ready     = true
     min       = (new_prepared(self, this.class) > 0 ? new_prepared(self, this.class) + this.forgot.free_spells : 0)
     max       = (new_prepared(self, this.class) > 0 ? new_prepared(self, this.class) + this.forgot.free_spells : 0)
-    where     = !subclass_grants(self, this.option, this.class.KEY, class_level(self, this.class.KEY) + 1)
+    where     = !level_grants(self, this.option, this.class.KEY, class_level(self, this.class.KEY) + 1)
     filter_by = spell_group(this.option.SPELL_LEVEL)
   }
 
@@ -434,14 +450,14 @@ choice_process "advance" {
   step "known_spells" {
     kind   = "choose"
     label  = "Spells"
-    short  = "Choose ${new_known(self, this.class) + this.forgot.replace_spell + this.forgot.free_spells} ${this.class.KEY} spells${this.forgot.replace_spell + this.forgot.free_spells > 0 ? ", the last in place of those you forgot" : ""}."
-    when   = learns_spells(this.class.KEY) && new_known(self, this.class) + this.forgot.replace_spell + this.forgot.free_spells > 0
+    short  = "Choose ${new_known(self, this.class) + this.forgot.replace_spell + this.forgot.free_spells + this.forgot.feature_spells} ${this.class.KEY} spells${this.forgot.replace_spell + this.forgot.free_spells + this.forgot.feature_spells > 0 ? ", the last in place of those you forgot" : ""}."
+    when   = learns_spells(this.class.KEY) && new_known(self, this.class) + this.forgot.replace_spell + this.forgot.free_spells + this.forgot.feature_spells > 0
     from   = spell
     source = this.class
-    min    = new_known(self, this.class) + this.forgot.replace_spell + this.forgot.free_spells
-    max    = new_known(self, this.class) + this.forgot.replace_spell + this.forgot.free_spells
+    min    = new_known(self, this.class) + this.forgot.replace_spell + this.forgot.free_spells + this.forgot.feature_spells
+    max    = new_known(self, this.class) + this.forgot.replace_spell + this.forgot.free_spells + this.forgot.feature_spells
     where  = (on_list(this.option, this.class.KEY) && this.option.SPELL_LEVEL <= class_top_spell(this.class.KEY, class_level(self, this.class.KEY) + 1)
-      && !knows_from(self, this.option, this.class) && !subclass_grants(self, this.option, this.class.KEY, class_level(self, this.class.KEY) + 1))
+      && !knows_from(self, this.option, this.class) && !level_grants(self, this.option, this.class.KEY, class_level(self, this.class.KEY) + 1))
     filter_by = spell_group(this.option.SPELL_LEVEL)
   }
 
@@ -579,6 +595,17 @@ function "subclass_overlap" {
   }
 
   value = filter(abilities(param.who, entity_type.spell), ability_source(each) == param.class && (!param.ready || contains(ready_abilities(param.who, entity_type.spell), each)) && subclass_grants(param.who, each, param.class.KEY, class_level(param.who, param.class.KEY) + 1))
+}
+
+# The spells a class holds which a feature of its own gives from the level
+# being gained, and not before, so none of them is the granted copy yet. A
+# class just taken has its 1st level's granted already
+function "feature_overlap" {
+  param "who" {}
+  param "class" {}
+
+  value = filter(abilities(param.who, entity_type.spell), ability_source(each) == param.class
+    && class_grants(each, param.class.KEY, class_level(param.who, param.class.KEY) + 1) && !class_grants(each, param.class.KEY, max(1, class_level(param.who, param.class.KEY))))
 }
 
 # Spell slots a level adds: a full caster's level raises the caster level,

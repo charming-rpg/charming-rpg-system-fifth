@@ -421,6 +421,65 @@ function "subclass_grants" {
     || (param.class == "druid" && contains(param.who.SUBCLASS, "Land") && circle_has(param.who, param.spell.definition, param.level)))
 }
 
+# Whether a class's own feature gives a spell always prepared by the time
+# it has reached `level`: a paladin's Divine Smite from 2nd level (Paladin's
+# Smite) and a ranger's Hunter's Mark from 1st (Favored Enemy), as
+# paladin.csv and ranger.csv grant them. Named, not looked up in the tables:
+# it is asked of many spells, which the tables make too long to work out
+function "class_grants" {
+  param "spell" {}
+  param "class" {
+    type = string
+  }
+  param "level" {
+    type = number
+  }
+
+  value = ((param.class == "paladin" && param.level >= 2 && param.spell.definition == definition.divine_smite)
+    || (param.class == "ranger" && param.level >= 1 && param.spell.definition == definition.hunters_mark))
+}
+
+# Whether a class gives a spell always prepared by `level`, by its own
+# feature or its subclass, so it is not one to choose
+function "level_grants" {
+  param "who" {}
+  param "spell" {}
+  param "class" {
+    type = string
+  }
+  param "level" {
+    type = number
+  }
+
+  value = class_grants(param.spell, param.class, param.level) || subclass_grants(param.who, param.spell, param.class, param.level)
+}
+
+# The copy of a spell which a class's own feature gives at the level it has.
+# One the player chose before then is theirs still, beside it: it counts as
+# any spell they chose, and may be changed as one. Both came from the class,
+# and abilities are in the order gained, so the first of two is the one
+# chosen. A class held has its 1st level's, before its level says 1 (see the
+# classes' progressions)
+function "from_class_feature" {
+  param "who" {}
+  param "spell" {}
+
+  # The two spells first, as most are neither, and this is asked often
+  value = ((param.spell.definition == definition.divine_smite || param.spell.definition == definition.hunters_mark)
+    && is_a(ability_source(param.spell), entity_type.class)
+    && class_grants(param.spell, ability_source(param.spell).KEY, max(1, class_level(param.who, ability_source(param.spell).KEY)))
+    && (length(same_copies(param.who, param.spell)) == 1 || first(same_copies(param.who, param.spell)) != param.spell))
+}
+
+# The copies of a spell which came from where this one did, in the order
+# gained: one, or two of a spell chosen and then given
+function "same_copies" {
+  param "who" {}
+  param "spell" {}
+
+  value = filter(abilities(param.who, entity_type.spell), each.definition == param.spell.definition && ability_source(each) == ability_source(param.spell))
+}
+
 # Whether the land a Circle of the Land druid has chosen gives a spell
 # always prepared by the time they have reached druid `level`: the spells of
 # its land's table and of every level below (SRD 5.2.1, Circle of the Land,
@@ -450,12 +509,15 @@ function "land_of" {
 # prepared: the class's copy is wasted, taking one of the spells it prepares for
 # a spell the character has already, so it is left out of what is prepared
 # or learnt (SRD 5.2.1: "those spells don't count against the number of
-# spells you can prepare")
+# spells you can prepare"). One a class's own feature gives covers none: a
+# player may keep the one they chose beside it
 function "covered_spell" {
   param "who" {}
   param "spell" {}
 
-  value = (ability_source(param.spell) == null || is_a(ability_source(param.spell), entity_type.class)) && contains([for a in ready_abilities(param.who, entity_type.spell) : a.definition if always_prepared(param.who, a)], param.spell.definition)
+  # A copy's definition first, then whether it is always prepared: asked the
+  # other way, a caster with many spells takes too long to work out
+  value = (ability_source(param.spell) == null || is_a(ability_source(param.spell), entity_type.class)) && any(ready_abilities(param.who, entity_type.spell), each.definition == param.spell.definition && always_prepared(param.who, each) && !from_class_feature(param.who, each))
 }
 
 # Spells prepared by choice, which count against what each class's table
@@ -550,13 +612,13 @@ function "prepared_held" {
 }
 
 # A spell always prepared, which takes none of the prepared spells a class
-# allows: one a subclass grants, such as a Life cleric's domain spells, and
-# one an origin feat gives
+# allows: one a subclass grants, such as a Life cleric's domain spells, one
+# a class's own feature grants, one an origin feat gives and a lineage's
 function "always_prepared" {
   param "who" {}
   param "spell" {}
 
-  value = is_a(ability_source(param.spell), entity_type.subclass) || from_feat(param.spell) || from_lineage(param.spell)
+  value = is_a(ability_source(param.spell), entity_type.subclass) || from_class_feature(param.who, param.spell) || from_feat(param.spell) || from_lineage(param.spell)
 }
 
 # Whether an ability came from an origin feat, such as Magic Initiate

@@ -158,8 +158,9 @@ difference and a gap to close. Each is listed once.
   input. A circumstance in the player's own words, a readied spell, and a
   creature not yet there are not built
 * **Heroic Inspiration** does not offer a reroll of damage dice
-* **Always-prepared spells:** a paladin's Divine Smite and a ranger's
-  Hunter's Mark being always prepared is the GM's
+* **Prepared spells after a Long Rest:** a paladin or a ranger changes one
+  only for another they know. One for a spell new to them is the GM's, but at
+  a level which gives them a spell they had chosen
 * **Weapon Mastery:** changing a mastery after a Long Rest is the GM's
 * **Wild Shape:** known forms, better skills and saves, and gear are the
   GM's
