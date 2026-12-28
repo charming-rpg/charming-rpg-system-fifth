@@ -434,3 +434,119 @@ fn ready_offers_what_a_creature_may_wait_for_and_holds_an_attack() {
     assert_eq!(held[0].waits_for, "When a foe comes within 5 feet of me");
     assert!(held[0].label.starts_with("Attack"), "{}", held[0].label);
 }
+
+/// Wren in the crypt, her turn, beside a goblin which will not fall.
+fn wren_and_a_goblin() -> (Game<MemoryStorage>, EntityId) {
+    let mut game = crypt(1);
+    let (wren, goblin) = (id(&game, "wren"), id(&game, "goblin_1"));
+    stand(&mut game, wren, 6, 4);
+    stand(&mut game, goblin, 7, 4);
+    set_level(&mut game, goblin, "HP_MAX", 500);
+    set_level(&mut game, goblin, "HP", 500);
+    (game, wren)
+}
+
+fn off_hand(game: &mut Game<MemoryStorage>, who: EntityId) -> Outcome {
+    let off = offer(game, who, "off_hand_attack", "Off-hand attack on Goblin");
+    let mut outcome = take(game, who, "off_hand_attack", off);
+    while matches!(outcome, Outcome::Waiting { .. }) {
+        outcome = game.answer(false, Answerer::Player).unwrap();
+    }
+    outcome
+}
+
+/// Nick (SRD 5.2.1): "When you make the extra attack of the Light property,
+/// you can make it as part of the Attack action instead of as a Bonus
+/// Action. You can make this extra attack only once per turn." Wren masters
+/// her off-hand dagger: her Bonus Action is left, and there is no second
+/// extra attack by it. Without the mastery it takes the Bonus Action.
+#[test]
+fn nick_makes_the_light_extra_attack_part_of_the_attack_action() {
+    let (mut game, wren) = wren_and_a_goblin();
+    strike(&mut game, wren, "Goblin");
+    accepted(off_hand(&mut game, wren));
+    assert_eq!(number(&game, wren, "BONUS_ACTIONS"), 0);
+
+    let (mut game, wren) = wren_and_a_goblin();
+    hold(&mut game, wren, "mastery_dagger", "masteries");
+    strike(&mut game, wren, "Goblin");
+    // Though her Bonus Action is already spent
+    set_level(&mut game, wren, "BONUS_ACTIONS", 0);
+    accepted(off_hand(&mut game, wren));
+    set_level(&mut game, wren, "BONUS_ACTIONS", 1);
+    // Once a turn: not again by the Bonus Action
+    let again = off_hand_offer(&game, wren);
+    assert!(again.unavailable.is_some(), "{again:?}");
+    assert_eq!(number(&game, wren, "BONUS_ACTIONS"), 1);
+}
+
+fn off_hand_offer(game: &Game<MemoryStorage>, who: EntityId) -> charming_rpg_engine::ActionOption {
+    game.actions_for(who)
+        .into_iter()
+        .find(|o| o.action == "off_hand_attack")
+        .unwrap()
+}
+
+/// The SRD's Nick names neither weapon of the two: mastered in the main
+/// hand, it serves as well. A new turn gives the extra attack again.
+#[test]
+fn nick_in_the_main_hand_serves_and_comes_back_each_turn() {
+    let (mut game, wren) = wren_and_a_goblin();
+    let sword = id(&game, "wren_sword");
+    game.edit(Edit::Remove { entity: sword }, None).unwrap();
+    let made = Edit::Create {
+        description: None,
+        key: Some("wren_scimitar".into()),
+        name: "Scimitar".into(),
+        entity_type: None,
+        definition: Some("scimitar".into()),
+        location: None,
+        holder: None,
+        values: BTreeMap::new(),
+    };
+    game.edit(made, None).unwrap();
+    let into = Edit::Move {
+        entity: id(&game, "wren_scimitar"),
+        to: wren,
+        holder: Some("main_hand".into()),
+    };
+    game.edit(into, None).unwrap();
+    hold(&mut game, wren, "mastery_scimitar", "masteries");
+    accepted(game.set_encounter(true, Some(vec![wren])).unwrap());
+    for _ in 0..2 {
+        strike(&mut game, wren, "Goblin");
+        let label = off_hand_offer(&game, wren).label;
+        assert!(label.ends_with("(Nick, no Bonus Action)"), "{label}");
+        accepted(off_hand(&mut game, wren));
+        assert_eq!(number(&game, wren, "BONUS_ACTIONS"), 1);
+        next_turn(&mut game);
+        if game.turn_of().is_empty() {
+            next_turn(&mut game);
+        }
+    }
+}
+
+/// Haste's Attack action is "one attack only" (SRD 5.2.1), so Nick adds none
+/// to it: the extra attack after it takes the Bonus Action.
+#[test]
+fn nick_adds_nothing_to_hastes_one_attack() {
+    let (mut game, wren) = wren_and_a_goblin();
+    hold(&mut game, wren, "mastery_dagger", "masteries");
+    start(&mut game, wren, "hasted");
+    set_level(&mut game, wren, "ACTIONS", 0);
+    strike(&mut game, wren, "Goblin");
+    accepted(off_hand(&mut game, wren));
+    assert_eq!(number(&game, wren, "BONUS_ACTIONS"), 0);
+}
+
+/// Light (SRD 5.2.1): the extra attack "must be made with a different Light
+/// weapon". A longsword in the other hand, as the GM may put one, gives none.
+#[test]
+fn the_light_extra_attack_needs_a_light_weapon_in_the_other_hand() {
+    let (mut game, wren) = wren_and_a_goblin();
+    let dagger = id(&game, "wren_dagger");
+    game.edit(Edit::Remove { entity: dagger }, None).unwrap();
+    hold(&mut game, wren, "longsword", "off_hand");
+    strike(&mut game, wren, "Goblin");
+    assert!(labels(&game, wren, "off_hand_attack").is_empty());
+}

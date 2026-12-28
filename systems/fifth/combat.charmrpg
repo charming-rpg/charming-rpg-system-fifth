@@ -124,14 +124,16 @@ function "extra_attacks" {
 
 # Two-weapon fighting: a light weapon in each hand, the second as a bonus
 # action, without the ability modifier to its damage unless the fighting
-# style gives it
+# style gives it. It is made once a turn, and with the Nick mastery as part
+# of the Attack action, at no Bonus Action (see light_by_nick)
 action "off_hand_attack" {
-  label = "Off-hand attack on ${input.target.name} with ${off_weapon(self).name}"
+  label = "Off-hand attack on ${input.target.name} with ${off_weapon(self).name}${light_by_nick(self) ? " (Nick, no Bonus Action)" : ""}"
   actor = creature
   # After the Attack action with a light weapon, this turn, Haste's one
   # attack too (SRD 5.2.1, Light: "When you take the Attack action on your
   # turn and attack with a Light weapon")
-  when = off_weapon(self) != null && default(self.main_hand.LIGHT, false) && (self.ATTACKING || self.HASTE_ATTACKED)
+  when = (off_weapon(self) != null && default(self.main_hand.LIGHT, false) && default(off_weapon(self).LIGHT, false)
+    && (self.ATTACKING || self.HASTE_ATTACKED))
 
   input "target" {
     options     = in_reach(self, off_weapon(self))
@@ -143,12 +145,20 @@ action "off_hand_attack" {
     condition = can_shoot(self, off_weapon(self))
     reason    = "${self.name} has no ${lower(off_weapon(self).AMMUNITION)}s left for ${off_weapon(self).name}."
   }
+  require {
+    condition = !self.LIGHT_ATTACKED
+    reason    = "${self.name} has made the Light property's extra attack this turn."
+  }
   costs {
-    BONUS_ACTIONS = 1
+    BONUS_ACTIONS = light_by_nick(self) ? 0 : 1
   }
 
   message = "${self.name} strikes with the other hand: ${call.blow.said}. %{ if call.blow.crit }A critical hit!%{ else }%{ if call.blow.hit }A hit.%{ else }A miss.%{ endif }%{ endif }"
 
+  effect "set" {
+    attribute = self.LIGHT_ATTACKED
+    value     = true
+  }
   effect "weapon_attack" "blow" {
     target  = input.target
     weapon  = off_weapon(self)

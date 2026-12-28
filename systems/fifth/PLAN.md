@@ -73,7 +73,7 @@ effect to the GM, who has a command or an edit for it. Roughly:
   points, proficiencies, slots and spell lists; most of the first features
   of each class, and their well-known later ones (Rage, Extra Attack, Sneak
   Attack, Smite, Wild Shape, Metamagic and the like); all of Weapon Mastery
-  but two properties; all monsters' attacks, Multiattack and recharges;
+  but one property; all monsters' attacks, Multiattack and recharges;
   Magic Resistance, Legendary Resistance, Pack Tactics, Regeneration and
   Flyby; about 40% of spells (the five patterns for attacks, saves,
   areas and healing, and many written by hand, with zones, walls, summons
@@ -160,9 +160,8 @@ difference and a gap to close. Each is listed once.
 * **Heroic Inspiration** does not offer a reroll of damage dice
 * **Always-prepared spells:** a paladin's Divine Smite and a ranger's
   Hunter's Mark being always prepared is the GM's
-* **Weapon Mastery:** Nick and Cleave, which change how many attacks an
-  action makes, are the GM's, and so is changing a mastery after a Long
-  Rest
+* **Weapon Mastery:** Cleave, which adds an attack to an action, is the
+  GM's, and so is changing a mastery after a Long Rest
 * **Wild Shape:** known forms, better skills and saves, and gear are the
   GM's
 * **Magic Initiate and lineage spells** are cast once a Long Rest with no

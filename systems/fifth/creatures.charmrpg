@@ -526,6 +526,16 @@ entity_type "creature" {
       on = [each_turn]
     }
   }
+  # The Light property's one extra attack was made this turn, by the Bonus
+  # Action or by Nick (see off_hand_attack)
+  attribute "LIGHT_ATTACKED" {
+    type    = bool
+    default = false
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
   # The actions its turn has given it: one, and one more for Action Surge,
   # so a slowed creature which has taken one has no Bonus Action (see
   # slowed_spent_action)

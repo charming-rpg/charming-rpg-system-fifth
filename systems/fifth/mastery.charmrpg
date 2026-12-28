@@ -4,10 +4,10 @@
 # One mastery for each kind of weapon, from weapons.csv (masteries.csv).
 #
 # Played after each weapon attack: Graze, Push, Sap, Slow, Topple and Vex.
-# Not yet: Nick and Cleave, which change how many attacks an action makes,
-# as Extra Attack does, and are the GM's; and changing a mastery after a
-# long rest, which the GM does by an edit. Each property is used whenever
-# it can be, as SRD 5.2.1's "you can" is nearly always taken
+# Nick is played by the Light property's extra attack (see off_hand_attack).
+# Not yet: Cleave, which adds an attack, and is the GM's; and changing a
+# mastery after a long rest, which the GM does by an edit. Each property is
+# used whenever it can be, as SRD 5.2.1's "you can" is nearly always taken
 entity_type "mastery" {
   # The kind of weapon, by name, as weapon_kind gives it
   attribute "WEAPON" {
@@ -102,6 +102,19 @@ function "mastery_of" {
   value = (any([definition.weapon_mastery, definition.weapon_mastery_barbarian, definition.weapon_mastery_paladin, definition.weapon_mastery_ranger, definition.weapon_mastery_rogue], has_feature(param.who, each))
     ? default(one_of([for m in param.who.masteries : m.PROPERTY if m.WEAPON == weapon_kind(param.weapon)]), "")
     : "")
+}
+
+# Whether the Light property's extra attack is now part of the Attack
+# action, costing no Bonus Action (SRD 5.2.1, Nick). The SRD names neither
+# weapon, so a mastered Nick weapon in either hand will do: both are in the
+# attack. It is part of the turn's own Attack action: Haste's is "one attack
+# only", and so is a slowed creature's (SRD 5.2.1, Haste and Slow)
+function "light_by_nick" {
+  param "who" {}
+
+  value = (param.who.ATTACKING && !has_status(param.who, status.slowed)
+    && param.who.main_hand != null && off_weapon(param.who) != null
+    && (mastery_of(param.who, param.who.main_hand) == "Nick" || mastery_of(param.who, off_weapon(param.who)) == "Nick"))
 }
 
 # The first of a list, or null if it is empty
