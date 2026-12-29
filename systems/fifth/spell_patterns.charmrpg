@@ -574,6 +574,45 @@ function "careful_options" {
   value = filter(param.caught, can_see(param.caster, each))
 }
 
+# The damage types Transmuted Spell changes between
+function "transmutable" {
+  value = ["acid", "cold", "fire", "lightning", "poison", "thunder"]
+}
+
+# Those of a spell's damage types it can change
+function "transmutes" {
+  param "types" {}
+
+  value = filter(param.types, contains(transmutable(), each))
+}
+
+# The types Transmuted Spell can change a spell's damage to: each but the
+# only one it deals
+function "transmute_options" {
+  param "types" {}
+
+  value = [for t in transmutable() : t if count(param.types, each != t) > 0]
+}
+
+# The type a part of a spell's damage is dealt as: the one chosen for
+# Transmuted Spell, if it can change this one
+function "transmuted" {
+  param "type" {
+    type = string
+  }
+  # The spell's `damage_type` input: the type chosen, or nothing
+  param "to" {}
+
+  value = length(param.to) > 0 && contains(transmutable(), param.type) ? first(param.to) : param.type
+}
+
+# Said after a spell's message, of the type it was changed to
+function "transmuted_text" {
+  param "to" {}
+
+  value = length(param.to) > 0 ? " With Transmuted Spell, its damage is ${first(param.to)}." : ""
+}
+
 # A spell attack on one target: its dice of damage on a hit, doubled on a
 # critical hit, and a condition if it gives one
 action "spell_attack_pattern" {
@@ -583,8 +622,10 @@ action "spell_attack_pattern" {
   ability  = row.SPELL
   when     = can_cast(self) && cast_offered(self, source)
   settings {
-    kind  = "attack"
-    range = max(5, source.RANGE)
+    kind       = "attack"
+    range      = max(5, source.RANGE)
+    transmute  = false
+    transmutes = transmutes([source.DAMAGE_TYPE])
   }
 
   input "level" {
@@ -597,6 +638,13 @@ action "spell_attack_pattern" {
     option_note = side_note(self, each)
     option_ask  = side_ask(self, each)
   }
+  # The type Transmuted Spell changes its damage to (see transmuted_spell)
+  input "damage_type" {
+    label   = "Transmute its damage to which type?"
+    options = setting.transmute ? transmute_options(setting.transmutes) : []
+    min     = setting.transmute ? 1 : 0
+    max     = 1
+  }
 
   costs {
     ACTIONS         = row.BONUS ? 0 : 1
@@ -605,7 +653,7 @@ action "spell_attack_pattern" {
     SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
   }
 
-  message = "${self.name} casts ${source.name} at ${input.target.name}: ${call.attack.said}. ${call.attack.crit ? "A critical hit!" : (call.attack.hit ? "A hit." : "A miss.")}"
+  message = "${self.name} casts ${source.name} at ${input.target.name}: ${call.attack.said}. ${call.attack.crit ? "A critical hit!" : (call.attack.hit ? "A hit." : "A miss.")}${transmuted_text(input.damage_type)}"
 
   effect "spell_attack" "attack" {
     target  = input.target
@@ -618,8 +666,8 @@ action "spell_attack_pattern" {
     dice   = dice(spell_dice(self, source.DICE_COUNT, source.UPCAST, row.SPELL_LEVEL, input.level) * (call.attack.crit ? 2 : 1), source.DICE_SIDES)
     attack = true
     crit   = call.attack.crit
-    plus   = spell_damage_bonus(self, source, source.DAMAGE_TYPE)
-    kind   = source.DAMAGE_TYPE
+    plus   = spell_damage_bonus(self, source, transmuted(source.DAMAGE_TYPE, input.damage_type))
+    kind   = transmuted(source.DAMAGE_TYPE, input.damage_type)
   }
   effect "status" {
     when    = call.attack.hit && row.CONDITION != ""
@@ -806,8 +854,10 @@ action "spell_save_target_pattern" {
   ability  = row.SPELL
   when     = can_cast(self) && cast_offered(self, source)
   settings {
-    kind  = "save"
-    range = max(5, source.RANGE)
+    kind       = "save"
+    range      = max(5, source.RANGE)
+    transmute  = false
+    transmutes = transmutes([source.DAMAGE_TYPE])
   }
 
   input "level" {
@@ -823,6 +873,13 @@ action "spell_save_target_pattern" {
     min         = 1
     max         = row.TARGETS + row.TARGETS_UPCAST * max(0, input.level - row.SPELL_LEVEL)
   }
+  # The type Transmuted Spell changes its damage to (see transmuted_spell)
+  input "damage_type" {
+    label   = "Transmute its damage to which type?"
+    options = setting.transmute ? transmute_options(setting.transmutes) : []
+    min     = setting.transmute ? 1 : 0
+    max     = 1
+  }
 
   require {
     condition = row.CUBE == 0 || (max([for t in input.targets : t.position.x]) - min([for t in input.targets : t.position.x]) < row.CUBE / 5 && max([for t in input.targets : t.position.y]) - min([for t in input.targets : t.position.y]) < row.CUBE / 5)
@@ -833,7 +890,7 @@ action "spell_save_target_pattern" {
     label = "damage"
     dice  = dice(max(1, spell_dice(self, source.DICE_COUNT, source.UPCAST, row.SPELL_LEVEL, input.level)), max(2, source.DICE_SIDES))
     # Its type, for what adds to damage of one, e.g. Elemental Affinity
-    tags = concat([roll_tag.damage], kind_tags(source.DAMAGE_TYPE))
+    tags = concat([roll_tag.damage], kind_tags(transmuted(source.DAMAGE_TYPE, input.damage_type)))
   }
 
   costs {
@@ -843,7 +900,7 @@ action "spell_save_target_pattern" {
     SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
   }
 
-  message = "${self.name} casts ${source.name}. ${call.ward.said}"
+  message = "${self.name} casts ${source.name}. ${call.ward.said}${transmuted_text(input.damage_type)}"
 
   # A creature warded with Sanctuary is asked the caster's save first, if the
   # spell damages (see ward_targets)
@@ -858,7 +915,7 @@ action "spell_save_target_pattern" {
       source      = self
       ability     = source.SAVE
       dc          = spell_dc(self, casting(self, source))
-      parts       = damage_parts(source.DICE_COUNT > 0 ? roll.damage.total + row.DAMAGE_PLUS + spell_damage_bonus(self, source, source.DAMAGE_TYPE) : 0, source.DAMAGE_TYPE)
+      parts       = damage_parts(source.DICE_COUNT > 0 ? roll.damage.total + row.DAMAGE_PLUS + spell_damage_bonus(self, source, transmuted(source.DAMAGE_TYPE, input.damage_type)) : 0, transmuted(source.DAMAGE_TYPE, input.damage_type))
       half        = row.HALF
       condition   = row.CONDITION
       level       = cast_at(input.level, row.SPELL_LEVEL)
@@ -1150,8 +1207,10 @@ action "spell_save_area_pattern" {
   ability  = row.SPELL
   when     = can_cast(self) && cast_offered(self, source)
   settings {
-    kind    = "area"
-    careful = false
+    kind       = "area"
+    careful    = false
+    transmute  = false
+    transmutes = transmutes([source.DAMAGE_TYPE, row.EXTRA_TYPE])
   }
 
   input "level" {
@@ -1177,6 +1236,13 @@ action "spell_save_area_pattern" {
     min     = setting.careful ? min(1, length(careful_options(self, creatures_in(self, input.area)))) : 0
     max     = max(1, self.CHA_MOD)
   }
+  # The type Transmuted Spell changes its damage to (see transmuted_spell)
+  input "damage_type" {
+    label   = "Transmute its damage to which type?"
+    options = setting.transmute ? transmute_options(setting.transmutes) : []
+    min     = setting.transmute ? 1 : 0
+    max     = 1
+  }
 
   # Its dice and what adds to them, of its type, and a second type's dice,
   # as Flame Strike's radiant beside its fire (see A roll's parts in docs/dsl/rolls.md)
@@ -1187,15 +1253,15 @@ action "spell_save_area_pattern" {
 
     term "dice" {
       dice = dice(spell_dice(self, source.DICE_COUNT, source.UPCAST, row.SPELL_LEVEL, input.level), max(2, source.DICE_SIDES))
-      tags = kind_tags(source.DAMAGE_TYPE)
+      tags = kind_tags(transmuted(source.DAMAGE_TYPE, input.damage_type))
     }
     term "plus" {
-      dice = spell_damage_bonus(self, source, source.DAMAGE_TYPE)
-      tags = kind_tags(source.DAMAGE_TYPE)
+      dice = spell_damage_bonus(self, source, transmuted(source.DAMAGE_TYPE, input.damage_type))
+      tags = kind_tags(transmuted(source.DAMAGE_TYPE, input.damage_type))
     }
     term "extra" {
       dice = row.EXTRA_COUNT > 0 ? dice(spell_dice(self, row.EXTRA_COUNT, row.EXTRA_UPCAST, row.SPELL_LEVEL, input.level), row.EXTRA_SIDES) : 0
-      tags = kind_tags(row.EXTRA_TYPE)
+      tags = kind_tags(transmuted(row.EXTRA_TYPE, input.damage_type))
     }
   }
 
@@ -1210,7 +1276,7 @@ action "spell_save_area_pattern" {
     SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
   }
 
-  message = "${self.name} casts ${source.name}."
+  message = "${self.name} casts ${source.name}.${transmuted_text(input.damage_type)}"
 
   effect "emit" {
     when   = length(input.spared) > 0
@@ -1257,8 +1323,10 @@ action "spell_save_self_pattern" {
   ability  = row.SPELL
   when     = can_cast(self) && cast_offered(self, source)
   settings {
-    kind    = "area"
-    careful = false
+    kind       = "area"
+    careful    = false
+    transmute  = false
+    transmutes = transmutes([source.DAMAGE_TYPE])
   }
 
   input "level" {
@@ -1273,12 +1341,19 @@ action "spell_save_self_pattern" {
     min     = setting.careful ? min(1, length(careful_options(self, filter(contents(self.location), is_a(each, entity_type.creature) && each != self && !has_status(each, status.dead) && distance(self, each) <= row.SIZE)))) : 0
     max     = max(1, self.CHA_MOD)
   }
+  # The type Transmuted Spell changes its damage to (see transmuted_spell)
+  input "damage_type" {
+    label   = "Transmute its damage to which type?"
+    options = setting.transmute ? transmute_options(setting.transmutes) : []
+    min     = setting.transmute ? 1 : 0
+    max     = 1
+  }
 
   roll "damage" {
     label = "damage"
     dice  = dice(max(1, spell_dice(self, source.DICE_COUNT, source.UPCAST, row.SPELL_LEVEL, input.level)), max(2, source.DICE_SIDES))
     # Its type, for what adds to damage of one, e.g. Elemental Affinity
-    tags = concat([roll_tag.damage], kind_tags(source.DAMAGE_TYPE))
+    tags = concat([roll_tag.damage], kind_tags(transmuted(source.DAMAGE_TYPE, input.damage_type)))
   }
 
   costs {
@@ -1288,7 +1363,7 @@ action "spell_save_self_pattern" {
     SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
   }
 
-  message = "${self.name} casts ${source.name}."
+  message = "${self.name} casts ${source.name}.${transmuted_text(input.damage_type)}"
 
   effect "emit" {
     when   = length(input.spared) > 0
@@ -1305,7 +1380,7 @@ action "spell_save_self_pattern" {
       source      = self
       ability     = source.SAVE
       dc          = spell_dc(self, casting(self, source))
-      parts       = damage_parts(source.DICE_COUNT > 0 ? roll.damage.total + spell_damage_bonus(self, source, source.DAMAGE_TYPE) : 0, source.DAMAGE_TYPE)
+      parts       = damage_parts(source.DICE_COUNT > 0 ? roll.damage.total + spell_damage_bonus(self, source, transmuted(source.DAMAGE_TYPE, input.damage_type)) : 0, transmuted(source.DAMAGE_TYPE, input.damage_type))
       half        = row.HALF
       condition   = row.CONDITION
       level       = cast_at(input.level, row.SPELL_LEVEL)
@@ -1498,13 +1573,22 @@ action "cast_spell" {
   ability  = row.SPELL
   when     = can_cast(self) && cast_offered(self, source)
   settings {
-    kind = "any"
+    kind       = "any"
+    transmute  = false
+    transmutes = transmutable()
   }
 
   input "level" {
     label        = "Which slot?"
     options      = cast_levels(self, row.SPELL_LEVEL, source)
     option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  # The type Transmuted Spell changes its damage to (see transmuted_spell)
+  input "damage_type" {
+    label   = "Transmute its damage to which type?"
+    options = setting.transmute ? transmute_options(setting.transmutes) : []
+    min     = setting.transmute ? 1 : 0
+    max     = 1
   }
 
   costs {
@@ -1515,7 +1599,7 @@ action "cast_spell" {
     SLOT_SPELL_LEFT = row.CASTING == "reaction" ? 0 : 1
   }
 
-  message = "${self.name} casts ${source.name}${slot_text(input.level, row.SPELL_LEVEL)}.${for_gm(" What it does is for the GM to say.")}"
+  message = "${self.name} casts ${source.name}${slot_text(input.level, row.SPELL_LEVEL)}.${transmuted_text(input.damage_type)}${for_gm(" What it does is for the GM to say.")}"
 
   effect "status" {
     when    = row.CONCENTRATION
@@ -1536,7 +1620,17 @@ action "cast_cantrip" {
   ability  = row.SPELL
   when     = can_cast(self) && !slot_yielded(self, source)
   settings {
-    kind = "any"
+    kind       = "any"
+    transmute  = false
+    transmutes = transmutable()
+  }
+
+  # The type Transmuted Spell changes its damage to (see transmuted_spell)
+  input "damage_type" {
+    label   = "Transmute its damage to which type?"
+    options = setting.transmute ? transmute_options(setting.transmutes) : []
+    min     = setting.transmute ? 1 : 0
+    max     = 1
   }
 
   costs {
@@ -1545,7 +1639,7 @@ action "cast_cantrip" {
     REACTIONS     = row.CASTING == "reaction" ? 1 : 0
   }
 
-  message = "${self.name} casts ${source.name}.${for_gm(" What it does is for the GM to say.")}"
+  message = "${self.name} casts ${source.name}.${transmuted_text(input.damage_type)}${for_gm(" What it does is for the GM to say.")}"
 
   effect "status" {
     when    = row.CONCENTRATION

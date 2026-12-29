@@ -5,10 +5,11 @@
 # dice are seen, a reaction. The rules play Quickened Spell, which casts with
 # a Bonus Action in place of the action, Distant Spell, which doubles a
 # range, Careful Spell on an area spell the rules play, Heightened Spell on a
-# spell with one target, Empowered Spell, on a spell's damage dice, and
-# Seeking Spell, on a missed spell attack. The others spend their points, and
-# the GM applies them, as the GM judges the rest of each, such as Quickened
-# Spell's limit on spells in a turn. Their text is the SRD's (metamagic.csv).
+# spell with one target, Transmuted Spell on a spell's damage type, Empowered
+# Spell on its damage dice, and Seeking Spell on a missed spell attack. The
+# others spend their points, and the GM applies them, as the GM judges the
+# rest of each, such as Quickened Spell's limit on spells in a turn. Their
+# text is the SRD's (metamagic.csv).
 entity_type "metamagic" {
   ability {
     holder = character
@@ -50,14 +51,16 @@ function "new_metamagic" {
   value = metamagic_known(min(20, param.who.SORCERER_LEVEL + 1)) - metamagic_known(param.who.SORCERER_LEVEL)
 }
 
-## Each option is an action modifier, chosen as a spell is cast, which fits a
+## Each option chosen as a spell is cast is an action modifier, which fits a
 ## spell by its settings: `kind`, what it does ("attack", "save" on one
 ## target, "area" for saves over an area, "any" for a spell the GM applies,
-## or "other"), `range`, in feet, where its target is chosen by one, and
+## or "other"); `range`, in feet, where its target is chosen by one;
 ## `careful`, on an area spell the rules play, which makes it ask whom to
-## spare: a creature spared automatically succeeds, so the spell does
-## nothing to it. One
-## Metamagic option on a spell, as the group says. Sorcery Points are
+## spare, as a creature spared automatically succeeds, so the spell does
+## nothing to it; and `transmutes`, the damage types of a spell Transmuted
+## Spell can change (all six for a spell the GM applies, whose damage the
+## rules do not know), with `transmute`, which makes it ask which to change
+## to. One Metamagic option on a spell, as the group says. Sorcery Points are
 ## counted as spent, so each is an effect, and `when` asks that they are
 ## there (see Action modifiers in docs/dsl/actions.md)
 
@@ -194,15 +197,19 @@ action_modifier "subtle_spell" {
   }
 }
 
+# Transmuted Spell: the spell then asks which type, of the six but its own,
+# in its `damage_type` input
 action_modifier "transmuted_spell" {
   label   = "Transmuted Spell (1 Sorcery Point)"
   actor   = character
   ability = definition.transmuted_spell
   group   = "Metamagic"
-  fits    = setting.kind != null && setting.kind != "other"
+  fits    = length(default(setting.transmutes, [])) > 0
   when    = sorcery_left(self) >= 1
 
-  message = " With Transmuted Spell${for_gm(", which the GM applies")}."
+  settings {
+    transmute = setting.transmute == null ? null : true
+  }
 
   effect "change" {
     attribute = self.SORCERY_SPENT

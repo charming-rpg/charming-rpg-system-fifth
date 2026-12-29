@@ -21,7 +21,7 @@
 status "heating_metal" {
   applies_to  = creature
   label       = "Heat Metal"
-  description = "A metal object glows red-hot: as a Bonus Action, ${self.HEAT_DICE}d8 Fire damage again to a creature holding or wearing it within 60 feet, a Constitution save against ${self.HEAT_DC} or it drops it or has Disadvantage on attacks and checks."
+  description = "A metal object glows red-hot: as a Bonus Action, ${self.HEAT_DICE}d8 ${self.HEAT_TYPE} damage again to a creature holding or wearing it within 60 feet, a Constitution save against ${self.HEAT_DC} or it drops it or has Disadvantage on attacks and checks."
 
   # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
   param "level" {
@@ -33,6 +33,7 @@ status "heating_metal" {
   stores {
     HEAT_DICE = 2
     HEAT_DC   = best_dc(under)
+    HEAT_TYPE = "fire"
   }
 }
 
@@ -62,8 +63,10 @@ action "heat_metal" {
   when    = can_cast(self) && cast_offered(self, source)
 
   settings {
-    kind  = "save"
-    range = 60
+    kind       = "save"
+    range      = 60
+    transmute  = false
+    transmutes = transmutes(["fire"])
   }
 
   input "target" {
@@ -77,6 +80,13 @@ action "heat_metal" {
     options      = cast_levels(self, source.SPELL_LEVEL, source)
     option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each} (${2 + max(0, each - source.SPELL_LEVEL)}d8)"
   }
+  # The type Transmuted Spell changes its damage to (see transmuted_spell)
+  input "damage_type" {
+    label   = "Transmute its damage to which type?"
+    options = setting.transmute ? transmute_options(setting.transmutes) : []
+    min     = setting.transmute ? 1 : 0
+    max     = 1
+  }
 
   require {
     condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
@@ -88,7 +98,7 @@ action "heat_metal" {
     SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
   }
 
-  message = "${self.name} makes metal glow red-hot on ${input.target.name}."
+  message = "${self.name} makes metal glow red-hot on ${input.target.name}.${transmuted_text(input.damage_type)}"
 
   effect "status" {
     status  = heating_metal
@@ -107,10 +117,14 @@ action "heat_metal" {
     attribute = self.HEAT_DC
     value     = spell_dc(self, casting(self, source))
   }
+  effect "set" {
+    attribute = self.HEAT_TYPE
+    value     = transmuted("fire", input.damage_type)
+  }
   effect "deal" {
     target = input.target
     dice   = dice(2 + max(0, cast_at(input.level, source.SPELL_LEVEL) - source.SPELL_LEVEL), 8)
-    kind   = "fire"
+    kind   = transmuted("fire", input.damage_type)
   }
   effect "emit" {
     event  = spell_save
@@ -159,7 +173,7 @@ action "heat_metal_again" {
   effect "deal" {
     target = input.target
     dice   = dice(self.HEAT_DICE, 8)
-    kind   = "fire"
+    kind   = self.HEAT_TYPE
   }
   effect "emit" {
     event  = spell_save
@@ -292,11 +306,16 @@ action "warding_bond" {
 status "calling_lightning" {
   applies_to  = creature
   label       = "Call Lightning"
-  description = "A storm cloud overhead: as a Magic action, a bolt of ${self.CALL_DICE}d10 Lightning at a point within 60 feet of the cloud, a Dexterity save against ${self.CALL_DC} for half."
+  description = "A storm cloud overhead: as a Magic action, a bolt of ${self.CALL_DICE}d10 ${self.CALL_TYPE} damage at a point within 60 feet of the cloud, a Dexterity save against ${self.CALL_DC} for half."
 
   # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
   param "level" {
     type = number
+  }
+
+  # A casting sets its type; started by the GM by hand, it is Lightning
+  stores {
+    CALL_TYPE = "lightning"
   }
 }
 
@@ -306,8 +325,10 @@ action "call_lightning" {
   ability = call_lightning
   when    = can_cast(self) && cast_offered(self, source)
   settings {
-    kind    = "area"
-    careful = false
+    kind       = "area"
+    careful    = false
+    transmute  = false
+    transmutes = transmutes(["lightning"])
   }
 
   input "level" {
@@ -339,6 +360,13 @@ action "call_lightning" {
     min     = setting.careful ? min(1, length(careful_options(self, creatures_in(self, input.area)))) : 0
     max     = max(1, self.CHA_MOD)
   }
+  # The type Transmuted Spell changes its damage to (see transmuted_spell)
+  input "damage_type" {
+    label   = "Transmute its damage to which type?"
+    options = setting.transmute ? transmute_options(setting.transmutes) : []
+    min     = setting.transmute ? 1 : 0
+    max     = 1
+  }
 
   roll "bolt" {
     label = "damage"
@@ -346,7 +374,7 @@ action "call_lightning" {
 
     term "dice" {
       dice = dice(3 + max(0, cast_at(input.level, source.SPELL_LEVEL) - source.SPELL_LEVEL) + input.storm, 10)
-      tags = kind_tags("lightning")
+      tags = kind_tags(transmuted("lightning", input.damage_type))
     }
   }
 
@@ -360,7 +388,7 @@ action "call_lightning" {
     SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
   }
 
-  message = "A storm cloud gathers over ${self.name}, and lightning strikes."
+  message = "A storm cloud gathers over ${self.name}, and lightning strikes.${transmuted_text(input.damage_type)}"
 
   effect "emit" {
     when   = length(input.spared) > 0
@@ -390,6 +418,10 @@ action "call_lightning" {
   effect "set" {
     attribute = self.CALL_DC
     value     = spell_dc(self, casting(self, source))
+  }
+  effect "set" {
+    attribute = self.CALL_TYPE
+    value     = transmuted("lightning", input.damage_type)
   }
   effect "emit" {
     event   = spell_save
@@ -433,7 +465,7 @@ action "call_down_lightning" {
 
     term "dice" {
       dice = dice(self.CALL_DICE, 10)
-      tags = kind_tags("lightning")
+      tags = kind_tags(self.CALL_TYPE)
     }
   }
 

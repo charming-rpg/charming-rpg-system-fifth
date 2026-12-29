@@ -603,8 +603,10 @@ action "fire_bolt" {
   ability = fire_bolt
   when    = can_cast(self) && !slot_yielded(self, source)
   settings {
-    kind  = "attack"
-    range = source.RANGE
+    kind       = "attack"
+    range      = source.RANGE
+    transmute  = false
+    transmutes = transmutes([source.DAMAGE_TYPE])
   }
 
   input "target" {
@@ -612,19 +614,26 @@ action "fire_bolt" {
     option_note = side_note(self, each)
     option_ask  = side_ask(self, each)
   }
+  # The type Transmuted Spell changes its damage to (see transmuted_spell)
+  input "damage_type" {
+    label   = "Transmute its damage to which type?"
+    options = setting.transmute ? transmute_options(setting.transmutes) : []
+    min     = setting.transmute ? 1 : 0
+    max     = 1
+  }
 
   costs {
     ACTIONS = 1
   }
 
-  message = "${self.name} hurls fire at ${input.target.name}: ${call.bolt.said}. ${call.bolt.crit ? "A critical hit!" : (call.bolt.hit ? "A hit." : "A miss.")}"
+  message = "${self.name} hurls fire at ${input.target.name}: ${call.bolt.said}. ${call.bolt.crit ? "A critical hit!" : (call.bolt.hit ? "A hit." : "A miss.")}${transmuted_text(input.damage_type)}"
 
   effect "cantrip_attack" "bolt" {
     target  = input.target
     ability = casting(self, source)
     die     = source.DICE_SIDES
-    kind    = source.DAMAGE_TYPE
-    plus    = spell_damage_bonus(self, source, source.DAMAGE_TYPE)
+    kind    = transmuted(source.DAMAGE_TYPE, input.damage_type)
+    plus    = spell_damage_bonus(self, source, transmuted(source.DAMAGE_TYPE, input.damage_type))
   }
 }
 
@@ -634,8 +643,10 @@ action "poison_spray" {
   ability = poison_spray
   when    = can_cast(self) && !slot_yielded(self, source)
   settings {
-    kind  = "attack"
-    range = source.RANGE
+    kind       = "attack"
+    range      = source.RANGE
+    transmute  = false
+    transmutes = transmutes([source.DAMAGE_TYPE])
   }
 
   input "target" {
@@ -643,19 +654,26 @@ action "poison_spray" {
     option_note = side_note(self, each)
     option_ask  = side_ask(self, each)
   }
+  # The type Transmuted Spell changes its damage to (see transmuted_spell)
+  input "damage_type" {
+    label   = "Transmute its damage to which type?"
+    options = setting.transmute ? transmute_options(setting.transmutes) : []
+    min     = setting.transmute ? 1 : 0
+    max     = 1
+  }
 
   costs {
     ACTIONS = 1
   }
 
-  message = "${self.name} sprays poison at ${input.target.name}: ${call.spray.said}. ${call.spray.crit ? "A critical hit!" : (call.spray.hit ? "A hit." : "A miss.")}"
+  message = "${self.name} sprays poison at ${input.target.name}: ${call.spray.said}. ${call.spray.crit ? "A critical hit!" : (call.spray.hit ? "A hit." : "A miss.")}${transmuted_text(input.damage_type)}"
 
   effect "cantrip_attack" "spray" {
     target  = input.target
     ability = casting(self, source)
     die     = source.DICE_SIDES
-    kind    = source.DAMAGE_TYPE
-    plus    = spell_damage_bonus(self, source, source.DAMAGE_TYPE)
+    kind    = transmuted(source.DAMAGE_TYPE, input.damage_type)
+    plus    = spell_damage_bonus(self, source, transmuted(source.DAMAGE_TYPE, input.damage_type))
   }
 }
 
@@ -1313,8 +1331,10 @@ action "ray_of_frost" {
   ability = ray_of_frost
   when    = can_cast(self) && !slot_yielded(self, source)
   settings {
-    kind  = "attack"
-    range = source.RANGE
+    kind       = "attack"
+    range      = source.RANGE
+    transmute  = false
+    transmutes = transmutes([source.DAMAGE_TYPE])
   }
 
   input "target" {
@@ -1322,19 +1342,26 @@ action "ray_of_frost" {
     option_note = side_note(self, each)
     option_ask  = side_ask(self, each)
   }
+  # The type Transmuted Spell changes its damage to (see transmuted_spell)
+  input "damage_type" {
+    label   = "Transmute its damage to which type?"
+    options = setting.transmute ? transmute_options(setting.transmutes) : []
+    min     = setting.transmute ? 1 : 0
+    max     = 1
+  }
 
   costs {
     ACTIONS = 1
   }
 
-  message = "${self.name} sends a beam of cold at ${input.target.name}: ${call.ray.said}. ${call.ray.crit ? "A critical hit!" : (call.ray.hit ? "A hit." : "A miss.")}"
+  message = "${self.name} sends a beam of cold at ${input.target.name}: ${call.ray.said}. ${call.ray.crit ? "A critical hit!" : (call.ray.hit ? "A hit." : "A miss.")}${transmuted_text(input.damage_type)}"
 
   effect "cantrip_attack" "ray" {
     target  = input.target
     ability = casting(self, source)
     die     = source.DICE_SIDES
-    kind    = source.DAMAGE_TYPE
-    plus    = spell_damage_bonus(self, source, source.DAMAGE_TYPE)
+    kind    = transmuted(source.DAMAGE_TYPE, input.damage_type)
+    plus    = spell_damage_bonus(self, source, transmuted(source.DAMAGE_TYPE, input.damage_type))
   }
   effect "status" {
     when   = call.ray.hit
@@ -1707,8 +1734,10 @@ action "burning_hands" {
   when    = can_cast(self) && cast_offered(self, source)
 
   settings {
-    kind    = "area"
-    careful = false
+    kind       = "area"
+    careful    = false
+    transmute  = false
+    transmutes = transmutes([source.DAMAGE_TYPE])
   }
 
   input "cone" {
@@ -1730,10 +1759,17 @@ action "burning_hands" {
     min     = setting.careful ? min(1, length(careful_options(self, creatures_in(self, input.cone)))) : 0
     max     = max(1, self.CHA_MOD)
   }
+  # The type Transmuted Spell changes its damage to (see transmuted_spell)
+  input "damage_type" {
+    label   = "Transmute its damage to which type?"
+    options = setting.transmute ? transmute_options(setting.transmutes) : []
+    min     = setting.transmute ? 1 : 0
+    max     = 1
+  }
 
   roll "fire" {
     dice = dice(spell_dice(self, source.DICE_COUNT, source.UPCAST, source.SPELL_LEVEL, input.level), source.DICE_SIDES)
-    tags = concat([roll_tag.damage], kind_tags(source.DAMAGE_TYPE))
+    tags = concat([roll_tag.damage], kind_tags(transmuted(source.DAMAGE_TYPE, input.damage_type)))
   }
 
   require {
@@ -1746,7 +1782,7 @@ action "burning_hands" {
     SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
   }
 
-  message = "Flame shoots from ${self.name}'s fingertips."
+  message = "Flame shoots from ${self.name}'s fingertips.${transmuted_text(input.damage_type)}"
 
   effect "emit" {
     when   = length(input.spared) > 0
@@ -1761,8 +1797,8 @@ action "burning_hands" {
     targets = without(creatures_in(self, input.cone), input.spared)
     ability = source.SAVE
     dc      = spell_dc(self, casting(self, source))
-    amount  = roll.fire.total + spell_damage_bonus(self, source, source.DAMAGE_TYPE)
-    kind    = source.DAMAGE_TYPE
+    amount  = roll.fire.total + spell_damage_bonus(self, source, transmuted(source.DAMAGE_TYPE, input.damage_type))
+    kind    = transmuted(source.DAMAGE_TYPE, input.damage_type)
   }
   effect "spent_initiate_cast" {
     when  = input.level == 0 && source.SPELL_LEVEL > 0
@@ -3231,8 +3267,10 @@ action "scorching_ray" {
   when    = can_cast(self) && cast_offered(self, source)
 
   settings {
-    kind  = "attack"
-    range = source.RANGE
+    kind       = "attack"
+    range      = source.RANGE
+    transmute  = false
+    transmutes = transmutes([source.DAMAGE_TYPE])
   }
 
   input "level" {
@@ -3249,6 +3287,13 @@ action "scorching_ray" {
     count       = 1 + cast_at(input.level, 2)
     repeat      = true
   }
+  # The type Transmuted Spell changes its damage to (see transmuted_spell)
+  input "damage_type" {
+    label   = "Transmute its damage to which type?"
+    options = setting.transmute ? transmute_options(setting.transmutes) : []
+    min     = setting.transmute ? 1 : 0
+    max     = 1
+  }
 
   require {
     condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
@@ -3260,7 +3305,7 @@ action "scorching_ray" {
     SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
   }
 
-  message = "${length(input.rays)} rays of fire."
+  message = "${length(input.rays)} rays of fire.${transmuted_text(input.damage_type)}"
 
   effect "spent_initiate_cast" {
     when  = input.level == 0
@@ -3274,7 +3319,7 @@ action "scorching_ray" {
     ability  = casting(self, source)
     count    = source.DICE_COUNT
     die      = source.DICE_SIDES
-    kind     = source.DAMAGE_TYPE
+    kind     = transmuted(source.DAMAGE_TYPE, input.damage_type)
   }
 }
 
