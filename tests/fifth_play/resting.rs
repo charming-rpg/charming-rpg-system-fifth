@@ -751,6 +751,12 @@ fn replace_cantrip(
     take(game, who, action, given)
 }
 
+/// The Event Log as a character's player reads it, where what they can no
+/// longer see is "Something".
+fn players_log(game: &Game<MemoryStorage>, who: EntityId) -> Vec<String> {
+    game.event_log_since_restart_for(charming_rpg_engine::Viewer::player(Some(who)))
+}
+
 /// Wizard's Cantrips (SRD 5.2.1, Wizard): "Whenever you finish a Long Rest,
 /// you can replace one of your cantrips from this feature with another
 /// Wizard cantrip of your choice." Only the cantrips she took as a wizard
@@ -806,6 +812,9 @@ fn a_wizard_replaces_one_wizard_cantrip_after_a_long_rest() {
         assert_eq!(cantrips_of(&game, ilse), before, "{why}");
     }
     accepted(replace_cantrip(&mut game, ilse, action, old, "acid_splash"));
+    let line = "Ilse replaces the cantrip Fire Bolt with Acid Splash, from the wizard's list.";
+    let log = players_log(&game, ilse);
+    assert!(log.iter().any(|l| l == line), "{log:?}");
     let after = cantrips_of(&game, ilse);
     assert!(!after.contains(&pair("fire_bolt", "wizard")), "{after:?}");
     assert!(after.contains(&pair("acid_splash", "wizard")), "{after:?}");
@@ -935,6 +944,10 @@ fn a_high_elf_replaces_the_cantrip_her_lineage_gave_after_a_long_rest() {
         assert_eq!(cantrips_of(&game, ilse), before, "{new}");
     }
     accepted(replace_cantrip(&mut game, ilse, action, old, "acid_splash"));
+    let line =
+        "Ilse replaces the cantrip Prestidigitation with Acid Splash, from the wizard's list.";
+    let log = players_log(&game, ilse);
+    assert!(log.iter().any(|l| l == line), "{log:?}");
     let after = cantrips_of(&game, ilse);
     assert!(
         !after.contains(&pair("prestidigitation", "high_elf")),
