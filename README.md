@@ -78,7 +78,7 @@ scripts/release.sh         # runs every check and test, then builds the release 
 
 **The page's tests.** `scripts/test-web.sh` builds Charming from `../charming-rpg` into a Docker image with Fifth and its scenarios as its content, starts it with Dex and PostgreSQL, and plays Fifth in Chromium (`web-tests/`), as Charming's own page tests do for its small games, whose helpers they use. It needs Docker, OpenSSL and Node 24, and ports 17910 and 15590 free (`FIFTH_WEB_TEST_PORT`, `FIFTH_WEB_TEST_DEX_PORT` and `FIFTH_WEB_TEST_PROJECT` choose others). The first run builds Charming, which takes a while. Anything after the script's name goes to Playwright, e.g. `scripts/test-web.sh --grep phone`; the results are kept in `web-tests/test-results`, with the stack's logs in its `stack-logs/`. A run first removes whatever an earlier run of its project left, such as one killed outright. `FIFTH_WEB_TEST_KEEP=1` leaves the stack running for the next run, which `FIFTH_WEB_TEST_USE=<its folder>` runs against. These tests do not run with `scripts/test.sh`, as they need Docker; GitHub runs them on each pull request and nightly.
 
-Fifth is written in Charming's game language as it is at that version: [DSL.md at `CHARMING_REV`](https://github.com/charming-rpg/charming-rpg/blob/15ec12b41a45f08c939c7860fc42efec253f3cc2/DSL.md). The language on Charming's `trunk` may be ahead of it.
+Fifth is written in Charming's game language as it is at that version: [DSL.md at `CHARMING_REV`](https://github.com/charming-rpg/charming-rpg/blob/e36eecc96cb22ba15d49e1afd31e7cc00ea911e7/DSL.md). The language on Charming's `trunk` may be ahead of it.
 
 Fifth takes its rules from the SRD alone. [AGENTS.md](AGENTS.md) explains what that means for a change, and how to check one.
 
