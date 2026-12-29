@@ -2008,9 +2008,15 @@ function "monster_strength_attack" {
 procedure "monster_strike" {
   param "target" {}
   param "attack" {}
+  # Whether it is a melee attack however far the target now is, as an
+  # Opportunity Attack is, made as the target steps out of reach
+  param "melee" {
+    type    = bool
+    default = false
+  }
 
   let {
-    ranged = param.attack.RANGED && (!param.attack.MELEE || !in_range(self, param.target, param.attack.REACH))
+    ranged = !param.melee && param.attack.RANGED && (!param.attack.MELEE || !in_range(self, param.target, param.attack.REACH))
     far    = let.ranged && param.attack.RANGE > 0 && !in_range(self, param.target, param.attack.RANGE)
     crit   = is_crit(roll.hit.natural, self.CRIT_ON, self, param.target)
   }

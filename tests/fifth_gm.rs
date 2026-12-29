@@ -25,6 +25,8 @@ mod lines;
 mod monsters;
 #[path = "fifth_gm/multiattack.rs"]
 mod multiattack;
+#[path = "fifth_gm/opportunity.rs"]
+mod opportunity;
 #[path = "fifth_gm/ranged.rs"]
 mod ranged;
 
