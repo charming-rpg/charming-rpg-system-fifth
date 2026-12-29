@@ -431,6 +431,165 @@ fn a_life_cleric_may_keep_the_spells_the_domain_gives() {
     assert!(!asks(&start(&m, &three, "cleric")));
 }
 
+/// The spells a Life cleric gains after 3rd level, two at each of 5th, 7th
+/// and 9th (SRD 5.2.1, Life Domain Spells).
+const LATER_DOMAIN_SPELLS: [&str; 6] = [
+    "Mass Healing Word",
+    "Revivify",
+    "Aura of Life",
+    "Death Ward",
+    "Greater Restoration",
+    "Mass Cure Wounds",
+];
+
+/// The choices of a level's steps, as `gain_level` takes them.
+type Choices<'a> = &'a [(&'a str, &'a [&'a str])];
+
+/// "When you reach a Cleric level specified in the Life Domain Spells table,
+/// you thereafter always have the listed spells prepared" (SRD 5.2.1). Each is
+/// held once, as the domain's, and takes none of those the cleric prepares.
+#[test]
+fn a_life_cleric_gains_the_domains_spells_at_5th_7th_and_9th() {
+    let m = a_cleric([
+        "WIS_BASE", "STR_BASE", "CON_BASE", "CHA_BASE", "DEX_BASE", "INT_BASE",
+    ]);
+    // What each level chooses, how many of the six it has, and its count
+    let levels: [(Choices, usize, &str); 8] = [
+        (&[("hp_method", &["average_hp"])], 0, "5 of 5"),
+        (&[("subclass", &["life"])], 0, "6 of 6"),
+        (
+            &[("cantrips", &["mending"]), ("feat", &["asi_wis_cha"])],
+            0,
+            "7 of 7",
+        ),
+        (&[], 2, "9 of 9"),
+        (&[], 2, "10 of 10"),
+        (&[], 4, "11 of 11"),
+        (&[("feat", &["asi_str_dex"])], 4, "12 of 12"),
+        (&[], 6, "14 of 14"),
+    ];
+    let mut made = m.draft.clone();
+    for (n, (choices, later, prepared)) in levels.into_iter().enumerate() {
+        let level = n + 2;
+        let mut steps: Vec<(&str, &[&str])> = vec![("class", &["cleric"])];
+        steps.extend(choices);
+        made = gain_level(&m, &made, &steps);
+        if level < 4 {
+            continue;
+        }
+        let (world, seat) = seated(&made);
+        for (i, spell) in LATER_DOMAIN_SPELLS.iter().enumerate() {
+            let wanted = usize::from(i < later);
+            assert_eq!(copies(&world, seat, spell), wanted, "{spell} at {level}");
+        }
+        // Beside the domain's: the four of 3rd level, the feat's and the elf's
+        let always = later + 4 + if level < 5 { 2 } else { 3 };
+        assert_eq!(
+            prepared_line(&world, seat),
+            format!("{prepared} prepared, {always} always prepared"),
+            "at {level}"
+        );
+    }
+}
+
+/// A Life cleric already made has them as their level says, with no level
+/// gained again: what a subclass grants is read from the level.
+#[test]
+fn a_life_cleric_already_past_5th_has_the_domains_spells() {
+    let m = a_cleric([
+        "WIS_BASE", "STR_BASE", "CON_BASE", "CHA_BASE", "DEX_BASE", "INT_BASE",
+    ]);
+    let cleric: (&str, &[&str]) = ("class", &["cleric"]);
+    let two = gain_level(&m, &m.draft, &[cleric, ("hp_method", &["average_hp"])]);
+    let three = gain_level(&m, &two, &[cleric, ("subclass", &["life"])]);
+    let (mut world, seat) = seated(&three);
+    for (level, gained) in [(4, 0), (5, 2), (6, 2), (7, 4), (8, 4), (9, 6)] {
+        let set = charming_rpg_engine::world::Edit::Set {
+            entity: seat,
+            attribute: "CLERIC_LEVEL".into(),
+            value: Value::whole(level),
+        };
+        world.edit(set, None).unwrap();
+        let had = LATER_DOMAIN_SPELLS
+            .iter()
+            .filter(|s| copies(&world, seat, s) == 1)
+            .count();
+        assert_eq!(had, gained, "at {level}");
+    }
+}
+
+/// Every spell a subclass gives always prepared, at the level SRD 5.2.1's
+/// table for it says, and no other. A druid's lands have a table of their own.
+#[test]
+fn each_subclass_gives_the_spells_of_its_table() {
+    let read = |file: &str| {
+        let path = private("systems/fifth").join(file);
+        std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+    };
+    let spells = read("spells/spells.csv");
+    let is_spell = |id: &str| {
+        let start = format!("{id},");
+        spells.lines().any(|l| l.starts_with(&start))
+    };
+    let tables: [(&str, &[(&str, &str)]); 4] = [
+        (
+            "life",
+            &[
+                ("3", "aid;bless;cure_wounds;lesser_restoration"),
+                ("5", "mass_healing_word;revivify"),
+                ("7", "aura_of_life;death_ward"),
+                ("9", "greater_restoration;mass_cure_wounds"),
+            ],
+        ),
+        (
+            "devotion",
+            &[
+                ("3", "protection_from_evil_and_good;shield_of_faith"),
+                ("5", "aid;zone_of_truth"),
+                ("9", "beacon_of_hope;dispel_magic"),
+                ("13", "freedom_of_movement;guardian_of_faith"),
+                ("17", "commune;flame_strike"),
+            ],
+        ),
+        (
+            "draconic_sorcery",
+            &[
+                ("3", "alter_self;chromatic_orb;command;dragons_breath"),
+                ("5", "fear;fly"),
+                ("7", "arcane_eye;charm_monster"),
+                ("9", "legend_lore;summon_dragon"),
+            ],
+        ),
+        (
+            "fiend",
+            &[
+                ("3", "burning_hands;command;scorching_ray;suggestion"),
+                ("5", "fireball;stinking_cloud"),
+                ("7", "fire_shield;wall_of_fire"),
+                ("9", "geas;insect_plague"),
+            ],
+        ),
+    ];
+    for (subclass, wanted) in tables {
+        let table = read(&format!("classes/{subclass}.csv"));
+        let given: Vec<(String, String)> = table
+            .lines()
+            .skip(1)
+            .filter_map(|row| {
+                let (level, features) = row.split_once(',')?;
+                let mut ids: Vec<&str> = features.split(';').filter(|f| is_spell(f)).collect();
+                ids.sort_unstable();
+                (!ids.is_empty()).then(|| (level.to_string(), ids.join(";")))
+            })
+            .collect();
+        let wanted: Vec<(String, String)> = wanted
+            .iter()
+            .map(|(level, ids)| (level.to_string(), ids.to_string()))
+            .collect();
+        assert_eq!(given, wanted, "{subclass}");
+    }
+}
+
 /// A sorcerer's own Chromatic Orb, which Draconic Sorcery gives, is kept too: the
 /// level asks for no more than its table gives.
 #[test]

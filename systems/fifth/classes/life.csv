@@ -1,4 +1,7 @@
 LEVEL,FEATURES
 3,disciple_of_life;preserve_life;aid;bless;cure_wounds;lesser_restoration
+5,mass_healing_word;revivify
 6,blessed_healer
+7,aura_of_life;death_ward
+9,greater_restoration;mass_cure_wounds
 17,supreme_healing
