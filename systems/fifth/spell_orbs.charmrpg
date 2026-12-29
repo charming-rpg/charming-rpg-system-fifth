@@ -220,8 +220,10 @@ action "ice_knife" {
   when    = can_cast(self) && cast_offered(self, source)
 
   settings {
-    kind  = "attack"
-    range = source.RANGE
+    kind       = "attack"
+    range      = source.RANGE
+    transmute  = false
+    transmutes = transmutes(["cold"])
   }
 
   input "level" {
@@ -234,6 +236,13 @@ action "ice_knife" {
     option_note = side_note(self, each)
     option_ask  = side_ask(self, each)
   }
+  # The type Transmuted Spell changes its damage to (see transmuted_spell)
+  input "damage_type" {
+    label   = "Transmute its damage to which type?"
+    options = setting.transmute ? transmute_options(setting.transmutes) : []
+    min     = setting.transmute ? 1 : 0
+    max     = 1
+  }
 
   roll "frost" {
     label = "damage"
@@ -241,11 +250,11 @@ action "ice_knife" {
 
     term "dice" {
       dice = dice(spell_dice(self, source.DICE_COUNT, source.UPCAST, source.SPELL_LEVEL, input.level), 6)
-      tags = kind_tags("cold")
+      tags = kind_tags(transmuted("cold", input.damage_type))
     }
     term "plus" {
-      dice = spell_damage_bonus(self, source, "cold")
-      tags = kind_tags("cold")
+      dice = spell_damage_bonus(self, source, transmuted("cold", input.damage_type))
+      tags = kind_tags(transmuted("cold", input.damage_type))
     }
   }
 
@@ -259,7 +268,7 @@ action "ice_knife" {
     SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
   }
 
-  message = "${self.name} flings a shard of ice at ${input.target.name}: ${call.attack.said} ${call.attack.crit ? "A critical hit!" : (call.attack.hit ? "A hit." : "A miss.")} It explodes."
+  message = "${self.name} flings a shard of ice at ${input.target.name}: ${call.attack.said} ${call.attack.crit ? "A critical hit!" : (call.attack.hit ? "A hit." : "A miss.")} It explodes.${transmuted_text(input.damage_type)}"
 
   effect "spell_attack" "attack" {
     target  = input.target

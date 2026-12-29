@@ -1087,6 +1087,212 @@ fn empowered_spell_rolls_chosen_damage_dice_again() {
     assert!(said(&game).iter().any(|m| m.contains("darts strike")));
 }
 
+/// Transmuted Spell (SRD 5.2.1): "When you cast a spell that deals a type of
+/// damage from the following list, you can spend 1 Sorcery Point to change
+/// that damage type to one of the other listed types: Acid, Cold, Fire,
+/// Lightning, Poison, Thunder." It is offered on the spells which deal one,
+/// the spell then asks which of the others, and immunity follows the new
+/// type, as do a spell's later bolts and burns. A spell cast for the GM asks
+/// too, and says the type to the GM.
+#[test]
+fn transmuted_spell_changes_a_spells_damage_type() {
+    let sorcerer = SORCERER
+        .replacen(
+            "abilities      = [",
+            "abilities      = [fireball, flame_strike, eldritch_blast, magic_missile, call_lightning, heat_metal, command, meteor_swarm, transmuted_spell, ",
+            1,
+        )
+        .replace(
+            "[4, 3, 2, 0, 0, 0, 0, 0, 0]",
+            "[4, 3, 3, 0, 1, 0, 0, 0, 1]",
+        );
+    let defs = crypt_defs_with(&sorcerer, SEAT_SABLE, "transmuted");
+    let start = |seed: u64| {
+        let mut game = Game::create_seeded(
+            defs.clone(),
+            MemoryStorage::default(),
+            Box::new(FixedClock(0)),
+            seed,
+        )
+        .unwrap();
+        let sable = id(&game, "sable");
+        // Immune to fire
+        let hound = bring(&mut game, "hell_hound", 7, 3);
+        (game, sable, hound)
+    };
+    let at = || Input::Area {
+        area: Point::whole(7, 3).unwrap(),
+        shape: None,
+        version: None,
+    };
+    let tags = |game: &Game<MemoryStorage>| -> Vec<String> {
+        last_roll(game, "damage")
+            .parts
+            .iter()
+            .filter(|p| p.total.to_string() != "0")
+            .flat_map(|p| p.tags.clone())
+            .collect()
+    };
+
+    // Changed to this type: the spell, and the type it asks for
+    let to = |game: &Game<MemoryStorage>, sable: EntityId, kind: &str, label: &str| {
+        let mut given = changed(game, sable, "transmuted_spell", label);
+        given.insert(
+            "damage_type".to_string(),
+            Input::List(vec![Input::of(&Value::String(kind.into()))]),
+        );
+        given
+    };
+    // What the spell asks, of those its damage can be changed to
+    let types = |game: &Game<MemoryStorage>,
+                 sable: EntityId,
+                 action: &str,
+                 given: &Inputs|
+     -> Vec<String> {
+        let asked = game
+            .choosing(sable, action, given, Answerer::Player)
+            .unwrap()
+            .next
+            .unwrap();
+        assert_eq!(asked.name, "damage_type");
+        assert_eq!((asked.min, asked.max), (Some(1), Some(1)));
+        asked.options.iter().map(|o| o.label.clone()).collect()
+    };
+
+    // Offered on what deals one of the types, and on no other
+    let (game, sable, _) = start(1);
+    assert_eq!(
+        metamagic(&game, sable)
+            .iter()
+            .filter(|m| m.starts_with("Transmuted Spell"))
+            .count(),
+        1
+    );
+    let offered = changed_labels(&game, sable, "transmuted_spell");
+    for spell in [
+        "Fire Bolt",
+        "Fireball",
+        "Flame Strike",
+        "Call Lightning",
+        "Heat Metal",
+        "Cast Meteor Swarm",
+    ] {
+        assert!(offered.iter().any(|l| l.contains(spell)), "{offered:?}");
+    }
+    for spell in ["Eldritch Blast", "Magic Missile", "Hold Person", "Command"] {
+        assert!(!offered.iter().any(|l| l.contains(spell)), "{offered:?}");
+    }
+
+    // The types but its own; the type must be chosen, and from them
+    let mut bolt = changed(&game, sable, "transmuted_spell", "Fire Bolt at hell_hound");
+    let others = ["acid", "cold", "lightning", "poison", "thunder"];
+    assert_eq!(types(&game, sable, "fire_bolt", &bolt), others);
+    let (mut unchosen, sable, _) = start(1);
+    let none = rejected(take(&mut unchosen, sable, "fire_bolt", bolt.clone()));
+    assert!(none.contains("damage_type"), "{none}");
+    bolt.insert(
+        "damage_type".to_string(),
+        Input::List(vec![Input::of(&Value::String("fire".into()))]),
+    );
+    rejected(take(&mut unchosen, sable, "fire_bolt", bolt));
+    assert_eq!(number(&unchosen, sable, "SORCERY_SPENT"), 0);
+    // Without it, nothing is asked
+    let plain = offer(&unchosen, sable, "fire_bolt", "Fire Bolt at hell_hound");
+    let asked = unchosen
+        .choosing(sable, "fire_bolt", &plain, Answerer::Player)
+        .unwrap();
+    assert!(asked.next.is_none(), "{:?}", asked.next);
+
+    // Fire Bolt does nothing to a hell hound, and as cold hurts it
+    let mut hit = false;
+    for seed in 1..=30 {
+        let (mut game, sable, hound) = start(seed);
+        let of_hound = number(&game, hound, "HP");
+        let bolt = to(&game, sable, "cold", "Fire Bolt at hell_hound");
+        take(&mut game, sable, "fire_bolt", bolt);
+        if game.prompt().is_some() || number(&game, hound, "HP") == of_hound {
+            continue; // a miss
+        }
+        assert_eq!(tags(&game), ["cold"]);
+        let log = said(&game);
+        assert!(
+            log.iter()
+                .any(|m| m.ends_with("With Transmuted Spell, its damage is cold.")),
+            "{log:?}"
+        );
+        assert!(!log.iter().any(|m| m.contains("the GM applies")), "{log:?}");
+        hit = true;
+        break;
+    }
+    assert!(hit, "Sable never hit");
+
+    // Fireball, as the fire it is and as lightning
+    for (kind, hurt) in [(None, false), (Some("lightning"), true)] {
+        let (mut game, sable, hound) = start(1);
+        let mut fire = match kind {
+            None => offer(&game, sable, "cast_fireball", "Fireball"),
+            Some(kind) => to(&game, sable, kind, "Fireball"),
+        };
+        fire.insert("level".to_string(), Input::of(&Value::whole(3)));
+        fire.insert("area".to_string(), at());
+        let of_hound = number(&game, hound, "HP");
+        accepted(take(&mut game, sable, "cast_fireball", fire));
+        assert_eq!(number(&game, hound, "HP") < of_hound, hurt, "{kind:?}");
+    }
+
+    // Flame Strike: its fire changes, its radiant does not
+    let (mut game, sable, _) = start(1);
+    let mut strike = to(&game, sable, "acid", "Flame Strike");
+    strike.insert("level".to_string(), Input::of(&Value::whole(5)));
+    strike.insert("area".to_string(), at());
+    accepted(take(&mut game, sable, "cast_flame_strike", strike));
+    assert_eq!(tags(&game), ["acid", "radiant"]);
+
+    // Call Lightning's later bolts are of the type chosen as it was cast
+    let (mut game, sable, _) = start(1);
+    let mut storm = to(&game, sable, "thunder", "Call Lightning");
+    storm.insert("level".to_string(), Input::of(&Value::whole(3)));
+    storm.insert("storm".to_string(), Input::of(&Value::whole(0)));
+    storm.insert("area".to_string(), at());
+    accepted(take(&mut game, sable, "call_lightning", storm));
+    assert_eq!(tags(&game), ["thunder"]);
+    pass_time(&mut game);
+    let mut again = offer(&game, sable, "call_down_lightning", "Call down lightning");
+    again.insert("area".to_string(), at());
+    accepted(take(&mut game, sable, "call_down_lightning", again));
+    assert_eq!(tags(&game), ["thunder"]);
+
+    // And Heat Metal's later burns
+    let (mut game, sable, hound) = start(1);
+    let mut heat = to(&game, sable, "cold", "Heat Metal on hell_hound");
+    heat.insert("level".to_string(), Input::of(&Value::whole(2)));
+    let of_hound = number(&game, hound, "HP");
+    accepted(take(&mut game, sable, "heat_metal", heat));
+    let burnt = number(&game, hound, "HP");
+    assert!(burnt < of_hound);
+    pass_time(&mut game);
+    let again = offer(
+        &game,
+        sable,
+        "heat_metal_again",
+        "Heat Metal again on hell_hound",
+    );
+    accepted(take(&mut game, sable, "heat_metal_again", again));
+    assert!(number(&game, hound, "HP") < burnt);
+
+    // A spell cast for the GM: the Log says the type, for the GM to apply
+    let (mut game, sable, _) = start(1);
+    let mut swarm = to(&game, sable, "cold", "Cast Meteor Swarm");
+    swarm.insert("level".to_string(), Input::of(&Value::whole(9)));
+    accepted(take(&mut game, sable, "cast_meteor_swarm", swarm));
+    let log = said(&game);
+    assert!(
+        log.iter()
+            .any(|m| m.contains("With Transmuted Spell, its damage is cold.")),
+        "{log:?}"
+    );
+}
+
 /// Seeking Spell (SRD 5.2.1): a missed spell attack is rolled again, for a
 /// Sorcery Point.
 #[test]

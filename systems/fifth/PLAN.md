@@ -208,15 +208,18 @@ spent, and the effect left to the GM.
   Companion; Hunter's options; Pact Magic's extras and most Eldritch
   Invocations (only Agonizing Blast and the cantrip ones are played);
   capstones
-* Metamagic: Extended, Subtle, Transmuted and Twinned spend their points
-  for the GM, as Careful does on a spell cast for the GM, on a later bolt of
-  Call Lightning and on a dragon's breath, and it is not offered on a save of
-  chosen targets, as Hold Person's, on Ice Knife's burst, or on the walls,
-  hazards and places the rules play. Empowered Spell is not offered on
+* Metamagic: Extended, Subtle and Twinned spend their points for the GM,
+  as Careful and Transmuted do on a spell cast for the GM. Careful is also
+  left to the GM on a later bolt of Call Lightning and on a dragon's breath,
+  and is not offered on a save of chosen targets, as Hold Person's, on Ice
+  Knife's burst, or on the walls, hazards and places the rules play.
+  Transmuted is not offered on Produce Flame's hurl, Flame Blade's strikes,
+  Dragon's Breath (its type is chosen as it is cast), or on those walls,
+  hazards and places, as Wall of Fire. Empowered Spell is not offered on
   Sorcerous Burst's d8s, and does not offer the dice other things add to a
   spell's damage, as Hex's; its choice does not say each die's damage type.
-  Quickened, Distant, Heightened, Seeking, Careful
-  and Empowered are played
+  Quickened, Distant, Heightened, Seeking, Careful, Empowered and Transmuted
+  are played
 * Tactical Mind's and Remarkable Athlete's move; Fast Hands and
   Second-Story Work
 * Epic Boons' benefits (the boon raises its score)
