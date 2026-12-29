@@ -1338,6 +1338,19 @@ entity_type "creature" {
     default = 0
     hidden  = true
   }
+  # Whether a Long Rest lets a paladin replace one of their paladin spells
+  # with another of the class's list, and a ranger one of theirs, once each; a
+  # fight ends the chance (see replace_class_spell)
+  attribute "PALADIN_SPELL_CHANGE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "RANGER_SPELL_CHANGE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
   # Whether a Long Rest lets a wizard replace one of their wizard cantrips,
   # and a high elf their lineage's, once each; a fight ends the chance, as it
   # does for prepared spells (see replace_wizard_cantrip)
