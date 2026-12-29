@@ -3,9 +3,10 @@
 # spending Sorcery Points to change a spell as it is cast: an action
 # modifier, chosen before the spell's target. The rules play Quickened
 # Spell, which casts with a Bonus Action in place of the action, Distant
-# Spell, which doubles a range, Heightened Spell on a spell with one target,
-# and Seeking Spell, a reaction to a missed spell attack. The others spend
-# their points, and the GM applies them, as the GM judges the rest of each,
+# Spell, which doubles a range, Careful Spell on an area spell the rules
+# play, Heightened Spell on a spell with one target, and Seeking Spell, a
+# reaction to a missed spell attack. The others spend their points, and the
+# GM applies them, as the GM judges the rest of each,
 # such as Quickened Spell's limit on spells in a turn. Their text is the
 # SRD's (metamagic.csv).
 entity_type "metamagic" {
@@ -52,7 +53,10 @@ function "new_metamagic" {
 ## Each option is an action modifier, chosen as a spell is cast, which fits a
 ## spell by its settings: `kind`, what it does ("attack", "save" on one
 ## target, "area" for saves over an area, "any" for a spell the GM applies,
-## or "other"), and `range`, in feet, where its target is chosen by one. One
+## or "other"), `range`, in feet, where its target is chosen by one, and
+## `careful`, on an area spell the rules play, which makes it ask whom to
+## spare: a creature spared automatically succeeds, so the spell does
+## nothing to it. One
 ## Metamagic option on a spell, as the group says. Sorcery Points are
 ## counted as spent, so each is an effect, and `when` asks that they are
 ## there (see Action modifiers in docs/dsl/actions.md)
@@ -65,12 +69,32 @@ action_modifier "careful_spell" {
   fits    = setting.kind != null && contains(["area", "any"], setting.kind)
   when    = sorcery_left(self) >= 1
 
-  message = " With Careful Spell${for_gm(", which the GM applies")}."
+  # Where the rules play it, `careful_spared` says whom it spares
+  message = "%{ if !default(setting.careful, false) } With Careful Spell${for_gm(", which the GM applies")}.%{ endif }"
+
+  # An area spell the rules play then asks whom it protects
+  settings {
+    careful = setting.careful == null ? null : true
+  }
 
   effect "change" {
     attribute = self.SORCERY_SPENT
     by        = 1
   }
+}
+
+# Whom Careful Spell spares, said by the caster's area spells. Each name is
+# written as `${t.name}`, so a player who cannot see one reads "Something";
+# names joined into one text would be read by everyone
+event "careful_spared" {
+  param "spared" {}
+}
+
+rule "careful_spared" {
+  applies_to = character
+  on         = careful_spared
+
+  message = "With Careful Spell, ${self.name} spares %{ for t in trigger.spared }%{ if default(index_of(trigger.spared, t), 0) > 0 }%{ if default(index_of(trigger.spared, t), 0) == length(trigger.spared) - 1 } and %{ else }, %{ endif }%{ endif }${t.name}%{ endfor }."
 }
 
 action_modifier "distant_spell" {

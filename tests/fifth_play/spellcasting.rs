@@ -609,6 +609,146 @@ fn distant_spell_reaches_a_goblin_a_touch_cannot() {
     assert!(said);
 }
 
+/// Careful Spell (SRD 5.2.1): "A chosen creature automatically succeeds on
+/// its saving throw against the spell, and it takes no damage if it would
+/// normally take half damage on a successful save." The caster is asked whom,
+/// of those the area catches, up to the Charisma modifier; without it, no one
+/// is asked and everyone saves.
+#[test]
+fn careful_spell_spares_the_creatures_chosen() {
+    let sorcerer = SORCERER.replacen(
+        "abilities      = [",
+        "abilities      = [fireball, burning_hands, careful_spell, ",
+        1,
+    );
+    let defs = crypt_defs_with(&sorcerer, SEAT_SABLE, "careful");
+    let start = |seed: u64| {
+        let mut game = Game::create_seeded(
+            defs.clone(),
+            MemoryStorage::default(),
+            Box::new(FixedClock(0)),
+            seed,
+        )
+        .unwrap();
+        let (sable, tamsin, goblin) = (
+            id(&game, "sable"),
+            id(&game, "tamsin"),
+            id(&game, "goblin_1"),
+        );
+        stand(&mut game, goblin, 7, 3);
+        stand(&mut game, tamsin, 7, 4);
+        (game, sable, tamsin, goblin)
+    };
+    let at = |x, y| Input::Area {
+        area: Point::whole(x, y).unwrap(),
+        shape: None,
+        version: None,
+    };
+    let these =
+        |who: &[EntityId]| Input::List(who.iter().map(|w| Input::of(&Value::Entity(*w))).collect());
+
+    // Without it: both save
+    let (mut game, sable, tamsin, goblin) = start(1);
+    let mut fire = offer(&game, sable, "cast_fireball", "Fireball");
+    fire.insert("level".to_string(), Input::of(&Value::whole(3)));
+    fire.insert("area".to_string(), at(7, 3));
+    let (of_tamsin, of_goblin) = (number(&game, tamsin, "HP"), number(&game, goblin, "HP"));
+    accepted(take(&mut game, sable, "cast_fireball", fire));
+    // Tamsin, the goblin and whoever else the burst reaches
+    let caught = saves_with(&game, "dex_save").len();
+    assert!(number(&game, tamsin, "HP") < of_tamsin);
+    assert!(number(&game, goblin, "HP") < of_goblin);
+
+    // With it, Tamsin chosen: she is not hurt, and rolls nothing
+    let (mut game, sable, tamsin, goblin) = start(1);
+    let mut fire = changed(&game, sable, "careful_spell", "Fireball");
+    fire.insert("level".to_string(), Input::of(&Value::whole(3)));
+    fire.insert("area".to_string(), at(7, 3));
+    // Asked whom, of those caught, up to the Charisma modifier
+    let asked = game
+        .choosing(sable, "cast_fireball", &fire, Answerer::Player)
+        .unwrap()
+        .next
+        .unwrap();
+    assert_eq!(asked.name, "spared");
+    let names: Vec<String> = asked.options.iter().map(|o| o.label.clone()).collect();
+    assert!(names.contains(&"Tamsin".to_string()), "{names:?}");
+    // Someone must be chosen
+    let none = rejected(take(&mut game, sable, "cast_fireball", fire.clone()));
+    assert!(none.contains("spared"), "{none}");
+    fire.insert("spared".to_string(), these(&[tamsin]));
+    let (of_tamsin, of_goblin) = (number(&game, tamsin, "HP"), number(&game, goblin, "HP"));
+    accepted(take(&mut game, sable, "cast_fireball", fire));
+    assert_eq!(number(&game, sable, "SORCERY_SPENT"), 1);
+    assert_eq!(saves_with(&game, "dex_save").len(), caught - 1);
+    assert_eq!(number(&game, tamsin, "HP"), of_tamsin);
+    assert!(number(&game, goblin, "HP") < of_goblin);
+    let log = said(&game);
+    assert!(
+        log.iter()
+            .any(|m| m == "With Careful Spell, Sable spares Tamsin."),
+        "{log:?}"
+    );
+    assert!(!log.iter().any(|m| m.contains("the GM applies")), "{log:?}");
+
+    // Three of them, listed as Fifth lists names, each kept as who it is, so
+    // a player who cannot see one is not told it
+    let (mut game, sable, tamsin, goblin) = start(1);
+    let (brannoc, wren) = (id(&game, "brannoc"), id(&game, "wren"));
+    stand(&mut game, brannoc, 6, 3);
+    stand(&mut game, wren, 8, 3);
+    let mut fire = changed(&game, sable, "careful_spell", "Fireball");
+    fire.insert("level".to_string(), Input::of(&Value::whole(3)));
+    fire.insert("area".to_string(), at(7, 3));
+    fire.insert("spared".to_string(), these(&[tamsin, brannoc, wren]));
+    let friends = [tamsin, brannoc, wren];
+    let before = friends.map(|who| number(&game, who, "HP"));
+    let of_goblin = number(&game, goblin, "HP");
+    accepted(take(&mut game, sable, "cast_fireball", fire));
+    assert_eq!(friends.map(|who| number(&game, who, "HP")), before);
+    assert!(number(&game, goblin, "HP") < of_goblin);
+    let line = game
+        .timeline()
+        .unwrap()
+        .iter()
+        .find_map(|e| match &e.kind {
+            EntryKind::Message { message } if game.render(message).contains(" spares ") => {
+                Some(message.clone())
+            }
+            _ => None,
+        })
+        .unwrap();
+    let said_line = game.render(&line);
+    assert!(
+        said_line.ends_with("Sable spares Brannoc, Wren and Tamsin."),
+        "{said_line}"
+    );
+    let named: Vec<EntityId> = line
+        .iter()
+        .filter_map(|s| match s {
+            charming_rpg_engine::timeline::Segment::Named(who, _) => Some(*who),
+            _ => None,
+        })
+        .collect();
+    for who in friends {
+        assert!(named.contains(&who), "{line:?}");
+    }
+
+    // A spell with a row of its own, and both chosen
+    let (mut game, sable, tamsin, goblin) = start(2);
+    stand(&mut game, goblin, 5, 3);
+    stand(&mut game, tamsin, 6, 3);
+    let mut hands = changed(&game, sable, "careful_spell", "Burning Hands");
+    hands.insert("level".to_string(), Input::of(&Value::whole(1)));
+    hands.insert("cone".to_string(), at(6, 3));
+    hands.insert("spared".to_string(), these(&[tamsin, goblin]));
+    let (of_tamsin, of_goblin) = (number(&game, tamsin, "HP"), number(&game, goblin, "HP"));
+    accepted(take(&mut game, sable, "burning_hands", hands));
+    assert!(saves_with(&game, "dex_save").is_empty());
+    assert_eq!(number(&game, tamsin, "HP"), of_tamsin);
+    assert_eq!(number(&game, goblin, "HP"), of_goblin);
+}
+
 /// Seeking Spell (SRD 5.2.1): a missed spell attack is rolled again, for a
 /// Sorcery Point.
 #[test]

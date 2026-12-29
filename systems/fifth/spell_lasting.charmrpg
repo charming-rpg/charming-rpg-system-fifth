@@ -306,7 +306,8 @@ action "call_lightning" {
   ability = call_lightning
   when    = can_cast(self) && cast_offered(self, source)
   settings {
-    kind = "area"
+    kind    = "area"
+    careful = false
   }
 
   input "level" {
@@ -331,6 +332,13 @@ action "call_lightning" {
       ask   = area_ask(self, caught, "Strike")
     }
   }
+  # Those Careful Spell protects (see careful_spell in metamagic.charmrpg)
+  input "spared" {
+    label   = "Whom does Careful Spell protect?"
+    options = setting.careful ? careful_options(self, creatures_in(self, input.area)) : []
+    min     = setting.careful ? min(1, length(careful_options(self, creatures_in(self, input.area)))) : 0
+    max     = max(1, self.CHA_MOD)
+  }
 
   roll "bolt" {
     label = "damage"
@@ -354,6 +362,14 @@ action "call_lightning" {
 
   message = "A storm cloud gathers over ${self.name}, and lightning strikes."
 
+  effect "emit" {
+    when   = length(input.spared) > 0
+    event  = careful_spared
+    target = self
+    args {
+      spared = input.spared
+    }
+  }
   effect "status" {
     status  = calling_lightning
     target  = self
@@ -377,7 +393,7 @@ action "call_lightning" {
   }
   effect "emit" {
     event   = spell_save
-    targets = creatures_in(self, input.area)
+    targets = without(creatures_in(self, input.area), input.spared)
     args {
       source      = self
       ability     = "DEX"

@@ -565,6 +565,15 @@ function "creatures_in" {
   value = filter(contents(param.caster.location), is_a(each, entity_type.creature) && each != param.caster && !has_status(each, status.dead) && inside(each, param.area))
 }
 
+# Those of a spell's creatures whom Careful Spell may protect: the ones its
+# caster can see
+function "careful_options" {
+  param "caster" {}
+  param "caught" {}
+
+  value = filter(param.caught, can_see(param.caster, each))
+}
+
 # A spell attack on one target: its dice of damage on a hit, doubled on a
 # critical hit, and a condition if it gives one
 action "spell_attack_pattern" {
@@ -1141,7 +1150,8 @@ action "spell_save_area_pattern" {
   ability  = row.SPELL
   when     = can_cast(self) && cast_offered(self, source)
   settings {
-    kind = "area"
+    kind    = "area"
+    careful = false
   }
 
   input "level" {
@@ -1159,6 +1169,13 @@ action "spell_save_area_pattern" {
       range = spell_area_range(row.SHAPE, row.SIZE, row.RANGE, starts_beside_caster(row.SPELL))
       ask   = area_ask(self, caught, "Cast")
     }
+  }
+  # Those Careful Spell protects (see careful_spell in metamagic.charmrpg)
+  input "spared" {
+    label   = "Whom does Careful Spell protect?"
+    options = setting.careful ? careful_options(self, creatures_in(self, input.area)) : []
+    min     = setting.careful ? min(1, length(careful_options(self, creatures_in(self, input.area)))) : 0
+    max     = max(1, self.CHA_MOD)
   }
 
   # Its dice and what adds to them, of its type, and a second type's dice,
@@ -1196,8 +1213,16 @@ action "spell_save_area_pattern" {
   message = "${self.name} casts ${source.name}."
 
   effect "emit" {
+    when   = length(input.spared) > 0
+    event  = careful_spared
+    target = self
+    args {
+      spared = input.spared
+    }
+  }
+  effect "emit" {
     event   = spell_save
-    targets = creatures_in(self, input.area)
+    targets = without(creatures_in(self, input.area), input.spared)
     args {
       source      = self
       ability     = source.SAVE
@@ -1232,13 +1257,21 @@ action "spell_save_self_pattern" {
   ability  = row.SPELL
   when     = can_cast(self) && cast_offered(self, source)
   settings {
-    kind = "area"
+    kind    = "area"
+    careful = false
   }
 
   input "level" {
     label        = "Which slot?"
     options      = cast_levels(self, row.SPELL_LEVEL, source)
     option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  # Those Careful Spell protects (see careful_spell in metamagic.charmrpg)
+  input "spared" {
+    label   = "Whom does Careful Spell protect?"
+    options = setting.careful ? careful_options(self, filter(contents(self.location), is_a(each, entity_type.creature) && each != self && !has_status(each, status.dead) && distance(self, each) <= row.SIZE)) : []
+    min     = setting.careful ? min(1, length(careful_options(self, filter(contents(self.location), is_a(each, entity_type.creature) && each != self && !has_status(each, status.dead) && distance(self, each) <= row.SIZE)))) : 0
+    max     = max(1, self.CHA_MOD)
   }
 
   roll "damage" {
@@ -1258,8 +1291,16 @@ action "spell_save_self_pattern" {
   message = "${self.name} casts ${source.name}."
 
   effect "emit" {
+    when   = length(input.spared) > 0
+    event  = careful_spared
+    target = self
+    args {
+      spared = input.spared
+    }
+  }
+  effect "emit" {
     event   = spell_save
-    targets = filter(contents(self.location), is_a(each, entity_type.creature) && each != self && !has_status(each, status.dead) && distance(self, each) <= row.SIZE)
+    targets = without(filter(contents(self.location), is_a(each, entity_type.creature) && each != self && !has_status(each, status.dead) && distance(self, each) <= row.SIZE), input.spared)
     args {
       source      = self
       ability     = source.SAVE
