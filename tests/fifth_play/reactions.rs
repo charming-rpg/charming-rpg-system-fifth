@@ -516,10 +516,12 @@ fn counterspell_needs_a_free_hand() {
 /// Subtle Spell (SRD 5.2.1): "you can spend 1 Sorcery Point to cast it
 /// without any Verbal, Somatic, or Material components", and Counterspell
 /// answers "a creature ... casting a spell with Verbal, Somatic, or Material
-/// components": Cora is asked of Sable's Fire Bolt, and not of a subtle one.
+/// components": Cora is asked of Sable's Fire Bolt, and not of a subtle one,
+/// nor of a subtle Shocking Grasp, which asks for a slot and then whom.
 #[test]
 fn counterspell_cannot_answer_a_subtle_spell() {
-    let more = format!("{SORCERER}{COUNTER_PAIR}");
+    let sorcerer = SORCERER.replacen("[fire_bolt, ", "[fire_bolt, shocking_grasp, ", 1);
+    let more = format!("{sorcerer}{COUNTER_PAIR}");
     let seats = (
         SEAT_SABLE.0,
         "players            = [brannoc, wren, ilse, tamsin, novice, sable, cora, zane]",
@@ -538,12 +540,40 @@ fn counterspell_cannot_answer_a_subtle_spell() {
     }
     assert!(game.event_log().join("\n").contains("Subtle Spell"));
     set_level(&mut game, sable, "ACTIONS", 1);
+    let goblin = id(&game, "goblin_1");
+    stand(&mut game, goblin, 6, 3);
+    let mut grasp = changed(&game, sable, "subtle_spell", "Shocking Grasp");
+    grasp.insert("level".to_string(), Input::of(&Value::whole(0)));
+    grasp.insert("target".to_string(), Input::Entity(goblin));
+    let mut outcome = take(&mut game, sable, "cast_shocking_grasp", grasp);
+    while let Outcome::Waiting { question } = &outcome {
+        assert!(question.starts_with("Waiting for Sable"), "{question}");
+        outcome = game.answer(false, Answerer::Player).unwrap();
+    }
+    accepted(outcome);
+    set_level(&mut game, sable, "ACTIONS", 1);
     let bolt = offer(&game, sable, "fire_bolt", "Fire Bolt at Goblin");
     let outcome = take(&mut game, sable, "fire_bolt", bolt);
     assert_eq!(
         outcome,
         Outcome::Waiting {
             question: "Waiting for Cora: Cast Counterspell on Sable's Fire Bolt?".to_string()
+        }
+    );
+    let mut outcome = game.answer(false, Answerer::Player).unwrap();
+    while let Outcome::Waiting { .. } = &outcome {
+        outcome = game.answer(false, Answerer::Player).unwrap();
+    }
+    set_level(&mut game, sable, "ACTIONS", 1);
+    // The bolt may have killed the goblin
+    set_level(&mut game, goblin, "HP", 7);
+    let mut grasp = offer(&game, sable, "cast_shocking_grasp", "Shocking Grasp");
+    grasp.insert("level".to_string(), Input::of(&Value::whole(0)));
+    grasp.insert("target".to_string(), Input::Entity(goblin));
+    assert_eq!(
+        take(&mut game, sable, "cast_shocking_grasp", grasp),
+        Outcome::Waiting {
+            question: "Waiting for Cora: Cast Counterspell on Sable's Shocking Grasp?".to_string()
         }
     );
 }
