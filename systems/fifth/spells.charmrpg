@@ -2210,7 +2210,7 @@ action "bless" {
     SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
   }
 
-  message = "${self.name} blesses ${join([for e in input.who : e.name], ", ")}."
+  message = "${self.name} blesses %{ for e in input.who }%{ if e != first(input.who) }, %{ endif }${e.name}%{ endfor }."
 
   effect "status" {
     status  = blessed
@@ -2880,7 +2880,7 @@ action "invisibility" {
     SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
   }
 
-  message = "${self.name} makes ${join([for e in input.who : e.name], ", ")} invisible."
+  message = "${self.name} makes %{ for e in input.who }%{ if e != first(input.who) }, %{ endif }${e.name}%{ endfor } invisible."
 
   effect "status" {
     status  = invisible
@@ -3335,7 +3335,7 @@ action "hold_person" {
     SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
   }
 
-  message = "${self.name} speaks a word of binding at ${join([for t in concat([input.target], input.also) : t.name], ", ")}."
+  message = "${self.name} speaks a word of binding at %{ for t in concat([input.target], input.also) }%{ if t != first(concat([input.target], input.also)) }, %{ endif }${t.name}%{ endfor }."
 
   effect "emit" {
     event   = hold_person
@@ -4039,7 +4039,7 @@ action "heroism" {
     SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
   }
 
-  message = "${self.name} imbues ${join([for e in input.who : e.name], ", ")} with bravery."
+  message = "${self.name} imbues %{ for e in input.who }%{ if e != first(input.who) }, %{ endif }${e.name}%{ endfor } with bravery."
 
   effect "status" {
     status  = heroic
@@ -4351,7 +4351,7 @@ action "longstrider" {
     SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
   }
 
-  message = "${self.name} lengthens the stride of ${join([for e in input.who : e.name], ", ")}."
+  message = "${self.name} lengthens the stride of %{ for e in input.who }%{ if e != first(input.who) }, %{ endif }${e.name}%{ endfor }."
 
   effect "status" {
     status  = longstriding
@@ -5036,7 +5036,7 @@ action "blindness_deafness" {
     SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
   }
 
-  message = "${self.name} casts Blindness/Deafness to ${join([for w in input.which : "${w % 2 == 0 ? "blind" : "deafen"} ${input.targets[floor(w / 2)].name}"], " and ")}."
+  message = "${self.name} casts Blindness/Deafness to %{ for w in input.which }%{ if w != first(input.which) } and %{ endif }%{ if w % 2 == 0 }blind%{ else }deafen%{ endif } ${input.targets[floor(w / 2)].name}%{ endfor }."
 
   effect "emit" {
     for_each = input.which
@@ -5675,7 +5675,7 @@ action "enhance_ability" {
     SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
   }
 
-  message = "${self.name} enhances ${join([for a in input.abilities : "${input.who[floor(a / 5)].name}'s ${enhance_names()[a % 5]}"], ", ")}."
+  message = "${self.name} enhances %{ for a in input.abilities }%{ if a != first(input.abilities) }, %{ endif }${input.who[floor(a / 5)].name}'s ${enhance_names()[a % 5]}%{ endfor }."
 
   effect "status" {
     for_each = input.abilities

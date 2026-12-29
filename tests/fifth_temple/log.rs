@@ -311,3 +311,65 @@ fn what_a_player_cannot_see_is_something_unseen_in_their_log() {
         "Ovin Sallow yields, and is out of the fight."
     );
 }
+
+/// A list of creatures in a message names each as that creature's, so one a
+/// player cannot see is "Something" in their Log (see What a player reads in
+/// Charming's docs/engine/visibility.md): a monster's Bless on an ally in the
+/// fog (a player's spell is in fifth_play's spellcasting.rs).
+#[test]
+fn a_list_of_creatures_keeps_from_a_player_the_names_they_cannot_see() {
+    let mut game = temple();
+    let [tamsin, brannoc, wren] = ["tamsin", "brannoc", "wren"].map(|k| id(&game, k));
+    let temple_map = id(&game, "temple");
+    let mut acolyte_at = |key: &str, name: &str, x: i64, y: i64| {
+        let made = Edit::Create {
+            description: None,
+            key: Some(key.into()),
+            name: name.into(),
+            entity_type: None,
+            definition: Some("priest_acolyte".into()),
+            location: Some(temple_map),
+            holder: None,
+            values: Default::default(),
+        };
+        game.edit(made, None).unwrap();
+        let it = id(&game, key);
+        put(&mut game, it, "temple", x, y);
+        it
+    };
+    let priest = acolyte_at("priest", "Vell", 7, 8);
+    let lurker = acolyte_at("lurker", "Murk", 4, 7);
+    for (who, x) in [(tamsin, 6), (wren, 7), (brannoc, 8)] {
+        put(&mut game, who, "temple", x, 10);
+    }
+    let seen = Viewer::player(Some(wren));
+    assert!(game.can_see(priest, seen));
+    assert!(!game.can_see(lurker, seen));
+
+    let these = |all: &[EntityId]| {
+        Input::of(&Value::List(
+            all.iter().copied().map(Value::Entity).collect(),
+        ))
+    };
+    let mut bless = offer(
+        &game,
+        priest,
+        "priest_acolyte_divine_aid_bless",
+        "Cast Bless",
+    );
+    bless.insert("who".into(), these(&[lurker, priest]));
+    accepted(take(
+        &mut game,
+        priest,
+        "priest_acolyte_divine_aid_bless",
+        bless,
+    ));
+
+    let log = game.event_log_after_for(0, seen);
+    let line = "Vell blesses Vell, Something.";
+    assert!(log.iter().any(|l| l == line), "{log:?}");
+    // Who sees everyone reads what was said before
+    let all = game.event_log();
+    let line = "Vell blesses Vell, Murk.";
+    assert!(all.iter().any(|l| l == line), "{all:?}");
+}
