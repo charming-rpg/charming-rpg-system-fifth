@@ -1232,7 +1232,9 @@ action "replace_wizard_cantrip" {
     reason    = "${self.name} replaces a wizard cantrip on finishing a Long Rest, and has not finished one since they last did."
   }
 
-  message = "${self.name} replaces the cantrip ${input.old.name} with ${input.new.name}, from the wizard's list."
+  # By its definition's name, as the player knows it no longer when they read
+  # this
+  message = "${self.name} replaces the cantrip ${input.old.definition.name} with ${input.new.name}, from the wizard's list."
 
   effect "forget" {
     ability = input.old
@@ -1274,7 +1276,9 @@ action "replace_lineage_cantrip" {
     reason    = "${self.name} replaces a High Elf cantrip on finishing a Long Rest, and has not finished one since they last did."
   }
 
-  message = "${self.name} replaces the cantrip ${input.old.name} with ${input.new.name}, from the wizard's list."
+  # By its definition's name, as the player knows it no longer when they read
+  # this
+  message = "${self.name} replaces the cantrip ${input.old.definition.name} with ${input.new.name}, from the wizard's list."
 
   # The lineage's own is given by it, and goes when it stops giving it; a
   # cantrip learnt in its place is forgotten
