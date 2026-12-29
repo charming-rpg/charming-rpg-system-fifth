@@ -857,18 +857,100 @@ ready "foe_hurt" {
   }
 }
 
-# Opportunity attacks: leaving a foe's reach without disengaging. Offered
+# Opportunity Attacks (SRD 5.2.1): "when a creature that you can see leaves
+# your reach", one melee attack with a weapon or an Unarmed Strike. Offered
 # as the step is taken, after it, as interrupting is not built (see Limits of Charming's language in PLAN.md)
+# There are three, of which a creature has one: with the weapon in its hand,
+# with a monster's own attack, and, with neither, an Unarmed Strike.
+
+# The melee weapon in a creature's hand, or null
+function "opportunity_weapon" {
+  param "who" {}
+
+  value = param.who.main_hand != null && !default(param.who.main_hand.RANGED, true) ? param.who.main_hand : null
+}
+
+# A creature's own melee attacks, a monster's or a beast shape's
+function "own_melee_attacks" {
+  param "who" {}
+
+  value = filter(abilities(param.who, entity_type.monster_attack), each.MELEE)
+}
+
+# How far those reach: a creature has one reach, its longest, so one with a
+# 5-foot bite and a 10-foot tail strikes as 10 feet are left
+function "own_reach" {
+  param "who" {}
+
+  value = max(5, [for a in own_melee_attacks(param.who) : a.REACH])
+}
+
+# Those which reached the cell a foe left, in the order of its stat block. One
+# which holds on to who it hits is not made while it holds someone
+function "opportunity_attacks" {
+  param "who" {}
+  param "from" {}
+
+  value = filter(own_melee_attacks(param.who), in_range(param.who, param.from, each.REACH) && (!each.RIDER_HOLDS || !holding(param.who, rider_status(each.RIDER_STATUS))))
+}
+
+# Whether a step takes a foe out of a creature's reach, by its own walking
+function "leaves_reach" {
+  param "who" {}
+  param "foe" {}
+  param "from" {}
+  param "how" {
+    type = string
+  }
+  param "reach" {
+    type = number
+  }
+
+  value = (param.how == "walk" && param.foe.SIDE != param.who.SIDE
+    && in_range(param.who, param.from, param.reach) && height_apart(param.who, param.foe) <= param.reach && !in_range(param.who, param.foe, param.reach))
+}
+
+# Whether a creature sees a cell: a clear line to it, and light there or
+# Darkvision which reaches it (`perceives` is of an entity, where it is now)
+function "sees_cell" {
+  param "who" {}
+  param "cell" {}
+
+  value = can_see(param.who, param.cell) && (light_at(param.cell) > 0 || (param.who.DARKVISION > 0 && in_range(param.who, param.cell, param.who.DARKVISION)))
+}
+
+# Whether a creature may strike a foe as it leaves: nothing stops the one, and
+# the other gives the chance and is seen where it was. A light which outlines
+# an Invisible creature shows it (see `invisible`)
+function "may_strike_leaving" {
+  param "who" {}
+  param "foe" {}
+  param "from" {}
+
+  value = (!has_status(param.who, status.addled) && !has_status(param.who, status.charmed, param.foe) && !has_status(param.who, status.blinded)
+    && !has_any_status(param.foe, [status.disengaged, status.withdrawing]) && !contains(param.foe.TRAITS, "Flyby") && !contains(param.foe.TRAITS, "Agile")
+    && (!has_status(param.foe, status.invisible) || has_any_status(param.foe, [status.faerie_fire_lit, status.shining])) && sees_cell(param.who, param.from))
+}
+
+# Whether the rules strike for a creature nobody plays, with its own attack or
+# its fist: in a fight both are in, where one of them is a monster. Every
+# monster's side is "monsters", so out of a fight a commoner in a market, or a
+# horse, lets those who pass it go
+function "strikes_unplayed" {
+  param "who" {}
+  param "foe" {}
+
+  value = in_encounter(param.who) && in_encounter(param.foe) && (param.who.SIDE == "monsters" || param.foe.SIDE == "monsters")
+}
+
 # A monster nobody plays takes it by the rules, whenever it can (see
 # Reactions for creatures nobody plays in docs/engine/turns.md)
 reaction "opportunity_attack" {
   actor    = creature
   on       = engine.moved
   unplayed = true
-  when     = (trigger.how == "walk" && trigger.target.SIDE != self.SIDE && self.main_hand != null
-    && !default(self.main_hand.RANGED, true) && !has_status(self, status.addled)
-    && !has_any_status(trigger.target, [status.disengaged, status.withdrawing]) && !contains(trigger.target.TRAITS, "Flyby")
-    && in_range(self, trigger.from, self.main_hand.REACH) && height_apart(self, trigger.target) <= self.main_hand.REACH && !in_range(self, trigger.target, self.main_hand.REACH))
+  when     = (opportunity_weapon(self) != null && leaves_reach(self, trigger.target, trigger.from, trigger.how, self.main_hand.REACH)
+    && may_strike_leaving(self, trigger.target, trigger.from))
 
   require {
     condition = self.REACTIONS > 0
@@ -884,6 +966,71 @@ reaction "opportunity_attack" {
   effect "weapon_attack" {
     target = trigger.target
     weapon = self.main_hand
+    melee  = true
+  }
+}
+
+# With one of a monster's own attacks, or of a druid's in Wild Shape. The
+# rules make the first in its stat block, for one nobody plays
+reaction "opportunity_attack_own" {
+  actor    = creature
+  on       = engine.moved
+  unplayed = strikes_unplayed(self, trigger.target)
+  when     = (opportunity_weapon(self) == null && length(own_melee_attacks(self)) > 0 && leaves_reach(self, trigger.target, trigger.from, trigger.how, own_reach(self))
+    && may_strike_leaving(self, trigger.target, trigger.from))
+
+  input "attack" {
+    label        = "With which attack?"
+    options      = opportunity_attacks(self, trigger.from)
+    option_label = each.name
+  }
+
+  require {
+    condition = self.REACTIONS > 0
+    reason    = "No reaction left."
+  }
+  costs {
+    REACTIONS = 1
+  }
+
+  label   = "Opportunity attack on ${trigger.target.name}?"
+  message = "${self.name} lashes out at ${trigger.target.name} as it leaves, with ${input.attack.name}: ${call.blow.said} against AC ${trigger.target.AC}. %{ if call.blow.crit }A critical hit!%{ else }%{ if call.blow.hit }A hit.%{ else }A miss.%{ endif }%{ endif }%{ if call.blow.hit && input.attack.RIDER != "" } ${input.attack.RIDER}%{ if !rider_played(input.attack) }${for_gm(" The GM applies it.")}%{ else }%{ if input.attack.RIDER_PARTLY }${for_gm(" The GM applies the rest.")}%{ endif }%{ endif }%{ endif }"
+
+  effect "monster_strike" "blow" {
+    target = trigger.target
+    attack = input.attack
+    melee  = true
+  }
+  effect "monster_rider" {
+    when      = call.blow.hit && rider_played(input.attack)
+    target    = trigger.target
+    attack    = input.attack
+    advantage = call.blow.advantage
+  }
+}
+
+# With no melee weapon in hand and no attack of its own: the punch of an
+# Unarmed Strike
+reaction "opportunity_strike" {
+  actor    = creature
+  on       = engine.moved
+  unplayed = strikes_unplayed(self, trigger.target)
+  when     = (opportunity_weapon(self) == null && length(own_melee_attacks(self)) == 0 && leaves_reach(self, trigger.target, trigger.from, trigger.how, 5)
+    && may_strike_leaving(self, trigger.target, trigger.from))
+
+  require {
+    condition = self.REACTIONS > 0
+    reason    = "No reaction left."
+  }
+  costs {
+    REACTIONS = 1
+  }
+
+  label   = "Opportunity attack on ${trigger.target.name}, with an Unarmed Strike?"
+  message = "${self.name} strikes at ${trigger.target.name} as it leaves."
+
+  effect "punch" {
+    target = trigger.target
   }
 }
 

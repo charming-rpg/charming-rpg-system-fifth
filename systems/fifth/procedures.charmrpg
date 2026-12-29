@@ -170,12 +170,18 @@ procedure "weapon_attack" {
     type    = bool
     default = true
   }
+  # Whether it is a melee attack however far the target now is, as an
+  # Opportunity Attack is, made as the target steps out of reach
+  param "melee" {
+    type    = bool
+    default = false
+  }
 
   # The bonus is worked out before the roll, and whether it is a critical
   # hit straight after it, so `weapon_damage` can read it
   let {
     bonus  = attack_bonus(self, param.weapon)
-    ranged = param.weapon.RANGED || (param.weapon.THROWN && !in_range(self, param.target, 5))
+    ranged = !param.melee && (param.weapon.RANGED || (param.weapon.THROWN && !in_range(self, param.target, 5)))
     far    = let.ranged && param.weapon.RANGE > 0 && !in_range(self, param.target, param.weapon.RANGE)
     crit   = is_crit(roll.hit.natural, self.CRIT_ON, self, param.target)
     ammo   = counts_ammunition(self, param.weapon) ? ammunition_of(self, param.weapon) : null
@@ -184,7 +190,7 @@ procedure "weapon_attack" {
     # attack, and you can draw that weapon as part of the attack"): it lands
     # at the target's cell, hit or miss, where anyone may pick it up, and
     # another of its kind in the pack is drawn in its place
-    thrown = param.weapon.THROWN && !param.weapon.RANGED && !in_range(self, param.target, 5) && (self.main_hand == param.weapon || off_weapon(self) == param.weapon)
+    thrown = !param.melee && param.weapon.THROWN && !param.weapon.RANGED && !in_range(self, param.target, 5) && (self.main_hand == param.weapon || off_weapon(self) == param.weapon)
     spare  = one_of(filter(self.pack, each.definition == param.weapon.definition))
   }
 
