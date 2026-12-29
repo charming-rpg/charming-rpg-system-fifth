@@ -650,7 +650,7 @@ action "beacon_of_hope" {
     SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
   }
 
-  message = "${self.name} lights a beacon of hope over ${join([for e in input.who : e.name], ", ")}."
+  message = "${self.name} lights a beacon of hope over %{ for e in input.who }%{ if e != first(input.who) }, %{ endif }${e.name}%{ endfor }."
 
   effect "status" {
     status  = beaconed

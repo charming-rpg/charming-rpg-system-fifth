@@ -578,6 +578,47 @@ fn metamagic_quickens_and_heightens_a_spell_for_sorcery_points() {
     assert_eq!(metamagic(&game, sable), ["Subtle Spell (1 Sorcery Point)"]);
 }
 
+/// A player's spell names each of those it takes as that creature's, so a
+/// player who can no longer see one reads "Something" (see What a player
+/// reads in Charming's docs/engine/visibility.md).
+#[test]
+fn a_players_list_of_targets_keeps_the_name_of_one_gone_from_sight() {
+    // A second map, in fog, which no one of the party is on
+    let more = format!(
+        "{SORCERER}\nmap \"cellar\" {{\n  type = place\n  name = \"The cellar\"\n  grid = \"square\"\n  columns = 6\n  rows = 6\n  scale = 5\n  fog = \"sight\"\n}}\n"
+    );
+    let defs = crypt_defs_with(&more, SEAT_SABLE, "gone_from_sight");
+    let mut game =
+        Game::create_seeded(defs, MemoryStorage::default(), Box::new(FixedClock(0)), 1).unwrap();
+    let [sable, wren] = ["sable", "wren"].map(|k| id(&game, k));
+    let near = bring(&mut game, "bandit", 4, 4);
+    let gone = bring(&mut game, "bandit_captain", 4, 5);
+    let mut hold = offer(&game, sable, "hold_person", "Hold Person");
+    hold.insert("target".into(), Input::of(&Value::Entity(near)));
+    hold.insert("level".into(), Input::of(&Value::whole(3)));
+    hold.insert(
+        "also".into(),
+        Input::of(&Value::List(vec![Value::Entity(gone)])),
+    );
+    accepted(take(&mut game, sable, "hold_person", hold));
+    // The GM moves one of them where no one of the party sees
+    let away = Edit::Place {
+        entity: gone,
+        map: Some(id(&game, "cellar")),
+        at: Point::whole(1, 1).unwrap(),
+        facing: None,
+    };
+    game.edit(away, None).unwrap();
+    let seen = charming_rpg_engine::Viewer::player(Some(wren));
+    assert!(!game.can_see(gone, seen));
+    let log = game.event_log_after_for(0, seen);
+    let line = "Sable speaks a word of binding at bandit, Something.";
+    assert!(log.iter().any(|l| l == line), "{log:?}");
+    let all = game.event_log();
+    let line = "Sable speaks a word of binding at bandit, bandit_captain.";
+    assert!(all.iter().any(|l| l == line), "{all:?}");
+}
+
 /// Distant Spell (SRD 5.2.1): a touch spell reaches 30 feet, so a goblin
 /// out of reach is offered as a target, and it costs a Sorcery Point.
 #[test]

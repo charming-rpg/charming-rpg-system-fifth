@@ -66,7 +66,7 @@ action "travel" {
     }
   }
 
-  message = "${self.name} travels at a ${self.TRAVEL_PACE} pace%{ if length(travelling_with(self)) > 0 }, with ${join([for e in travelling_with(self) : e.name], ", ")}%{ endif }."
+  message = "${self.name} travels at a ${self.TRAVEL_PACE} pace%{ if length(travelling_with(self)) > 0 }, with %{ for e in travelling_with(self) }%{ if e != first(travelling_with(self)) }, %{ endif }${e.name}%{ endfor }%{ endif }."
 
   effect "status" {
     for_each = concat([self], travelling_with(self))

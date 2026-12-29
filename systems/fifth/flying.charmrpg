@@ -285,7 +285,7 @@ action "fly" {
     SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
   }
 
-  message = "${self.name} gives ${join([for e in input.who : e.name], ", ")} the sky."
+  message = "${self.name} gives %{ for e in input.who }%{ if e != first(input.who) }, %{ endif }${e.name}%{ endfor } the sky."
 
   effect "status" {
     status  = flying
@@ -354,7 +354,7 @@ action "spider_climb" {
     SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
   }
 
-  message = "${self.name} gives ${join([for e in input.who : e.name], ", ")} the grip of a spider."
+  message = "${self.name} gives %{ for e in input.who }%{ if e != first(input.who) }, %{ endif }${e.name}%{ endfor } the grip of a spider."
 
   effect "status" {
     status  = spider_climbing

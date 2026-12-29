@@ -517,7 +517,7 @@ action "monster_bless" {
     LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
-  message = "${self.name} blesses ${join([for e in input.who : e.name], ", ")}."
+  message = "${self.name} blesses %{ for e in input.who }%{ if e != first(input.who) }, %{ endif }${e.name}%{ endfor }."
 
   effect "status" {
     status  = blessed
@@ -596,7 +596,7 @@ action "monster_invisibility" {
     LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
-  message = "${self.name} makes ${join([for e in input.who : e.name], ", ")} invisible."
+  message = "${self.name} makes %{ for e in input.who }%{ if e != first(input.who) }, %{ endif }${e.name}%{ endfor } invisible."
 
   effect "status" {
     status  = invisible
@@ -731,7 +731,7 @@ action "monster_hold_person" {
     LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
-  message = "${self.name} speaks a word of binding at ${join([for t in input.targets : t.name], ", ")}."
+  message = "${self.name} speaks a word of binding at %{ for t in input.targets }%{ if t != first(input.targets) }, %{ endif }${t.name}%{ endfor }."
 
   effect "emit" {
     event   = hold_person
@@ -1303,7 +1303,7 @@ action "monster_fly" {
     LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
-  message = "${self.name} gives ${join([for e in input.who : e.name], ", ")} the sky."
+  message = "${self.name} gives %{ for e in input.who }%{ if e != first(input.who) }, %{ endif }${e.name}%{ endfor } the sky."
 
   effect "status" {
     status  = flying
