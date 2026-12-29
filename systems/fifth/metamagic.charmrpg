@@ -1,14 +1,14 @@
 # Metamagic (SRD 5.2.1, Sorcerer): options a sorcerer learns, two at 2nd
 # level and two more at 10th and 17th (see the step in levels.charmrpg), each
 # spending Sorcery Points to change a spell as it is cast: an action
-# modifier, chosen before the spell's target. The rules play Quickened
-# Spell, which casts with a Bonus Action in place of the action, Distant
-# Spell, which doubles a range, Careful Spell on an area spell the rules
-# play, Heightened Spell on a spell with one target, and Seeking Spell, a
-# reaction to a missed spell attack. The others spend their points, and the
-# GM applies them, as the GM judges the rest of each,
-# such as Quickened Spell's limit on spells in a turn. Their text is the
-# SRD's (metamagic.csv).
+# modifier, chosen before the spell's target, or, for those chosen once the
+# dice are seen, a reaction. The rules play Quickened Spell, which casts with
+# a Bonus Action in place of the action, Distant Spell, which doubles a
+# range, Careful Spell on an area spell the rules play, Heightened Spell on a
+# spell with one target, Empowered Spell, on a spell's damage dice, and
+# Seeking Spell, on a missed spell attack. The others spend their points, and
+# the GM applies them, as the GM judges the rest of each, such as Quickened
+# Spell's limit on spells in a turn. Their text is the SRD's (metamagic.csv).
 entity_type "metamagic" {
   ability {
     holder = character
@@ -114,22 +114,6 @@ action_modifier "distant_spell" {
   # Double the range, or 30 feet for a touch
   settings {
     range = setting.range == 5 ? 30 : setting.range * 2
-  }
-}
-
-action_modifier "empowered_spell" {
-  label   = "Empowered Spell (1 Sorcery Point)"
-  actor   = character
-  ability = definition.empowered_spell
-  group   = "Metamagic"
-  fits    = setting.kind != null && setting.kind != "other"
-  when    = sorcery_left(self) >= 1
-
-  message = " With Empowered Spell${for_gm(", which the GM applies")}."
-
-  effect "change" {
-    attribute = self.SORCERY_SPENT
-    by        = 1
   }
 }
 
@@ -277,4 +261,53 @@ reaction "seeking_spell" {
     dice = each.kept
     keep = "new"
   }
+}
+
+# Empowered Spell: damage dice of a spell rolled again, for a Sorcery Point,
+# asked once they are rolled, beside any other Metamagic. It is asked of the
+# caster whoever rolls, so damage a spell does on later turns, rolled by a
+# wall, by the creature it burns or by the caster's later action, is asked of
+# too (see spell_damage_of). The dice are the roll's own, chosen by their
+# place in it, so dice other things add are left alone
+reaction "empowered_spell" {
+  actor = character
+  on    = engine.roll_resolved
+  rolls = [damage]
+  when  = (has_feature(self, definition.empowered_spell) && sorcery_left(self) >= 1
+    && spell_damage_of(self, trigger.roll.origin)
+    && count(trigger.roll.rolled_dice, each.kept) > 0)
+
+  input "dice" {
+    label        = "Which dice to roll again?"
+    options      = [for d in trigger.roll.rolled_dice : d.place if d.kept]
+    option_label = "${trigger.roll.rolled_dice[each].face} on a d${trigger.roll.rolled_dice[each].sides}"
+    max          = max(1, self.CHA_MOD)
+  }
+
+  label   = "Use Empowered Spell (1 Sorcery Point) on the damage dice ${join(trigger.roll.rolled, ", ")}?"
+  message = "${self.name} empowers the spell, rolling ${join([for i in input.dice : trigger.roll.rolled[i]], ", ")} again."
+
+  effect "change" {
+    attribute = self.SORCERY_SPENT
+    by        = 1
+  }
+  effect "reroll" {
+    roll = trigger.roll
+    dice = contains(input.dice, each.place)
+    keep = "new"
+  }
+}
+
+# Whether a roll of this act's is a spell's, cast by this caster: taken with
+# the spell, or the action which does the spell's damage again later, taken
+# with no ability. Another's Dragon's Breath is not the breather's spell
+function "spell_damage_of" {
+  param "caster" {}
+  param "origin" {}
+
+  value = (param.origin != null && param.origin.actor == param.caster
+    && (is_a(param.origin.source, entity_type.spell) || is_a(param.origin.source, entity_type.cantrip)
+      || contains([action.call_down_lightning, action.heat_metal_again, action.flame_blade_strike, action.swing_spiritual_weapon], param.origin.action)
+      || (param.origin.action == action.exhale_dragons_breath
+        && count(statuses(param.caster, status.dragons_breath), each.origin != null && each.origin.actor == param.caster) > 0)))
 }

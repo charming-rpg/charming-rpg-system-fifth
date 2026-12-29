@@ -1,6 +1,7 @@
 //! Casting by the rules: slots, cantrips, rituals, metamagic, areas and the dice of a slot.
 
 use super::*;
+use charming_rpg_engine::timeline::RollRecord;
 
 /// Sleep (SRD 5.2.1): a failed save leaves a foe drowsy and incapacitated;
 /// as the round passes it saves again, and sleeps if it fails.
@@ -788,6 +789,302 @@ fn careful_spell_spares_the_creatures_chosen() {
     assert!(saves_with(&game, "dex_save").is_empty());
     assert_eq!(number(&game, tamsin, "HP"), of_tamsin);
     assert_eq!(number(&game, goblin, "HP"), of_goblin);
+}
+
+/// Empowered Spell (SRD 5.2.1): "When you roll damage for a spell, you can
+/// spend 1 Sorcery Point to reroll a number of the damage dice up to your
+/// Charisma modifier (minimum of one), and you must use the new rolls. You
+/// can use Empowered Spell even if you've already used a different Metamagic
+/// option during the casting of the spell." It is asked with the dice in
+/// sight, and the very dice chosen are thrown again, each in its own part: on
+/// an area's one roll, on a spell of two dice and two damage types, on a
+/// critical hit, on each dart and on damage done later, by the caster's action
+/// or by a rule. Not without a Sorcery Point, nor on another's spell.
+#[test]
+fn empowered_spell_rolls_chosen_damage_dice_again() {
+    let sorcerer = SORCERER
+        .replacen(
+            "abilities      = [",
+            "abilities      = [fireball, ice_storm, magic_missile, call_lightning, heat_metal, wall_of_fire, dragons_breath, careful_spell, empowered_spell, ",
+            1,
+        )
+        .replace(
+            "[4, 3, 2, 0, 0, 0, 0, 0, 0]",
+            "[4, 3, 3, 3, 0, 0, 0, 0, 1]",
+        );
+    let defs = crypt_defs_with(&sorcerer, SEAT_SABLE, "empowered");
+    let start = |seed: u64| {
+        let mut game = Game::create_seeded(
+            defs.clone(),
+            MemoryStorage::default(),
+            Box::new(FixedClock(0)),
+            seed,
+        )
+        .unwrap();
+        let (sable, tamsin, goblin) = (
+            id(&game, "sable"),
+            id(&game, "tamsin"),
+            id(&game, "goblin_1"),
+        );
+        stand(&mut game, goblin, 7, 3);
+        stand(&mut game, tamsin, 7, 4);
+        set_level(&mut game, goblin, "HP", 7);
+        (game, sable, tamsin, goblin)
+    };
+    let at = || Input::Area {
+        area: Point::whole(7, 3).unwrap(),
+        shape: None,
+        version: None,
+    };
+    let cast =
+        |game: &mut Game<MemoryStorage>, who: EntityId, action: &str, label: &str, level: i64| {
+            let mut given = offer(game, who, action, label);
+            given.insert("level".to_string(), Input::of(&Value::whole(level)));
+            given.insert("area".to_string(), at());
+            take(game, who, action, given)
+        };
+    let chosen = |these: &[usize]| -> Inputs {
+        let places = these
+            .iter()
+            .map(|n| Input::of(&Value::whole(*n as i64)))
+            .collect();
+        [("dice".to_string(), Input::List(places))].into()
+    };
+    let asked = |game: &Game<MemoryStorage>| {
+        game.prompt()
+            .is_some_and(|p| p.key.reaction == "empowered_spell")
+    };
+    // Yes, to the dice at these places
+    let empower = |game: &mut Game<MemoryStorage>, these: &[usize]| {
+        assert!(asked(game), "{:?}", game.prompt());
+        game.answer_with(true, &chosen(these), Answerer::Player)
+            .unwrap()
+    };
+    // The dice of a roll which were thrown again
+    let thrown_again = |roll: &RollRecord| -> Vec<usize> {
+        (0..roll.dice.len())
+            .filter(|i| !roll.dice[*i].rerolls.is_empty())
+            .collect()
+    };
+    let part = |roll: &RollRecord, tag: &str| -> i64 {
+        roll.parts
+            .iter()
+            .filter(|p| p.tags.iter().any(|t| t == tag))
+            .map(|p| p.total.to_string().parse::<i64>().unwrap())
+            .sum()
+    };
+    let faces = |roll: &RollRecord, these: std::ops::Range<usize>| -> i64 {
+        these.map(|i| roll.dice[i].face).sum()
+    };
+
+    // Not offered among the modifiers: it is asked once the dice are rolled
+    let (game, sable, ..) = start(1);
+    assert!(
+        !metamagic(&game, sable)
+            .iter()
+            .any(|m| m.starts_with("Empowered"))
+    );
+
+    // Fireball, with Careful Spell beside it. Eight d6 must show some face
+    // twice, so two dice offered alike are told apart
+    let (mut game, sable, tamsin, goblin) = start(1);
+    let mut fire = changed(&game, sable, "careful_spell", "Fireball");
+    fire.insert("level".to_string(), Input::of(&Value::whole(3)));
+    fire.insert("area".to_string(), at());
+    fire.insert(
+        "spared".to_string(),
+        Input::List(vec![Input::of(&Value::Entity(tamsin))]),
+    );
+    let of_tamsin = number(&game, tamsin, "HP");
+    take(&mut game, sable, "cast_fireball", fire);
+    let prompt = game.prompt().expect("asked").clone();
+    assert!(game.render(&prompt.question).contains("Empowered Spell"));
+    // Charisma 18: up to four dice, of the eight
+    let dice = &prompt.inputs[0];
+    assert_eq!((dice.min, dice.max, dice.options.len()), (1, Some(4), 8));
+    let labels: Vec<String> = dice.options.iter().map(|o| game.render(&o.label)).collect();
+    let (one, other) = (0..8)
+        .flat_map(|a| (a + 1..8).map(move |b| (a, b)))
+        .find(|(a, b)| labels[*a] == labels[*b])
+        .expect("eight d6 show a face twice");
+    assert!(labels[one].ends_with(" on a d6"), "{labels:?}");
+    // Five is one too many
+    let too_many = game
+        .answer_with(true, &chosen(&[0, 1, 2, 3, 4]), Answerer::Player)
+        .unwrap();
+    rejected(too_many);
+    accepted(empower(&mut game, &[one, other]));
+    assert!(game.prompt().is_none());
+    // Careful Spell's point and Empowered Spell's
+    assert_eq!(number(&game, sable, "SORCERY_SPENT"), 2);
+    assert_eq!(number(&game, tamsin, "HP"), of_tamsin);
+    let roll = last_roll(&game, "damage");
+    assert_eq!(roll.dice.len(), 8);
+    assert_eq!(thrown_again(&roll), [one, other]);
+    assert_eq!(roll.total.to_string(), faces(&roll, 0..8).to_string());
+    assert_eq!(number(&game, goblin, "HP"), 0, "8d6 kills a goblin");
+
+    // Ice Storm: 2d10 bludgeoning and 4d6 cold, one of each rolled again
+    let (mut game, sable, ..) = start(3);
+    cast(&mut game, sable, "cast_ice_storm", "Ice Storm", 4);
+    let labels: Vec<String> = game.prompt().unwrap().inputs[0]
+        .options
+        .iter()
+        .map(|o| game.render(&o.label))
+        .collect();
+    assert_eq!(labels.len(), 6, "{labels:?}");
+    assert!(labels[..2].iter().all(|l| l.ends_with(" on a d10")));
+    assert!(labels[2..].iter().all(|l| l.ends_with(" on a d6")));
+    accepted(empower(&mut game, &[1, 4]));
+    let roll = last_roll(&game, "damage");
+    assert_eq!(thrown_again(&roll), [1, 4]);
+    assert_eq!((roll.dice[1].sides, roll.dice[4].sides), (10, 6));
+    assert_eq!(part(&roll, "bludgeoning"), faces(&roll, 0..2));
+    assert_eq!(part(&roll, "cold"), faces(&roll, 2..6));
+
+    // A 9th-level slot's Fireball, 14d6, within the engine's step limit
+    let (mut game, sable, ..) = start(1);
+    cast(&mut game, sable, "cast_fireball", "Fireball", 9);
+    assert_eq!(game.prompt().unwrap().inputs[0].options.len(), 14);
+    accepted(empower(&mut game, &[10, 11, 12, 13]));
+    let roll = last_roll(&game, "damage");
+    assert_eq!(thrown_again(&roll), [10, 11, 12, 13]);
+
+    // A critical hit's dice are all offered
+    let critical = (1..400).any(|seed| {
+        let (mut game, sable, ..) = start(seed);
+        let bolt = offer(&game, sable, "fire_bolt", "Fire Bolt at Goblin");
+        take(&mut game, sable, "fire_bolt", bolt);
+        if !asked(&game) || game.prompt().unwrap().inputs[0].options.len() != 4 {
+            return false;
+        }
+        accepted(empower(&mut game, &[0, 3]));
+        let roll = last_roll(&game, "damage");
+        assert!(roll.tags.iter().any(|t| t == "critical"), "{:?}", roll.tags);
+        assert_eq!(thrown_again(&roll), [0, 3]);
+        true
+    });
+    assert!(critical, "Sable never rolled a 20");
+
+    // Each dart of Magic Missile is rolled by the rules, on the creature it
+    // strikes, and is asked of
+    let (mut game, sable, _, goblin) = start(1);
+    set_level(&mut game, goblin, "HP", 100);
+    let mut darts = offer(&game, sable, "magic_missile", "Magic Missile");
+    darts.insert("level".to_string(), Input::of(&Value::whole(1)));
+    darts.insert(
+        "darts".to_string(),
+        Input::List(vec![Input::Entity(goblin); 3]),
+    );
+    take(&mut game, sable, "magic_missile", darts);
+    let mut asked_of = 0;
+    while asked(&game) {
+        asked_of += 1;
+        empower(&mut game, &[0]);
+    }
+    assert_eq!((asked_of, number(&game, sable, "SORCERY_SPENT")), (3, 3));
+
+    // A later bolt of Call Lightning, and a later burn of Heat Metal
+    let (mut game, sable, ..) = start(1);
+    let mut storm = offer(&game, sable, "call_lightning", "Call Lightning");
+    storm.insert("level".to_string(), Input::of(&Value::whole(3)));
+    storm.insert("storm".to_string(), Input::of(&Value::whole(0)));
+    storm.insert("area".to_string(), at());
+    take(&mut game, sable, "call_lightning", storm);
+    game.answer(false, Answerer::Player).unwrap();
+    pass_time(&mut game);
+    set_level(&mut game, sable, "ACTIONS", 1);
+    let mut again = offer(&game, sable, "call_down_lightning", "Call down lightning");
+    again.insert("area".to_string(), at());
+    take(&mut game, sable, "call_down_lightning", again);
+    accepted(empower(&mut game, &[0]));
+    assert_eq!(number(&game, sable, "SORCERY_SPENT"), 1);
+
+    let (mut game, sable, ..) = start(1);
+    let mut heat = offer(&game, sable, "heat_metal", "Heat Metal on Tamsin");
+    heat.insert("level".to_string(), Input::of(&Value::whole(2)));
+    take(&mut game, sable, "heat_metal", heat);
+    while game.prompt().is_some() {
+        game.answer(false, Answerer::Player).unwrap();
+    }
+    pass_time(&mut game);
+    let again = offer(
+        &game,
+        sable,
+        "heat_metal_again",
+        "Heat Metal again on Tamsin",
+    );
+    take(&mut game, sable, "heat_metal_again", again);
+    accepted(empower(&mut game, &[0]));
+    assert_eq!(thrown_again(&last_roll(&game, "damage")), [0]);
+
+    // Her own Dragon's Breath is her spell, on herself; breathed by another
+    // it is not
+    for on_herself in [true, false] {
+        let (mut game, sable, tamsin, _) = start(1);
+        let breather = if on_herself { sable } else { tamsin };
+        stand(&mut game, tamsin, 4, 4);
+        let mut breath = offer(&game, sable, "dragons_breath", "Dragon's Breath on");
+        breath.insert("level".to_string(), Input::of(&Value::whole(2)));
+        breath.insert("target".to_string(), Input::Entity(breather));
+        breath.insert("kind".to_string(), Input::of(&Value::String("fire".into())));
+        accepted(take(&mut game, sable, "dragons_breath", breath));
+        pass_time(&mut game);
+        set_level(&mut game, breather, "ACTIONS", 1);
+        let mut exhale = offer(&game, breather, "exhale_dragons_breath", "Exhale");
+        exhale.insert("area".to_string(), at());
+        take(&mut game, breather, "exhale_dragons_breath", exhale);
+        assert_eq!(asked(&game), on_herself, "{:?}", game.prompt());
+    }
+
+    // Wall of Fire's flames, rolled by a rule of the wall's
+    let (mut game, sable, ..) = start(1);
+    let mut wall = offer(&game, sable, "cast_wall_of_fire", "Wall of Fire");
+    for (end, y) in [("from", 1), ("to", 8)] {
+        let point = Point::whole(7, y).unwrap();
+        wall.insert(
+            end.to_string(),
+            Input::Point {
+                point,
+                version: None,
+            },
+        );
+    }
+    take(&mut game, sable, "cast_wall_of_fire", wall);
+    assert!(asked(&game), "{:?}", game.prompt());
+    while asked(&game) {
+        empower(&mut game, &[0]);
+    }
+
+    // No Sorcery Point left: not asked
+    let (mut game, sable, ..) = start(1);
+    set_level(&mut game, sable, "SORCERY_SPENT", 5);
+    accepted(cast(&mut game, sable, "cast_fireball", "Fireball", 3));
+    assert!(game.prompt().is_none(), "{:?}", game.prompt());
+
+    // Another character's spell, and a monster's: not asked
+    let more = format!("{sorcerer}{COUNTER_PAIR}");
+    let seats = (
+        SEAT_SABLE.0,
+        "players            = [brannoc, wren, ilse, tamsin, novice, sable, cora, zane]",
+    );
+    let defs = crypt_defs_with(&more, seats, "empowered_others");
+    let mut game =
+        Game::create_seeded(defs, MemoryStorage::default(), Box::new(FixedClock(0)), 1).unwrap();
+    let (zane, goblin) = (id(&game, "zane"), id(&game, "goblin_1"));
+    stand(&mut game, goblin, 6, 6);
+    let mut darts = offer(&game, zane, "magic_missile", "Magic Missile");
+    darts.insert("level".to_string(), Input::of(&Value::whole(1)));
+    darts.insert(
+        "darts".to_string(),
+        Input::List(vec![Input::Entity(goblin); 3]),
+    );
+    take(&mut game, zane, "magic_missile", darts);
+    while game.prompt().is_some() {
+        assert!(!asked(&game), "{:?}", game.prompt());
+        game.answer(false, Answerer::Player).unwrap();
+    }
+    assert!(said(&game).iter().any(|m| m.contains("darts strike")));
 }
 
 /// Seeking Spell (SRD 5.2.1): a missed spell attack is rolled again, for a
