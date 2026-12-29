@@ -207,9 +207,12 @@ spent, and the effect left to the GM.
   Companion; Hunter's options; Pact Magic's extras and most Eldritch
   Invocations (only Agonizing Blast and the cantrip ones are played);
   capstones
-* Metamagic: Careful, Empowered, Extended, Subtle, Transmuted and Twinned
-  spend their points for the GM; Quickened, Distant, Heightened and Seeking
-  are played
+* Metamagic: Empowered, Extended, Subtle, Transmuted and Twinned spend
+  their points for the GM, as Careful does on a spell cast for the GM, on a
+  later bolt of Call Lightning and on a dragon's breath, and it is not
+  offered on a save of chosen targets, as Hold Person's, on Ice Knife's
+  burst, or on the walls, hazards and places the rules play; Quickened,
+  Distant, Heightened, Seeking and Careful are played
 * Tactical Mind's and Remarkable Athlete's move; Fast Hands and
   Second-Story Work
 * Epic Boons' benefits (the boon raises its score)

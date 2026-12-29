@@ -1707,7 +1707,8 @@ action "burning_hands" {
   when    = can_cast(self) && cast_offered(self, source)
 
   settings {
-    kind = "area"
+    kind    = "area"
+    careful = false
   }
 
   input "cone" {
@@ -1721,6 +1722,13 @@ action "burning_hands" {
     label        = "Which slot?"
     options      = cast_levels(self, source.SPELL_LEVEL, source)
     option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  # Those Careful Spell protects (see careful_spell in metamagic.charmrpg)
+  input "spared" {
+    label   = "Whom does Careful Spell protect?"
+    options = setting.careful ? careful_options(self, creatures_in(self, input.cone)) : []
+    min     = setting.careful ? min(1, length(careful_options(self, creatures_in(self, input.cone)))) : 0
+    max     = max(1, self.CHA_MOD)
   }
 
   roll "fire" {
@@ -1740,9 +1748,17 @@ action "burning_hands" {
 
   message = "Flame shoots from ${self.name}'s fingertips."
 
+  effect "emit" {
+    when   = length(input.spared) > 0
+    event  = careful_spared
+    target = self
+    args {
+      spared = input.spared
+    }
+  }
   effect "save_or_damage" {
     spell   = true
-    targets = filter(contents(self.location), is_a(each, entity_type.creature) && each != self && !has_status(each, status.dead) && inside(each, input.cone))
+    targets = without(creatures_in(self, input.cone), input.spared)
     ability = source.SAVE
     dc      = spell_dc(self, casting(self, source))
     amount  = roll.fire.total + spell_damage_bonus(self, source, source.DAMAGE_TYPE)
@@ -1807,7 +1823,8 @@ action "sleep" {
   when    = can_cast(self) && cast_offered(self, source)
 
   settings {
-    kind = "area"
+    kind    = "area"
+    careful = false
   }
 
   input "burst" {
@@ -1822,6 +1839,13 @@ action "sleep" {
     options      = cast_levels(self, source.SPELL_LEVEL, source)
     option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
   }
+  # Those Careful Spell protects (see careful_spell in metamagic.charmrpg)
+  input "spared" {
+    label   = "Whom does Careful Spell protect?"
+    options = setting.careful ? careful_options(self, sleepers(self, input.burst)) : []
+    min     = setting.careful ? min(1, length(careful_options(self, sleepers(self, input.burst)))) : 0
+    max     = max(1, self.CHA_MOD)
+  }
 
   require {
     condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
@@ -1835,8 +1859,16 @@ action "sleep" {
 
   message = "A drowsy hush falls."
 
+  effect "emit" {
+    when   = length(input.spared) > 0
+    event  = careful_spared
+    target = self
+    args {
+      spared = input.spared
+    }
+  }
   effect "save_or_status" {
-    targets = sleepers(self, input.burst)
+    targets = without(sleepers(self, input.burst), input.spared)
     ability = "WIS"
     dc      = spell_dc(self, casting(self, source))
     status  = status.drowsy
