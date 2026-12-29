@@ -508,3 +508,151 @@ fn a_devotion_paladin_may_keep_shield_of_faith_and_prepare_it_again() {
     take(&mut world, seat, "Prepare Shield of Faith");
     assert_eq!(prepared_line(&world, seat), both);
 }
+
+/// A Long Rest for `seat`, whole, as the table has it.
+fn rests(world: &mut Game<MemoryStorage>, seat: EntityId) {
+    accepted(world.run_command("long_rest", &[seat], BTreeMap::new()));
+    if world.time_request().is_some() {
+        accepted(world.approve_time_sure());
+    }
+}
+
+/// The spells which may be replaced now by a new one of the class's list.
+fn replaceable(world: &Game<MemoryStorage>, seat: EntityId) -> Vec<String> {
+    let mut labels: Vec<String> = world
+        .actions_for(seat)
+        .into_iter()
+        .filter(|o| o.action == "replace_class_spell" && o.unavailable.is_none())
+        .map(|o| o.label)
+        .collect();
+    labels.sort_unstable();
+    labels
+}
+
+/// Replaces the spell `label` offers with `new`: whether the rules let them.
+fn replaces(world: &mut Game<MemoryStorage>, seat: EntityId, label: &str, new: &str) -> bool {
+    let offer = world
+        .actions_for(seat)
+        .into_iter()
+        .find(|o| o.label == label)
+        .unwrap_or_else(|| panic!("no {label}: {:?}", replaceable(world, seat)));
+    let mut given = offer.inputs;
+    let wanted = Value::block(charming_rpg_dsl::model::BlockKind::Definition, new);
+    given.insert("new".into(), charming_rpg_engine::world::Input::of(&wanted));
+    let outcome = world
+        .submit_as(Some(seat), "replace_class_spell", &given, Answerer::Player)
+        .unwrap();
+    matches!(outcome, charming_rpg_engine::Outcome::Accepted { .. })
+}
+
+/// "Whenever you finish a Long Rest, you can replace one spell on your list
+/// with another Paladin spell for which you have spell slots" (SRD 5.2.1,
+/// Paladin). A paladin knows only what they prepare, so the new one is from the
+/// class's list. The Divine Smite they chose is one to replace, and the one the
+/// class gives is not.
+#[test]
+fn a_paladin_replaces_a_prepared_spell_with_a_new_one_after_a_long_rest() {
+    let m = a_paladin(&["divine_smite", "bless"]);
+    let mut two = start(&m, &m.draft, "paladin");
+    two.pick("style", &["defense"]);
+    two.pick("known_spells", &["command"]);
+    two.pick("hp_method", &["average_hp"]);
+    let (mut world, seat) = seated(&edit::made_from(&two.draft));
+    // Not before a rest
+    assert!(replaceable(&world, seat).is_empty());
+
+    rests(&mut world, seat);
+    let smite = "Paladin spells: replace Divine Smite";
+    assert_eq!(
+        replaceable(&world, seat),
+        [
+            "Paladin spells: replace Bless",
+            "Paladin spells: replace Command",
+            smite
+        ]
+    );
+    // Not one they have, one of a level they have no slots for, nor one of
+    // another class
+    for not in ["bless", "divine_smite", "aid", "magic_missile"] {
+        assert!(!replaces(&mut world, seat, smite, not), "{not}");
+    }
+    assert!(replaces(&mut world, seat, smite, "shield_of_faith"));
+    assert_eq!(
+        prepared_line(&world, seat),
+        "3 of 3 prepared, 1 always prepared"
+    );
+    assert_eq!(copies(&world, seat, "Divine Smite"), 1);
+    assert_eq!(copies(&world, seat, "Shield of Faith"), 1);
+
+    // One for each rest, by this or by Unprepare
+    assert!(replaceable(&world, seat).is_empty());
+    let away = world.actions_for(seat).into_iter();
+    let away = away
+        .filter(|o| o.label == "Unprepare Bless")
+        .map(|o| o.inputs);
+    for given in away.collect::<Vec<_>>() {
+        let outcome = world.submit_as(Some(seat), "unprepare_spell", &given, Answerer::Player);
+        assert!(
+            !matches!(
+                outcome.unwrap(),
+                charming_rpg_engine::Outcome::Accepted { .. }
+            ),
+            "a second change"
+        );
+    }
+}
+
+/// A spell put away first is the one to replace, as the rest changes one; and
+/// a change made by Unprepare and Prepare is the rest's.
+#[test]
+fn a_paladin_who_put_a_spell_away_replaces_that_one() {
+    let m = a_paladin(&["command", "bless"]);
+    let (mut world, seat) = seated(&m.draft);
+    rests(&mut world, seat);
+    take(&mut world, seat, "Unprepare Bless");
+    assert_eq!(prepared_line(&world, seat), "1 of 2 prepared");
+    let bless = "Paladin spells: replace Bless";
+    assert_eq!(replaceable(&world, seat), [bless]);
+    assert!(replaces(&mut world, seat, bless, "heroism"));
+    assert_eq!(prepared_line(&world, seat), "2 of 2 prepared");
+    assert_eq!(copies(&world, seat, "Bless"), 0);
+    assert!(replaceable(&world, seat).is_empty());
+
+    let (mut world, seat) = seated(&m.draft);
+    rests(&mut world, seat);
+    take(&mut world, seat, "Unprepare Bless");
+    take(&mut world, seat, "Prepare Bless");
+    assert!(replaceable(&world, seat).is_empty());
+}
+
+/// A ranger's, the same, but not the Hunter's Mark Favored Enemy gives; and a
+/// fight ends the chance.
+#[test]
+fn a_ranger_replaces_a_prepared_spell_but_not_hunters_mark() {
+    let scores = [
+        "DEX_BASE", "WIS_BASE", "CON_BASE", "STR_BASE", "CHA_BASE", "INT_BASE",
+    ];
+    let skills = ["skill_insight", "skill_nature", "skill_stealth"];
+    let m = a_first_level("ranger", scores, &skills, &["cure_wounds", "longstrider"]);
+    let (mut world, seat) = seated(&m.draft);
+    rests(&mut world, seat);
+    let cure = "Ranger spells: replace Cure Wounds";
+    assert_eq!(
+        replaceable(&world, seat),
+        [cure, "Ranger spells: replace Longstrider"]
+    );
+    assert!(!replaces(&mut world, seat, cure, "hunters_mark"));
+    assert!(replaces(&mut world, seat, cure, "goodberry"));
+    assert_eq!(
+        prepared_line(&world, seat),
+        "2 of 2 prepared, 1 always prepared"
+    );
+
+    let (mut world, seat) = seated(&m.draft);
+    rests(&mut world, seat);
+    let goblin = world.by_key("goblin_1").unwrap();
+    accepted(world.set_encounter(true, Some(vec![seat, goblin])));
+    assert!(replaceable(&world, seat).is_empty());
+    accepted(world.set_encounter(false, None));
+    assert!(replaceable(&world, seat).is_empty());
+}

@@ -838,10 +838,12 @@ command "copy_spell" {
 # Preparing spells after a long rest: one at a time, as the player's own
 # action, out of an Encounter. SRD 5.2.1 (Preparing Spells) lets a wizard, a
 # cleric and a druid change any of the list on finishing a Long Rest, and a
-# paladin and a ranger one: the rest sets SPELL_CHANGES, an Unprepare spends
-# one, and a fight ends what is left. A bard, a sorcerer and a warlock change
-# one on gaining a level, in the level review (see replace_spell), which
-# forgets the spell and learns another, so they change none out of a fight
+# paladin and a ranger one, for one known already here, or for a new one of the
+# class's list (see replace_class_spell): the rest sets SPELL_CHANGES, a
+# Prepare spends one, and a fight ends what is left. A bard, a sorcerer and a
+# warlock change one on gaining a level, in the level review (see
+# replace_spell), which forgets the spell and learns another, so they change
+# none out of a fight
 action "prepare_spell" {
   label        = "Prepare ${input.spell.name}"
   actor        = character
@@ -963,6 +965,120 @@ action "unprepare_spell" {
     ability = input.spell
     ready   = false
   }
+}
+
+# A paladin's or a ranger's prepared spell changed for a new one (SRD 5.2.1,
+# Paladin, Changing Your Prepared Spells): "Whenever you finish a Long Rest,
+# you can replace one spell on your list with another Paladin spell for which
+# you have spell slots", and as much of a Ranger's. They know only the spells
+# they prepare, so the one replaced is forgotten and the new one learnt, ready.
+# It is the rest's one change, whether made here or by Unprepare and Prepare,
+# which change it for one known already: so a spell put away may be the one
+# replaced, and nothing is offered once the change is made
+action "replace_class_spell" {
+  label        = "${changing_class(self, input.old).name} spells: replace ${input.old.name}"
+  actor        = character
+  housekeeping = true
+  free         = true
+  takes        = 0
+  when         = !in_encounter(self) && self.SPELL_CHANGES > 0 && self.PALADIN_SPELL_CHANGE + self.RANGER_SPELL_CHANGE > 0
+
+  input "old" {
+    label   = "Which prepared spell do you replace?"
+    options = filter(abilities(self, entity_type.spell), may_replace(self, each))
+  }
+  input "new" {
+    label        = "Which spell of your class's list do you prepare in its place?"
+    options      = class_spells_to_learn(self, changing_class(self, input.old))
+    option_label = "${each.name} (${spell_group(each.SPELL_LEVEL)})"
+  }
+
+  # The old one by its definition's name, as it is known no longer when this
+  # is read
+  message = "${self.name} prepares ${input.new.name} in place of ${input.old.definition.name}."
+
+  effect "change" {
+    attribute = self.SPELL_CHANGES
+    by        = -1
+  }
+  effect "change" {
+    when      = changing_class(self, input.old).KEY == "paladin"
+    attribute = self.PALADIN_SPELL_CHANGE
+    by        = -1
+  }
+  effect "change" {
+    when      = changing_class(self, input.old).KEY == "ranger"
+    attribute = self.RANGER_SPELL_CHANGE
+    by        = -1
+  }
+  effect "learn" {
+    ability = input.new
+    source  = changing_class(self, input.old)
+  }
+  effect "forget" {
+    ability = input.old
+  }
+  effect "emit" {
+    event  = class_spell_replaced
+    target = self
+    args {
+      spell = input.new
+    }
+  }
+}
+
+# The new spell is prepared once it is known, in the pass after
+event "class_spell_replaced" {
+  param "spell" {}
+}
+
+rule "prepare_the_new_class_spell" {
+  applies_to = character
+  on         = class_spell_replaced
+
+  effect "prepare" {
+    for_each = filter(abilities(self, entity_type.spell), each.definition == trigger.spell && !contains(ready_abilities(self, entity_type.spell), each))
+    ability  = each
+  }
+}
+
+# The class, a paladin's or a ranger's, whose list a spell is replaced from
+# after a Long Rest: the one it came from, or for a spell a scenario gives,
+# which says no source, the first of the two held with it on its list. Null
+# for any other
+function "changing_class" {
+  param "who" {}
+  param "spell" {}
+
+  value = first(filter(param.who.classes, contains(["paladin", "ranger"], each.KEY)
+      && (ability_source(param.spell) == each || (ability_source(param.spell) == null && on_list(param.spell, each.KEY)))))
+}
+
+# Whether a Long Rest lets a character replace this spell with another of its
+# class's list: one the player chose, not one always prepared, whose class has
+# its change left. One prepared, if the changes left are more than the spells
+# put away, as for Unprepare; or one put away, if there is room for the new one
+function "may_replace" {
+  param "who" {}
+  param "spell" {}
+
+  value = (changing_class(param.who, param.spell) != null && !always_prepared(param.who, param.spell)
+    && (changing_class(param.who, param.spell).KEY == "paladin" ? param.who.PALADIN_SPELL_CHANGE : param.who.RANGER_SPELL_CHANGE) > 0
+    && (contains(ready_abilities(param.who, entity_type.spell), param.spell)
+      ? max(0, prepared_by_table(param.who) - prepared_count(param.who)) < param.who.SPELL_CHANGES
+      : prepared_count(param.who) < prepared_by_table(param.who)))
+}
+
+# The spells of a class's list a character may learn from it now: of a level
+# they have the class's slots for, and not had from it, or from its subclass,
+# which gives them always prepared, already
+function "class_spells_to_learn" {
+  param "who" {}
+  param "class" {}
+
+  value = (param.class == null ? [] : [for d in definitions(entity_type.spell) : d if on_list(d, param.class.KEY) && d.SPELL_LEVEL <= class_top_spell(param.class.KEY, class_level(param.who, param.class.KEY))
+      && !any(abilities(param.who, entity_type.spell), each.definition == d && (ability_source(each) == null || ability_source(each) == param.class
+          || (is_a(ability_source(each), entity_type.subclass) && ability_source(each).CLASS == param.class.KEY)))])
 }
 
 # Experience: the GM awards it, and the thresholds say when a level is

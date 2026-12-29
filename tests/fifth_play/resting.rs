@@ -592,6 +592,78 @@ entity "lyra_class" {
     assert_eq!(number(&game, lyra, "SPELL_CHANGES"), 0);
 }
 
+/// A scenario's paladin, whose spells say no class they came from, replaces
+/// one with another of the paladin's list after each Long Rest, but not after a
+/// fight, and a multiclass one replaces no spell of the other class.
+#[test]
+fn a_scenarios_paladin_replaces_a_prepared_spell_after_each_long_rest() {
+    let serah = r#"
+entity "serah" {
+  type          = character
+  name          = "Serah"
+  location      = crypt
+  at            = point(4, 3)
+  LEVEL         = 5
+  PALADIN_LEVEL = 2
+  WIZARD_LEVEL  = 3
+  SLOTS         = [4, 3, 0, 0, 0, 0, 0, 0, 0]
+  abilities     = [bless, command, cure_wounds, magic_missile, sleep]
+}
+
+entity "serah_paladin" {
+  definition = paladin
+  location   = serah
+  holder     = "classes"
+}
+
+entity "serah_wizard" {
+  definition = wizard
+  location   = serah
+  holder     = "classes"
+}
+"#;
+    let defs = crypt_defs_with(serah, ("crypt", "crypt"), "replace_paladin");
+    let mut game =
+        Game::create_seeded(defs, MemoryStorage::default(), Box::new(FixedClock(0)), 1).unwrap();
+    let serah = id(&game, "serah");
+    let action = "replace_class_spell";
+    assert!(labels(&game, serah, action).is_empty());
+    long_rest(&mut game, serah);
+    let mut offered = labels(&game, serah, action);
+    offered.sort_unstable();
+    assert_eq!(
+        offered,
+        [
+            "Paladin spells: replace Bless",
+            "Paladin spells: replace Command",
+            "Paladin spells: replace Cure Wounds",
+        ]
+    );
+    accepted(replace_cantrip(
+        &mut game,
+        serah,
+        action,
+        "Paladin spells: replace Bless",
+        "heroism",
+    ));
+    // The player reads which spell went, though they know it no longer
+    let log = game.event_log_since_restart_for(charming_rpg_engine::Viewer::player(Some(serah)));
+    let line = "Serah prepares Heroism in place of Bless.".to_string();
+    assert!(log.contains(&line), "{log:?}");
+    // Ready at once, and the rest's one paladin spell, though a wizard
+    // may change any of theirs
+    let ready = labels(&game, serah, "unprepare_spell");
+    assert!(ready.contains(&"Unprepare Heroism".into()), "{ready:?}");
+    assert!(!ready.contains(&"Unprepare Bless".into()), "{ready:?}");
+    assert!(labels(&game, serah, action).is_empty());
+
+    long_rest(&mut game, serah);
+    assert_eq!(labels(&game, serah, action).len(), 3);
+    a_fight(&mut game, serah);
+    assert!(labels(&game, serah, action).is_empty());
+    assert_eq!(number(&game, serah, "PALADIN_SPELL_CHANGE"), 0);
+}
+
 /// Memorize Spell (SRD 5.2.1, Wizard level 5): after a Short Rest, a wizard
 /// replaces one prepared level 1+ spell with another from the spellbook,
 /// once for each rest. A wizard below level 5, and another class, are not

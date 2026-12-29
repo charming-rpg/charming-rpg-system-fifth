@@ -671,6 +671,18 @@ rule "long_rest_ends" {
     attribute = self.SPELL_CHANGES
     value     = rest_changes(self)
   }
+  # A paladin and a ranger may each have one from their class's whole list
+  # (see replace_class_spell)
+  effect "set" {
+    when      = !rest_cursed(self, true) && self.PALADIN_LEVEL > 0
+    attribute = self.PALADIN_SPELL_CHANGE
+    value     = 1
+  }
+  effect "set" {
+    when      = !rest_cursed(self, true) && self.RANGER_LEVEL > 0
+    attribute = self.RANGER_SPELL_CHANGE
+    value     = 1
+  }
 
   # A Circle of the Land druid may choose their land again (see choose_land)
   effect "set" {
@@ -720,7 +732,7 @@ rule "long_rest_ends" {
 rule "spells_set_after_the_fight" {
   applies_to = character
   on         = engine.encounter_ended
-  when       = self.SPELL_CHANGES > 0 || self.WIZARD_CANTRIP_CHANGE > 0 || self.LINEAGE_CANTRIP_CHANGE > 0 || self.LAND_CHANGES > 0
+  when       = self.SPELL_CHANGES > 0 || self.PALADIN_SPELL_CHANGE > 0 || self.RANGER_SPELL_CHANGE > 0 || self.WIZARD_CANTRIP_CHANGE > 0 || self.LINEAGE_CANTRIP_CHANGE > 0 || self.LAND_CHANGES > 0
 
   effect "set" {
     when      = self.LAND_CHANGES > 0
@@ -730,6 +742,16 @@ rule "spells_set_after_the_fight" {
   effect "set" {
     when      = self.SPELL_CHANGES > 0
     attribute = self.SPELL_CHANGES
+    value     = 0
+  }
+  effect "set" {
+    when      = self.PALADIN_SPELL_CHANGE > 0
+    attribute = self.PALADIN_SPELL_CHANGE
+    value     = 0
+  }
+  effect "set" {
+    when      = self.RANGER_SPELL_CHANGE > 0
+    attribute = self.RANGER_SPELL_CHANGE
     value     = 0
   }
   effect "set" {
