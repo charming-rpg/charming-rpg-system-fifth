@@ -309,22 +309,21 @@ choice_process "advance" {
     filter_by = spell_group(this.option.SPELL_LEVEL)
   }
 
-  # A spell the class prepared or learnt, which a subclass now gives always
-  # prepared (a Life cleric's Bless, a Fiend warlock's Command), is no
-  # longer the class's: SRD 5.2.1, "those spells don't count against the
-  # number of spells you can prepare". It goes from the class, which
-  # frees what it took of the number, and the step which prepares or learns
-  # asks for as many more. The subclass is chosen in this level, so its
-  # choice is read here
+  # A spell the class prepared or learnt, which a subclass gives always
+  # prepared from this level (a Life cleric's Bless, a Fiend warlock's
+  # Command). They may have both, or change the one they chose for another,
+  # which the step which prepares or learns then asks for. The one given
+  # does not count (SRD 5.2.1: "those spells don't count against the number
+  # of spells you can prepare"), and nothing takes theirs from them. The
+  # subclass is chosen in this level, so its choice is read here
   step "free_spells" {
     kind   = "forget"
     label  = "Spells your subclass gives"
-    short  = "Your subclass now gives you these ${this.class.name} spells always prepared, so they no longer count among those you prepare. Choose them here, and others in their place at the next step."
-    help   = "You had prepared them already as a ${this.class.name}. They go from your ${this.class.name} spells%{ if this.class.KEY == "druid" }, and come back after a Long Rest, to prepare if the land you choose then does not give them%{ endif }, and you choose as many others at the next step."
+    short  = "Your subclass now gives you these spells always prepared, beside the ones you chose. Choose any to change yours for others, or none to keep both."
+    help   = "The ones your subclass gives do not count among those you prepare, and the ones you chose do. If you change yours, you choose as many others at the next step, and still have those your subclass gives%{ if this.class.KEY == "druid" }. Yours come back after a Long Rest, to prepare if the land you choose then does not give them%{ endif }."
     when   = length(subclass_overlap(self, this.class, new_prepared(self, this.class) > 0)) > 0
     from   = spell
     source = this.class
-    min    = length(subclass_overlap(self, this.class, new_prepared(self, this.class) > 0)) + this.forgot.free_spells
     max    = length(subclass_overlap(self, this.class, new_prepared(self, this.class) > 0)) + this.forgot.free_spells
     where  = contains(subclass_overlap(self, this.class, new_prepared(self, this.class) > 0), this.option)
   }
@@ -371,7 +370,7 @@ choice_process "advance" {
     kind      = "choose"
     label     = "Prepared spells"
     short     = "Choose ${(new_prepared(self, this.class) > 0 ? new_prepared(self, this.class) + this.forgot.free_spells : 0)} more to prepare."
-    help      = "Your class prepares ${new_prepared(self, this.class)} more at this level%{ if this.forgot.free_spells > 0 }, and ${this.forgot.free_spells} for the spells your subclass gives you%{ endif }. You change which after a long rest."
+    help      = "Your class prepares ${new_prepared(self, this.class)} more at this level%{ if this.forgot.free_spells > 0 }, and ${this.forgot.free_spells} in place of those you changed%{ endif }. You change which after a long rest."
     when      = (new_prepared(self, this.class) > 0 ? new_prepared(self, this.class) + this.forgot.free_spells : 0) > 0
     from      = spell
     ready     = true
@@ -582,11 +581,11 @@ function "new_prepared" {
     : 0)
 }
 
-# The spells a class holds which a subclass gives always prepared by
-# the level it reaches, so the class's copy of each is no longer wanted. A
-# class which prepares from its whole list is no longer asked to learn them
-# (see the cleric_spells step), and one which learns spells is no longer
-# offered them (see known_spells)
+# The spells a class holds which a subclass gives always prepared from the
+# level being gained, and not before: one kept then is not asked about again
+# at each level after. A class which prepares from its whole list is no
+# longer asked to learn them (see the cleric_spells step), and one which
+# learns spells is no longer offered them (see known_spells)
 function "subclass_overlap" {
   param "who" {}
   param "class" {}
@@ -594,7 +593,8 @@ function "subclass_overlap" {
     type = bool
   }
 
-  value = filter(abilities(param.who, entity_type.spell), ability_source(each) == param.class && (!param.ready || contains(ready_abilities(param.who, entity_type.spell), each)) && subclass_grants(param.who, each, param.class.KEY, class_level(param.who, param.class.KEY) + 1))
+  value = filter(abilities(param.who, entity_type.spell), ability_source(each) == param.class && (!param.ready || contains(ready_abilities(param.who, entity_type.spell), each))
+    && subclass_grants(param.who, each, param.class.KEY, class_level(param.who, param.class.KEY) + 1) && !subclass_grants(param.who, each, param.class.KEY, class_level(param.who, param.class.KEY)))
 }
 
 # The spells a class holds which a feature of its own gives from the level

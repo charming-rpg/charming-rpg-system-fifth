@@ -382,7 +382,7 @@ fn gain_level(m: &Maker, made: &Draft, steps: &[(&str, &[&str])]) -> Draft {
         level.pick(step, chosen);
     }
     // The spells a subclass gives always prepared which the class had, if the
-    // test does not say: they all go
+    // test does not say: each is changed for another
     if level.steps().contains(&"free_spells".to_string())
         && !steps.iter().any(|s| s.0 == "free_spells")
     {

@@ -381,3 +381,130 @@ fn a_seated_paladin_changes_divine_smite_as_the_level_gives_it() {
         "3 of 3 prepared, 1 always prepared"
     );
 }
+
+/// A level begun by a character already made to one, as `start` begins the
+/// second, with the subclass it chooses.
+fn start_with(m: &Maker, made: &Draft, class: &str, subclass: &str) -> Maker {
+    let mut level = start(m, made, class);
+    level.pick("subclass", &[subclass]);
+    level
+}
+
+/// Whether the level asks about spells the subclass gives.
+fn asks(level: &Maker) -> bool {
+    level.steps().contains(&"free_spells".to_string())
+}
+
+/// A subclass takes none of the spells a character chose (SRD 5.2.1: "those
+/// spells don't count against the number of spells you can prepare"). A
+/// cleric who prepared Bless and Cure Wounds and takes the Life Domain, which
+/// gives them, may have both, and is not asked again at the next level.
+#[test]
+fn a_life_cleric_may_keep_the_spells_the_domain_gives() {
+    let m = a_cleric([
+        "WIS_BASE", "STR_BASE", "CON_BASE", "CHA_BASE", "DEX_BASE", "INT_BASE",
+    ]);
+    let two = gain_level(
+        &m,
+        &m.draft,
+        &[("class", &["cleric"]), ("hp_method", &["average_hp"])],
+    );
+    let mut three = start_with(&m, &two, "cleric", "life");
+    assert_eq!(three.ids("free_spells"), ["bless", "cure_wounds"]);
+    // None chosen: one more to prepare, as the table gives
+    assert_eq!(three.short("prepared"), "Choose 1 more to prepare.");
+    three.pick("prepared", &["sanctuary"]);
+    assert!(three.problems().is_empty(), "{:?}", three.problems());
+    let three = edit::made_from(&three.draft);
+
+    let (mut world, seat) = seated(&three);
+    // The domain's four, the feat's one, and a high elf's Detect Magic
+    assert_eq!(
+        prepared_line(&world, seat),
+        "6 of 6 prepared, 6 always prepared"
+    );
+    assert_eq!(copies(&world, seat, "Bless"), 2);
+    // Theirs may be put away after a Long Rest, and the domain's may not
+    let away = offered(&mut world, seat, "unprepare_spell");
+    assert_eq!(away.iter().filter(|l| *l == "Unprepare Bless").count(), 1);
+
+    assert!(!asks(&start(&m, &three, "cleric")));
+}
+
+/// A sorcerer's own Chromatic Orb, which Draconic Sorcery gives, is kept too: the
+/// level asks for no more than its table gives.
+#[test]
+fn a_draconic_sorcerer_may_keep_chromatic_orb() {
+    let scores = [
+        "CHA_BASE", "CON_BASE", "DEX_BASE", "WIS_BASE", "STR_BASE", "INT_BASE",
+    ];
+    let mut m = Maker::new("Ilse", 1);
+    m.pick("class", &["sorcerer"]);
+    m.origin(
+        "dwarf",
+        "soldier",
+        ["STR_BG", "CON_BG"],
+        "feat_savage_attacker",
+        false,
+    );
+    m.array(scores);
+    let skills: Vec<String> = m.ids("skills").into_iter().take(2).collect();
+    m.pick("skills", &[&skills[0], &skills[1]]);
+    for (step, n) in [("languages", 2), ("background_tool", 1), ("cantrips", 4)] {
+        let ids: Vec<String> = m.ids(step).into_iter().take(n).collect();
+        let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+        m.pick(step, &ids);
+    }
+    m.pick("known_spells", &["chromatic_orb", "sleep"]);
+    assert!(m.problems().is_empty(), "{:?}", m.problems());
+    let two = gain_level(
+        &m,
+        &m.draft,
+        &[
+            ("class", &["sorcerer"]),
+            ("metamagic", &["quickened_spell", "heightened_spell"]),
+            ("known_spells", &["shield_spell", "grease"]),
+            ("hp_method", &["average_hp"]),
+        ],
+    );
+    let mut three = start_with(&m, &two, "sorcerer", "draconic_sorcery");
+    assert_eq!(three.ids("free_spells"), ["chromatic_orb"]);
+    let more = three.ids("known_spells");
+    assert!(!more.contains(&"chromatic_orb".to_string()), "{more:?}");
+    three.pick("known_spells", &[&more[0], &more[1]]);
+    assert!(three.problems().is_empty(), "{:?}", three.problems());
+    let (world, seat) = seated(&edit::made_from(&three.draft));
+    assert_eq!(
+        prepared_line(&world, seat),
+        "6 of 6 prepared, 4 always prepared"
+    );
+    assert_eq!(copies(&world, seat, "Chromatic Orb"), 2);
+}
+
+/// A paladin of Devotion who keeps Shield of Faith and puts theirs away
+/// after a Long Rest may prepare it again: it is one they chose.
+#[test]
+fn a_devotion_paladin_may_keep_shield_of_faith_and_prepare_it_again() {
+    let m = a_paladin(&["shield_of_faith", "bless"]);
+    let two = gain_level(
+        &m,
+        &m.draft,
+        &[
+            ("class", &["paladin"]),
+            ("style", &["defense"]),
+            ("known_spells", &["command"]),
+            ("hp_method", &["average_hp"]),
+        ],
+    );
+    let mut three = start_with(&m, &two, "paladin", "devotion");
+    assert_eq!(three.ids("free_spells"), ["shield_of_faith"]);
+    three.pick("known_spells", &["cure_wounds"]);
+    assert!(three.problems().is_empty(), "{:?}", three.problems());
+    let (mut world, seat) = seated(&edit::made_from(&three.draft));
+    let both = "4 of 4 prepared, 3 always prepared";
+    assert_eq!(prepared_line(&world, seat), both);
+    offered(&mut world, seat, "unprepare_spell");
+    take(&mut world, seat, "Unprepare Shield of Faith");
+    take(&mut world, seat, "Prepare Shield of Faith");
+    assert_eq!(prepared_line(&world, seat), both);
+}

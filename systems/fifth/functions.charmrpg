@@ -505,19 +505,21 @@ function "land_of" {
   value = param.who.LAND != "" ? param.who.LAND : (param.who.land != null ? param.who.land.KEY : "")
 }
 
-# A class's own copy of a spell which a subclass or an origin feat gives too, always
-# prepared: the class's copy is wasted, taking one of the spells it prepares for
-# a spell the character has already, so it is left out of what is prepared
-# or learnt (SRD 5.2.1: "those spells don't count against the number of
-# spells you can prepare"). One a class's own feature gives covers none: a
-# player may keep the one they chose beside it
+# A copy of a spell on the list a class knows whole, or in a spellbook, which
+# a subclass or an origin feat gives too, always prepared: preparing it would
+# take one of the spells the class prepares for a spell the character has
+# already, so it is left out of what may be prepared (SRD 5.2.1: "those spells
+# don't count against the number of spells you can prepare"). Not one of a
+# class which learns what it prepares, as each of those is one its player
+# chose, and may have beside the one given
 function "covered_spell" {
   param "who" {}
   param "spell" {}
 
   # A copy's definition first, then whether it is always prepared: asked the
   # other way, a caster with many spells takes too long to work out
-  value = (ability_source(param.spell) == null || is_a(ability_source(param.spell), entity_type.class)) && any(ready_abilities(param.who, entity_type.spell), each.definition == param.spell.definition && always_prepared(param.who, each) && !from_class_feature(param.who, each))
+  value = ((ability_source(param.spell) == null || (is_a(ability_source(param.spell), entity_type.class) && !learns_spells(ability_source(param.spell).KEY)))
+    && any(ready_abilities(param.who, entity_type.spell), each.definition == param.spell.definition && always_prepared(param.who, each)))
 }
 
 # Spells prepared by choice, which count against what each class's table

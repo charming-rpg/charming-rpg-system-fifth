@@ -344,8 +344,8 @@ and a character made at a higher level is made a level at a time.
   to the GM, due at the experience `levels.csv` gives. Hit points are by
   average or roll, chosen once. A level shows the new class's choices,
   expertise, languages, spells to replace and invocations. A level's
-  always-prepared subclass spells take none of the class's, so the class's
-  own copy goes and another is chosen
+  always-prepared subclass spells take none of the class's, and a player who
+  had chosen one may have both, or change theirs for another
 * **The sheet** has a Level group while a character is made or gains a
   level, with Experience, and Health and "In a fight" first, so a phone
   shows how hurt the character is
