@@ -54,7 +54,8 @@ function "has_option" {
 }
 
 # Whether an option comes with the next level of a class, for a creature
-# with these subclasses
+# with these subclasses. An option of the class's own has an empty cell for its
+# subclass, which a row reads as null
 function "option_now" {
   param "who" {}
   param "class" {
@@ -63,7 +64,7 @@ function "option_now" {
   param "option" {}
 
   value = (param.option.CLASS == param.class && param.option.LEVEL == class_level(param.who, param.class) + 1
-    && (param.option.SUBCLASS == "" || contains(param.who.SUBCLASS, param.option.SUBCLASS)))
+    && (default(param.option.SUBCLASS, "") == "" || contains(param.who.SUBCLASS, param.option.SUBCLASS)))
 }
 
 # What a spell adds to its damage: Potent Spellcasting's Wisdom on a

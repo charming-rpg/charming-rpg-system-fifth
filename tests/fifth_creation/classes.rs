@@ -1062,3 +1062,69 @@ fn a_hunter_chooses_its_prey_at_3rd_level() {
     );
     level.pick("feature_option", &["colossus_slayer"]);
 }
+
+/// Blessed Strikes and Elemental Fury (SRD 5.2.1): "You gain one of the
+/// following options of your choice", as a cleric's or a druid's own 7th
+/// level is gained, of its class's two, and at no other level.
+#[test]
+fn a_cleric_and_a_druid_choose_their_strikes_at_7th_level() {
+    let cleric = a_cleric([
+        "WIS_BASE", "STR_BASE", "CON_BASE", "CHA_BASE", "DEX_BASE", "INT_BASE",
+    ]);
+    let mut druid = a_druid("warden");
+    druid.pick("cantrips", &["druidcraft", "guidance"]);
+    druid.pick(
+        "prepared",
+        &["cure_wounds", "entangle", "faerie_fire", "thunderwave"],
+    );
+    for (m, class, subclass, options) in [
+        (
+            &cleric,
+            "cleric",
+            "life",
+            ["divine_strike", "cleric_potent_spellcasting"],
+        ),
+        (
+            &druid,
+            "druid",
+            "circle_of_the_land",
+            ["primal_strike", "druid_potent_spellcasting"],
+        ),
+    ] {
+        let mut made = m.draft.clone();
+        for level in 2..=8 {
+            let mut now = Maker {
+                game: m.game.clone(),
+                draft: edit::start_level(&m.game, &made, "ilse", "Ilse", None).unwrap(),
+            };
+            now.pick("class", &[class]);
+            let asked = now.steps().contains(&"feature_option".to_string());
+            assert_eq!(asked, level == 7, "{class} at {level}");
+
+            let (own, sub) = ([class], [subclass]);
+            let mut steps: Vec<(&str, &[&str])> = vec![("class", &own)];
+            match level {
+                2 => steps.push(("hp_method", &["average_hp"])),
+                3 => {
+                    steps.push(("subclass", &sub));
+                    if class == "druid" {
+                        steps.push(("land", &["arid_land"]));
+                    }
+                }
+                4 => {
+                    steps.push(("cantrips", &["mending"]));
+                    steps.push(("feat", &["asi_wis_cha"]));
+                }
+                7 => {
+                    assert_eq!(now.ids("feature_option"), options, "{class}");
+                    steps.push(("feature_option", &options[1..]));
+                }
+                8 => steps.push(("feat", &["asi_str_dex"])),
+                _ => {}
+            }
+            made = gain_level(m, &made, &steps);
+        }
+        let done = draft::finish(&m.game, &made).unwrap();
+        assert_eq!(held(&done, "choices"), [options[1]], "{class}");
+    }
+}
