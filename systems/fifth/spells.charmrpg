@@ -3019,7 +3019,7 @@ action "cure_wounds" {
   }
 
   input "target" {
-    options     = filter(allies_of(self), in_range(self, each, setting.range) && !has_status(each, status.dead) && !contains(each.KIND, "undead"))
+    options     = filter(allies_of(self), in_range(self, each, setting.range) && !has_status(each, status.dead))
     option_note = hurt_note(each)
   }
   input "level" {
@@ -3063,7 +3063,7 @@ action "healing_word" {
   }
 
   input "target" {
-    options     = filter(allies_of(self), in_range(self, each, setting.range) && can_see(self, each) && !has_status(each, status.dead) && !contains(each.KIND, "undead"))
+    options     = filter(allies_of(self), in_range(self, each, setting.range) && can_see(self, each) && !has_status(each, status.dead))
     option_note = hurt_note(each)
   }
   input "level" {

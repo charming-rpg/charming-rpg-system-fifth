@@ -121,6 +121,31 @@ fn cure_wounds_heals_two_dice() {
     assert!(healed.iter().any(|h| *h > 14), "{healed:?}");
 }
 
+/// Cure Wounds heals "a creature you touch", and Healing Word "a creature of
+/// your choice" (SRD 5.2.1), an Undead as any other: neither says it has no
+/// effect on one.
+#[test]
+fn cure_wounds_and_healing_word_heal_an_undead() {
+    for (spell, label) in [
+        ("cure_wounds", "Cure Wounds on Brannoc"),
+        ("healing_word", "Healing Word on Brannoc"),
+    ] {
+        let mut game = crypt(1);
+        let (tamsin, brannoc) = (id(&game, "tamsin"), id(&game, "brannoc"));
+        let undead = Edit::Set {
+            entity: brannoc,
+            attribute: "KIND".into(),
+            value: Value::List(vec![Value::String("undead".into())]),
+        };
+        game.edit(undead, None).unwrap();
+        set_level(&mut game, brannoc, "HP", 1);
+        let mut given = offer(&game, tamsin, spell, label);
+        given.insert("level".to_string(), Input::of(&Value::whole(1)));
+        accepted(take(&mut game, tamsin, spell, given));
+        assert!(number(&game, brannoc, "HP") > 1, "{spell}");
+    }
+}
+
 /// The Log says a healing roll as it says a d20 test's: the dice, and what
 /// was added to it, so a player sees what healed them and what changed it.
 #[test]
