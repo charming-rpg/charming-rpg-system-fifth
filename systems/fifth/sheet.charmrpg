@@ -135,13 +135,21 @@ function "powers_costing" {
   value = filter(abilities(param.who, entity_type.monster_power), each.COST == param.cost)
 }
 
+# How a power or an attack recharges, " (Recharge 5–6)", and spent when it is;
+# nothing for one which does not
+function "recharge_text" {
+  param "p" {}
+
+  value = param.p.RECHARGE == 0 ? "" : " (Recharge ${param.p.RECHARGE == 6 ? "6" : "${param.p.RECHARGE}–6"}%{ if uses_left(param.p) == 0 }, spent%{ endif })"
+}
+
 # A power's name as a stat block heads it: "Fire Breath (Recharge 5–6)",
 # "Spellcasting (1/Day, 1 left)" or "Pounce (Costs 2 Actions)", and spent
 # when it is
 function "power_name" {
   param "p" {}
 
-  value = "${param.p.name}%{ if param.p.RECHARGE > 0 } (Recharge ${param.p.RECHARGE == 6 ? "6" : "${param.p.RECHARGE}–6"}%{ if uses_left(param.p) == 0 }, spent%{ endif })%{ endif }%{ if param.p.USES > 0 && param.p.RECHARGE == 0 } (${param.p.USES}/Day, ${default(uses_left(param.p), param.p.USES)} left)%{ endif }%{ if param.p.LEGENDARY_COST > 1 } (Costs ${param.p.LEGENDARY_COST} Actions)%{ endif }"
+  value = "${param.p.name}${recharge_text(param.p)}%{ if param.p.USES > 0 && param.p.RECHARGE == 0 } (${param.p.USES}/Day, ${default(uses_left(param.p), param.p.USES)} left)%{ endif }%{ if param.p.LEGENDARY_COST > 1 } (Costs ${param.p.LEGENDARY_COST} Actions)%{ endif }"
 }
 
 # A weapon's damage: "1d12+2 slashing", or "1d4 piercing" with nothing added
@@ -1558,7 +1566,7 @@ sheet "stat_block" {
       repeat {
         for_each = filter(abilities(subject, entity_type.monster_attack), !each.BONUS_ACTION)
         row {
-          label = each.name
+          label = "${each.name}${recharge_text(each)}"
           value = each.description
         }
       }
@@ -1579,7 +1587,7 @@ sheet "stat_block" {
       repeat {
         for_each = filter(abilities(subject, entity_type.monster_attack), each.BONUS_ACTION)
         row {
-          label = each.name
+          label = "${each.name}${recharge_text(each)}"
           value = each.description
         }
       }

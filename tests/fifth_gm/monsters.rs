@@ -2384,3 +2384,61 @@ fn a_young_white_dragon_is_no_scholar() {
         .map(|ability| number(&game, dragon, &format!("{ability}_SAVE")));
     assert_eq!(saves, [4, 3, 4, -2, 3, 1]);
 }
+
+/// An attack which recharges (SRD 5.2.1, Recharge X-Y: "a monster can use the
+/// stat block part once. At the start of each of the monster's turns, roll
+/// 1d6"): the Minotaur of Baphomet's Gore (5-6) and the ape's Rock (6). Once
+/// made, it is made again only after a roll
+/// which gives it back.
+#[test]
+fn an_attack_which_recharges_is_made_once_until_it_does() {
+    for (monster, action, needs) in [
+        ("minotaur_of_baphomet", "minotaur_of_baphomet_gore", 5),
+        ("ape", "ape_rock", 6),
+    ] {
+        let mut back = Vec::new();
+        for seed in 1..=16 {
+            let mut game = crypt(seed);
+            let brannoc = id(&game, "brannoc");
+            let beast = bring(&mut game, monster, 3, 3);
+            stand(&mut game, brannoc, 5, 3);
+            set_level(&mut game, brannoc, "HP_MAX", 500);
+            set_level(&mut game, brannoc, "HP", 500);
+            let why = |game: &Game<MemoryStorage>| {
+                game.actions_for(beast)
+                    .into_iter()
+                    .find(|o| o.action == action)
+                    .unwrap_or_else(|| panic!("no {action}"))
+                    .unavailable
+            };
+            assert_eq!(why(&game), None);
+            let given = offer(&game, beast, action, "");
+            game.submit_as(Some(beast), action, &given, Answerer::Gm)
+                .unwrap();
+            while game.prompt().is_some() {
+                accepted(game.answer(false, Answerer::Player).unwrap());
+            }
+            set_level(&mut game, beast, "ACTIONS", 1);
+            let spent = why(&game).unwrap_or_default();
+            assert!(spent.ends_with("has no uses left"), "{action}: {spent}");
+            until_turn_of(&mut game, beast, brannoc);
+            let rolled = game
+                .timeline()
+                .unwrap()
+                .iter()
+                .find_map(|e| match &e.kind {
+                    EntryKind::Roll { name, record, .. } if name == "recharge" => {
+                        record.natural.to_int()
+                    }
+                    _ => None,
+                })
+                .expect("no recharge roll");
+            assert_eq!(why(&game).is_none(), rolled >= needs, "{action}: {rolled}");
+            back.push(rolled >= needs);
+            if back.contains(&true) && back.contains(&false) {
+                break;
+            }
+        }
+        assert!(back.contains(&true) && back.contains(&false), "{back:?}");
+    }
+}

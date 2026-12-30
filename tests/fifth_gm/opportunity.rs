@@ -334,3 +334,32 @@ fn what_the_gm_applies_is_not_said_to_players() {
     }
     panic!("it never hit");
 }
+
+/// An attack which recharges is spent by an Opportunity Attack as by an
+/// action. A Minotaur of Baphomet with its Gore alone strikes with it once,
+/// and then, until it recharges, with an Unarmed Strike.
+#[test]
+fn an_opportunity_attack_spends_one_which_recharges() {
+    let (mut game, brannoc, minotaur) = against("minotaur_of_baphomet", 7);
+    let glaive = game
+        .world()
+        .entities
+        .iter()
+        .find(|e| e.definition.as_deref() == Some("minotaur_of_baphomet_abyssal_glaive"))
+        .unwrap()
+        .id;
+    let sheathed = Edit::Set {
+        entity: glaive,
+        attribute: "MELEE".into(),
+        value: Value::Bool(false),
+    };
+    game.edit(sheathed, None).unwrap();
+    fight(&mut game, brannoc, minotaur);
+    for _ in 0..2 {
+        stand(&mut game, brannoc, 6, 3);
+        set_level(&mut game, minotaur, "REACTIONS", 1);
+        walk(&mut game, brannoc, &[(5, 3), (4, 3)]);
+    }
+    let with: Vec<String> = made(&game).into_iter().map(|(_, with, _)| with).collect();
+    assert_eq!(with, ["opportunity_attack_own", "opportunity_strike"]);
+}

@@ -892,11 +892,12 @@ function "opportunity_weapon" {
   value = param.who.main_hand != null && !default(param.who.main_hand.RANGED, true) ? param.who.main_hand : null
 }
 
-# A creature's own melee attacks, a monster's or a beast shape's
+# A creature's own melee attacks, a monster's or a beast shape's, but for one
+# which has not recharged
 function "own_melee_attacks" {
   param "who" {}
 
-  value = filter(abilities(param.who, entity_type.monster_attack), each.MELEE)
+  value = filter(abilities(param.who, entity_type.monster_attack), each.MELEE && attack_ready(each))
 }
 
 # How far those reach: a creature has one reach, its longest, so one with a
@@ -1020,6 +1021,10 @@ reaction "opportunity_attack_own" {
   label   = "Opportunity attack on ${trigger.target.name}?"
   message = "${self.name} lashes out at ${trigger.target.name} as it leaves, with ${input.attack.name}: ${call.blow.said} against AC ${trigger.target.AC}. %{ if call.blow.crit }A critical hit!%{ else }%{ if call.blow.hit }A hit.%{ else }A miss.%{ endif }%{ endif }%{ if call.blow.hit && input.attack.RIDER != "" } ${input.attack.RIDER}%{ if !rider_played(input.attack) }${for_gm(" The GM applies it.")}%{ else }%{ if input.attack.RIDER_PARTLY }${for_gm(" The GM applies the rest.")}%{ endif }%{ endif }%{ endif }"
 
+  effect "use" {
+    when    = uses_left(input.attack) != null
+    ability = input.attack
+  }
   effect "monster_strike" "blow" {
     target = trigger.target
     attack = input.attack
@@ -1368,6 +1373,10 @@ rule "monster_attack_step" {
     target = min_by(attack_reach(self, let.attack), distance(self, each))
   }
 
+  effect "use" {
+    when    = uses_left(let.attack) != null
+    ability = let.attack
+  }
   effect "monster_strike" "blow" {
     target = let.target
     attack = let.attack

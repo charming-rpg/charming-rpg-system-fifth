@@ -16,9 +16,11 @@
 
 # Held by monsters, and by a druid in Wild Shape (see wild_shape.charmrpg)
 entity_type "monster_attack" {
+  # One which recharges is had once, until it does (see RECHARGE)
   ability {
     holder = creature
     label  = "Attacks"
+    uses   = self.RECHARGE > 0 ? 1 : null
   }
 
   attribute "BONUS" {
@@ -399,6 +401,16 @@ entity_type "monster_attack" {
     section = "Riders and rare cases"
     folded  = true
   }
+  # The least a d6 needs to give it back at the start of a turn, e.g. 5 for
+  # Recharge 5-6; 0 for an attack which can always be made, as most can
+  attribute "RECHARGE" {
+    type    = number
+    default = 0
+    hidden  = true
+    label   = "Recharges on"
+    section = "Riders and rare cases"
+    folded  = true
+  }
 }
 
 table "monster_attacks" {
@@ -424,6 +436,11 @@ table "monster_attacks" {
     type    = definition(monster_attack)
     default = key
   }
+  # Read as `row.RECHARGE` by the definition's recharge, so an empty cell is 0
+  column "RECHARGE" {
+    type    = number
+    default = 0
+  }
 }
 
 definition "monster_attack" {
@@ -432,6 +449,20 @@ definition "monster_attack" {
   attributes  = row
   ignore      = ["ATTACK"]
   description = row.description != "" ? row.description : monster_attack_text(self)
+
+  # Of an attack with no recharge there are no uses to spend, and none is rolled
+  recharge {
+    on    = engine.turn_started
+    roll  = "1d6"
+    needs = row.RECHARGE
+  }
+}
+
+# Whether an attack can be made: it does not recharge, or has
+function "attack_ready" {
+  param "attack" {}
+
+  value = default(uses_left(param.attack), 1) > 0
 }
 
 # What the Editor shows of a monster attack: its stat block line, as a monster's
@@ -444,7 +475,7 @@ sheet "monster_attack" {
   card {
     text "line" {
       label = ""
-      value = "***${subject.name}.*** ${subject.description}"
+      value = "***${subject.name}${recharge_text(subject)}.*** ${subject.description}"
     }
   }
 

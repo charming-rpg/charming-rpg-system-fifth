@@ -1055,12 +1055,13 @@ function "in_reach" {
 }
 
 # The foes a monster's own attack reaches: its reach for a melee attack, its
-# long range for a ranged one (as the action `monster_attack` offers them)
+# long range for a ranged one (as the action `monster_attack` offers them),
+# and none for one which has not recharged
 function "attack_reach" {
   param "who" {}
   param "attack" {}
 
-  value = filter(foes_of(param.who), (param.attack.MELEE && in_range(param.who, each, param.attack.REACH)) || (param.attack.RANGED && in_range(param.who, each, param.attack.LONG_RANGE)))
+  value = !attack_ready(param.attack) ? [] : filter(foes_of(param.who), (param.attack.MELEE && in_range(param.who, each, param.attack.REACH)) || (param.attack.RANGED && in_range(param.who, each, param.attack.LONG_RANGE)))
 }
 
 # How far a creature's melee attack reaches (SRD 5.2.1, Confusion: "a random
