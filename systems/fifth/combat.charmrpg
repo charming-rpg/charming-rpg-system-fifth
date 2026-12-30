@@ -1055,11 +1055,12 @@ rule "falls_unconscious" {
 }
 
 # The hit points are read again as it runs, as a rule which runs first may
-# have raised them
+# have raised them. A troll falls, and does not die yet (see regrows in
+# monster_traits.charmrpg)
 rule "monster_dies" {
   applies_to = monster
   becomes    = self.HP <= 0
-  when       = self.HP <= 0
+  when       = self.HP <= 0 && !regrows(self)
   message    = "${self.name} dies."
 
   effect "status" {

@@ -22,17 +22,110 @@ roll_modifier "pack_tactics" {
   flag       = advantage
 }
 
-# Regeneration: hit points back at the start of each of its turns, while
-# it has at least 1. What stops it, such as fire or acid, is the GM's
+# Regeneration: hit points back at the start of each of its turns, "if it has
+# at least 1 Hit Point", as an oni's and a shield guardian's say. A troll's
+# says otherwise (see regrows)
 rule "regeneration" {
   applies_to = creature
   on         = engine.turn_started
-  when       = self.REGENERATION > 0 && self.HP >= 1
+  when       = self.REGENERATION > 0 && self.HP >= 1 && !regrows(self)
   message    = "${self.name} regenerates ${self.REGENERATION} hit points."
 
   effect "change" {
     attribute = self.HP
     by        = self.REGENERATION
+  }
+}
+
+# Whether a creature's Regeneration raises it from 0: a troll's and a troll
+# limb's (SRD 5.2.1): "The troll regains 15 Hit Points at the start of each of
+# its turns. If the troll takes Acid or Fire damage, this trait doesn't
+# function on the troll's next turn. The troll dies only if it starts its turn
+# with 0 Hit Points and doesn't regenerate." So at 0 it falls, and does not
+# die (see monster_dies in combat.charmrpg)
+function "regrows" {
+  param "who" {}
+
+  value = contains([definition.troll, definition.troll_limb], param.who.definition)
+}
+
+# Down at 0, and not dead: it can still be struck, as with the fire which
+# finishes it (see others_of)
+function "fallen_to_regrow" {
+  param "who" {}
+
+  value = regrows(param.who) && param.who.HP <= 0 && !has_status(param.who, status.dead)
+}
+
+status "regrowth_stopped" {
+  applies_to  = creature
+  label       = "Regeneration stopped"
+  description = "Burned by Acid or Fire: ${self.name} does not regenerate on its next turn, and dies if it starts it with 0 Hit Points."
+}
+
+rule "regrowth_stops" {
+  applies_to = creature
+  on         = hurt
+  when       = regrows(self) && !has_status(self, status.dead) && has_kind(trigger.parts, [roll_tag.acid, roll_tag.fire])
+
+  effect "status" {
+    status = regrowth_stopped
+    target = self
+  }
+}
+
+rule "troll_falls" {
+  applies_to = creature
+  becomes    = fallen_to_regrow(self)
+  message    = "${self.name} falls.${for_gm(" It is not dead: it regenerates as its next turn starts, unless Acid or Fire stops it.")}"
+
+  effect "status" {
+    status = unconscious
+    target = self
+  }
+  effect "status" {
+    status = prone
+    target = self
+  }
+}
+
+rule "troll_rises" {
+  applies_to = creature
+  becomes    = regrows(self) && self.HP > 0
+  when       = has_status(self, status.unconscious)
+
+  effect "end_status" {
+    status = unconscious
+    target = self
+  }
+}
+
+rule "troll_regenerates" {
+  applies_to = creature
+  on         = engine.turn_started
+  when       = regrows(self) && !has_status(self, status.dead) && !has_status(self, status.regrowth_stopped)
+  message    = "${self.name} regenerates ${self.REGENERATION} hit points."
+
+  effect "change" {
+    attribute = self.HP
+    by        = self.REGENERATION
+  }
+}
+
+rule "troll_burns" {
+  applies_to = creature
+  on         = engine.turn_started
+  when       = has_status(self, status.regrowth_stopped)
+  message    = "${self.name} ${fallen_to_regrow(self) ? "does not regenerate, and dies" : "does not regenerate this turn"}."
+
+  effect "status" {
+    when   = fallen_to_regrow(self)
+    status = dead
+    target = self
+  }
+  effect "end_status" {
+    status = regrowth_stopped
+    target = self
   }
 }
 

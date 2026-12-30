@@ -239,6 +239,116 @@ fn a_troll_regenerates_as_its_turn_starts() {
     assert_eq!(number(&game, troll, "HP"), 65);
 }
 
+/// A fight between Brannoc and a troll, or its like, on Brannoc's turn.
+fn against_a_troll(which: &str) -> (Game<MemoryStorage>, EntityId, EntityId) {
+    let mut game = crypt(1);
+    let brannoc = id(&game, "brannoc");
+    stand(&mut game, brannoc, 11, 8);
+    let troll = bring(&mut game, which, 12, 8);
+    accepted(
+        game.set_encounter(true, Some(vec![brannoc, troll]))
+            .unwrap(),
+    );
+    accepted(game.turn_now(brannoc).unwrap());
+    (game, brannoc, troll)
+}
+
+/// Harm of one kind, by the GM: more than the troll has, if `dice` is so.
+fn harm(game: &mut Game<MemoryStorage>, who: EntityId, dice: &str, kind: &str) {
+    let blow = BTreeMap::from([
+        ("dice".to_string(), Value::String(dice.into())),
+        ("kind".to_string(), Value::String(kind.into())),
+    ]);
+    accepted(game.run_command("deal_damage", &[who], blow).unwrap());
+}
+
+/// Ends the turn, by the GM.
+fn next_turn(game: &mut Game<MemoryStorage>) {
+    let ender = game.turn_of()[0];
+    accepted(game.end_turn(Some(ender), Answerer::Gm).unwrap());
+}
+
+/// Regeneration (SRD 5.2.1, Troll): "The troll dies only if it starts its turn
+/// with 0 Hit Points and doesn't regenerate." One a sword drops is down, can
+/// still be struck, and has 15 Hit Points as its turn starts; a Troll Limb,
+/// 5. A blow of more than its maximum past 0 does not kill it either.
+#[test]
+fn a_troll_a_sword_drops_rises_again() {
+    for (which, dice, back) in [
+        ("troll", "94", 15),
+        ("troll", "300", 15),
+        ("troll_limb", "14", 5),
+    ] {
+        let (mut game, brannoc, troll) = against_a_troll(which);
+        harm(&mut game, troll, dice, "slashing");
+        assert_eq!(number(&game, troll, "HP"), 0, "{which}");
+        assert!(!has(&game, troll, "dead"), "{which} by {dice}");
+        assert!(has(&game, troll, "unconscious"), "{which}");
+        assert!(!labels(&game, brannoc, "attack").is_empty(), "{which}");
+        next_turn(&mut game);
+        assert!(game.turn_of().contains(&troll));
+        assert_eq!(number(&game, troll, "HP"), back, "{which}");
+        assert!(!has(&game, troll, "unconscious"), "{which}");
+        assert!(has(&game, troll, "prone"), "{which}");
+    }
+}
+
+/// "If the troll takes Acid or Fire damage, this trait doesn't function on the
+/// troll's next turn": dropped by fire, or burned once it is down, it dies as
+/// its turn starts, and not before.
+#[test]
+fn a_troll_which_is_burned_dies_as_its_turn_starts() {
+    for blows in [
+        &[("94", "fire")][..],
+        &[("94", "slashing"), ("1", "acid")],
+        &[("5", "fire"), ("94", "slashing")],
+    ] {
+        let (mut game, brannoc, troll) = against_a_troll("troll");
+        for (dice, kind) in blows {
+            harm(&mut game, troll, dice, kind);
+        }
+        assert!(!has(&game, troll, "dead"), "{blows:?}");
+        next_turn(&mut game);
+        assert_eq!(number(&game, troll, "HP"), 0, "{blows:?}");
+        assert!(has(&game, troll, "dead"), "{blows:?}");
+        assert!(labels(&game, brannoc, "attack").is_empty(), "{blows:?}");
+        // The fight goes on from there
+        accepted(game.end_turn(None, Answerer::Gm).unwrap());
+        accepted(game.approve_time_sure().unwrap());
+        assert!(game.turn_of().contains(&brannoc), "{blows:?}");
+    }
+}
+
+/// Burned and still standing, a troll misses one turn's regeneration, and has
+/// the next.
+#[test]
+fn fire_stops_a_trolls_regeneration_for_one_turn() {
+    let (mut game, _, troll) = against_a_troll("troll");
+    harm(&mut game, troll, "40", "fire");
+    assert_eq!(number(&game, troll, "HP"), 54);
+    next_turn(&mut game);
+    assert_eq!(number(&game, troll, "HP"), 54);
+    next_turn(&mut game);
+    // The next round, which the GM lets begin
+    accepted(game.approve_time_sure().unwrap());
+    next_turn(&mut game);
+    assert!(game.turn_of().contains(&troll));
+    assert_eq!(number(&game, troll, "HP"), 69);
+}
+
+/// An oni regenerates "if it has at least 1 Hit Point": it dies at 0, and
+/// fire does not stop it.
+#[test]
+fn an_oni_dies_at_nothing_and_fire_does_not_stop_it() {
+    let (mut game, _, oni) = against_a_troll("oni");
+    harm(&mut game, oni, "40", "fire");
+    let hurt = number(&game, oni, "HP");
+    next_turn(&mut game);
+    assert_eq!(number(&game, oni, "HP"), hurt + 10);
+    harm(&mut game, oni, "300", "slashing");
+    assert!(has(&game, oni, "dead"));
+}
+
 /// A superior potion of healing heals 8d4 + 8. A magma mephit's Death Burst
 /// asks Brannoc, beside it, for a Dexterity save as it dies. A salamander's
 /// Fire Aura burns him at the end of its turn.

@@ -734,7 +734,7 @@ procedure "apply_damage" {
     by        = param.crit ? 2 : 1
   }
   effect "status" {
-    when   = let.taken - min(self.TEMP_HP, let.taken) - self.HP >= self.HP_MAX
+    when   = let.taken - min(self.TEMP_HP, let.taken) - self.HP >= self.HP_MAX && !regrows(self)
     status = dead
     target = self
   }

@@ -833,11 +833,12 @@ function "foes_of" {
     filter(others_of(param.who), each.SIDE != opposed_side(param.who)))
 }
 
-# The living creatures of another side than `who`'s, beside it
+# The living creatures of another side than `who`'s, in the same place, and a
+# troll which has fallen and may rise
 function "others_of" {
   param "who" {}
 
-  value = filter(contents(param.who.location), is_a(each, entity_type.creature) && each.SIDE != param.who.SIDE && each.HP > 0)
+  value = filter(contents(param.who.location), is_a(each, entity_type.creature) && each.SIDE != param.who.SIDE && (each.HP > 0 || fallen_to_regrow(each)))
 }
 
 # The side `who` fights first: the party the monsters, and every other
