@@ -613,6 +613,13 @@ entity_type "creature" {
   # Rages spent since a long rest (see barbarian.charmrpg), and a monk's Focus
   # Points, a paladin's Lay On Hands and a bard's Bardic Inspiration spent
   # (see class_features.charmrpg)
+  # Whether a Rage goes on past the end of this turn (see rage_lapses in
+  # barbarian.charmrpg)
+  attribute "RAGE_KEPT" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
   attribute "RAGES_USED" {
     type    = number
     default = 0

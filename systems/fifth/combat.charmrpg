@@ -1038,10 +1038,12 @@ reaction "opportunity_strike" {
 
 # Dropping to 0: a character falls unconscious, and a monster dies, unless
 # a rule which runs first (as Undead Fortitude, in monsters.charmrpg) has
-# raised its hit points
+# raised its hit points. They are read again as it runs, so that a Relentless
+# Rage or Relentless Endurance leaves its character standing, and raging
 rule "falls_unconscious" {
   applies_to = character
   becomes    = self.HP <= 0 && !has_status(self, status.dead)
+  when       = self.HP <= 0
   message    = "${self.name} falls."
 
   effect "status" {
@@ -1086,7 +1088,7 @@ rule "monster_dies" {
 rule "comes_round" {
   applies_to = character
   becomes    = self.HP > 0
-  message    = "${self.name} comes round."
+  message    = "${has_status(self, status.unconscious) ? "${self.name} comes round." : ""}"
 
   effect "end_status" {
     status = unconscious

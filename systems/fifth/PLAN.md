@@ -202,12 +202,11 @@ Each of these is text on the sheet or in the Log, with the action and uses
 spent, and the effect left to the GM.
 
 **Class features**
-* Rage's keeping up by attacking, Brutal Strike and the Berserker's later
-  features; the Bard's features past Bardic Inspiration, Font of
-  Inspiration and Jack of All Trades; the Land's later features and Wild
-  Companion; Hunter's options; Pact Magic's extras and most Eldritch
-  Invocations (only Agonizing Blast and the cantrip ones are played);
-  capstones
+* Brutal Strike and the Berserker's later features; the Bard's features past
+  Bardic Inspiration, Font of Inspiration and Jack of All Trades; the Land's
+  later features and Wild Companion; Hunter's options; Pact Magic's extras and
+  most Eldritch Invocations (only Agonizing Blast and the cantrip ones are
+  played); capstones
 * Metamagic: Extended, Subtle and Twinned spend their points for the GM,
   as Careful and Transmuted do on a spell cast for the GM. Careful is also
   left to the GM on a later bolt of Call Lightning and on a dragon's breath,

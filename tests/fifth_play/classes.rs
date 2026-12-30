@@ -58,6 +58,9 @@ fn a_resistance_from_two_sources_is_listed_once() {
             .collect::<Vec<_>>(),
         other => panic!("{other:?}"),
     };
+    // No Rage in heavy armour
+    let mail = id(&game, "brannoc_mail");
+    game.edit(Edit::Remove { entity: mail }, None).unwrap();
     start(&mut game, brannoc, "raging");
     assert_eq!(
         resists(&game),
@@ -1047,11 +1050,120 @@ fn a_checks_line_says_reliable_talent_and_indomitable_might() {
     assert!(raised, "a low die in 40 seeds");
 }
 
+/// Brannoc, a barbarian of a level, rages on his turn in a fight with a goblin,
+/// both with hit points to spare.
+fn raging_in_a_fight(level: i64) -> (Game<MemoryStorage>, EntityId, EntityId) {
+    let mut game = crypt(1);
+    let (brannoc, goblin) = (id(&game, "brannoc"), id(&game, "goblin_1"));
+    take_class(&mut game, brannoc, "barbarian", level);
+    unarm(&mut game);
+    stand(&mut game, brannoc, 6, 3);
+    stand(&mut game, goblin, 6, 4);
+    for who in [brannoc, goblin] {
+        set_level(&mut game, who, "HP_MAX", 500);
+        set_level(&mut game, who, "HP", 500);
+    }
+    accepted(
+        game.set_encounter(true, Some(vec![brannoc, goblin]))
+            .unwrap(),
+    );
+    accepted(game.turn_now(brannoc).unwrap());
+    let rage = offer(&game, brannoc, "rage", "Rage");
+    accepted(take(&mut game, brannoc, "rage", rage));
+    (game, brannoc, goblin)
+}
+
+/// Ends Brannoc's turn, and the goblin's, so it is his again.
+fn round_again(game: &mut Game<MemoryStorage>, brannoc: EntityId) {
+    for _ in 0..4 {
+        match game.turn_of().first() {
+            Some(whose) => accepted(game.end_turn(Some(*whose), Answerer::Gm).unwrap()),
+            None => accepted(game.approve_time_sure().unwrap()),
+        }
+        if game.turn_of().contains(&brannoc) {
+            return;
+        }
+    }
+    panic!("never his turn: {:?}", game.turn_of());
+}
+
+/// Rage (SRD 5.2.1): "The Rage lasts until the end of your next turn", so with
+/// nothing done it outlasts the turn it is entered on, and ends with the next.
+/// A Bonus Action extends it, for one round.
+#[test]
+fn a_rage_ends_with_the_next_turn_unless_it_is_extended() {
+    let (mut game, brannoc, _) = raging_in_a_fight(1);
+    assert!(labels(&game, brannoc, "extend_rage").is_empty());
+    round_again(&mut game, brannoc);
+    assert!(has(&game, brannoc, "raging"));
+    let extend = offer(&game, brannoc, "extend_rage", "Extend rage");
+    accepted(take(&mut game, brannoc, "extend_rage", extend));
+    assert_eq!(number(&game, brannoc, "BONUS_ACTIONS"), 0);
+    round_again(&mut game, brannoc);
+    assert!(has(&game, brannoc, "raging"));
+    round_again(&mut game, brannoc);
+    assert!(!has(&game, brannoc, "raging"));
+}
+
+/// "Make an attack roll against an enemy", hit or miss, or "Force an enemy to
+/// make a saving throw", as a shove does, extends it too.
+#[test]
+fn an_attack_or_a_save_forced_extends_a_rage() {
+    for by_attack in [true, false] {
+        let (mut game, brannoc, _) = raging_in_a_fight(1);
+        round_again(&mut game, brannoc);
+        let (action, given) = if by_attack {
+            let given = offer(&game, brannoc, "attack", "Attack Goblin");
+            let target = given["target"].clone();
+            ("attack", Inputs::from([("target".to_string(), target)]))
+        } else {
+            let given = unarmed(&game, brannoc, "Goblin", "Shove away");
+            ("unarmed_strike", given)
+        };
+        accepted(take(&mut game, brannoc, action, given));
+        assert!(labels(&game, brannoc, "extend_rage").is_empty());
+        round_again(&mut game, brannoc);
+        assert!(has(&game, brannoc, "raging"), "by an attack: {by_attack}");
+        round_again(&mut game, brannoc);
+        assert!(!has(&game, brannoc, "raging"), "by an attack: {by_attack}");
+    }
+}
+
+/// "It ends early if you don Heavy armor or have the Incapacitated condition",
+/// which being Stunned is.
+#[test]
+fn being_incapacitated_or_in_heavy_armour_ends_a_rage() {
+    let (mut game, brannoc, _) = raging_in_a_fight(1);
+    start(&mut game, brannoc, "stunned");
+    assert!(!has(&game, brannoc, "raging"));
+    let (mut game, brannoc, _) = raging_in_a_fight(1);
+    hold(&mut game, brannoc, "chain_mail", "armour");
+    assert!(!has(&game, brannoc, "raging"));
+}
+
+/// Persistent Rage (SRD 5.2.1): "it now lasts for 10 minutes without you
+/// needing to do anything to extend it from round to round. Your Rage ends
+/// early if you have the Unconscious condition (not just the Incapacitated
+/// condition)".
+#[test]
+fn a_persistent_rage_needs_nothing_done() {
+    let (mut game, brannoc, _) = raging_in_a_fight(15);
+    for _ in 0..3 {
+        round_again(&mut game, brannoc);
+        assert!(labels(&game, brannoc, "extend_rage").is_empty());
+    }
+    start(&mut game, brannoc, "stunned");
+    assert!(has(&game, brannoc, "raging"));
+    start(&mut game, brannoc, "unconscious");
+    assert!(!has(&game, brannoc, "raging"));
+}
+
 /// Relentless Rage: a raging 11th-level barbarian dropped to 0 saves with
 /// Constitution against 10, and on a success has 22 hit points; the next
 /// DC is 15.
 #[test]
 fn relentless_rage_keeps_a_barbarian_up() {
+    let mut seen = std::collections::BTreeSet::new();
     for seed in 1..=30 {
         let mut game = crypt(seed);
         let brannoc = id(&game, "brannoc");
@@ -1072,12 +1184,42 @@ fn relentless_rage_keeps_a_barbarian_up() {
         ]);
         accepted(game.run_command("deal_damage", &[brannoc], blow).unwrap());
         assert_eq!(number(&game, brannoc, "RELENTLESS_DC"), 15);
-        if number(&game, brannoc, "HP") == 22 {
-            assert!(!has(&game, brannoc, "unconscious"));
+        // Kept up, he rages on; fallen, he does not
+        let up = number(&game, brannoc, "HP") == 22;
+        assert_eq!(has(&game, brannoc, "unconscious"), !up);
+        assert_eq!(has(&game, brannoc, "prone"), !up);
+        assert_eq!(has(&game, brannoc, "raging"), up);
+        let said = |line: &str| game.event_log().iter().any(|l| l == line);
+        assert_eq!(said("Brannoc falls."), !up);
+        assert!(!said("Brannoc comes round."));
+        seen.insert(up);
+        if seen.len() == 2 {
             return;
         }
     }
-    panic!("never saved");
+    panic!("never both saved and fell: {seen:?}");
+}
+
+/// Relentless Endurance (SRD 5.2.1, Orc): "When you are reduced to 0 Hit
+/// Points but not killed outright, you can drop to 1 Hit Point instead." So
+/// the orc never falls: neither Unconscious nor Prone. The second time it does.
+#[test]
+fn relentless_endurance_leaves_its_character_standing() {
+    let mut game = paladin("relentless_endurance", "endures")(1);
+    let brannoc = id(&game, "brannoc");
+    for falls in [false, true] {
+        let blow = BTreeMap::from([
+            (
+                "dice".to_string(),
+                Value::String(number(&game, brannoc, "HP").to_string()),
+            ),
+            ("kind".to_string(), Value::String("force".into())),
+        ]);
+        accepted(game.run_command("deal_damage", &[brannoc], blow).unwrap());
+        assert_eq!(number(&game, brannoc, "HP"), i64::from(!falls));
+        assert_eq!(has(&game, brannoc, "unconscious"), falls);
+        assert_eq!(has(&game, brannoc, "prone"), falls);
+    }
 }
 
 /// A monk's Stunning Strike, after a hit, for a Focus Point, and Heightened

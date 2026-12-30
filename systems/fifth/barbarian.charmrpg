@@ -82,6 +82,11 @@ action "rage" {
     attribute = self.RAGES_USED
     by        = 1
   }
+  # "The Rage lasts until the end of your next turn", so not the end of this
+  effect "set" {
+    attribute = self.RAGE_KEPT
+    value     = true
+  }
   effect "status" {
     status = raging
     target = self
@@ -143,6 +148,93 @@ rule "pounced" {
   }
 }
 
+# How long a Rage lasts (SRD 5.2.1, Rage): "The Rage lasts until the end of
+# your next turn, and it ends early if you don Heavy armor or have the
+# Incapacitated condition. If your Rage is still active on your next turn, you
+# can extend the Rage for another round by doing one of the following: Make an
+# attack roll against an enemy. Force an enemy to make a saving throw. Take a
+# Bonus Action to extend your Rage. ... You can maintain a Rage for up to 10
+# minutes", which the status lasts. Persistent Rage needs none of the three, and
+# ends "if you have the Unconscious condition (not just the Incapacitated
+# condition)". Out of a fight there are no turns, and a Rage lasts the 10
+# minutes, as a Bonus Action each turn would have it. The conditions are asked
+# for, and not Hit Points, as at 0 a Relentless Rage saves before its barbarian
+# falls Unconscious
+function "rage_broken" {
+  param "who" {}
+
+  value = ((param.who.armour != null && armour_kind(param.who.armour) == "heavy")
+    || has_any_status(param.who, has_feature(param.who, definition.persistent_rage) ? [status.unconscious, status.asleep, status.dead] : [status.incapacitated, status.asleep, status.drowsy, status.dead]))
+}
+
+rule "rage_lapses" {
+  applies_to = character
+  on         = engine.turn_ended
+  when       = has_status(self, status.raging) && !has_feature(self, definition.persistent_rage)
+  message    = "${self.RAGE_KEPT ? "" : "${self.name}'s rage ends, with nothing done to extend it."}"
+
+  effect "end_status" {
+    when   = !self.RAGE_KEPT
+    status = raging
+    target = self
+  }
+  effect "set" {
+    when      = self.RAGE_KEPT
+    attribute = self.RAGE_KEPT
+    value     = false
+  }
+}
+
+# Whether what a creature does to another now extends its Rage: on its own
+# turn, to an enemy
+function "extends_rage" {
+  param "who" {}
+  param "foe" {}
+
+  value = is_a(param.who, entity_type.character) && has_status(param.who, status.raging) && has_turn(param.who) && param.foe.SIDE != param.who.SIDE
+}
+
+rule "rage_kept_by_an_attack" {
+  applies_to = character
+  on         = engine.roll_resolved
+  rolls      = [attack]
+  when       = trigger.roll.against != null && is_a(trigger.roll.against, entity_type.creature) && extends_rage(self, trigger.roll.against)
+
+  effect "set" {
+    attribute = self.RAGE_KEPT
+    value     = true
+  }
+}
+
+rule "rage_kept_by_a_save" {
+  applies_to = creature
+  on         = engine.roll_resolved
+  rolls      = [save]
+  when       = actor_of(trigger.roll.origin) != null && is_a(actor_of(trigger.roll.origin), entity_type.character) && extends_rage(actor_of(trigger.roll.origin), self)
+
+  effect "set" {
+    attribute = actor_of(trigger.roll.origin).RAGE_KEPT
+    value     = true
+  }
+}
+
+action "extend_rage" {
+  label = "Extend rage"
+  actor = character
+  when  = has_status(self, status.raging) && in_encounter(self) && !self.RAGE_KEPT && !has_feature(self, definition.persistent_rage)
+
+  costs {
+    BONUS_ACTIONS = 1
+  }
+
+  message = "${self.name} keeps raging."
+
+  effect "set" {
+    attribute = self.RAGE_KEPT
+    value     = true
+  }
+}
+
 action "end_rage" {
   label = "End rage"
   actor = character
@@ -161,7 +253,8 @@ action "end_rage" {
 status "raging" {
   applies_to  = character
   label       = "Raging"
-  description = "Resistance to bludgeoning, piercing and slashing damage, the Rage Damage on Strength attacks, and advantage on Strength checks and saves. No spells, and no concentration."
+  description = "Resistance to bludgeoning, piercing and slashing damage, the Rage Damage on Strength attacks, and advantage on Strength checks and saves. No spells, and no concentration. In a fight it ends with your turn, unless on that turn you attacked an enemy, forced one to save, or took a Bonus Action to extend it."
+  until       = rage_broken(self)
 
   roll_modifier {
     rolls = [str_save, str_check]
@@ -270,8 +363,8 @@ rule "relentless_rage" {
 }
 
 # Persistent Rage: rolling Initiative gives back every rage spent, once a
-# long rest. Its rage lasting the full 10 minutes is how Fifth plays every
-# rage
+# long rest. Its rage lasts the full 10 minutes with nothing done (see
+# rage_lapses)
 rule "persistent_rage" {
   applies_to = character
   on         = engine.roll_resolved
