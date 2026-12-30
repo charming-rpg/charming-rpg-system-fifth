@@ -390,6 +390,14 @@ fn gain_level(m: &Maker, made: &Draft, steps: &[(&str, &[&str])]) -> Draft {
         let all: Vec<&str> = all.iter().map(String::as_str).collect();
         level.pick("free_spells", &all);
     }
+    // A feature's option, if the level gives one and the test does not say:
+    // the first
+    if level.steps().contains(&"feature_option".to_string())
+        && !steps.iter().any(|s| s.0 == "feature_option")
+    {
+        let first = level.ids("feature_option").remove(0);
+        level.pick("feature_option", &[&first]);
+    }
     // The spells a wizard or a cleric prepares more of, if the level adds
     // them and the test does not say: the first it may
     if level.steps().contains(&"prepared".to_string()) && !steps.iter().any(|s| s.0 == "prepared") {
