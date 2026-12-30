@@ -1503,6 +1503,11 @@ sheet "stat_block" {
         label = "Senses"
         value = "${join(special_senses(subject), ", ")}${length(special_senses(subject)) > 0 ? "; " : ""}Passive Perception ${passive_perception(subject)}"
       }
+      row "languages" {
+        label = "Languages"
+        value = subject.LANGUAGES
+        when  = subject.LANGUAGES != ""
+      }
       row "challenge" {
         label = "CR"
         value = challenge_text(subject)

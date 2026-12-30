@@ -19,6 +19,8 @@ mod confusion;
 mod fights;
 #[path = "fifth_gm/items.rs"]
 mod items;
+#[path = "fifth_gm/languages.rs"]
+mod languages;
 #[path = "fifth_gm/lines.rs"]
 mod lines;
 #[path = "fifth_gm/monsters.rs"]

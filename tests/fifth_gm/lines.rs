@@ -560,18 +560,22 @@ fn no_monsters_words_end_in_a_heading_or_stop_short() {
         "monsters/monster_recharges.csv",
         "monsters/monsters.csv",
     ] {
-        let text = std::fs::read_to_string(private("systems/fifth").join(file)).unwrap();
-        for (n, line) in text.lines().enumerate() {
-            let line = line.trim_end_matches('"');
-            for cell in line.split(",\"").chain(line.split(',')) {
-                let cell = cell.trim_end_matches('"').trim_end();
-                let heading = headings.iter().find(|h| {
-                    cell == **h
-                        || cell.ends_with(&format!(". {h}"))
-                        || cell.ends_with(&format!(": {h}"))
-                });
-                if heading.is_some() || cell.ends_with("Failure:") {
-                    wrong.push(format!("{file}:{}: {cell}", n + 1));
+        for row in csv_table(file) {
+            // A language is a name alone, and some are headings too: a gnoll
+            // speaks "Gnoll" (see languages.rs)
+            for (column, words) in row.iter().filter(|(c, _)| *c != "LANGUAGES") {
+                for line in words.lines() {
+                    for cell in std::iter::once(line).chain(line.split(',')) {
+                        let cell = cell.trim_end();
+                        let heading = headings.iter().find(|h| {
+                            cell == **h
+                                || cell.ends_with(&format!(". {h}"))
+                                || cell.ends_with(&format!(": {h}"))
+                        });
+                        if heading.is_some() || cell.ends_with("Failure:") {
+                            wrong.push(format!("{file}: {}, {column}: {cell}", row["id"]));
+                        }
+                    }
                 }
             }
         }

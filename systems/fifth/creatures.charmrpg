@@ -1348,6 +1348,16 @@ entity_type "creature" {
     hidden  = true
     label   = "Own truesight"
   }
+  # A monster's Languages, as its stat block has them, with its telepathy
+  # ("None" where it says so). A character's are the languages it holds (see
+  # languages_of in languages.charmrpg)
+  attribute "LANGUAGES" {
+    type    = string
+    section = "Kind and challenge"
+    default = ""
+    hidden  = true
+    label   = "Languages"
+  }
   # A ranger's Feral Senses: "Blindsight with a range of 30 feet"
   derived "BLINDSIGHT" {
     label = "Blindsight"

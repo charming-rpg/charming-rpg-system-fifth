@@ -64,6 +64,13 @@ table "monsters" {
     section = "Movement and senses"
     default = 0
   }
+  # Its stat block's Languages, telepathy and all
+  column "LANGUAGES" {
+    label   = "Languages"
+    type    = string
+    section = "Kind and challenge"
+    default = ""
+  }
   # Its attacks and powers (see monster_powers.charmrpg)
   column "ABILITIES" {
     label   = "Attacks and powers"
@@ -124,6 +131,7 @@ definition "half_dragon" {
   SKILLS           = ["Athletics", "Perception", "Stealth"]
   DARKVISION_BASE  = 60
   BLINDSIGHT_BASE  = 10
+  LANGUAGES        = "Common, Draconic"
   INITIATIVE_BONUS = 3
   MULTIATTACK      = 2
   TRAITS           = ["Draconic Origin"]
@@ -164,6 +172,7 @@ definition "mimic" {
   IMMUNE_CONDITIONS_BASE = [status.prone]
   DARKVISION_BASE        = 60
   INITIATIVE_BONUS       = 2
+  LANGUAGES              = "None"
   TRAITS                 = ["Adhesive"]
   abilities              = [mimic_bite, mimic_pseudopod, mimic_shape_shift]
 }
