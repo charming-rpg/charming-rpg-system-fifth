@@ -11,7 +11,8 @@
 # name goes to Playwright, e.g. `scripts/test-web.sh --grep phone`. The results
 # are kept in web-tests/test-results, with the server's, Dex's and
 # PostgreSQL's logs, with timestamps, in its stack-logs/. A run first removes
-# whatever an earlier run of its project left, e.g. one killed outright.
+# whatever an earlier run of its project left, e.g. one killed outright, and the
+# last run's image, which is kept until then.
 # FIFTH_WEB_TEST_KEEP=1 leaves the stack running afterwards, and says its
 # folder; FIFTH_WEB_TEST_USE=<that folder> runs against it, without building
 # or starting anything, and leaves it. Remove one kept with `docker compose -p
@@ -72,6 +73,11 @@ trap finish EXIT
 if [ -z "${FIFTH_WEB_TEST_USE:-}" ]; then
     # What an earlier run of this project left, e.g. one killed outright
     remove_project
+    # The last run's image goes before this one is built, as in Charming's
+    # scripts/test-web.sh. Built over it, the new image takes its name, and
+    # Docker may clear away the old one's unpacked layers just as the new one is
+    # unpacked onto them ("parent snapshot ... does not exist")
+    docker image rm -f "$PROJECT-charming" >/dev/null 2>&1 || true
     # Charming as it is, but for its own game systems and scenarios, and its
     # tests: Fifth's are the content. Its themes and tile sets are Charming's
     # (themes and tilesets here are links to them)
