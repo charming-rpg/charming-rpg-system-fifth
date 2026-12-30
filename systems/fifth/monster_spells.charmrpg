@@ -393,6 +393,7 @@ action "monster_spell_save_area" {
     shape  = table.spell_save_areas["cast_${row.SPELL}"].SHAPE
     size   = table.spell_save_areas["cast_${row.SPELL}"].SIZE
     beside = starts_beside_caster(table.spell_save_areas["cast_${row.SPELL}"].SPELL)
+    own    = catches_caster(table.spell_save_areas["cast_${row.SPELL}"].SPELL, let.shape)
   }
   input "area" {
     area {
@@ -402,7 +403,7 @@ action "monster_spell_save_area" {
           cube = square(each, let.size)
         }, circle(each, let.size))
       range = spell_area_range(let.shape, let.size, table.spell_save_areas["cast_${row.SPELL}"].RANGE, let.beside)
-      ask   = area_ask(self, caught, "Cast")
+      ask   = let.own ? own_area_ask(self, caught, "Cast") : area_ask(self, caught, "Cast")
     }
   }
 
@@ -439,7 +440,7 @@ action "monster_spell_save_area" {
 
   effect "emit" {
     event   = spell_save
-    targets = creatures_in(self, input.area)
+    targets = let.own ? all_in(self, input.area) : creatures_in(self, input.area)
     args {
       source      = self
       ability     = default(table.spells[row.SPELL].SAVE, "")

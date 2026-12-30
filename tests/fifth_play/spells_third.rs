@@ -781,6 +781,8 @@ fn call_lightning_calls_down_lightning_again_under_its_cloud() {
     };
     let mut game = ysolde_game(1, "call_lightning");
     let (ysolde, goblin) = (id(&game, "ysolde"), id(&game, "goblin_1"));
+    // Out from under the bolt, which would catch her too
+    stand(&mut game, ysolde, 3, 3);
     set_level(&mut game, goblin, "HP_MAX", 500);
     set_level(&mut game, goblin, "HP", 500);
     let mut given = offer(&game, ysolde, "call_lightning", "Call Lightning");
@@ -809,6 +811,35 @@ fn call_lightning_calls_down_lightning_again_under_its_cloud() {
     let outcome = take(&mut game, ysolde, "call_down_lightning", far);
     assert!(matches!(outcome, Outcome::Rejected { .. }), "{outcome:?}");
     assert_eq!(saves_with(&game, "dex_save").len(), 2);
+}
+
+/// "Each creature within 5 feet of that point" (SRD 5.2.1, Call Lightning) is
+/// its caster too, by the first bolt and by those called down after it.
+#[test]
+fn call_lightning_strikes_its_caster_under_it() {
+    let mut game = ysolde_game(1, "call_lightning");
+    let ysolde = id(&game, "ysolde");
+    stand(&mut game, ysolde, 7, 3);
+    set_level(&mut game, ysolde, "HP_MAX", 500);
+    set_level(&mut game, ysolde, "HP", 500);
+    let struck = |game: &Game<MemoryStorage>| {
+        game.event_log()
+            .iter()
+            .filter(|l| l.starts_with("Ysolde takes "))
+            .count()
+    };
+    let mut given = offer(&game, ysolde, "call_lightning", "Call Lightning");
+    given.insert("level".to_string(), Input::of(&Value::whole(3)));
+    given.insert("storm".to_string(), Input::of(&Value::whole(0)));
+    area_at(&mut given, 7, 3);
+    accepted(take(&mut game, ysolde, "call_lightning", given));
+    assert_eq!(struck(&game), 1);
+    start(&mut game, ysolde, "calling_lightning");
+    set_level(&mut game, ysolde, "ACTIONS", 1);
+    let mut again = offer(&game, ysolde, "call_down_lightning", "Call down lightning");
+    area_at(&mut again, 7, 3);
+    accepted(take(&mut game, ysolde, "call_down_lightning", again));
+    assert_eq!(struck(&game), 2);
 }
 
 /// "If you're outdoors in a storm when you cast this spell, ... the spell's
@@ -844,6 +875,7 @@ fn call_lightning_in_a_storm_deals_a_die_more() {
     );
     for (slot_level, storm, dice) in [(3, 1, 4), (4, 1, 5), (3, 0, 3)] {
         let mut game = ysolde_game(1, "storm");
+        stand(&mut game, ysolde, 3, 3);
         let fourth = Edit::Set {
             entity: ysolde,
             attribute: "SLOTS".into(),

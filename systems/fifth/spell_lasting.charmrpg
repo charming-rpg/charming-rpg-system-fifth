@@ -350,7 +350,7 @@ action "call_lightning" {
     area {
       shape = circle(each, 5)
       range = 60
-      ask   = area_ask(self, caught, "Strike")
+      ask   = own_area_ask(self, caught, "Strike")
     }
   }
   # Those Careful Spell protects (see careful_spell in metamagic.charmrpg)
@@ -425,7 +425,7 @@ action "call_lightning" {
   }
   effect "emit" {
     event   = spell_save
-    targets = without(creatures_in(self, input.area), input.spared)
+    targets = without(all_in(self, input.area), input.spared)
     args {
       source      = self
       ability     = "DEX"
@@ -455,7 +455,7 @@ action "call_down_lightning" {
     area {
       shape = in_range(each, self.CLOUD_AT, 60) ? circle(each, 5) : null
       range = 300
-      ask   = area_ask(self, caught, "Strike")
+      ask   = own_area_ask(self, caught, "Strike")
     }
   }
 
@@ -477,7 +477,7 @@ action "call_down_lightning" {
 
   effect "emit" {
     event   = spell_save
-    targets = creatures_in(self, input.area)
+    targets = all_in(self, input.area)
     args {
       source      = self
       ability     = "DEX"

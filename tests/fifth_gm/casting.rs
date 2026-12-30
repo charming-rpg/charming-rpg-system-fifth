@@ -384,6 +384,35 @@ fn a_mages_fireball_is_played_by_the_area_pattern() {
     );
 }
 
+/// A mage in its own Fireball is caught as a character is, and the GM is
+/// asked first.
+#[test]
+fn a_mage_in_its_own_fireball_is_caught() {
+    let mut game = crypt(1);
+    let mage = bring(&mut game, "mage", 9, 4);
+    let before = number(&game, mage, "HP");
+    let action = "mage_spellcasting_fireball";
+    let mut given = offer(&game, mage, action, "Cast Fireball at level 4 (DC 14,");
+    let at = Point::whole(9, 4).unwrap();
+    let area = game
+        .area_for(mage, action, at, Viewer::gm(Some(mage)), &given)
+        .unwrap()
+        .unwrap();
+    let ask = area.ask.unwrap_or_default();
+    assert!(
+        ask.starts_with("mage, ") && ask.ends_with(" in the blast. Cast anyway?"),
+        "{ask}"
+    );
+    let area = Input::Area {
+        area: at,
+        shape: None,
+        version: None,
+    };
+    given.insert("area".to_string(), area);
+    accepted(take(&mut game, mage, action, given));
+    assert!(number(&game, mage, "HP") < before);
+}
+
 /// A druid's Thunderwave (SRD 5.2.1, Druid) is the area pattern's, as a
 /// character's: a 15-foot Cube from the druid, a Constitution save against
 /// the stat block's DC of 13, and one which fails pushed 10 feet away.

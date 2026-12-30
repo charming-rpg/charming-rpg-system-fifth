@@ -891,8 +891,25 @@ function "area_ask" {
   param "caught" {}
   param "verb" {}
 
-  value = (length(area_friends(param.who, param.caught)) == 0 ? ""
-    : "${list_names(area_friends(param.who, param.caught))} ${length(area_friends(param.who, param.caught)) == 1 ? "is" : "are"} in the blast. ${param.verb} anyway?")
+  value = blast_ask(area_friends(param.who, param.caught), param.verb)
+}
+
+# The same for an area which catches `who` too (see catches_caster in
+# spell_patterns.charmrpg), who is named first
+function "own_area_ask" {
+  param "who" {}
+  param "caught" {}
+  param "verb" {}
+
+  value = blast_ask(concat(contains(param.caught, param.who) ? [param.who] : [], area_friends(param.who, param.caught)), param.verb)
+}
+
+function "blast_ask" {
+  param "friends" {}
+  param "verb" {}
+
+  value = (length(param.friends) == 0 ? ""
+    : "${list_names(param.friends)} ${length(param.friends) == 1 ? "is" : "are"} in the blast. ${param.verb} anyway?")
 }
 
 # The living creatures in `caught` who are no foe of `who`, and not `who`

@@ -81,6 +81,52 @@ fn confusions_sphere_grows_five_feet_for_each_slot_above_fourth() {
     assert_eq!(fireball("Fireball at 4th"), fireball("Fireball at 6th"));
 }
 
+/// "Each creature in a 20-foot-radius Sphere" (SRD 5.2.1, Fireball) is its
+/// caster too, who is asked first, and saves. Weird's are "of your choice",
+/// Entangle's are "other than you", and a Cone starts from its caster: none
+/// of those catches them.
+#[test]
+fn a_caster_in_their_own_fireball_saves_and_is_hurt() {
+    let cast = |spell: &str, label: &str, at: (i64, i64)| {
+        let action = &format!("cast_{spell}");
+        let mut game = paladin(spell, "own_blast")(1);
+        let brannoc = id(&game, "brannoc");
+        let slots: Vec<Value> = [2, 0, 2, 0, 2, 0, 0, 0, 2].map(Value::whole).to_vec();
+        let set = Edit::Set {
+            entity: brannoc,
+            attribute: "SLOTS".into(),
+            value: Value::List(slots),
+        };
+        game.edit(set, None).unwrap();
+        set_level(&mut game, brannoc, "HP_MAX", 200);
+        set_level(&mut game, brannoc, "HP", 200);
+        let mut given = offer(&game, brannoc, action, label);
+        let point = Point::whole(at.0, at.1).unwrap();
+        let ask = game
+            .area_for(brannoc, action, point, Viewer::gm(Some(brannoc)), &given)
+            .unwrap()
+            .unwrap()
+            .ask
+            .unwrap_or_default();
+        area_at(&mut given, at.0, at.1);
+        accepted(take(&mut game, brannoc, action, given));
+        let saved = game
+            .event_log()
+            .iter()
+            .any(|m| m.starts_with("Brannoc") && m.contains(" against "));
+        (
+            ask.contains("Brannoc"),
+            saved,
+            number(&game, brannoc, "HP") < 200,
+        )
+    };
+    assert_eq!(cast("fireball", "Fireball", (6, 3)), (true, true, true));
+    let missed = (false, false, false);
+    assert_eq!(cast("weird", "Weird", (6, 3)), missed);
+    assert_eq!(cast("entangle", "Entangle", (6, 3)), missed);
+    assert_eq!(cast("cone_of_cold", "Cone of Cold", (7, 3)), missed);
+}
+
 /// A cone's point of origin is not in it (SRD 5.2.1, Areas of Effect), so
 /// the Burning Hands preview does not say it covers its caster; it does say
 /// it covers the goblin in the cone.

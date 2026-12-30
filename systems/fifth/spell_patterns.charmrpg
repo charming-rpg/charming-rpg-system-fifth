@@ -570,6 +570,30 @@ function "creatures_in" {
   value = filter(contents(param.caster.location), is_a(each, entity_type.creature) && each != param.caster && !has_status(each, status.dead) && inside(each, param.area))
 }
 
+# Whether a spell's area catches its caster, if it is in it. "Each creature" in
+# a Sphere, a Cylinder or a Cube placed at a point is the caster too (SRD
+# 5.2.1). It is not where the area starts from the caster, as a Cone, a Line
+# and Thunderwave's Cube do, nor where the spell says so: Entangle, "each
+# creature (other than you)", and Weird, "each creature of your choice"
+function "catches_caster" {
+  param "spell" {
+    type = definition
+  }
+  param "shape" {
+    type = string
+  }
+
+  value = !contains(["cone", "line"], param.shape) && !starts_beside_caster(param.spell) && !contains([definition.entangle, definition.weird], param.spell)
+}
+
+# Creatures in an area, and its caster, if they stand in it
+function "all_in" {
+  param "caster" {}
+  param "area" {}
+
+  value = concat(creatures_in(param.caster, param.area), inside(param.caster, param.area) ? [param.caster] : [])
+}
+
 # Those of a spell's creatures whom Careful Spell may protect: the ones its
 # caster can see
 function "careful_options" {
@@ -1259,7 +1283,7 @@ action "spell_save_area_pattern" {
           cube = square(each, row.SIZE + row.SIZE_UPCAST * max(0, input.level - row.SPELL_LEVEL))
         }, circle(each, row.SIZE + row.SIZE_UPCAST * max(0, input.level - row.SPELL_LEVEL)))
       range = spell_area_range(row.SHAPE, row.SIZE, row.RANGE, starts_beside_caster(row.SPELL))
-      ask   = area_ask(self, caught, "Cast")
+      ask   = catches_caster(row.SPELL, row.SHAPE) ? own_area_ask(self, caught, "Cast") : area_ask(self, caught, "Cast")
     }
   }
   # Those Careful Spell protects (see careful_spell in metamagic.charmrpg)
@@ -1321,7 +1345,7 @@ action "spell_save_area_pattern" {
   }
   effect "emit" {
     event   = spell_save
-    targets = without(creatures_in(self, input.area), input.spared)
+    targets = without(catches_caster(row.SPELL, row.SHAPE) ? all_in(self, input.area) : creatures_in(self, input.area), input.spared)
     args {
       source      = self
       ability     = source.SAVE
