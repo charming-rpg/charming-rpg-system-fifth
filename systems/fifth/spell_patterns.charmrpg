@@ -503,6 +503,7 @@ function "condition_named" {
     monster_held       = status.monster_held
     sunburst_blinded   = status.sunburst_blinded
     weird_terror       = status.weird_terror
+    fear_terror        = status.fear_terror
     enfeeble_glanced   = status.enfeeble_glanced
     enlarged           = status.enlarged
     reduced            = status.reduced
@@ -824,6 +825,18 @@ rule "spell_save" {
     when      = !call.save.held && trigger.condition == "phantasmal_terror"
     attribute = self.TERROR_DC
     value     = trigger.dc
+  }
+  # and Fear's, whose failed save also has the creature drop what it holds,
+  # though it cannot be Frightened
+  effect "set" {
+    when      = !call.save.held && trigger.condition == "fear_terror"
+    attribute = self.FEAR_DC
+    value     = trigger.dc
+  }
+  effect "emit" {
+    when    = !call.save.held && trigger.condition == "fear_terror"
+    event   = fear_struck
+    targets = [self]
   }
   # and Hold Monster's, Sunburst's and Weird's
   effect "set" {

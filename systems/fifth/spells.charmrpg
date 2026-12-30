@@ -2530,12 +2530,12 @@ status "commanded_halt" {
   }
 }
 
-# Whether a creature follows one of Command's words this turn, so the
-# monsters' tactics leave its turn to the word (see monster_turn)
+# Whether a creature follows one of Command's words this turn, or flees by
+# Fear, so the monsters' tactics leave its turn to that (see monster_turn)
 function "obeying_command" {
   param "who" {}
 
-  value = has_any_status(param.who, [status.commanded_approach, status.commanded_drop, status.commanded_flee, status.commanded_grovel, status.commanded_halt])
+  value = has_any_status(param.who, [status.commanded_approach, status.commanded_drop, status.commanded_flee, status.commanded_grovel, status.commanded_halt, status.fear_fleeing])
 }
 
 # Approach, as its turn starts: "The target moves toward you by the shortest
@@ -2633,19 +2633,35 @@ rule "commanded_drops" {
   on         = engine.turn_started
   when       = has_status(self, status.commanded_drop) && self.position != null && (self.main_hand != null || off_weapon(self) != null)
 
-  message = "${self.name} drops ${join([for held in [self.main_hand, off_weapon(self)] : held.name if held != null], " and ")}, as commanded."
+  message = "${self.name} drops ${held_names(self)}, as commanded."
+
+  effect "drop_held" {
+    who = self
+  }
+}
+
+# What a creature drops when it drops what it holds, by name
+function "held_names" {
+  param "who" {}
+
+  value = join([for held in [param.who.main_hand, off_weapon(param.who)] : held.name if held != null], " and ")
+}
+
+# Drops the weapons a creature on a map holds, on the ground at its feet
+procedure "drop_held" {
+  param "who" {}
 
   effect "move" {
-    when   = self.main_hand != null
-    entity = self.main_hand
-    to     = self.location
-    at     = self.position
+    when   = param.who.main_hand != null
+    entity = param.who.main_hand
+    to     = param.who.location
+    at     = param.who.position
   }
   effect "move" {
-    when   = off_weapon(self) != null
-    entity = off_weapon(self)
-    to     = self.location
-    at     = self.position
+    when   = off_weapon(param.who) != null
+    entity = off_weapon(param.who)
+    to     = param.who.location
+    at     = param.who.position
   }
 }
 
@@ -5615,6 +5631,120 @@ status "weird_terror" {
       status = weird_terror
       target = self
     }
+  }
+}
+
+# Fear (SRD 5.2.1): each creature in a 30-foot Cone "must succeed on a Wisdom
+# saving throw or drop whatever it is holding and have the Frightened
+# condition for the duration. A Frightened creature takes the Dash action and
+# moves away from you by the safest route on each of its turns unless there is
+# nowhere to move. If the creature ends its turn in a space where it doesn't
+# have line of sight to you, the creature makes a Wisdom saving throw. On a
+# successful save, the spell ends on that creature." The first save is
+# spell_save_areas.csv's, which keeps the DC for these
+event "fear_struck" {}
+
+# What it held falls at its feet, as Command's Drop has it
+rule "fear_drops" {
+  applies_to = creature
+  on         = fear_struck
+  when       = self.position != null && (self.main_hand != null || off_weapon(self) != null)
+
+  message = "${self.name} drops ${held_names(self)} in fear."
+
+  effect "drop_held" {
+    who = self
+  }
+}
+
+status "fear_terror" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Fear"
+  description = "Frightened by ${source.name}'s Fear: it takes the Dash action and moves away on each of its turns, unless there is nowhere to move. When it ends its turn with no line of sight to ${source.name}, a Wisdom save against ${instance.FEAR_DC} ends it."
+  until       = !has_status(self, status.frightened)
+
+  stores {
+    FEAR_DC = 0
+  }
+
+  on_start {
+    effect "status" {
+      status = frightened
+      target = self
+      source = source
+    }
+  }
+  on_end {
+    effect "end_status" {
+      status = frightened
+      target = self
+      source = source
+    }
+  }
+
+  # Off a map, where the caster is out of sight is the GM's to say
+  rule "out_of_sight" {
+    on   = engine.turn_ended
+    when = source != null && self.position != null && source.position != null && !can_see(self, source)
+
+    effect "save" "save" {
+      ability = "WIS"
+      dc      = instance.FEAR_DC
+      against = "frightened"
+      spell   = true
+    }
+
+    message = "${self.name}, out of sight of ${source.name}, ${call.save.held ? "masters its fear" : "is still afraid"}: ${call.save.said} against ${instance.FEAR_DC}."
+
+    effect "end_status" {
+      when   = call.save.held
+      status = fear_terror
+      target = self
+    }
+  }
+}
+
+# As its turn starts, it takes the Dash and goes twice its Speed, as far from
+# the caster as that takes it, as a turned monster flees (see turned_flees).
+# With nowhere further away to go, its turn is its own
+rule "fear_flees" {
+  applies_to = creature
+  on         = engine.turn_started
+  let {
+    fear = first(statuses(self, status.fear_terror))
+    away = let.fear == null || let.fear.source == null || self.position == null || let.fear.source.position == null ? [] : route_away(self, let.fear.source, 2 * floor(self.SPEED / 5))
+  }
+  when = length(let.away) > 0 && !incapacitated(self)
+
+  message = "${self.name} flees from ${let.fear.source.name} in fear."
+
+  effect "status" {
+    status = fear_fleeing
+    target = self
+  }
+  effect "walk" {
+    entity = self
+    path   = let.away
+  }
+}
+
+# The turn a creature flees by Fear: its movement and its action went on the
+# Dash
+status "fear_fleeing" {
+  applies_to  = creature
+  label       = "Fleeing"
+  description = "${self.name} spends its movement and its action on fleeing this turn."
+
+  ends_on {
+    turn_end = target
+  }
+  final {
+    MOVE_LEFT = 0
+    ACTIONS   = 0
   }
 }
 

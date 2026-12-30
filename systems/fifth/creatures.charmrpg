@@ -79,6 +79,12 @@ entity_type "creature" {
     default = 0
     hidden  = true
   }
+  # and Fear's
+  attribute "FEAR_DC" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
   # and Hold Monster's, Sunburst's and Weird's
   attribute "MONSTER_HOLD_DC" {
     type    = number

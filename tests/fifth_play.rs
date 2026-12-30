@@ -17,6 +17,8 @@ mod attuning;
 mod classes;
 #[path = "fifth_play/cleave.rs"]
 mod cleave;
+#[path = "fifth_play/fear.rs"]
+mod fear;
 #[path = "fifth_play/fighting.rs"]
 mod fighting;
 #[path = "fifth_play/healing.rs"]
