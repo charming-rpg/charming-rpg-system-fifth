@@ -3,8 +3,8 @@
 use super::*;
 
 /// A monster's Multiattack is data (SRD 5.2.1, Monsters: a stat block's
-/// Multiattack): each of the 172 monsters of monsters.csv which makes two or
-/// more attacks has a way of making them, naming only attacks and powers it
+/// Multiattack): each of the 176 monsters of monsters.csv which makes two or
+/// more attacks, or one and uses a power beside it, has a way of making them, naming only attacks and powers it
 /// has, and its first way adds up to the number the monster counts.
 #[test]
 fn every_multiattack_is_data_which_adds_up() {
@@ -25,14 +25,14 @@ fn every_multiattack_is_data_which_adds_up() {
             }
         }
     }
-    let mut counted = 0;
+    let (mut counted, mut using) = (0, 0);
     for monster in &monsters {
         let key = &monster["id"];
         let count: u32 = monster["MULTIATTACK"].parse().unwrap_or(0);
         let own: Vec<&str> = monster["ABILITIES"].split(';').collect();
         let ways: Vec<_> = options.iter().filter(|o| &o["MONSTER"] == key).collect();
-        if count < 2 {
-            assert!(ways.is_empty(), "{key} has no Multiattack, but ways of one");
+        // One attack is a Multiattack where it uses a power beside it
+        if count < 2 && ways.is_empty() {
             continue;
         }
         counted += 1;
@@ -41,6 +41,20 @@ fn every_multiattack_is_data_which_adds_up() {
             assert_eq!(way["OPTION"], (n + 1).to_string(), "{key}'s ways in order");
             let its: Vec<_> = steps.iter().filter(|s| s["OPTION"] == way["id"]).collect();
             assert!(!its.is_empty(), "{} has no steps", way["id"]);
+            // What its words say it uses beside its attacks, it has a step for
+            let words = &way["description"];
+            let uses = ["uses", "can use "].iter().any(|w| words.contains(w)) && n == 0;
+            let used = steps
+                .iter()
+                .any(|s| s["KIND"] == "use" && ways.iter().any(|w| w["id"] == s["OPTION"]));
+            if n == 0 {
+                assert_eq!(uses, used, "{key}: {words}");
+                using += usize::from(used);
+                assert!(
+                    used || count > 1,
+                    "{key} makes one attack, and uses nothing"
+                );
+            }
             let mut attacks = 0;
             for (i, step) in its.iter().enumerate() {
                 assert_eq!(
@@ -86,7 +100,7 @@ fn every_multiattack_is_data_which_adds_up() {
             }
         }
     }
-    assert_eq!(counted, 172);
+    assert_eq!((counted, using), (176, 19));
 }
 
 /// What the rules' attacks of one turn of a monster were, in order: the
@@ -364,4 +378,94 @@ table "monster_attacks_added" {
     );
     accepted(take(&mut game, kin, "reed_spear", spear));
     assert_eq!(number(&game, kin, "ATTACKS_LEFT"), 0);
+}
+
+/// A monster of The Crypt beside Brannoc on its own turn in a fight, with its
+/// Multiattack taken.
+fn having_multiattacked(monster: &str) -> (Game<MemoryStorage>, EntityId) {
+    let mut game = crypt(1);
+    let brannoc = id(&game, "brannoc");
+    let beast = bring(&mut game, monster, 3, 4);
+    stand(&mut game, brannoc, 4, 4);
+    set_level(&mut game, brannoc, "TEMP_HP", 9000);
+    accepted(
+        game.set_encounter(true, Some(vec![brannoc, beast]))
+            .unwrap(),
+    );
+    if !game.turn_of().contains(&beast) {
+        accepted(game.end_turn(Some(brannoc), Answerer::Player).unwrap());
+    }
+    let action = format!("{monster}_multiattack_1");
+    let multi = offer(&game, beast, &action, "Multiattack (");
+    accepted(take(&mut game, beast, &action, multi));
+    assert_eq!(number(&game, beast, "ACTIONS"), 0);
+    (game, beast)
+}
+
+/// What a Multiattack "uses" beside its attacks costs nothing more, once (SRD
+/// 5.2.1): a vampire's Bite, one of an aboleth's two and not both, a
+/// doppelganger's recharging power, a succubus's, which makes one attack, and
+/// a glabrezu's Spellcasting, any of its spells.
+#[test]
+fn what_a_multiattack_uses_costs_no_other_action() {
+    for (monster, power, other) in [
+        ("vampire", "vampire_bite", "vampire_bite"),
+        (
+            "aboleth",
+            "aboleth_consume_memories",
+            "aboleth_dominate_mind",
+        ),
+        ("doppelganger", "doppelganger_unsettling_visage", ""),
+        ("succubus", "succubus_draining_kiss", "succubus_charm"),
+        (
+            "giant_constrictor_snake",
+            "giant_constrictor_snake_constrict",
+            "",
+        ),
+        (
+            "glabrezu",
+            "glabrezu_spellcasting_detect_magic",
+            "glabrezu_pummel",
+        ),
+    ] {
+        let (mut game, beast) = having_multiattacked(monster);
+        let left = number(&game, beast, "ATTACKS_LEFT");
+        let use_it = |game: &mut Game<MemoryStorage>, power: &str| {
+            let option = game
+                .actions_for(beast)
+                .into_iter()
+                .find(|o| o.action == power)
+                .unwrap_or_else(|| panic!("{monster} has no {power}"));
+            take(game, beast, power, option.inputs)
+        };
+        accepted(use_it(&mut game, power));
+        assert_eq!(number(&game, beast, "ATTACKS_LEFT"), left, "{monster}");
+        if !other.is_empty() {
+            let again = use_it(&mut game, other);
+            assert!(
+                matches!(again, Outcome::Rejected { .. }),
+                "{monster}: {again:?}"
+            );
+        }
+    }
+}
+
+/// "The planetar makes three Radiant Sword attacks or uses Holy Burst twice":
+/// twice in its second way, and in its first not at all.
+#[test]
+fn a_planetar_uses_holy_burst_twice_or_not_at_all() {
+    for (way, times) in [(1, 0), (2, 2)] {
+        let mut game = crypt(1);
+        let planetar = bring(&mut game, "planetar", 3, 4);
+        let action = format!("planetar_multiattack_{way}");
+        let multi = offer(&game, planetar, &action, "Multiattack (");
+        accepted(take(&mut game, planetar, &action, multi));
+        let mut used = 0;
+        for _ in 0..3 {
+            let burst = offer(&game, planetar, "planetar_holy_burst", "Holy Burst");
+            let outcome = take(&mut game, planetar, "planetar_holy_burst", burst);
+            used += i32::from(matches!(outcome, Outcome::Accepted { .. }));
+        }
+        assert_eq!(used, times, "its way {way}");
+    }
 }

@@ -564,6 +564,20 @@ function "multiattack_count" {
   value = sum([for s in multiattack_steps(param.option, "attack") : s.COUNT])
 }
 
+# Whether a power is one the Multiattack just made uses, and is still to use,
+# which costs nothing more (SRD 5.2.1, as the aboleth's "makes two Tentacle
+# attacks and uses either Consume Memories or Dominate Mind"): any of those
+# named, as many times as it says. A spell's `covers` is the Spellcasting it is
+# cast by, for a glabrezu, which uses that. No Multiattack has two such steps
+function "multiattack_uses" {
+  param "who" {}
+  param "power" {}
+  param "covers" {}
+
+  value = (param.who.MULTIATTACK_USES > 0
+    && any(multiattack_steps(param.who.MULTIATTACK_WAY, "use"), contains(each.ATTACKS, param.power) || contains(each.ATTACKS, param.covers)))
+}
+
 # What a way is called on an action: its attacks and what it uses, "2 Tentacle,
 # uses Consume Memories or Dominate Mind"
 function "multiattack_said" {
@@ -648,8 +662,11 @@ action "multiattack" {
   message = "${self.name} makes ${multiattack_said(row.key)}."
 
   effect "set" {
-    attribute = self.ATTACKS_LEFT
-    value     = has_status(self, status.slowed) ? 1 : multiattack_count(row.key)
+    values {
+      ATTACKS_LEFT     = has_status(self, status.slowed) ? 1 : multiattack_count(row.key)
+      MULTIATTACK_WAY  = row.key
+      MULTIATTACK_USES = sum([for s in multiattack_steps(row.key, "use") : s.COUNT])
+    }
   }
 }
 
@@ -2455,11 +2472,12 @@ action "use_power" {
   # One in place of an attack spends one of Multiattack's, if any are
   # left, rather than the action
   costs {
-    ACTIONS        = row.COST == "action" && !swaps_attack(self, row.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, row.REPLACES_ATTACK) ? row.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = row.COST == "bonus action" ? 1 : 0
-    REACTIONS      = row.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = row.COST == "legendary" ? row.LEGENDARY_COST : 0
+    ACTIONS          = row.COST == "action" && !swaps_attack(self, row.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, null) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, row.REPLACES_ATTACK) ? row.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, null) ? 1 : 0
+    BONUS_ACTIONS    = row.COST == "bonus action" ? 1 : 0
+    REACTIONS        = row.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = row.COST == "legendary" ? row.LEGENDARY_COST : 0
   }
 
   message = "${self.name} uses ${source.name}: ${source.description}"
@@ -2484,11 +2502,12 @@ action "monster_cast" {
   free      = true
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} casts ${row.NAME}%{ if row.VERSION > 0 } at level ${row.VERSION}%{ endif }, using ${row.ABILITY}%{ if row.DC > 0 } (spell save DC ${row.DC}%{ if row.ATTACK > 0 }, +${row.ATTACK} to hit with spell attacks%{ endif })%{ endif }.${for_gm(" What it does is for the GM to say.")}"
@@ -2509,10 +2528,11 @@ action "use_recharge_power" {
   free     = true
 
   costs {
-    ACTIONS        = row.COST == "action" ? 1 : 0
-    BONUS_ACTIONS  = row.COST == "bonus action" ? 1 : 0
-    REACTIONS      = row.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = row.COST == "legendary" ? row.LEGENDARY_COST : 0
+    ACTIONS          = row.COST == "action" && !multiattack_uses(self, source.definition, null) ? 1 : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, null) ? 1 : 0
+    BONUS_ACTIONS    = row.COST == "bonus action" ? 1 : 0
+    REACTIONS        = row.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = row.COST == "legendary" ? row.LEGENDARY_COST : 0
   }
 
   message = "${self.name} uses ${source.name}: ${source.description}"

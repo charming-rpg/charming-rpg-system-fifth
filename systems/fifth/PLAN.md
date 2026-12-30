@@ -178,8 +178,9 @@ difference and a gap to close. Each is listed once.
   proficiency, not an item in the kit
 * **A monster's Multiattack** does not use a power in place of an attack
   unless its stat block says so (`REPLACES_ATTACK`). A hydra's "as many
-  Bite attacks as it has heads" is five, as Fifth does not count heads, and
-  a constrictor's Constrict counts as one of its two attacks
+  Bite attacks as it has heads" is five, as Fifth does not count heads.
+  What it uses beside its attacks, as a vampire's Bite, is the GM's to take
+  for a monster the rules play
 * **Starting above 1st level:** the SRD's Starting Equipment at Higher
   Levels is a guide for the GM, so it stays the GM's, with gold and items
   by GM edits

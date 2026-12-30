@@ -183,3 +183,7 @@ polar_bear_multiattack_1,polar_bear,1,The bear makes two Rend attacks.
 saber_toothed_tiger_multiattack_1,saber_toothed_tiger,1,The tiger makes two Rend attacks.
 triceratops_multiattack_1,triceratops,1,The triceratops makes two Gore attacks.
 tyrannosaurus_rex_multiattack_1,tyrannosaurus_rex,1,The tyrannosaurus makes one Bite attack and one Tail attack.
+behir_multiattack_1,behir,1,The behir makes one Bite attack and uses Constrict.
+dryad_multiattack_1,dryad,1,"The dryad makes one Vine Lash or Thorn Burst attack, and it can use Spellcasting to cast Charm Monster."
+mummy_lord_multiattack_1,mummy_lord,1,"The mummy makes one Rotting Fist or Channel Negative Energy attack, and it uses Dreadful Glare."
+succubus_multiattack_1,succubus,1,The succubus makes one Fiendish Touch attack and uses Charm or Draining Kiss.

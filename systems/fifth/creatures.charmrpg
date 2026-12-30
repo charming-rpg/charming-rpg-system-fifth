@@ -515,6 +515,25 @@ entity_type "creature" {
       on = [each_turn]
     }
   }
+  # Which way a monster's Multiattack was made this turn, and how many of the
+  # powers it uses beside its attacks are still to use (see multiattack_uses in
+  # monster_powers.charmrpg)
+  attribute "MULTIATTACK_WAY" {
+    type    = string
+    default = ""
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
+  attribute "MULTIATTACK_USES" {
+    type    = number
+    default = 0
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
   # Whether a gust of wind was cast this turn, which may not be turned until
   # a later one (see Gust of Wind in spell_hazards.charmrpg)
   attribute "GUST_FRESH" {

@@ -191,11 +191,12 @@ action "monster_spell_attack" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)} at ${input.target.name}: ${call.attack.said}. ${call.attack.crit ? "A critical hit!" : (call.attack.hit ? "A hit." : "A miss.")}"
@@ -259,11 +260,12 @@ action "monster_spell_save_target" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}. ${call.ward.said}"
@@ -322,11 +324,12 @@ action "monster_power_word_kill" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} speaks ${monster_spell_name(row.NAME, row.VERSION)} at ${input.target.name}."
@@ -359,11 +362,12 @@ action "monster_power_word_stun" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} speaks ${monster_spell_name(row.NAME, row.VERSION)} at ${input.target.name}."
@@ -429,11 +433,12 @@ action "monster_spell_save_area" {
     reason    = "${row.NAME} starts beside ${self.name}: choose a place next to them."
   }
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}."
@@ -477,11 +482,12 @@ action "monster_spell_heal" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)} on ${input.target.name}."
@@ -511,11 +517,12 @@ action "monster_bless" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} blesses %{ for e in input.who }%{ if e != first(input.who) }, %{ endif }${e.name}%{ endfor }."
@@ -549,11 +556,12 @@ action "monster_sanctuary" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} wards ${input.target.name} with Sanctuary."
@@ -590,11 +598,12 @@ action "monster_invisibility" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} makes %{ for e in input.who }%{ if e != first(input.who) }, %{ endif }${e.name}%{ endfor } invisible."
@@ -629,11 +638,12 @@ action "monster_spirit_guardians" {
   free      = true
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "Protective spirits flit around ${self.name}."
@@ -682,11 +692,12 @@ action "monster_command" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}: \"${command_name(input.word)}!\""
@@ -725,11 +736,12 @@ action "monster_hold_person" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} speaks a word of binding at %{ for t in input.targets }%{ if t != first(input.targets) }, %{ endif }${t.name}%{ endfor }."
@@ -773,11 +785,12 @@ action "monster_ice_knife" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)} at ${input.target.name}: ${call.attack.said}. ${call.attack.crit ? "A critical hit!" : (call.attack.hit ? "A hit." : "A miss.")} It explodes."
@@ -830,11 +843,12 @@ action "monster_misty_step" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} vanishes in silvery mist."
@@ -864,11 +878,12 @@ action "monster_lesser_restoration" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} ends ${input.target.name}'s ${input.condition} condition."
@@ -898,11 +913,12 @@ action "monster_dispel_magic" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   let {
@@ -952,11 +968,12 @@ action "monster_magic_missile" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}: ${length(input.darts)} glowing darts strike."
@@ -985,11 +1002,12 @@ action "monster_guiding_bolt" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "A flash of light streaks from ${self.name} towards ${input.target.name}: ${call.bolt.said}. ${call.bolt.crit ? "A critical hit!" : (call.bolt.hit ? "A hit." : "A miss.")}"
@@ -1037,11 +1055,12 @@ action "monster_spell_place" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}."
@@ -1085,11 +1104,12 @@ action "monster_spiritual_weapon" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}: a spectral weapon appears."
@@ -1172,11 +1192,12 @@ action "monster_scorching_ray" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   let {
@@ -1253,11 +1274,12 @@ action "monster_sleep" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}: a drowsy hush falls."
@@ -1297,11 +1319,12 @@ action "monster_fly" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} gives %{ for e in input.who }%{ if e != first(input.who) }, %{ endif }${e.name}%{ endfor } the sky."
@@ -1349,11 +1372,12 @@ action "monster_spell_wall" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}."
@@ -1397,11 +1421,12 @@ action "monster_spell_hazard" {
   }
 
   costs {
-    ACTIONS        = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) ? 1 : 0
-    ATTACKS_LEFT   = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
-    BONUS_ACTIONS  = source.COST == "bonus action" ? 1 : 0
-    REACTIONS      = source.COST == "reaction" ? 1 : 0
-    LEGENDARY_LEFT = source.COST == "legendary" ? source.LEGENDARY_COST : 0
+    ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
+    MULTIATTACK_USES = multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
+    BONUS_ACTIONS    = source.COST == "bonus action" ? 1 : 0
+    REACTIONS        = source.COST == "reaction" ? 1 : 0
+    LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
   message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}."
