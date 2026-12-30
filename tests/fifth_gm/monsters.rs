@@ -2372,3 +2372,15 @@ fn a_monster_rolls_its_stat_blocks_initiative() {
         );
     }
 }
+
+/// A young white dragon's saves (SRD 5.2.1, its stat block): its Dexterity
+/// and Wisdom add its Proficiency Bonus of 3, and its Intelligence of 6 does
+/// not.
+#[test]
+fn a_young_white_dragon_is_no_scholar() {
+    let mut game = crypt(1);
+    let dragon = bring(&mut game, "young_white_dragon", 7, 4);
+    let saves = ["STR", "DEX", "CON", "INT", "WIS", "CHA"]
+        .map(|ability| number(&game, dragon, &format!("{ability}_SAVE")));
+    assert_eq!(saves, [4, 3, 4, -2, 3, 1]);
+}

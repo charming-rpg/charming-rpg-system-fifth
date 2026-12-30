@@ -1842,3 +1842,39 @@ fn ensnaring_strike_restrains_and_pierces_until_torn_free() {
     }
     panic!("never saw the goblin caught");
 }
+
+/// How long two spells last (SRD 5.2.1): Call Lightning's cloud "up to 10
+/// minutes", and Dragon's Breath "up to 1 minute", a round being 6 seconds.
+#[test]
+fn call_lightning_lasts_ten_minutes_and_dragons_breath_one() {
+    let mut game = ysolde_game(1, "call_lightning");
+    let ysolde = id(&game, "ysolde");
+    stand(&mut game, ysolde, 3, 3);
+    let mut given = offer(&game, ysolde, "call_lightning", "Call Lightning");
+    given.insert("level".to_string(), Input::of(&Value::whole(3)));
+    given.insert("storm".to_string(), Input::of(&Value::whole(0)));
+    let area = Input::Area {
+        area: Point::whole(9, 3).unwrap(),
+        shape: None,
+        version: None,
+    };
+    given.insert("area".to_string(), area);
+    accepted(take(&mut game, ysolde, "call_lightning", given));
+    accepted(game.advance_time_sure(99).unwrap());
+    assert!(has(&game, ysolde, "calling_lightning"));
+    accepted(game.advance_time_sure(1).unwrap());
+    assert!(!has(&game, ysolde, "calling_lightning"));
+
+    let mut game = pell_game(2, "dragons_breath");
+    let (pell, brannoc) = (id(&game, "pell"), id(&game, "brannoc"));
+    stand(&mut game, brannoc, 5, 3);
+    let mut cast = offer(&game, pell, "dragons_breath", "Dragon's Breath");
+    cast.insert("target".to_string(), Input::Entity(brannoc));
+    cast.insert("kind".to_string(), Input::of(&Value::String("fire".into())));
+    cast.insert("level".to_string(), Input::of(&Value::whole(2)));
+    accepted(take(&mut game, pell, "dragons_breath", cast));
+    accepted(game.advance_time_sure(9).unwrap());
+    assert!(has(&game, brannoc, "dragons_breath"));
+    accepted(game.advance_time_sure(1).unwrap());
+    assert!(!has(&game, brannoc, "dragons_breath"));
+}

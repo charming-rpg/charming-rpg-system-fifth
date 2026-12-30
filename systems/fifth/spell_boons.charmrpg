@@ -255,7 +255,7 @@ action "dragons_breath" {
     status  = dragons_breath
     target  = input.target
     source  = self
-    lasts   = 100
+    lasts   = 10
     sustain = concentration
     params {
       level = cast_at(input.level, source.SPELL_LEVEL)

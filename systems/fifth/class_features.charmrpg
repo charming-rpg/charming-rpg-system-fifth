@@ -528,6 +528,16 @@ function "slot_cost" {
   value = [2, 3, 5, 6, 7][param.level - 1]
 }
 
+# The least sorcerer level which can make a slot of a level (SRD 5.2.1,
+# Creating Spell Slots)
+function "slot_sorcerer" {
+  param "level" {
+    type = number
+  }
+
+  value = [2, 3, 5, 7, 9][param.level - 1]
+}
+
 action "slot_to_sorcery" {
   label = "Font of Magic: a level ${input.level} slot to Sorcery Points"
   actor = character
@@ -557,7 +567,7 @@ action "sorcery_to_slot" {
   when  = has_feature(self, definition.font_of_magic)
 
   input "level" {
-    options = filter(range(1, 6), slot_cost(each) <= sorcery_left(self))
+    options = filter(range(1, 6), slot_cost(each) <= sorcery_left(self) && slot_sorcerer(each) <= self.SORCERER_LEVEL)
   }
 
   costs {

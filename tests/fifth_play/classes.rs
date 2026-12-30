@@ -2553,8 +2553,8 @@ fn wild_resurgence_trades_slots_and_wild_shapes() {
     let mut game = crypt(1);
     let tamsin = id(&game, "tamsin");
     take_class(&mut game, tamsin, "druid", 5);
-    // Three at 5th level, all spent
-    set_level(&mut game, tamsin, "WILD_SHAPE_USED", 3);
+    // Two at 5th level, both spent
+    set_level(&mut game, tamsin, "WILD_SHAPE_USED", 2);
     let slots = slot(&game, tamsin, 1);
     let trade = offer(
         &game,
@@ -2563,7 +2563,7 @@ fn wild_resurgence_trades_slots_and_wild_shapes() {
         "Wild Resurgence: a level 1 slot",
     );
     accepted(take(&mut game, tamsin, "resurgence_shape", trade));
-    assert_eq!(number(&game, tamsin, "WILD_SHAPE_USED"), 2);
+    assert_eq!(number(&game, tamsin, "WILD_SHAPE_USED"), 1);
     assert_eq!(slot(&game, tamsin, 1), slots - 1);
     let back = offer(
         &game,
@@ -2572,7 +2572,7 @@ fn wild_resurgence_trades_slots_and_wild_shapes() {
         "Wild Resurgence: a Wild Shape",
     );
     accepted(take(&mut game, tamsin, "resurgence_slot", back));
-    assert_eq!(number(&game, tamsin, "WILD_SHAPE_USED"), 3);
+    assert_eq!(number(&game, tamsin, "WILD_SHAPE_USED"), 2);
     assert_eq!(slot(&game, tamsin, 1), slots);
     assert!(labels(&game, tamsin, "resurgence_slot").is_empty());
 }
@@ -2776,4 +2776,64 @@ fn elemental_affinity_is_added_once_a_casting() {
         return;
     }
     panic!("Sable never hit with two rays");
+}
+
+/// Creating Spell Slots (SRD 5.2.1): the least sorcerer level for a slot of
+/// each level is 2, 3, 5, 7 and 9, though the Sorcery Points are there
+/// sooner.
+#[test]
+fn font_of_magic_makes_a_slot_from_its_sorcerer_level() {
+    for (level, highest) in [
+        (2, 1),
+        (3, 2),
+        (4, 2),
+        (5, 3),
+        (6, 3),
+        (7, 4),
+        (8, 4),
+        (9, 5),
+    ] {
+        let mut game = crypt(1);
+        let ilse = id(&game, "ilse");
+        take_class(&mut game, ilse, "sorcerer", level);
+        let made = (1..=5)
+            .filter(|slot| {
+                labels(&game, ilse, "sorcery_to_slot")
+                    .iter()
+                    .any(|l| l.ends_with(&format!("to a level {slot} slot")))
+            })
+            .max();
+        assert_eq!(made, Some(highest), "at level {level}");
+    }
+}
+
+/// Wild Shape's uses (SRD 5.2.1, Druid Features): two from 2nd level, three
+/// from 6th and four from 17th.
+#[test]
+fn a_druids_wild_shapes_grow_at_sixth_and_seventeenth_level() {
+    for (level, uses) in [(2, 2), (5, 2), (6, 3), (16, 3), (17, 4)] {
+        let mut game = crypt(1);
+        let tamsin = id(&game, "tamsin");
+        take_class(&mut game, tamsin, "druid", level);
+        set_level(&mut game, tamsin, "WILD_SHAPE_USED", uses - 1);
+        assert!(
+            !labels(&game, tamsin, "wild_shape").is_empty(),
+            "{uses} at level {level}"
+        );
+        set_level(&mut game, tamsin, "WILD_SHAPE_USED", uses);
+        let more = game
+            .actions_for(tamsin)
+            .into_iter()
+            .any(|o| o.action == "wild_shape" && o.unavailable.is_none());
+        assert!(!more, "no more than {uses} at level {level}");
+    }
+}
+
+/// A rope weighs 5 pounds (SRD 5.2.1, Adventuring Gear).
+#[test]
+fn a_rope_weighs_five_pounds() {
+    let mut game = crypt(1);
+    let brannoc = id(&game, "brannoc");
+    hold(&mut game, brannoc, "rope", "pack");
+    assert_eq!(number(&game, id(&game, "rope_held"), "WEIGHT"), 5);
 }

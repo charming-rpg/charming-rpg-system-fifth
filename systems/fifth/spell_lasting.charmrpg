@@ -299,8 +299,8 @@ action "warding_bond" {
 # 3d10 Lightning damage on a failed save or half as much damage on a
 # successful one. Until the spell ends, you can take a Magic action to call
 # down lightning in that way again, targeting the same point or a different
-# one." 1d10 more for each slot level above the 3rd; concentration, up to a
-# minute. The cloud hangs over the place the caster stood (`CLOUD_AT`), so a
+# one." 1d10 more for each slot level above the 3rd; concentration, up to 10
+# minutes. The cloud hangs over the place the caster stood (`CLOUD_AT`), so a
 # bolt falls within 60 feet of it, wherever the caster has gone since. An
 # outdoor storm's extra 1d10 is chosen as it is cast, on the GM's word
 status "calling_lightning" {
@@ -401,7 +401,7 @@ action "call_lightning" {
   effect "status" {
     status  = calling_lightning
     target  = self
-    lasts   = 10
+    lasts   = 100
     sustain = concentration
     params {
       level = cast_at(input.level, source.SPELL_LEVEL)
