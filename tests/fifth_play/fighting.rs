@@ -550,3 +550,86 @@ fn the_light_extra_attack_needs_a_light_weapon_in_the_other_hand() {
     strike(&mut game, wren, "Goblin");
     assert!(labels(&game, wren, "off_hand_attack").is_empty());
 }
+
+/// Brannoc in The Crypt, with a weapon in his hand in place of what he held,
+/// the goblin ten feet off with many hit points, and arrows and bolts.
+fn armed_with(weapon: &str) -> (Game<MemoryStorage>, EntityId) {
+    let mut game = crypt(1);
+    let (brannoc, goblin) = (id(&game, "brannoc"), id(&game, "goblin_1"));
+    for held in ["main_hand", "off_hand"] {
+        if let Ok(Value::Entity(it)) = game.attribute(brannoc, held) {
+            accepted(game.edit(Edit::Remove { entity: it }, None).unwrap());
+        }
+    }
+    hold(&mut game, brannoc, weapon, "main_hand");
+    hold(&mut game, brannoc, "arrows", "pack");
+    hold(&mut game, brannoc, "bolts", "pack");
+    stand(&mut game, brannoc, 5, 3);
+    stand(&mut game, goblin, 6, 3);
+    set_level(&mut game, goblin, "HP_MAX", 500);
+    set_level(&mut game, goblin, "HP", 500);
+    (game, brannoc)
+}
+
+/// Heavy (SRD 5.2.1): "You have Disadvantage on attack rolls with a Heavy
+/// weapon if it's a Melee weapon and your Strength score isn't at least 13 or
+/// if it's a Ranged weapon and your Dexterity score isn't at least 13."
+#[test]
+fn a_heavy_weapon_is_unwieldy_below_thirteen() {
+    // Brannoc's scores are his base and 1 from his background
+    for (weapon, strength, dexterity, unwieldy) in [
+        ("greatsword", 11, 13, true),
+        ("greatsword", 12, 7, false),
+        ("longbow", 16, 11, true),
+        ("longbow", 7, 12, false),
+        ("longsword", 7, 7, false),
+    ] {
+        let (mut game, brannoc) = armed_with(weapon);
+        // Out of the goblin's reach, where a bow is not hampered besides
+        let away = if weapon == "longbow" { 2 } else { 5 };
+        stand(&mut game, brannoc, away, 3);
+        set_level(&mut game, brannoc, "STR_BASE", strength);
+        set_level(&mut game, brannoc, "DEX_BASE", dexterity);
+        let given = offer(&game, brannoc, "attack", "Attack Goblin");
+        accepted(take(&mut game, brannoc, "attack", given));
+        let dice = last_roll(&game, "attack").parts[0].dice.clone();
+        let expected = if unwieldy { "2d20kl1" } else { "1d20" };
+        assert_eq!(dice, expected, "{weapon} {strength} {dexterity}");
+    }
+}
+
+/// Loading (SRD 5.2.1): "You can fire only one piece of ammunition from a
+/// Loading weapon when you use an action, a Bonus Action, or a Reaction to
+/// fire it, regardless of the number of attacks you can normally make." The
+/// attack left can be made with another weapon, and another action fires it
+/// again.
+#[test]
+fn a_loading_weapon_fires_once_for_an_action() {
+    let (mut game, brannoc) = armed_with("light_crossbow");
+    set_level(&mut game, brannoc, "FIGHTER_LEVEL", 5);
+    stand(&mut game, brannoc, 2, 3);
+    let shoot = |game: &mut Game<MemoryStorage>| {
+        let given = offer(game, brannoc, "attack", "Attack Goblin");
+        take(game, brannoc, "attack", given)
+    };
+    set_level(&mut game, brannoc, "ACTIONS", 1);
+    accepted(shoot(&mut game));
+    assert_eq!(number(&game, brannoc, "ATTACKS_LEFT"), 1);
+    match shoot(&mut game) {
+        Outcome::Rejected { reason } => assert!(reason.contains("Loading"), "{reason}"),
+        other => panic!("{other:?}"),
+    }
+    // Another action fires it again, and leaves the attack
+    set_level(&mut game, brannoc, "ACTIONS", 1);
+    accepted(shoot(&mut game));
+    assert_eq!(number(&game, brannoc, "ACTIONS"), 0);
+    assert_eq!(number(&game, brannoc, "ATTACKS_LEFT"), 1);
+    // A bow, which has no Loading, shoots the attack left
+    let Value::Entity(crossbow) = game.attribute(brannoc, "main_hand").unwrap() else {
+        panic!("no crossbow");
+    };
+    accepted(game.edit(Edit::Remove { entity: crossbow }, None).unwrap());
+    hold(&mut game, brannoc, "shortbow", "main_hand");
+    accepted(shoot(&mut game));
+    assert_eq!(number(&game, brannoc, "ATTACKS_LEFT"), 0);
+}

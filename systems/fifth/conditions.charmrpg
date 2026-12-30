@@ -14,6 +14,9 @@ roll_tag "ranged" {
 roll_tag "beyond_range" {
   label = "Beyond normal range"
 }
+roll_tag "too_heavy" {
+  label = "Too heavy to wield well"
+}
 roll_tag "spell" {
   label = "Spell"
 }
@@ -951,5 +954,12 @@ roll_modifier "ranged_in_close_combat" {
 roll_modifier "beyond_normal_range" {
   applies_to = creature
   rolls      = [beyond_range]
+  flag       = disadvantage
+}
+
+# The Heavy weapon property (see too_heavy in gear.charmrpg)
+roll_modifier "heavy_weapon" {
+  applies_to = character
+  rolls      = [too_heavy]
   flag       = disadvantage
 }

@@ -27,10 +27,17 @@ action "attack" {
     condition = can_shoot(self, self.main_hand)
     reason    = "${self.name} has no ${lower(self.main_hand.AMMUNITION)}s left for ${self.main_hand.name}."
   }
+  require {
+    condition = !loading_fired(self, self.main_hand) || self.ACTIONS > 0 || self.HASTED_ACTION >= hasted_cost(self)
+    reason    = "${self.main_hand.name} has the Loading property: ${self.name} can fire it once for an action. The attacks left can be made with another weapon."
+  }
 
+  let {
+    more = self.ATTACKS_LEFT > 0 && !loading_fired(self, self.main_hand)
+  }
   costs {
-    ACTIONS      = self.ATTACKS_LEFT > 0 ? 0 : 1
-    ATTACKS_LEFT = self.ATTACKS_LEFT > 0 ? 1 : 0
+    ACTIONS      = let.more ? 0 : 1
+    ATTACKS_LEFT = let.more ? 1 : 0
   }
   # Haste's action is one attack of the Attack action alone, with none of
   # Extra Attack's
@@ -52,6 +59,13 @@ action "attack" {
     when      = paid == "hasted"
     attribute = self.HASTE_ATTACKED
     value     = true
+  }
+  # A Loading weapon fires once for the action (see loading_fired)
+  effect "status" {
+    when   = self.main_hand.LOADING && is_a(self, entity_type.character)
+    status = loading_fired
+    target = self.main_hand
+    source = self
   }
   effect "weapon_attack" "blow" {
     target = input.target

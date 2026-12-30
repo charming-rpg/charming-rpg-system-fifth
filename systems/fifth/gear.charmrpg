@@ -78,6 +78,41 @@ function "can_shoot" {
   value = !counts_ammunition(param.who, param.weapon) || ammunition_of(param.who, param.weapon) != null
 }
 
+# The Heavy property (SRD 5.2.1): "You have Disadvantage on attack rolls with a
+# Heavy weapon if it's a Melee weapon and your Strength score isn't at least 13
+# or if it's a Ranged weapon and your Dexterity score isn't at least 13". A
+# monster's attacks are its stat block's
+function "too_heavy" {
+  param "who" {}
+  param "weapon" {
+    type = weapon
+  }
+
+  value = param.weapon != null && param.weapon.HEAVY && is_a(param.who, entity_type.character) && (param.weapon.RANGED ? param.who.DEX : param.who.STR) < 13
+}
+
+# The Loading property (SRD 5.2.1): "You can fire only one piece of ammunition
+# from a Loading weapon when you use an action, a Bonus Action, or a Reaction
+# to fire it, regardless of the number of attacks you can normally make". Only
+# the Attack action has more than one attack: a weapon it has fired takes
+# another action to fire again, as Haste's or Action Surge's. The mark is the
+# weapon's, while its shooter has attacks of that action left
+status "loading_fired" {
+  applies_to  = weapon
+  label       = "Fired"
+  description = "Has the Loading property, and was fired with this action. ${source.name} can fire it again with another action, a Bonus Action or a Reaction."
+  until       = source.ATTACKS_LEFT == 0
+}
+
+function "loading_fired" {
+  param "who" {}
+  param "weapon" {
+    type = weapon
+  }
+
+  value = param.who.ATTACKS_LEFT > 0 && has_status(param.weapon, status.loading_fired, param.who)
+}
+
 # Whether an item can be bought as a character is made: not a magic one,
 # which has a price now (SRD 5.2.1, Magic Item Rarities and Values), nor one
 # with no price, as a monster's own weapons have none

@@ -215,7 +215,7 @@ procedure "weapon_attack" {
       dice = let.bonus
     }
     tags = concat([roll_tag.d20_test, roll_tag.attack, let.ranged ? roll_tag.ranged : roll_tag.melee], let.far ? [roll_tag.beyond_range] : [],
-      strength_attack(self, param.weapon) ? [roll_tag.str_attack] : [])
+      strength_attack(self, param.weapon) ? [roll_tag.str_attack] : [], too_heavy(self, param.weapon) ? [roll_tag.too_heavy] : [])
     against  = param.target
     succeeds = this.natural != 1 && (this.natural >= self.CRIT_ON || this.total >= param.target.AC)
   }
