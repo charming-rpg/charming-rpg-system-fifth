@@ -571,6 +571,44 @@ fn armed_with(weapon: &str) -> (Game<MemoryStorage>, EntityId) {
     (game, brannoc)
 }
 
+/// Two weapons which are not quite what they are made from (SRD 5.2.1): a Sun
+/// Blade "functions as a Longsword with the Finesse property" and "deals
+/// Radiant damage instead of Slashing damage"; an Energy Bow's arrow "deals
+/// Force damage instead of Piercing", and the bow makes it, so none is
+/// carried.
+#[test]
+fn a_sun_blade_and_an_energy_bow_deal_their_own_damage() {
+    let arm = |game: &mut Game<MemoryStorage>, brannoc: EntityId, weapon: &str| {
+        for held in ["main_hand", "off_hand", "shield"] {
+            if let Ok(Value::Entity(it)) = game.attribute(brannoc, held) {
+                accepted(game.edit(Edit::Remove { entity: it }, None).unwrap());
+            }
+        }
+        hold(game, brannoc, weapon, "main_hand");
+    };
+    for (weapon, kind) in [
+        ("sun_blade", "radiant"),
+        ("energy_bow_longbow", "force"),
+        ("energy_bow_shortbow", "force"),
+    ] {
+        let game = brannoc_hits(|game, brannoc| arm(game, brannoc, weapon));
+        let dealt = damage_taken(&game);
+        assert!(
+            dealt.iter().any(|d| d.contains(kind)),
+            "{weapon}: {dealt:?}"
+        );
+    }
+    let mut game = crypt(1);
+    let brannoc = id(&game, "brannoc");
+    arm(&mut game, brannoc, "sun_blade");
+    stand(&mut game, brannoc, 6, 3);
+    set_level(&mut game, brannoc, "STR_BASE", 10);
+    let clumsy = labels(&game, brannoc, "attack");
+    set_level(&mut game, brannoc, "DEX_BASE", 20);
+    let deft = labels(&game, brannoc, "attack");
+    assert_ne!(clumsy, deft, "its Dexterity counts");
+}
+
 /// Heavy (SRD 5.2.1): "You have Disadvantage on attack rolls with a Heavy
 /// weapon if it's a Melee weapon and your Strength score isn't at least 13 or
 /// if it's a Ranged weapon and your Dexterity score isn't at least 13."

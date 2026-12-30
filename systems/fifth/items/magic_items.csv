@@ -1212,7 +1212,7 @@ wand_of_polymorph,Wand of Polymorph,wand,held,very rare,true,spellcaster,,,,,,40
 
 **Regaining Charges.** The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand’s last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed.",7,1d6 + 1 expended charges daily at dawn,
 wand_of_secrets,Wand of Secrets,wand,held,uncommon,false,,,,,,,400,"This wand has 3 charges and regains 1d3 expended charges daily at dawn. While holding it, you can take a Magic action to expend 1 charge, and if a secret door or trap is within 60 feet of you, the wand pulses and points at the one nearest to you.",3,1d3 expended charges daily at dawn,
-wand_of_the_war_mage,"Wand of the War Mage, +1, +2, or +3",wand,held,varies,false,spellcaster,,,,,,400,"While holding this wand, you gain a bonus to spell attack rolls determined by the wand’s rarity. In addition, you ignore Half Cover when making a spell attack roll.",,,
+wand_of_the_war_mage,"Wand of the War Mage, +1, +2, or +3",wand,held,varies,true,spellcaster,,,,,,400,"While holding this wand, you gain a bonus to spell attack rolls determined by the wand’s rarity. In addition, you ignore Half Cover when making a spell attack roll.",,,
 wand_of_web,Wand of Web,wand,held,uncommon,true,spellcaster,,,,,,400,"This wand has 7 charges. While holding it, you can expend 1 charge to cast Web (save DC 13) from it.
 
 **Regaining Charges.** The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand’s last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed.",7,1d6 + 1 expended charges daily at dawn,

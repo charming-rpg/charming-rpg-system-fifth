@@ -247,7 +247,7 @@ dragon_slayer_pistol,Dragon Slayer (Pistol),martial,1,10,,piercing,,,,,,,true,,3
 
 The weapon deals an extra 3d6 damage of the weapon’s type if the target is a Dragon.",Pistol,1,,,,,,true,,,,rare
 dwarven_thrower,Dwarven Thrower,martial,1,8,,bludgeoning,,,,,10,,,,,,,,Push,5,40015,"You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. It has the Thrown property with a normal range of 20 feet and a long range of 60 feet. When you hit with a ranged attack using this weapon, it deals an extra 1d8 Force damage, or an extra 2d8 Force damage if the target is a Giant. Immediately after hitting or missing, the weapon flies back to your hand.",Warhammer,3,true,dwarf;creature attuned to a Belt of Dwarvenkind,,,,true,,,,very rare
-energy_bow_longbow,Energy Bow (Longbow),martial,1,8,,piercing,,,true,true,,,true,,150,600,Arrow,,Slow,2,40050,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon, which has no string. Each time you pull your arm back in a firing motion, a magical arrow made of golden energy appears nocked and ready to fire. An arrow produced by this weapon deals Force damage instead of Piercing damage on a hit, and it disappears after it hits or misses its target. Until it disappears, the arrow emits Bright Light in a 20-foot radius and Dim Light for an additional 20 feet.
+energy_bow_longbow,Energy Bow (Longbow),martial,1,8,,force,,,true,true,,,true,,150,600,,,Slow,2,40050,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon, which has no string. Each time you pull your arm back in a firing motion, a magical arrow made of golden energy appears nocked and ready to fire. An arrow produced by this weapon deals Force damage instead of Piercing damage on a hit, and it disappears after it hits or misses its target. Until it disappears, the arrow emits Bright Light in a 20-foot radius and Dim Light for an additional 20 feet.
 
 This weapon has the following additional properties.
 
@@ -256,7 +256,7 @@ This weapon has the following additional properties.
 **Arrow of Transport.** As a Magic action, you can fire one energy arrow from this weapon at a target you can see within 60 feet of yourself. The target can be either a willing Medium or smaller creature or an object that isn’t being worn or carried, provided the object is small enough to fit inside a 5-foot Cube. The arrow teleports the target to an unoccupied space you can see within 10 feet of you.
 
 **Energy Ladder.** As a Magic action, you can loose a flurry of energy arrows from this weapon at a wall up to 60 feet away from yourself. The arrows become glowing rungs that stick out of the wall, forming a magical ladder up to 60 feet long on the wall. This ladder lasts for 1 minute before disappearing.",Longbow,1,true,,,,,true,,,,very rare
-energy_bow_shortbow,Energy Bow (Shortbow),simple,1,6,,piercing,,,,true,,,true,,80,320,Arrow,,Vex,2,40025,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon, which has no string. Each time you pull your arm back in a firing motion, a magical arrow made of golden energy appears nocked and ready to fire. An arrow produced by this weapon deals Force damage instead of Piercing damage on a hit, and it disappears after it hits or misses its target. Until it disappears, the arrow emits Bright Light in a 20-foot radius and Dim Light for an additional 20 feet.
+energy_bow_shortbow,Energy Bow (Shortbow),simple,1,6,,force,,,,true,,,true,,80,320,,,Vex,2,40025,"You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon, which has no string. Each time you pull your arm back in a firing motion, a magical arrow made of golden energy appears nocked and ready to fire. An arrow produced by this weapon deals Force damage instead of Piercing damage on a hit, and it disappears after it hits or misses its target. Until it disappears, the arrow emits Bright Light in a 20-foot radius and Dim Light for an additional 20 feet.
 
 This weapon has the following additional properties.
 
@@ -744,7 +744,7 @@ In certain forms, the weapon has the following additional properties.
 
 **Ranged Weapon (Quarterstaff Form Only).** This weapon has the Thrown property with a normal range of 30 feet and a long range of 120 feet. Immediately after you make a ranged attack with the weapon, it flies back to your hand.",Quarterstaff,2,true,,,,,true,,,,very rare
 scimitar_of_speed,Scimitar of Speed,martial,1,6,,slashing,true,true,,,,,,,,,,,Nick,3,40025,"You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon. In addition, you can make one attack with it as a Bonus Action on each of your turns.",Scimitar,2,true,,,,,true,,,,very rare
-sun_blade,Sun Blade,martial,1,8,,slashing,,,,,10,,,,,,,,Sap,3,4015,"This item appears to be a sword hilt.
+sun_blade,Sun Blade,martial,1,8,,radiant,true,,,,10,,,,,,,,Sap,3,4015,"This item appears to be a sword hilt.
 
 **Blade of Radiance.** While grasping the hilt, you can take a Bonus Action to cause a blade of pure radiance to spring into existence or make the blade disappear. While the blade exists, this magic weapon functions as a Longsword with the Finesse property. If you are proficient with Longswords or Shortswords, you are proficient with the Sun Blade.
 

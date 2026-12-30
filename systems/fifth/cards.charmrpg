@@ -793,6 +793,7 @@ function "weapon_properties" {
 
   value = join(compact([
         param.weapon.AMMUNITION != "" ? "ammunition (${param.weapon.AMMUNITION}, ${param.weapon.RANGE}/${param.weapon.LONG_RANGE})" : null,
+        param.weapon.RANGED && param.weapon.AMMUNITION == "" && !param.weapon.THROWN ? "range (${param.weapon.RANGE}/${param.weapon.LONG_RANGE})" : null,
         param.weapon.FINESSE ? "finesse" : null,
         param.weapon.HEAVY ? "heavy" : null,
         param.weapon.LIGHT ? "light" : null,

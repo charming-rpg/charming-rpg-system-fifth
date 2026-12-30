@@ -176,6 +176,7 @@ fn only_those_an_item_asks_for_attune_to_it() {
     // A fighter, a wizard and a cleric
     for (item, fighter, wizard, cleric, who) in [
         ("wand_of_fireballs", false, true, true, "a spellcaster"),
+        ("wand_of_the_war_mage", false, true, true, "a spellcaster"),
         ("hat_of_many_spells", false, true, false, "a wizard"),
         (
             "necklace_of_prayer_beads",
