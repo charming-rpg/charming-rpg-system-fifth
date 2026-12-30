@@ -530,6 +530,81 @@ fn a_critical_hit_at_0_hit_points_fails_two_death_saves() {
     assert!(has(&game, wren, "dead"));
 }
 
+/// Wren at 0 Hit Points, with two failed saves and a success, whom Tamsin
+/// makes Stable by a DC 10 Medicine check, from the first seed which passes.
+fn wren_made_stable() -> (Game<MemoryStorage>, EntityId) {
+    for seed in 1..=20 {
+        let mut game = crypt(seed);
+        let (wren, tamsin) = (id(&game, "wren"), id(&game, "tamsin"));
+        stand(&mut game, tamsin, 3, 3);
+        stand(&mut game, wren, 4, 3);
+        set_level(&mut game, wren, "HP", 0);
+        start(&mut game, wren, "unconscious");
+        set_level(&mut game, wren, "DEATH_SUCCESSES", 1);
+        set_level(&mut game, wren, "DEATH_FAILURES", 2);
+        let tend = offer(&game, tamsin, "stabilise", "Stabilise Wren");
+        accepted(take(&mut game, tamsin, "stabilise", tend));
+        if game.event_log().iter().any(|l| l == "Wren is stable.") {
+            return (game, wren);
+        }
+    }
+    panic!("Tamsin never stabilised her");
+}
+
+/// Stable (SRD 5.2.1, Stabilizing a Character): "The number of both is reset to
+/// zero when you ... become Stable", and "If the creature takes damage, it
+/// stops being Stable and starts making Death Saving Throws again". Wren, with
+/// two failures, is made Stable, is hurt, and has one failure and a save to
+/// make.
+#[test]
+fn damage_ends_being_stable_and_the_death_saves_start_again() {
+    let (mut game, wren) = wren_made_stable();
+    let goblin = id(&game, "goblin_1");
+    let counts = |game: &Game<MemoryStorage>| {
+        ["DEATH_SUCCESSES", "DEATH_FAILURES"].map(|a| number(game, wren, a))
+    };
+    assert!(has(&game, wren, "unconscious"));
+    assert_eq!(counts(&game), [0, 0]);
+    // No save on her turn while she is Stable
+    until_turn_of(&mut game, wren, goblin);
+    assert_eq!(counts(&game), [0, 0]);
+    assert_eq!(number(&game, wren, "HP"), 0);
+    let blow = BTreeMap::from([
+        ("dice".to_string(), Value::String("1".into())),
+        ("kind".to_string(), Value::String("slashing".into())),
+    ]);
+    accepted(game.run_command("deal_damage", &[wren], blow).unwrap());
+    assert!(!has(&game, wren, "stable"));
+    assert!(!has(&game, wren, "dead"));
+    assert_eq!(counts(&game), [0, 1]);
+    // On to the goblin's turn, and hers again
+    for _ in 0..3 {
+        match game.turn_of().first() {
+            Some(whose) => accepted(game.end_turn(Some(*whose), Answerer::Gm).unwrap()),
+            None => accepted(game.approve_time_sure().unwrap()),
+        }
+        if game.turn_of().contains(&wren) {
+            break;
+        }
+    }
+    assert!(game.turn_of().contains(&wren));
+    assert!(
+        counts(&game) != [0, 1] || number(&game, wren, "HP") > 0,
+        "no death save"
+    );
+}
+
+/// "When you regain any Hit Points", she is Stable no more.
+#[test]
+fn healing_ends_being_stable() {
+    let (mut game, wren) = wren_made_stable();
+    let four = BTreeMap::from([("dice".to_string(), Value::String("4".into()))]);
+    accepted(game.run_command("heal", &[wren], four).unwrap());
+    assert_eq!(number(&game, wren, "HP"), 4);
+    assert!(!has(&game, wren, "stable"));
+    assert!(!has(&game, wren, "unconscious"));
+}
+
 /// A character at 0 Hit Points cannot act, as every action is unavailable
 /// for the one reason, but the rules still make their death save as their
 /// turn starts: `acts` is for actions and reactions, not rules or turns
@@ -1496,8 +1571,7 @@ fn a_phase_spiders_venom_stills_at_0() {
     );
     let brannoc = id(&game, "brannoc");
     assert_eq!(number(&game, brannoc, "HP"), 0);
-    assert_eq!(number(&game, brannoc, "DEATH_SUCCESSES"), 3);
-    for status in ["stilled", "poisoned", "paralyzed"] {
+    for status in ["stable", "stilled", "poisoned", "paralyzed"] {
         assert!(has(&game, brannoc, status), "{status}");
     }
     assert!(!has(&game, brannoc, "dead"));

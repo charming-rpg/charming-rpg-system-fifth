@@ -733,6 +733,12 @@ procedure "apply_damage" {
     attribute = self.DEATH_FAILURES
     by        = param.crit ? 2 : 1
   }
+  # Hurt, it is Stable no more, and makes Death Saving Throws again
+  effect "end_status" {
+    when   = let.taken > 0 && has_status(self, status.stable)
+    status = stable
+    target = self
+  }
   effect "status" {
     when   = let.taken - min(self.TEMP_HP, let.taken) - self.HP >= self.HP_MAX && !regrows(self)
     status = dead

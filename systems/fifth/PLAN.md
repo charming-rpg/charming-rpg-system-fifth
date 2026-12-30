@@ -253,6 +253,7 @@ spent, and the effect left to the GM.
   Seeing and a dwarf's Stonecunning
 * Mounted combat, fighting underwater, and Light Obscurement. The GM
   applies them with conditions, checks and the map's terrain
+* A Stable creature's 1 Hit Point after 1d4 hours. The GM gives it
 * Curses and Influence's attitudes
 * The Toolbox's magical contagions (Cackle Fever, Sewer Plague and Sight
   Rot), thin ice, high altitude, heavy precipitation, strong wind (only as

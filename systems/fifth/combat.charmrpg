@@ -1105,7 +1105,7 @@ rule "comes_round" {
 rule "death_save" {
   applies_to = character
   on         = engine.turn_started
-  when       = self.HP <= 0 && !has_status(self, status.dead) && self.DEATH_SUCCESSES < 3
+  when       = self.HP <= 0 && !has_status(self, status.dead) && !has_status(self, status.stable)
 
   effect "death_roll" "save" {}
 
@@ -1176,10 +1176,38 @@ rule "drained_of_strength" {
   }
 }
 
+# Three successes, by its own saves, by Medicine, by Spare the Dying or by a
+# venom which stills
 rule "stable" {
   applies_to = character
   becomes    = self.DEATH_SUCCESSES >= 3 && self.HP <= 0
   message    = "${self.name} is stable."
+
+  effect "status" {
+    status = stable
+    target = self
+  }
+}
+
+# Stable (SRD 5.2.1, Stabilizing a Character): "A Stable creature doesn't make
+# Death Saving Throws even though it has 0 Hit Points, but it still has the
+# Unconscious condition. If the creature takes damage, it stops being Stable
+# and starts making Death Saving Throws again" (see apply_damage). "The number
+# of both is reset to zero when you regain any Hit Points or become Stable"
+status "stable" {
+  applies_to  = character
+  label       = "Stable"
+  description = "Has 0 Hit Points and makes no Death Saving Throws, until it takes damage or regains Hit Points."
+  until       = self.HP > 0 || has_status(self, status.dead)
+
+  on_start {
+    effect "set" {
+      values {
+        DEATH_SUCCESSES = 0
+        DEATH_FAILURES  = 0
+      }
+    }
+  }
 }
 
 # Stabilising someone: a DC 10 Medicine check
