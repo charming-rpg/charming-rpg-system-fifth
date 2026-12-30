@@ -474,6 +474,7 @@ function "condition_named" {
   }
 
   value = {
+    addled             = status.addled
     baned              = status.baned
     blinded            = status.blinded
     charmed            = status.charmed

@@ -627,3 +627,60 @@ fn a_recharge_requiring_no_spell_components_is_marked_so() {
         ["ice_devil_ice_wall", "stone_golem_slow", "vampire_charm"]
     );
 }
+
+/// Shocking Grasp (SRD 5.2.1): "On a hit, the target ... can't make
+/// Opportunity Attacks until the start of its next turn." Sable walks away
+/// from the goblin she hits, and not from the one she misses.
+#[test]
+fn shocking_grasp_stops_an_opportunity_attack_on_a_hit() {
+    let sorcerer = SORCERER.replacen("[fire_bolt, ", "[fire_bolt, shocking_grasp, ", 1);
+    let defs = crypt_defs_with(&sorcerer, SEAT_SABLE, "shocking_grasp");
+    let (mut hits, mut misses) = (0, 0);
+    for seed in 1..=20 {
+        let mut game = Game::create_seeded(
+            defs.clone(),
+            MemoryStorage::default(),
+            Box::new(FixedClock(0)),
+            seed,
+        )
+        .unwrap();
+        let (sable, goblin) = (id(&game, "sable"), id(&game, "goblin_1"));
+        set_level(&mut game, goblin, "HP_MAX", 60);
+        set_level(&mut game, goblin, "HP", 60);
+        stand(&mut game, goblin, 6, 3);
+        stand(&mut game, sable, 5, 3);
+        accepted(game.set_encounter(true, Some(vec![sable, goblin])).unwrap());
+        accepted(game.turn_now(sable).unwrap());
+        let mut grasp = offer(&game, sable, "cast_shocking_grasp", "Shocking Grasp");
+        grasp.insert("level".to_string(), Input::of(&Value::whole(0)));
+        grasp.insert("target".to_string(), Input::Entity(goblin));
+        let mut outcome = take(&mut game, sable, "cast_shocking_grasp", grasp);
+        // Seeking Spell, on a miss
+        while let Outcome::Waiting { .. } = &outcome {
+            outcome = game.answer(false, Answerer::Player).unwrap();
+        }
+        accepted(outcome);
+        let hit = number(&game, goblin, "HP") < 60;
+        assert_eq!(has(&game, goblin, "addled"), hit, "seed {seed}");
+
+        let route = Input::Path {
+            path: vec![Point::whole(4, 3).unwrap(), Point::whole(3, 3).unwrap()],
+            version: None,
+        };
+        let given = Inputs::from([("route".to_string(), route)]);
+        take(&mut game, sable, "walk", given);
+        let struck = game.timeline().unwrap().iter().any(|e| {
+            matches!(&e.kind, EntryKind::Reaction { reaction, yes: true, .. } if reaction == "opportunity_attack")
+        });
+        assert_eq!(struck, !hit, "seed {seed}");
+        if hit {
+            hits += 1;
+            game.end_turn(Some(sable), Answerer::Gm).unwrap();
+            assert_eq!(game.turn_of(), [goblin]);
+            assert!(!has(&game, goblin, "addled"), "its next turn has started");
+        } else {
+            misses += 1;
+        }
+    }
+    assert!(hits > 0 && misses > 0, "{hits} hits, {misses} misses");
+}
