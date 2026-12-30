@@ -3,7 +3,7 @@
 
 # The roll tags of a save, by ability, and by the condition it is against,
 # for traits giving advantage against one: "poisoned", "charmed" or
-# "frightened" (see species.charmrpg)
+# "frightened" (see species.charmrpg), which Weird's status gives too
 function "save_tags" {
   param "ability" {
     type = string
@@ -19,9 +19,10 @@ function "save_tags" {
         INT = roll_tag.int_save, WIS = roll_tag.wis_save, CHA = roll_tag.cha_save,
       }[param.ability]],
     switch(param.against, {
-        poisoned   = [roll_tag.vs_poisoned],
-        charmed    = [roll_tag.vs_charmed],
-        frightened = [roll_tag.vs_frightened],
+        poisoned     = [roll_tag.vs_poisoned],
+        charmed      = [roll_tag.vs_charmed],
+        frightened   = [roll_tag.vs_frightened],
+        weird_terror = [roll_tag.vs_frightened],
       }, []),
     )
 }

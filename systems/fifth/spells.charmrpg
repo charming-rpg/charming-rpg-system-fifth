@@ -5449,6 +5449,172 @@ status "phantasmal_terror" {
   }
 }
 
+# Hold Monster (SRD 5.2.1): a creature which fails its Wisdom save is
+# Paralyzed while its caster concentrates, for up to a minute. "At the end of
+# each of its turns, the target repeats the save, ending the spell on itself
+# on a success." The first save is spell_save_targets.csv's, which keeps the
+# DC for these. Ending the Paralyzed condition ends the spell on it too
+status "monster_held" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Hold Monster"
+  description = "Paralyzed by ${source.name}'s Hold Monster: a Wisdom save against ${instance.MONSTER_HOLD_DC} at the end of each turn ends it."
+  until       = !has_status(self, status.paralyzed)
+
+  stores {
+    MONSTER_HOLD_DC = 0
+  }
+
+  on_start {
+    effect "status" {
+      status = paralyzed
+      target = self
+      source = source
+    }
+  }
+  on_end {
+    effect "end_status" {
+      status = paralyzed
+      target = self
+      source = source
+    }
+  }
+
+  rule "again" {
+    on = engine.turn_ended
+
+    effect "save" "save" {
+      ability = "WIS"
+      dc      = instance.MONSTER_HOLD_DC
+      spell   = true
+    }
+
+    message = "${self.name} ${call.save.held ? "breaks free" : "is still held"}: ${call.save.said} against ${instance.MONSTER_HOLD_DC}."
+
+    effect "end_status" {
+      when   = call.save.held
+      status = monster_held
+      target = self
+    }
+  }
+}
+
+# Sunburst (SRD 5.2.1): "A creature Blinded by this spell makes another
+# Constitution saving throw at the end of each of its turns, ending the effect
+# on itself on a success", for a minute, without concentration. The first save
+# is spell_save_areas.csv's, which keeps the DC for these
+status "sunburst_blinded" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Sunburst"
+  description = "Blinded by ${source.name}'s Sunburst: a Constitution save against ${instance.SUNBURST_DC} at the end of each turn ends it."
+  until       = !has_status(self, status.blinded)
+
+  stores {
+    SUNBURST_DC = 0
+  }
+
+  on_start {
+    effect "status" {
+      status = blinded
+      target = self
+      source = source
+    }
+  }
+  on_end {
+    effect "end_status" {
+      status = blinded
+      target = self
+      source = source
+    }
+  }
+
+  rule "again" {
+    on = engine.turn_ended
+
+    effect "save" "save" {
+      ability = "CON"
+      dc      = instance.SUNBURST_DC
+      spell   = true
+    }
+
+    message = "${self.name} ${call.save.held ? "sees again" : "is still blind"}: ${call.save.said} against ${instance.SUNBURST_DC}."
+
+    effect "end_status" {
+      when   = call.save.held
+      status = sunburst_blinded
+      target = self
+    }
+  }
+}
+
+# Weird (SRD 5.2.1): "A Frightened target makes a Wisdom saving throw at the
+# end of each of its turns. On a failed save, it takes 5d10 Psychic damage. On
+# a successful save, the spell ends on that target", while its caster
+# concentrates, for up to a minute. The first save is spell_save_areas.csv's,
+# which keeps the DC for these. One no longer Frightened, or which cannot be,
+# makes none
+status "weird_terror" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Weird"
+  description = "Frightened by ${source.name}'s Weird, and takes 5d10 Psychic damage at the end of each turn it fails a Wisdom save against ${instance.WEIRD_DC}, which ends the spell on it when it succeeds."
+  until       = !has_status(self, status.frightened)
+
+  stores {
+    WEIRD_DC = 0
+  }
+
+  on_start {
+    effect "status" {
+      status = frightened
+      target = self
+      source = source
+    }
+  }
+  on_end {
+    effect "end_status" {
+      status = frightened
+      target = self
+      source = source
+    }
+  }
+
+  rule "again" {
+    on = engine.turn_ended
+
+    effect "save" "save" {
+      ability = "WIS"
+      dc      = instance.WEIRD_DC
+      against = "frightened"
+      spell   = true
+    }
+    effect "deal" "terror" {
+      when   = !call.save.held
+      target = self
+      dice   = dice(5, 10)
+      kind   = "psychic"
+    }
+
+    message = "${self.name} ${call.save.held ? "wakes from the terror" : "is still in terror, and takes ${call.terror.total} Psychic damage"}: ${call.save.said} against ${instance.WEIRD_DC}."
+
+    effect "end_status" {
+      when   = call.save.held
+      status = weird_terror
+      target = self
+    }
+  }
+}
+
 # Magic Weapon (SRD 5.2.1): "You touch a nonmagical weapon. Until the spell
 # ends, that weapon becomes a magic weapon with a +1 bonus to attack rolls
 # and damage rolls. The spell ends early if you cast it again", +2 with a

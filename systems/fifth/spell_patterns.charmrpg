@@ -500,6 +500,9 @@ function "condition_named" {
     spell_deafened     = status.spell_deafened
     enfeebled          = status.enfeebled
     phantasmal_terror  = status.phantasmal_terror
+    monster_held       = status.monster_held
+    sunburst_blinded   = status.sunburst_blinded
+    weird_terror       = status.weird_terror
     enfeeble_glanced   = status.enfeeble_glanced
     enlarged           = status.enlarged
     reduced            = status.reduced
@@ -820,6 +823,22 @@ rule "spell_save" {
   effect "set" {
     when      = !call.save.held && trigger.condition == "phantasmal_terror"
     attribute = self.TERROR_DC
+    value     = trigger.dc
+  }
+  # and Hold Monster's, Sunburst's and Weird's
+  effect "set" {
+    when      = !call.save.held && trigger.condition == "monster_held"
+    attribute = self.MONSTER_HOLD_DC
+    value     = trigger.dc
+  }
+  effect "set" {
+    when      = !call.save.held && trigger.condition == "sunburst_blinded"
+    attribute = self.SUNBURST_DC
+    value     = trigger.dc
+  }
+  effect "set" {
+    when      = !call.save.held && trigger.condition == "weird_terror"
+    attribute = self.WEIRD_DC
     value     = trigger.dc
   }
   # and Blindness/Deafness's

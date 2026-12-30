@@ -1,6 +1,7 @@
 //! Spells of the 4th level and above which put a creature through nightmares
 //! or death: Phantasmal Killer and Finger of Death (each played for a monster
-//! too, in fifth_gm/casting.rs), Power Word Stun and Power Word Kill.
+//! too, in fifth_gm/casting.rs), Power Word Stun and Power Word Kill; and
+//! those whose condition a save ends: Hold Monster, Sunburst and Weird.
 
 use super::*;
 
@@ -16,7 +17,7 @@ entity "vesper" {
   LEVEL        = 17
   SORCERER_LEVEL = 17
   SLOTS        = [4, 3, 3, 3, 2, 1, 1, 1, 1]
-  abilities    = [phantasmal_killer, finger_of_death, power_word_stun, power_word_kill]
+  abilities    = [phantasmal_killer, finger_of_death, power_word_stun, power_word_kill, hold_monster, sunburst, weird]
 }
 "#;
 
@@ -352,4 +353,234 @@ fn power_word_stun_stuns_to_a_hundred_and_fifty_and_holds_those_above() {
         }
     }
     panic!("ended {ended}, stayed {stayed}");
+}
+
+/// Vesper casts a spell of an area at a place, with a slot.
+fn cast_there(
+    game: &mut Game<MemoryStorage>,
+    action: &str,
+    label: &str,
+    level: i64,
+    at: (i64, i64),
+) {
+    let vesper = id(game, "vesper");
+    let mut given = offer(game, vesper, action, label);
+    given.insert("level".to_string(), Input::of(&Value::whole(level)));
+    area_at(&mut given, at.0, at.1);
+    accepted(take(game, vesper, action, given));
+}
+
+/// Casts one of the three at an ogre until each thing which can happen has:
+/// it resists; it fails, and fails again at the end of its turn, which keeps
+/// the condition; it fails, and then succeeds, which ends it. `again` is the
+/// damage a second failure deals, if the spell deals any.
+fn a_save_at_the_end_of_each_turn_ends_it(
+    name: &str,
+    cast: impl Fn(&mut Game<MemoryStorage>, EntityId),
+    (save, condition, concentration): (&str, &str, bool),
+    again: Option<&str>,
+) {
+    let (mut failed, mut ended, mut resisted) = (false, false, false);
+    for seed in 1..=120 {
+        let mut game = vesper_game(seed, name);
+        let (vesper, ogre) = (id(&game, "vesper"), bring(&mut game, "ogre", 6, 5));
+        set_level(&mut game, ogre, "HP_MAX", 500);
+        set_level(&mut game, ogre, "HP", 500);
+        // Steady enough to save against DC 19 now and then
+        set_level(&mut game, ogre, "WIS_BASE", 20);
+        set_level(&mut game, ogre, "CON_BASE", 20);
+        cast(&mut game, ogre);
+        let concentrating =
+            |game: &Game<MemoryStorage>| !labels(game, vesper, "end_sustain").is_empty();
+        if !has(&game, ogre, condition) {
+            resisted = true;
+            continue;
+        }
+        assert_eq!(concentrating(&game), concentration);
+        accepted(game.set_encounter(true, Some(vec![vesper, ogre])).unwrap());
+        let (saves, before) = (saves_with(&game, save).len(), number(&game, ogre, "HP"));
+        let mut turns = 0;
+        while saves_with(&game, save).len() == saves {
+            next_turn(&mut game);
+            turns += 1;
+            assert!(turns < 6, "{name} never asks for its save again");
+        }
+        let hurt = before - number(&game, ogre, "HP");
+        if last_roll(&game, save).succeeded.unwrap() {
+            assert!(!has(&game, ogre, condition), "{name} ends on a success");
+            assert_eq!(hurt, 0);
+            ended = true;
+        } else {
+            assert!(has(&game, ogre, condition), "{name} goes on");
+            match again {
+                Some(dice) => {
+                    let rolled = last_roll(&game, "damage");
+                    assert_eq!(rolled.notation, dice);
+                    assert_eq!(hurt.to_string(), rolled.total.to_string());
+                }
+                None => assert_eq!(hurt, 0),
+            }
+            failed = true;
+        }
+        if failed && ended && resisted {
+            return;
+        }
+    }
+    panic!("{name}: failed again {failed}, ended by a save {ended}, resisted {resisted}");
+}
+
+/// Hold Monster (SRD 5.2.1): "At the end of each of its turns, the target
+/// repeats the save, ending the spell on itself on a success."
+#[test]
+fn hold_monster_holds_until_a_save_ends_it() {
+    a_save_at_the_end_of_each_turn_ends_it(
+        "hold_monster",
+        |game, ogre| {
+            let vesper = id(game, "vesper");
+            cast_at_one(
+                game,
+                vesper,
+                "cast_hold_monster",
+                "Hold Monster on",
+                ogre,
+                5,
+            );
+        },
+        ("wis_save", "paralyzed", true),
+        None,
+    );
+}
+
+/// Sunburst (SRD 5.2.1): "A creature Blinded by this spell makes another
+/// Constitution saving throw at the end of each of its turns, ending the
+/// effect on itself on a success." It is not kept up by concentration.
+#[test]
+fn sunburst_blinds_until_a_save_ends_it() {
+    a_save_at_the_end_of_each_turn_ends_it(
+        "sunburst",
+        |game, _| cast_there(game, "cast_sunburst", "Sunburst", 8, (6, 5)),
+        ("con_save", "blinded", false),
+        None,
+    );
+}
+
+/// Weird (SRD 5.2.1): "A Frightened target makes a Wisdom saving throw at the
+/// end of each of its turns. On a failed save, it takes 5d10 Psychic damage.
+/// On a successful save, the spell ends on that target."
+#[test]
+fn weird_frightens_and_hurts_again_until_a_save_ends_it() {
+    a_save_at_the_end_of_each_turn_ends_it(
+        "weird",
+        |game, _| cast_there(game, "cast_weird", "Weird", 9, (6, 5)),
+        ("wis_save", "frightened", true),
+        Some("5d10"),
+    );
+}
+
+/// Hold Monster (SRD 5.2.1): "You can target one additional creature for each
+/// spell slot level above 5."
+#[test]
+fn hold_monster_takes_one_more_creature_for_each_higher_slot() {
+    let mut game = vesper_game(1, "hold_two");
+    let vesper = id(&game, "vesper");
+    let two = [
+        bring(&mut game, "ogre", 6, 5),
+        bring(&mut game, "wolf", 5, 5),
+    ];
+    let mut given = offer(&game, vesper, "cast_hold_monster", "Hold Monster on");
+    given.insert(
+        "targets".to_string(),
+        Input::List(two.iter().map(|t| Input::Entity(*t)).collect()),
+    );
+    given.insert("level".to_string(), Input::of(&Value::whole(5)));
+    let refused = take(&mut game, vesper, "cast_hold_monster", given.clone());
+    assert!(!matches!(refused, Outcome::Accepted { .. }), "{refused:?}");
+    given.insert("level".to_string(), Input::of(&Value::whole(6)));
+    accepted(take(&mut game, vesper, "cast_hold_monster", given));
+    assert_eq!(saves_with(&game, "wis_save").len(), 2);
+}
+
+/// A creature which cannot be Frightened or Paralyzed takes what damage the
+/// spell deals, and has nothing to save against at the end of its turns.
+#[test]
+fn a_creature_immune_to_the_condition_is_not_asked_again() {
+    let mut hurt = 0;
+    for seed in 1..=12 {
+        let mut game = vesper_game(seed, "immune");
+        let vesper = id(&game, "vesper");
+        let mummy = bring(&mut game, "mummy", 6, 5);
+        set_level(&mut game, mummy, "HP_MAX", 500);
+        set_level(&mut game, mummy, "HP", 500);
+        cast_there(&mut game, "cast_weird", "Weird", 9, (6, 5));
+        assert!(!has(&game, mummy, "frightened") && !has(&game, mummy, "weird_terror"));
+        let left = number(&game, mummy, "HP");
+        assert!(left < 500);
+        accepted(game.set_encounter(true, Some(vec![vesper, mummy])).unwrap());
+        for _ in 0..4 {
+            next_turn(&mut game);
+        }
+        assert_eq!(number(&game, mummy, "HP"), left);
+        hurt += 1;
+    }
+    assert_eq!(hurt, 12);
+}
+
+/// Brave (SRD 5.2.1): "You have Advantage on saving throws you make to avoid
+/// or end the Frightened condition", so on Weird's first save and on each
+/// after it.
+#[test]
+fn a_brave_halfling_has_advantage_on_each_of_weirds_saves() {
+    for seed in 1..=60 {
+        let mut game = vesper_game(seed, "brave");
+        let (vesper, wren) = (id(&game, "vesper"), id(&game, "wren"));
+        stand(&mut game, wren, 6, 5);
+        set_level(&mut game, wren, "HP_MAX", 500);
+        set_level(&mut game, wren, "HP", 500);
+        cast_there(&mut game, "cast_weird", "Weird", 9, (6, 5));
+        assert!(saves_with(&game, "vs_frightened").contains(&true));
+        if !has(&game, wren, "frightened") {
+            continue;
+        }
+        accepted(game.set_encounter(true, Some(vec![vesper, wren])).unwrap());
+        let saves = saves_with(&game, "wis_save").len();
+        let mut turns = 0;
+        while saves_with(&game, "wis_save").len() == saves {
+            next_turn(&mut game);
+            turns += 1;
+            assert!(turns < 6, "never asked again");
+        }
+        assert_eq!(saves_with(&game, "wis_save").last(), Some(&true));
+        return;
+    }
+    panic!("never frightened");
+}
+
+/// Hold Monster and Weird are kept up by concentration, so the condition each
+/// gives goes as the caster stops.
+#[test]
+fn the_conditions_end_with_the_casters_concentration() {
+    for (action, condition) in [
+        ("cast_hold_monster", "paralyzed"),
+        ("cast_weird", "frightened"),
+    ] {
+        let ended = (1..=40).any(|seed| {
+            let mut game = vesper_game(seed, "let_go");
+            let (vesper, ogre) = (id(&game, "vesper"), bring(&mut game, "ogre", 6, 5));
+            set_level(&mut game, ogre, "HP_MAX", 500);
+            set_level(&mut game, ogre, "HP", 500);
+            if action == "cast_weird" {
+                cast_there(&mut game, action, "Weird", 9, (6, 5));
+            } else {
+                cast_at_one(&mut game, vesper, action, "Hold Monster on", ogre, 5);
+            }
+            if !has(&game, ogre, condition) {
+                return false;
+            }
+            let stop = offer(&game, vesper, "end_sustain", "");
+            accepted(take(&mut game, vesper, "end_sustain", stop));
+            assert!(!has(&game, ogre, condition), "{action}");
+            true
+        });
+        assert!(ended, "{action} never took hold");
+    }
 }
