@@ -137,8 +137,18 @@ rule "colossus_slayer" {
   }
 }
 
-# Divine Strike and Primal Strike: 1d8 more on a weapon hit, once a turn, of
-# a type chosen as it lands. Primal Strike in a beast's shape is the GM's
+# The d8s of a Divine Strike or a Primal Strike: two with Improved Blessed
+# Strikes, at cleric 14, or Improved Elemental Fury, at druid 15 (SRD 5.2.1),
+# each for its own class's strike
+function "strike_dice" {
+  param "who" {}
+
+  value = has_feature(param.who, has_option(param.who, definition.divine_strike) ? definition.improved_blessed_strikes : definition.improved_elemental_fury) ? 2 : 1
+}
+
+# Divine Strike and Primal Strike: 1d8 more on a weapon hit, or 2d8 later (see
+# strike_dice), once a turn, of a type chosen as it lands. Primal Strike in a
+# beast's shape is the GM's
 reaction "divine_strike" {
   actor    = character
   actor_is = "rolling"
@@ -150,7 +160,7 @@ reaction "divine_strike" {
   input "kind" {
     label        = "Which damage?"
     options      = has_option(self, definition.divine_strike) ? ["radiant", "necrotic"] : ["cold", "fire", "lightning", "thunder"]
-    option_label = "${crit_dice(trigger.roll, 1, 8)} ${each}"
+    option_label = "${crit_dice(trigger.roll, strike_dice(self), 8)} ${each}"
   }
 
   label   = "${has_option(self, definition.divine_strike) ? "Divine" : "Primal"} Strike on ${trigger.roll.against.name}?"
@@ -158,7 +168,7 @@ reaction "divine_strike" {
 
   effect "add_to_roll" {
     roll   = trigger.roll
-    add    = crit_dice(trigger.roll, 1, 8)
+    add    = crit_dice(trigger.roll, strike_dice(self), 8)
     tags   = [roll_tag_named(input.kind)]
     source = own_ability(self, has_option(self, definition.divine_strike) ? definition.divine_strike : definition.primal_strike)
   }
@@ -204,7 +214,7 @@ function "devotion_aura" {
   param "who" {}
 
   value = any(contents(param.who.location), is_a(each, entity_type.character) && has_feature(each, definition.aura_of_devotion)
-    && each.SIDE == param.who.SIDE && !incapacitated(each) && in_range(each, param.who, (each.PALADIN_LEVEL >= 18 ? 30 : 10)))
+    && each.SIDE == param.who.SIDE && !incapacitated(each) && in_range(each, param.who, aura_reach(each)))
 }
 
 # Open Hand Technique, on each Flurry of Blows hit: Topple, a Dexterity

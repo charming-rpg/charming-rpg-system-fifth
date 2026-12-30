@@ -237,7 +237,15 @@ function "curable" {
   value = filter(concat(["poisoned"], has_feature(param.who, definition.restoring_touch) ? ["blinded", "charmed", "deafened", "frightened", "paralyzed", "stunned"] : []), has_status(param.target, condition_named(each)))
 }
 
-# Aura of Protection: a creature within 10 feet of a paladin on its side,
+# How far a paladin's aura reaches, in feet: 30 with Aura Expansion, at 18th
+# level (SRD 5.2.1). Its Auras of Courage and Devotion are the same aura
+function "aura_reach" {
+  param "paladin" {}
+
+  value = has_feature(param.paladin, definition.aura_expansion) ? 30 : 10
+}
+
+# Aura of Protection: a creature within the aura of a paladin on its side,
 # the paladin too, adds the paladin's Charisma modifier (at least 1) to its
 # saves, unless the paladin is incapacitated. The best of several auras
 function "aura_bonus" {
@@ -245,7 +253,7 @@ function "aura_bonus" {
 
   value = max(0, [for p in contents(param.who.location) : max(1, p.CHA_MOD) if (is_a(p, entity_type.character)
         && has_feature(p, definition.aura_of_protection) && p.SIDE == param.who.SIDE && !incapacitated(p)
-        && in_range(p, param.who, 10))])
+        && in_range(p, param.who, aura_reach(p)))])
 }
 
 roll_modifier "aura_of_protection" {
@@ -449,14 +457,14 @@ rule "radiant_strikes" {
   }
 }
 
-# Aura of Courage: Immunity to Frightened for the paladin's side within 10
-# feet of it, unless the paladin is incapacitated (see frightened in
+# Aura of Courage: Immunity to Frightened for the paladin's side within its
+# aura, unless the paladin is incapacitated (see frightened in
 # conditions.charmrpg)
 function "courage_aura" {
   param "who" {}
 
   value = any(contents(param.who.location), (is_a(each, entity_type.character) && has_feature(each, definition.aura_of_courage)
-      && each.SIDE == param.who.SIDE && !incapacitated(each) && in_range(each, param.who, 10)))
+      && each.SIDE == param.who.SIDE && !incapacitated(each) && in_range(each, param.who, aura_reach(each))))
 }
 
 # Sorcerer

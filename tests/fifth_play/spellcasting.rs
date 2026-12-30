@@ -409,6 +409,34 @@ fn a_rage_ends_concentration_and_no_spell_can_be_cast_in_it() {
     assert_eq!(cast(&game), spells);
 }
 
+/// The save to keep Concentration (SRD 5.2.1): "The DC equals 10 or half the
+/// damage taken (round down), whichever number is higher, up to a maximum DC
+/// of 30."
+#[test]
+fn concentration_is_kept_against_thirty_at_most() {
+    for (damage, dc) in [(5, 10), (45, 22), (61, 30), (90, 30)] {
+        let mut game = crypt(1);
+        let tamsin = id(&game, "tamsin");
+        set_level(&mut game, tamsin, "HP_MAX", 500);
+        set_level(&mut game, tamsin, "HP", 500);
+        let label = "Shield of Faith on Tamsin";
+        let mut faith = offer(&game, tamsin, "shield_of_faith", label);
+        faith.insert("level".to_string(), Input::of(&Value::whole(1)));
+        accepted(take(&mut game, tamsin, "shield_of_faith", faith));
+        let blow = BTreeMap::from([
+            ("dice".to_string(), Value::String(damage.to_string())),
+            ("kind".to_string(), Value::String("fire".into())),
+        ]);
+        accepted(game.run_command("deal_damage", &[tamsin], blow).unwrap());
+        let said = game.event_log().join("\n");
+        assert!(
+            said.contains("Tamsin keeps concentrating? ")
+                && said.contains(&format!(" against {dc}.")),
+            "{damage}: {said}"
+        );
+    }
+}
+
 /// Nor by a reaction, nor straight after a hit: Brannoc, a paladin too, with
 /// Shield and Hellish Rebuke, is asked about each as he fights, and about none
 /// in a Rage.

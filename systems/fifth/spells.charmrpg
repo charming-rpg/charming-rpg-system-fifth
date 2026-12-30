@@ -190,8 +190,17 @@ sustain "concentration" {
   while      = self.HP > 0 && !incapacitated(self) && !has_status(self, status.raging)
 }
 
-# Damage breaks concentration unless a Constitution save holds: DC 10, or
-# half the damage if that is more
+# The DC to keep Concentration when hurt: "10 or half the damage taken (round
+# down), whichever number is higher, up to a maximum DC of 30" (SRD 5.2.1)
+function "concentration_dc" {
+  param "damage" {
+    type = number
+  }
+
+  value = min(30, max(10, floor(param.damage / 2)))
+}
+
+# Damage breaks concentration unless a Constitution save holds
 rule "hold_concentration" {
   applies_to = creature
   on         = hurt
@@ -199,10 +208,10 @@ rule "hold_concentration" {
 
   effect "save" "hold" {
     ability = "CON"
-    dc      = max(10, floor(trigger.amount / 2))
+    dc      = concentration_dc(trigger.amount)
   }
 
-  message = "${self.name} keeps concentrating? ${call.hold.said} against ${max(10, floor(trigger.amount / 2))}."
+  message = "${self.name} keeps concentrating? ${call.hold.said} against ${concentration_dc(trigger.amount)}."
 
   effect "end_sustain" {
     when    = !call.hold.held

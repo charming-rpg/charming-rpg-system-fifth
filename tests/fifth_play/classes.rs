@@ -2237,6 +2237,88 @@ fn colossus_slayer_adds_a_d8_on_a_creature_already_hurt() {
     assert!(worn(&hits(39)));
 }
 
+/// Aura Expansion (SRD 5.2.1): a paladin's aura reaches 10 feet, and 30 from
+/// 18th level, for its bonus to saves and its Immunity to Frightened alike.
+#[test]
+fn a_paladins_aura_reaches_thirty_feet_at_eighteenth_level() {
+    for (level, feet, within) in [
+        (17, 10, true),
+        (17, 15, false),
+        (18, 30, true),
+        (18, 35, false),
+    ] {
+        let mut game = crypt(1);
+        let (brannoc, tamsin) = (id(&game, "brannoc"), id(&game, "tamsin"));
+        take_class(&mut game, tamsin, "paladin", level);
+        set_level(&mut game, tamsin, "CHA_BASE", 20);
+        stand(&mut game, brannoc, 2, 3);
+        stand(&mut game, tamsin, 2 + feet / 5, 3);
+        let args = BTreeMap::from([
+            ("ability".to_string(), Value::String("WIS".into())),
+            ("dc".to_string(), Value::whole(10)),
+        ]);
+        ask_and_answer(&mut game, "save", brannoc, args);
+        let save = last_roll(&game, "save");
+        let helped = save
+            .steps
+            .iter()
+            .any(|s| format!("{s:?}").contains("aura_of_protection"));
+        assert_eq!(helped, within, "a save at {level}, {feet} feet: {save:?}");
+        let fear = BTreeMap::from([("condition".to_string(), Value::String("Frightened".into()))]);
+        accepted(game.run_command("stress_effect", &[brannoc], fear).unwrap());
+        assert_eq!(
+            has(&game, brannoc, "frightened"),
+            !within,
+            "fear at {level}, {feet} feet"
+        );
+    }
+}
+
+/// Improved Blessed Strikes and Improved Elemental Fury (SRD 5.2.1): Divine
+/// Strike is 2d8 from cleric 14, and Primal Strike from druid 15. Both dice
+/// double on a critical hit.
+#[test]
+fn divine_and_primal_strikes_grow_to_two_dice() {
+    for (class, level, strike, dice) in [
+        ("cleric", 13, "divine_strike", 1),
+        ("cleric", 14, "divine_strike", 2),
+        ("druid", 14, "primal_strike", 1),
+        ("druid", 15, "primal_strike", 2),
+    ] {
+        let struck = (1..=30).any(|seed| {
+            let mut game = crypt(seed);
+            let brannoc = id(&game, "brannoc");
+            take_class(&mut game, brannoc, class, level);
+            hold(&mut game, brannoc, strike, "choices");
+            stand(&mut game, brannoc, 6, 3);
+            let given = offer(&game, brannoc, "attack", "Attack Goblin");
+            let given = Inputs::from([("target".to_string(), given["target"].clone())]);
+            take(&mut game, brannoc, "attack", given);
+            let Some(prompt) = game.summary().prompt else {
+                return false; // a miss
+            };
+            assert_eq!(prompt.reaction, "divine_strike");
+            let first = &prompt.inputs[0].options[0];
+            let chose = Inputs::from([("kind".to_string(), first.input.clone())]);
+            accepted(game.answer_with(true, &chose, Answerer::Player).unwrap());
+            let critical = last_roll(&game, "attack").natural.to_int() == Some(20);
+            let dice = if critical { 2 * dice } else { dice };
+            assert!(
+                first.label.starts_with(&format!("{dice}d8 ")),
+                "{} at {level}",
+                first.label
+            );
+            assert!(
+                damage_dice(&game).contains(&format!("{dice}d8")),
+                "{:?}",
+                damage_dice(&game)
+            );
+            true
+        });
+        assert!(struck, "Brannoc never hit");
+    }
+}
+
 /// Divine Strike (SRD 5.2.1): on a weapon hit, once a turn, 1d8 more of
 /// radiant or necrotic, chosen as it lands.
 #[test]
