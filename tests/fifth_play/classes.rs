@@ -293,6 +293,46 @@ fn action_surge_says_what_it_gave() {
     assert!(said, "no message saying what Action Surge gave");
 }
 
+/// Extra Attack (SRD 5.2.1) is for "whenever you take the Attack action on
+/// your turn", so Action Surge's Attack action has it as the first has: four
+/// attacks at 5th level and six at 11th, and no more. Each action's attacks
+/// have their own weapons to swap (see weapon_swap_free).
+#[test]
+fn action_surges_attack_action_has_extra_attack_too() {
+    for (level, each) in [(5, 2), (11, 3), (4, 1)] {
+        let mut game = crypt(1);
+        let (brannoc, goblin) = (id(&game, "brannoc"), id(&game, "goblin_1"));
+        set_level(&mut game, brannoc, "FIGHTER_LEVEL", level);
+        stand(&mut game, brannoc, 6, 3);
+        set_level(&mut game, goblin, "HP_MAX", 500);
+        set_level(&mut game, goblin, "HP", 500);
+        accepted(game.set_encounter(true, Some(vec![brannoc])).unwrap());
+        // Attacks until one is refused, which it has no action for
+        let attacks = |game: &mut Game<MemoryStorage>| {
+            for made in 0..10 {
+                let given = offer(game, brannoc, "attack", "Attack Goblin");
+                if let Outcome::Rejected { .. } = take(game, brannoc, "attack", given) {
+                    return made;
+                }
+            }
+            panic!("no end of attacks");
+        };
+        assert_eq!(attacks(&mut game), each, "at level {level}");
+        // Every swap of the first action's is spent
+        set_level(&mut game, brannoc, "WEAPON_SWAPS", each);
+        let surge = offer(&game, brannoc, "action_surge", "Action Surge");
+        accepted(take(&mut game, brannoc, "action_surge", surge));
+        let given = offer(&game, brannoc, "attack", "Attack Goblin");
+        accepted(take(&mut game, brannoc, "attack", given));
+        let swaps = labels(&game, brannoc, "drop");
+        assert_eq!(attacks(&mut game), each - 1, "surging at level {level}");
+        assert!(
+            swaps.iter().any(|l| l.contains("as part of the attack")),
+            "{swaps:?}"
+        );
+    }
+}
+
 /// Advantage on Initiative (SRD 5.2.1): a Champion's Remarkable Athlete
 /// rolls it with advantage, and Wren, a rogue, does not (see Reactions for creatures nobody plays in docs/engine/turns.md).
 #[test]

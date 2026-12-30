@@ -619,17 +619,19 @@ fn a_loading_weapon_fires_once_for_an_action() {
         Outcome::Rejected { reason } => assert!(reason.contains("Loading"), "{reason}"),
         other => panic!("{other:?}"),
     }
-    // Another action fires it again, and leaves the attack
+    // Another action fires it again, and has an attack left of its own beside
+    // the first's
     set_level(&mut game, brannoc, "ACTIONS", 1);
     accepted(shoot(&mut game));
     assert_eq!(number(&game, brannoc, "ACTIONS"), 0);
-    assert_eq!(number(&game, brannoc, "ATTACKS_LEFT"), 1);
-    // A bow, which has no Loading, shoots the attack left
+    assert_eq!(number(&game, brannoc, "ATTACKS_LEFT"), 2);
+    // A bow, which has no Loading, shoots the attacks left
     let Value::Entity(crossbow) = game.attribute(brannoc, "main_hand").unwrap() else {
         panic!("no crossbow");
     };
     accepted(game.edit(Edit::Remove { entity: crossbow }, None).unwrap());
     hold(&mut game, brannoc, "shortbow", "main_hand");
+    accepted(shoot(&mut game));
     accepted(shoot(&mut game));
     assert_eq!(number(&game, brannoc, "ATTACKS_LEFT"), 0);
 }

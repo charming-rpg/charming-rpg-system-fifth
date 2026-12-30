@@ -47,12 +47,16 @@ action "attack" {
 
   message = "${self.name} attacks ${input.target.name}: ${call.blow.said} against AC ${input.target.AC}. %{ if call.blow.crit }A critical hit!%{ else }%{ if call.blow.hit }A hit.%{ else }A miss.%{ endif }%{ endif }"
 
-  # The first attack of the action gives the others, but not Haste's one
+  # The first attack of an action gives the others, but not Haste's one. Each
+  # Attack action has its own, so Action Surge's has too, and its own weapons
+  # to swap (see weapon_swap_free). A Loading weapon can leave some of the
+  # action before, which are kept
   effect "set" {
-    when = !self.ATTACKING && paid == ""
+    when = !let.more && paid == ""
     values {
       ATTACKING    = true
-      ATTACKS_LEFT = extra_attacks(self)
+      ATTACKS_LEFT = self.ATTACKS_LEFT + extra_attacks(self)
+      WEAPON_SWAPS = 0 - self.ATTACKS_LEFT
     }
   }
   effect "set" {
@@ -94,9 +98,12 @@ action "throw_off_hand" {
     reason    = "${self.name} is charmed by ${input.target.name}."
   }
 
+  let {
+    more = self.ATTACKS_LEFT > 0
+  }
   costs {
-    ACTIONS      = self.ATTACKS_LEFT > 0 ? 0 : 1
-    ATTACKS_LEFT = self.ATTACKS_LEFT > 0 ? 1 : 0
+    ACTIONS      = let.more ? 0 : 1
+    ATTACKS_LEFT = let.more ? 1 : 0
   }
   # Haste's action is one attack of the Attack action alone, with none of
   # Extra Attack's
@@ -107,10 +114,11 @@ action "throw_off_hand" {
   message = "${self.name} throws ${off_weapon(self).name} at ${input.target.name}: ${call.blow.said} against AC ${input.target.AC}. %{ if call.blow.crit }A critical hit!%{ else }%{ if call.blow.hit }A hit.%{ else }A miss.%{ endif }%{ endif }"
 
   effect "set" {
-    when = !self.ATTACKING && paid == ""
+    when = !let.more && paid == ""
     values {
       ATTACKING    = true
-      ATTACKS_LEFT = extra_attacks(self)
+      ATTACKS_LEFT = self.ATTACKS_LEFT + extra_attacks(self)
+      WEAPON_SWAPS = 0 - self.ATTACKS_LEFT
     }
   }
   effect "set" {
