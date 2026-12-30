@@ -241,9 +241,15 @@ procedure "open_hand" {
   }
 }
 
+# Shocking Grasp's too (see spell_attacks.csv)
 status "addled" {
-  applies_to  = creature
-  label       = "Addled"
+  applies_to = creature
+  label      = "Addled"
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type    = number
+    default = null
+  }
   description = "No opportunity attacks until the start of its next turn."
 
   ends_on {
