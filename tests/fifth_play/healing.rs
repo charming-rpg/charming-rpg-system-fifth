@@ -392,14 +392,91 @@ fn preserve_life_is_offered_only_when_it_can_heal() {
     game.edit(low, None).unwrap();
     let offered = labels(&game, tamsin, "preserve_life");
     assert_eq!(offered.len(), 1, "{offered:?}");
-    let given = offer(&game, tamsin, "preserve_life", "Preserve Life");
-    accepted(take(&mut game, tamsin, "preserve_life", given));
+    accepted(give(&mut game, tamsin, "preserve_life", "Brannoc", 10));
     assert!(number(&game, brannoc, "HP") > 1);
     // The Log says who regained what from what, as a rolled heal does
     let healed = number(&game, brannoc, "HP") - 1;
     let said = format!("Brannoc regains {healed} hit points from Preserve Life.");
     let log = game.event_log();
     assert!(log.iter().any(|l| l == &said), "{said}: {log:?}");
+}
+
+/// Tamsin gives a creature some of Preserve Life's hit points, by the action
+/// which begins it or the one which goes on with it.
+fn give(
+    game: &mut Game<MemoryStorage>,
+    tamsin: EntityId,
+    action: &str,
+    to: &str,
+    amount: i64,
+) -> Outcome {
+    let mut given = offer(game, tamsin, action, &format!("Preserve Life on {to}"));
+    given.insert("amount".to_string(), Input::of(&Value::whole(amount)));
+    take(game, tamsin, action, given)
+}
+
+/// Preserve Life (SRD 5.2.1): "a number of Hit Points equal to five times your
+/// Cleric level. Choose Bloodied creatures within 30 feet of yourself (which
+/// can include you), and divide those Hit Points among them." Tamsin, of the
+/// 3rd level, has 15 for three who each lack more, with one action and one use
+/// of Channel Divinity.
+#[test]
+fn preserve_life_divides_its_hit_points_and_gives_no_more() {
+    let mut game = crypt(1);
+    let [tamsin, brannoc, wren, ilse] = ["tamsin", "brannoc", "wren", "ilse"].map(|k| id(&game, k));
+    for (who, x) in [(tamsin, 3), (brannoc, 4), (wren, 5), (ilse, 6)] {
+        stand(&mut game, who, x, 3);
+    }
+    for who in [brannoc, wren, ilse] {
+        set_level(&mut game, who, "HP_MAX", 100);
+        set_level(&mut game, who, "HP", 1);
+    }
+    assert!(labels(&game, tamsin, "preserve_life_more").is_empty());
+    // No more than the 15
+    let refused = give(&mut game, tamsin, "preserve_life", "Brannoc", 16);
+    assert!(matches!(refused, Outcome::Rejected { .. }), "{refused:?}");
+    accepted(give(&mut game, tamsin, "preserve_life", "Brannoc", 8));
+    assert_eq!(number(&game, brannoc, "HP"), 9);
+    // Wren and Ilse, whom she has not chosen, have nothing yet
+    assert_eq!(number(&game, wren, "HP"), 1);
+    assert_eq!(number(&game, ilse, "HP"), 1);
+    // The rest, though her action is spent, and no more than the rest
+    assert_eq!(number(&game, tamsin, "ACTIONS"), 0);
+    let refused = give(&mut game, tamsin, "preserve_life_more", "Wren", 8);
+    assert!(matches!(refused, Outcome::Rejected { .. }), "{refused:?}");
+    accepted(give(&mut game, tamsin, "preserve_life_more", "Wren", 5));
+    accepted(give(&mut game, tamsin, "preserve_life_more", "Ilse", 2));
+    let regained: i64 = [brannoc, wren, ilse]
+        .iter()
+        .map(|w| number(&game, *w, "HP") - 1)
+        .sum();
+    assert_eq!(regained, 15);
+    assert!(labels(&game, tamsin, "preserve_life_more").is_empty());
+}
+
+/// "This feature can restore a creature to no more than half its Hit Point
+/// maximum", and what is not given is lost as the turn ends.
+#[test]
+fn preserve_life_stops_at_half_and_at_the_end_of_the_turn() {
+    let mut game = crypt(1);
+    let [tamsin, brannoc, wren] = ["tamsin", "brannoc", "wren"].map(|k| id(&game, k));
+    for (who, x) in [(tamsin, 3), (brannoc, 4), (wren, 5)] {
+        stand(&mut game, who, x, 3);
+    }
+    set_level(&mut game, brannoc, "HP_MAX", 20);
+    set_level(&mut game, brannoc, "HP", 6);
+    set_level(&mut game, wren, "HP", 1);
+    let refused = give(&mut game, tamsin, "preserve_life", "Brannoc", 5);
+    assert!(matches!(refused, Outcome::Rejected { .. }), "{refused:?}");
+    accepted(give(&mut game, tamsin, "preserve_life", "Brannoc", 4));
+    assert_eq!(number(&game, brannoc, "HP"), 10);
+    assert_eq!(
+        labels(&game, tamsin, "preserve_life_more"),
+        ["Preserve Life on Wren (11 hit points left)"]
+    );
+    pass_time(&mut game);
+    assert_eq!(number(&game, tamsin, "PRESERVE_LEFT"), 0);
+    assert!(labels(&game, tamsin, "preserve_life_more").is_empty());
 }
 
 /// Petrified: incapacitated, halving all damage, and not poisoned.

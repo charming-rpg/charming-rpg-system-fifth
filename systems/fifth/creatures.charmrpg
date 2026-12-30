@@ -653,6 +653,16 @@ entity_type "creature" {
       recovery = [long_rest]
     }
   }
+  # The hit points of a Preserve Life begun this turn which are not yet given
+  # (see preserve_life_more)
+  attribute "PRESERVE_LEFT" {
+    type    = number
+    default = 0
+    hidden  = true
+    refill {
+      on = [each_turn]
+    }
+  }
   # Relentless Rage's DC, which rises with each use; Stunning Strike used
   # this turn; Innate Sorcery, Sorcery Points and Indomitable spent
   attribute "RELENTLESS_DC" {

@@ -1507,22 +1507,41 @@ action "divine_spark_harm" {
   }
 }
 
-# Preserve Life (a Life cleric's, from 3rd level): hit points equal to five
-# times cleric level, shared among the bloodied within 30 feet, none above
-# half its maximum. Shared out in order, as the cleric cannot choose with
-# one input. Offered only when there is someone to heal, as a
-# use of Channel Divinity is not spent on nobody
+# Preserve Life (SRD 5.2.1, a Life cleric's, from 3rd level): "a number of Hit
+# Points equal to five times your Cleric level. Choose Bloodied creatures
+# within 30 feet of yourself (which can include you), and divide those Hit
+# Points among them", none above half its maximum. The cleric gives some to one
+# creature, and, for no more action or use of Channel Divinity, what is left to
+# others that turn (see preserve_life_more). Offered only when there is someone
+# to heal, as a use of Channel Divinity is not spent on nobody
 function "preserve_life_targets" {
   param "who" {}
 
-  value = filter(allies_of(param.who), in_range(param.who, each, 30) && each.HP < floor(each.HP_MAX / 2))
+  value = filter(allies_of(param.who), in_range(param.who, each, 30) && preserve_life_room(each) > 0)
+}
+
+# What Preserve Life can restore to a creature: up to half its maximum
+function "preserve_life_room" {
+  param "who" {}
+
+  value = floor(param.who.HP_MAX / 2) - param.who.HP
 }
 
 action "preserve_life" {
-  label   = "Preserve Life (${5 * self.CLERIC_LEVEL} hit points)"
+  label   = "Preserve Life on ${input.target.name} (${5 * self.CLERIC_LEVEL} hit points to divide)"
   actor   = character
   ability = channel_divinity
   when    = contains(self.SUBCLASS, "Life") && length(preserve_life_targets(self)) > 0
+
+  input "target" {
+    label       = "Who regains hit points?"
+    options     = preserve_life_targets(self)
+    option_note = hurt_note(each)
+  }
+  input "amount" {
+    label   = "How many hit points?"
+    options = range(1, 1 + min(5 * self.CLERIC_LEVEL, preserve_life_room(input.target)))
+  }
 
   costs {
     ACTIONS = 1
@@ -1530,31 +1549,64 @@ action "preserve_life" {
 
   message = "${self.name} calls on the power of life."
 
+  effect "set" {
+    attribute = self.PRESERVE_LEFT
+    value     = 5 * self.CLERIC_LEVEL - input.amount
+  }
   effect "emit" {
     event   = preserve_life
-    targets = preserve_life_targets(self)
+    targets = [input.target]
     args {
-      pool = 5 * self.CLERIC_LEVEL
+      pool = input.amount
     }
   }
 }
 
+# The rest of a Preserve Life, to another creature the same turn
+action "preserve_life_more" {
+  label = "Preserve Life on ${input.target.name} (${self.PRESERVE_LEFT} hit points left)"
+  actor = character
+  when  = self.PRESERVE_LEFT > 0 && length(preserve_life_targets(self)) > 0
+
+  input "target" {
+    label       = "Who regains hit points?"
+    options     = preserve_life_targets(self)
+    option_note = hurt_note(each)
+  }
+  input "amount" {
+    label   = "How many hit points?"
+    options = range(1, 1 + min(self.PRESERVE_LEFT, preserve_life_room(input.target)))
+  }
+
+  effect "change" {
+    attribute = self.PRESERVE_LEFT
+    by        = 0 - input.amount
+  }
+  effect "emit" {
+    event   = preserve_life
+    targets = [input.target]
+    args {
+      pool = input.amount
+    }
+  }
+}
+
+# What one creature is given of it
 event "preserve_life" {
   param "pool" {
     type = number
   }
 }
 
-# Each heals up to half its maximum. The pool is not counted down as it
-# goes, as rules on one event cannot see each other's changes
+# It heals up to half its maximum
 rule "preserve_life" {
   applies_to = creature
   on         = preserve_life
-  message    = "${self.name} regains ${min(trigger.pool, floor(self.HP_MAX / 2) - self.HP)} hit points from Preserve Life."
+  message    = "${self.name} regains ${min(trigger.pool, preserve_life_room(self))} hit points from Preserve Life."
 
   effect "heal" {
     target = self
-    amount = min(trigger.pool, floor(self.HP_MAX / 2) - self.HP)
+    amount = min(trigger.pool, preserve_life_room(self))
   }
 }
 
