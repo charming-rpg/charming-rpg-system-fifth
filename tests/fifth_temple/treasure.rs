@@ -42,6 +42,55 @@ fn the_gm_shares_gold_between_those_chosen() {
     );
 }
 
+/// The GM shares out what the party's treasure holds: 141 among the four
+/// being played is 35 each, taken from the treasure, where the odd piece
+/// stays. Share gold, which gives out new gold, is not offered on it, as the
+/// play-test's GM shared 140 with that and the party had 280.
+#[test]
+fn the_gm_shares_out_the_treasures_gold() {
+    let mut game = temple();
+    let treasure = id(&game, "treasure");
+    // As the GM's page offers them: those which run on it, less those whose
+    // `when` leaves it out
+    let offered = |game: &Game<MemoryStorage>, who| -> Vec<String> {
+        game.commands()
+            .into_iter()
+            .filter(|c| c.party && c.label.starts_with("Share"))
+            .filter(|c| game.left_out_of(&c.command, &[who]).is_empty())
+            .filter(|c| game.not_offered_on(&c.command, &[who]).is_empty())
+            .map(|c| c.label)
+            .collect()
+    };
+    // Nothing to share out yet
+    assert!(offered(&game, treasure).is_empty());
+    let found = BTreeMap::from([("amount".to_string(), Value::whole(141))]);
+    accepted(game.run_command("give_gold", &[treasure], found).unwrap());
+    assert_eq!(offered(&game, treasure), ["Share out its gold"]);
+
+    let party = ["brannoc", "wren", "ilse", "tamsin"].map(|k| id(&game, k));
+    let gold = |game: &Game<MemoryStorage>, who| number(game, who, "GOLD");
+    let had: Vec<i64> = party.iter().map(|who| gold(&game, *who)).collect();
+    accepted(
+        game.run_command("share_treasure", &[treasure], BTreeMap::new())
+            .unwrap(),
+    );
+    let got: Vec<i64> = party
+        .iter()
+        .zip(had)
+        .map(|(who, had)| gold(&game, *who) - had)
+        .collect();
+    assert_eq!(got, [35; 4]);
+    assert_eq!(gold(&game, treasure), 1);
+    // One piece among four is not shared, and stays
+    accepted(
+        game.run_command("share_treasure", &[treasure], BTreeMap::new())
+            .unwrap(),
+    );
+    assert_eq!(gold(&game, treasure), 1);
+    // On a character, Share gold is as it was, and says the gold is new
+    assert_eq!(offered(&game, party[0]), ["Share gold"]);
+}
+
 /// The treasure reaches the sheet: the GM gives Wren the chest's potion,
 /// which goes in her pack, and its gold, which adds to hers.
 #[test]

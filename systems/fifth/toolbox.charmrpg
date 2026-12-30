@@ -724,15 +724,18 @@ rule "say_item_given" {
 
 # A sum shared between those chosen, as a party shares what it finds: each
 # is given a whole part, and what is left over, a piece at a time, goes to the
-# first in entity order
+# first in entity order. The sum is new gold, so it is not offered on the
+# party's treasure, whose own is shared out by share_treasure
 command "share_gold" {
   label = "Share gold"
   for   = holder
   party = true
+  help  = "Gives out gold just found. Gold the party's treasure already holds is shared with Share out its gold, on the treasure."
+  when  = !is_a(self, entity_type.treasure)
 
   param "amount" {
     type  = number
-    label = "Gold pieces to share between those chosen"
+    label = "Gold pieces found, to share between those chosen"
     share = true
   }
 
@@ -745,6 +748,49 @@ command "share_gold" {
     to     = self
     amount = param.amount
   }
+}
+
+# The gold the party's treasure holds, shared out evenly, in whole gold
+# pieces, among the characters in a seat; what does not share evenly stays, as
+# when a player shares it out (the action share_gold in treasure.charmrpg)
+command "share_treasure" {
+  label = "Share out its gold"
+  for   = treasure
+  party = true
+  when  = self.GOLD > 0
+  help  = "Shares the gold evenly among the characters being played. What does not share evenly stays in the treasure."
+  note  = "${self.name} holds ${coins(self.GOLD)}, for ${length(treasure_sharers())}."
+
+  require {
+    condition = length(treasure_sharers()) > 0
+    reason    = "No character is being played, to share it with."
+  }
+  require {
+    condition = self.GOLD >= length(treasure_sharers())
+    reason    = "There is not a gold piece each."
+  }
+
+  let {
+    each_gets = floor(self.GOLD / max(1, length(treasure_sharers())))
+  }
+
+  message = "${self.name}'s gold is shared out: ${coins(let.each_gets)} each."
+
+  effect "change" {
+    for_each  = treasure_sharers()
+    attribute = each.GOLD
+    by        = let.each_gets
+  }
+  effect "change" {
+    attribute = self.GOLD
+    by        = 0 - let.each_gets * length(treasure_sharers())
+  }
+}
+
+# Those the GM shares the treasure's gold among: the characters in a seat,
+# but the dead
+function "treasure_sharers" {
+  value = filter(seated(), !has_status(each, status.dead))
 }
 
 procedure "give_gold" {
