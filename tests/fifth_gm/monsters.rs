@@ -2000,3 +2000,190 @@ fn undead_fortitude_falls_to_a_critical_hit_on_an_ogre_zombie() {
     }
     panic!("Brannoc never hit");
 }
+
+/// The Initiative of each stat block of monsters.csv whose printed modifier
+/// is not its Dexterity's (SRD 5.2.1, Monsters A-Z and Animals).
+const INITIATIVE: [(&str, i64); 108] = [
+    ("aboleth", 7),
+    ("adult_black_dragon", 12),
+    ("adult_blue_dragon", 10),
+    ("adult_brass_dragon", 10),
+    ("adult_bronze_dragon", 10),
+    ("adult_copper_dragon", 11),
+    ("adult_gold_dragon", 14),
+    ("adult_green_dragon", 11),
+    ("adult_red_dragon", 12),
+    ("adult_silver_dragon", 10),
+    ("adult_white_dragon", 10),
+    ("ancient_black_dragon", 16),
+    ("ancient_blue_dragon", 14),
+    ("ancient_brass_dragon", 12),
+    ("ancient_bronze_dragon", 14),
+    ("ancient_copper_dragon", 15),
+    ("ancient_gold_dragon", 16),
+    ("ancient_green_dragon", 15),
+    ("ancient_red_dragon", 14),
+    ("ancient_silver_dragon", 14),
+    ("ancient_white_dragon", 12),
+    ("animated_armor", 2),
+    ("animated_flying_sword", 4),
+    ("animated_rug_of_smothering", 4),
+    ("archmage", 7),
+    ("assassin", 10),
+    ("balor", 14),
+    ("black_dragon_wyrmling", 4),
+    ("blue_dragon_wyrmling", 2),
+    ("bone_devil", 7),
+    ("brass_dragon_wyrmling", 2),
+    ("bronze_dragon_wyrmling", 2),
+    ("chain_devil", 5),
+    ("clay_golem", 3),
+    ("cloaker", 5),
+    ("cloud_giant", 4),
+    ("copper_dragon_wyrmling", 3),
+    ("darkmantle", 3),
+    ("dragon_turtle", 6),
+    ("erinyes", 7),
+    ("fire_giant", 3),
+    ("frost_giant", 2),
+    ("gargoyle", 2),
+    ("giant_ape", 5),
+    ("giant_elk", 6),
+    ("giant_shark", 3),
+    ("glabrezu", 6),
+    ("gladiator", 5),
+    ("gold_dragon_wyrmling", 4),
+    ("green_dragon_wyrmling", 3),
+    ("guard_captain", 4),
+    ("hezrou", 6),
+    ("hill_giant", 2),
+    ("hobgoblin_captain", 4),
+    ("hobgoblin_warrior", 3),
+    ("horned_devil", 7),
+    ("hydra", 4),
+    ("ice_devil", 7),
+    ("invisible_stalker", 7),
+    ("iron_golem", 9),
+    ("kraken", 14),
+    ("lich", 17),
+    ("mammoth", 2),
+    ("marilith", 10),
+    ("medusa", 6),
+    ("mummy_lord", 10),
+    ("nalfeshnee", 5),
+    ("night_hag", 5),
+    ("pirate", 5),
+    ("pirate_captain", 7),
+    ("pit_fiend", 14),
+    ("planetar", 10),
+    ("purple_worm", 3),
+    ("rakshasa", 8),
+    ("red_dragon_wyrmling", 2),
+    ("remorhaz", 5),
+    ("roc", 8),
+    ("roper", 5),
+    ("silver_dragon_wyrmling", 2),
+    ("solar", 20),
+    ("sphinx_of_lore", 10),
+    ("sphinx_of_valor", 12),
+    ("spy", 4),
+    ("stone_giant", 5),
+    ("stone_golem", 3),
+    ("storm_giant", 7),
+    ("tarrasque", 18),
+    ("treant", 3),
+    ("tyrannosaurus_rex", 3),
+    ("unicorn", 8),
+    ("vampire", 14),
+    ("vampire_familiar", 5),
+    ("warrior_veteran", 3),
+    ("werebear", 3),
+    ("wereboar", 2),
+    ("werewolf", 4),
+    ("white_dragon_wyrmling", 2),
+    ("wight", 4),
+    ("young_black_dragon", 5),
+    ("young_blue_dragon", 4),
+    ("young_brass_dragon", 3),
+    ("young_bronze_dragon", 3),
+    ("young_copper_dragon", 4),
+    ("young_gold_dragon", 6),
+    ("young_green_dragon", 4),
+    ("young_red_dragon", 4),
+    ("young_silver_dragon", 4),
+    ("young_white_dragon", 3),
+];
+
+/// "Use the modifier when you roll to determine a monster's Initiative. A
+/// monster's Initiative modifier is typically equal to its Dexterity
+/// modifier, but some monsters have additional modifiers" (SRD 5.2.1). The
+/// table gives what is added, and an empty cell is Dexterity alone.
+#[test]
+fn the_table_gives_what_each_initiative_adds_to_dexterity() {
+    let path = private("systems/fifth/monsters/monsters.csv");
+    let text = std::fs::read_to_string(path).unwrap();
+    // Its rows, whose quoted cells hold commas and new lines
+    let (mut rows, mut cell, mut quoted) = (vec![vec![]], String::new(), false);
+    for c in text.chars() {
+        match c {
+            '"' => quoted = !quoted,
+            ',' if !quoted => rows.last_mut().unwrap().push(std::mem::take(&mut cell)),
+            '\n' if !quoted => {
+                rows.last_mut().unwrap().push(std::mem::take(&mut cell));
+                rows.push(vec![]);
+            }
+            _ => cell.push(c),
+        }
+    }
+    let head = rows.remove(0);
+    let at = |name: &str| head.iter().position(|c| c == name).unwrap();
+    let (dex, added) = (at("DEX_BASE"), at("INITIATIVE_BONUS"));
+    let mut given: Vec<(String, i64)> = rows
+        .iter()
+        .filter(|r| r.len() == head.len() && !r[added].is_empty())
+        .map(|r| {
+            let score: i64 = r[dex].parse().unwrap();
+            let added: i64 = r[added].parse().unwrap();
+            (r[0].clone(), (score - 10).div_euclid(2) + added)
+        })
+        .collect();
+    given.sort();
+    let wanted: Vec<(String, i64)> = INITIATIVE
+        .iter()
+        .map(|(id, n)| ((*id).to_string(), *n))
+        .collect();
+    assert_eq!(given, wanted);
+    assert_eq!(rows.iter().filter(|r| r.len() == head.len()).count(), 328);
+}
+
+/// Each rolls it, and its sheet shows the same: the aboleth's 7, where its
+/// Dexterity is -1, the half-dragon's and the mimic's, which are not in the
+/// table, and a wolf's Dexterity.
+#[test]
+fn a_monster_rolls_its_stat_blocks_initiative() {
+    for (monster, bonus) in [
+        ("aboleth", 7),
+        ("tarrasque", 18),
+        ("half_dragon", 5),
+        ("mimic", 3),
+        ("wolf", 2),
+        ("ogre", -1),
+    ] {
+        let mut game = crypt(1);
+        let foe = bring(&mut game, monster, 7, 4);
+        accepted(game.set_encounter(true, Some(vec![foe])).unwrap());
+        assert_eq!(last_bonus(&game, "initiative"), bonus, "{monster}");
+        let sheet = game
+            .sheet_for("stat_block", foe, None, Viewer::gm(None))
+            .unwrap();
+        let shown = format!("{sheet:?}");
+        let sign = if bonus < 0 { '\u{2212}' } else { '+' };
+        let (_, after) = shown.split_once("label: \"Initiative\"").unwrap();
+        let value: String = after.chars().take(120).collect();
+        assert!(
+            value.contains(&format!("{sign}{}", bonus.abs()))
+                || value.contains(&format!("\"{bonus}\"")),
+            "{monster}: {value}"
+        );
+    }
+}

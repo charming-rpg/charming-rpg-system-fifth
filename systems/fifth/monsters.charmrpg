@@ -70,31 +70,32 @@ entity_type "half_dragon" {
 }
 
 definition "half_dragon" {
-  type            = half_dragon
-  name            = "Half-Dragon"
-  description     = "**Draconic Origin.** The half-dragon is related to a type of dragon associated with one of the following damage types (GM’s choice): Acid, Cold, Fire, Lightning, or Poison. This choice affects other aspects of the stat block."
-  KIND            = ["dragon"]
-  SIZE_BASE       = "Medium"
-  SIDE            = "monsters"
-  LEVEL           = 5
-  CR              = "5"
-  XP_VALUE        = 1800
-  HP              = 105
-  HP_MAX          = 105
-  NATURAL_AC      = 18
-  SPEED_BASE      = 40
-  STR_BASE        = 19
-  DEX_BASE        = 14
-  CON_BASE        = 16
-  INT_BASE        = 10
-  WIS_BASE        = 15
-  CHA_BASE        = 14
-  SAVES           = ["DEX", "WIS"]
-  SKILLS          = ["Athletics", "Perception", "Stealth"]
-  DARKVISION_BASE = 60
-  MULTIATTACK     = 2
-  TRAITS          = ["Draconic Origin"]
-  abilities       = [half_dragon_claw, half_dragon_dragons_breath, half_dragon_leap]
+  type             = half_dragon
+  name             = "Half-Dragon"
+  description      = "**Draconic Origin.** The half-dragon is related to a type of dragon associated with one of the following damage types (GM’s choice): Acid, Cold, Fire, Lightning, or Poison. This choice affects other aspects of the stat block."
+  KIND             = ["dragon"]
+  SIZE_BASE        = "Medium"
+  SIDE             = "monsters"
+  LEVEL            = 5
+  CR               = "5"
+  XP_VALUE         = 1800
+  HP               = 105
+  HP_MAX           = 105
+  NATURAL_AC       = 18
+  SPEED_BASE       = 40
+  STR_BASE         = 19
+  DEX_BASE         = 14
+  CON_BASE         = 16
+  INT_BASE         = 10
+  WIS_BASE         = 15
+  CHA_BASE         = 14
+  SAVES            = ["DEX", "WIS"]
+  SKILLS           = ["Athletics", "Perception", "Stealth"]
+  DARKVISION_BASE  = 60
+  INITIATIVE_BONUS = 3
+  MULTIATTACK      = 2
+  TRAITS           = ["Draconic Origin"]
+  abilities        = [half_dragon_claw, half_dragon_dragons_breath, half_dragon_leap]
 }
 
 # The mimic (SRD 5.2.1), written here, not as a row of monsters.csv, as a
@@ -130,6 +131,7 @@ definition "mimic" {
   IMMUNE_BASE            = ["acid"]
   IMMUNE_CONDITIONS_BASE = [status.prone]
   DARKVISION_BASE        = 60
+  INITIATIVE_BONUS       = 2
   TRAITS                 = ["Adhesive"]
   abilities              = [mimic_bite, mimic_pseudopod, mimic_shape_shift]
 }

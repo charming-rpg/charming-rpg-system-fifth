@@ -72,11 +72,11 @@ roll_modifier "alert" {
 }
 
 # What a creature adds to its Initiative roll, as its sheet shows it: its
-# Dexterity, and Alert's Proficiency Bonus
+# Dexterity, what a monster's stat block adds, and Alert's Proficiency Bonus
 function "initiative_bonus" {
   param "who" {}
 
-  value = param.who.DEX_MOD + (has_feature(param.who, definition.alert) ? param.who.PROF : 0)
+  value = param.who.DEX_MOD + (is_a(param.who, entity_type.monster) ? param.who.INITIATIVE_BONUS : 0) + (has_feature(param.who, definition.alert) ? param.who.PROF : 0)
 }
 
 # An origin feat, as a background or a human's Versatile gives it

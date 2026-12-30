@@ -1822,6 +1822,16 @@ entity_type "monster" {
     default = "1"
     label   = "Challenge rating"
   }
+  # What its stat block's Initiative has beside its Dexterity modifier: "some
+  # monsters have additional modifiers, such as Proficiency Bonus" (SRD
+  # 5.2.1, Parts of a Stat Block)
+  attribute "INITIATIVE_BONUS" {
+    type    = number
+    section = "Defences"
+    default = 0
+    hidden  = true
+    label   = "Added to Initiative, beside Dexterity"
+  }
   # How many attacks its Multiattack makes, and how many of them are left
   # this turn (see monster_powers.charmrpg)
   attribute "MULTIATTACK" {

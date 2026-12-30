@@ -193,6 +193,14 @@ roll_modifier "initiative_dex" {
   add        = self.DEX_MOD
 }
 
+# What a monster's stat block adds to that, as an aboleth's 8
+roll_modifier "initiative_stat_block" {
+  applies_to = monster
+  rolls      = [initiative]
+  when       = self.INITIATIVE_BONUS != 0
+  add        = self.INITIATIVE_BONUS
+}
+
 # Armour its wearer lacks training with (SRD 5.2.1, Armor Training):
 # Disadvantage on any D20 Test that involves Strength or Dexterity. A weapon
 # attack is one, and no spell is cast in such armour. Not played: Initiative,
