@@ -1042,26 +1042,57 @@ function "allies_of" {
   value = filter(contents(param.who.location), is_a(each, entity_type.creature) && each.SIDE == param.who.SIDE && !has_status(each, status.dead))
 }
 
+# Whether a target is behind Total Cover, which "can't be targeted directly"
+# (SRD 5.2.1, Cover): a wall or a shut door between them, which stops both
+# moving and seeing. Bars, which stop only moving, and fog, which stops only
+# seeing, are no such cover, and an attack goes through either
+function "behind_total_cover" {
+  param "who" {}
+  param "target" {}
+
+  value = !line_clear(param.who, param.target) && !can_see(param.who, param.target)
+}
+
+# Whether a target can be struck at so many feet: that near, and not behind
+# Total Cover
+function "can_strike" {
+  param "who" {}
+  param "target" {}
+  param "feet" {
+    type = number
+  }
+
+  value = in_range(param.who, param.target, param.feet) && !behind_total_cover(param.who, param.target)
+}
+
 # Who a weapon can reach now: in reach, or in long range for a ranged or
-# thrown weapon
+# thrown weapon, and not behind Total Cover
 function "in_reach" {
   param "who" {}
   param "weapon" {
     type = weapon
   }
 
-  value = filter(foes_of(param.who), (param.weapon.RANGED || param.weapon.THROWN
-      ? in_range(param.who, each, param.weapon.LONG_RANGE) : in_range(param.who, each, param.weapon.REACH)))
+  value = filter(foes_of(param.who), can_strike(param.who, each, param.weapon.RANGED || param.weapon.THROWN ? param.weapon.LONG_RANGE : param.weapon.REACH))
 }
 
-# The foes a monster's own attack reaches: its reach for a melee attack, its
-# long range for a ranged one (as the action `monster_attack` offers them),
-# and none for one which has not recharged
+# The foes a monster's own attack can be made at: in its reach for a melee
+# attack, in its long range for a ranged one, and not behind Total Cover, as
+# the action `monster_attack` offers them
+function "attack_targets" {
+  param "who" {}
+  param "attack" {}
+
+  value = filter(foes_of(param.who), (param.attack.MELEE && can_strike(param.who, each, param.attack.REACH)) || (param.attack.RANGED && can_strike(param.who, each, param.attack.LONG_RANGE)))
+}
+
+# The foes a monster's own attack reaches now: none for one which has not
+# recharged
 function "attack_reach" {
   param "who" {}
   param "attack" {}
 
-  value = !attack_ready(param.attack) ? [] : filter(foes_of(param.who), (param.attack.MELEE && in_range(param.who, each, param.attack.REACH)) || (param.attack.RANGED && in_range(param.who, each, param.attack.LONG_RANGE)))
+  value = attack_ready(param.attack) ? attack_targets(param.who, param.attack) : []
 }
 
 # How far a creature's melee attack reaches (SRD 5.2.1, Confusion: "a random

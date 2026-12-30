@@ -15,6 +15,8 @@ mod casting;
 mod checks;
 #[path = "fifth_gm/confusion.rs"]
 mod confusion;
+#[path = "fifth_gm/cover.rs"]
+mod cover;
 #[path = "fifth_gm/fights.rs"]
 mod fights;
 #[path = "fifth_gm/items.rs"]

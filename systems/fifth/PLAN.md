@@ -151,6 +151,10 @@ difference and a gap to close. Each is listed once.
   which reads no flags, and a wand's spells are not held to it
 * **Hide:** needs Heavy Obscurity or Three-Quarters or Total Cover, which
   the GM judges, as the map cannot tell
+* **Total Cover:** a wall or a shut door stops an attack made with a weapon,
+  an Unarmed Strike or a monster's own attack. What can be seen through but
+  not passed, as glass or a Wall of Force, does not, as bars do not, and is
+  the GM's. Spells ask for sight or for distance alone, not for a clear path
 * **Conditions:** Frightened's not moving closer, Prone's 5 feet to stand
   up (melee and ranged stand in for it), and a grappler dragging, are the
   GM's

@@ -161,7 +161,7 @@ function "cleave_targets" {
     type = weapon
   }
 
-  value = filter(foes_of(param.who), each != param.first && in_range(param.who, each, param.weapon.REACH) && in_range(param.first, each, 5))
+  value = filter(foes_of(param.who), each != param.first && can_strike(param.who, each, param.weapon.REACH) && in_range(param.first, each, 5))
 }
 
 # The first of a list, or null if it is empty

@@ -27,7 +27,7 @@ action "martial_arts_strike" {
   when  = has_feature(self, definition.martial_arts)
 
   input "target" {
-    options     = filter(foes_of(self), in_range(self, each, 5))
+    options     = filter(foes_of(self), can_strike(self, each, 5))
     option_note = side_note(self, each)
     option_ask  = side_ask(self, each)
   }
@@ -50,7 +50,7 @@ action "flurry_of_blows" {
   when  = has_feature(self, definition.monks_focus)
 
   input "target" {
-    options     = filter(foes_of(self), in_range(self, each, 5))
+    options     = filter(foes_of(self), can_strike(self, each, 5))
     option_note = side_note(self, each)
     option_ask  = side_ask(self, each)
   }

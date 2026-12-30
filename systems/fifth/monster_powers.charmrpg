@@ -727,7 +727,7 @@ action "monster_attack" {
   ability  = row.ATTACK
 
   input "target" {
-    options     = filter(foes_of(self), (source.MELEE && in_range(self, each, source.REACH)) || (source.RANGED && in_range(self, each, source.LONG_RANGE)))
+    options     = attack_targets(self, source)
     option_note = side_note(self, each)
     option_ask  = side_ask(self, each)
   }

@@ -467,7 +467,7 @@ action "unarmed_strike" {
   actor = creature
 
   input "target" {
-    options     = filter(foes_of(self), in_range(self, each, 5))
+    options     = filter(foes_of(self), can_strike(self, each, 5))
     option_note = side_note(self, each)
     option_ask  = side_ask(self, each)
   }
@@ -1265,6 +1265,31 @@ action "stabilise" {
   }
 }
 
+# The way a monster takes towards a foe on its turn: to the nearest, or to the
+# nearest it has a way to, as one behind a shut door has none. Empty where it
+# has no way to any
+function "way_to_a_foe" {
+  param "who" {}
+
+  let {
+    foes    = sort_by(foes_of(param.who), distance(param.who, each))
+    nearest = route(param.who, first(let.foes))
+  }
+
+  value = (length(let.nearest) > 0
+    ? let.nearest
+    : default(first(filter([for e in let.foes : route(param.who, e)], length(each) > 0)), []))
+}
+
+# As far along a way as a creature's Speed takes it in a turn, stopping
+# beside whoever is at its end
+function "as_far_as_it_walks" {
+  param "who" {}
+  param "way" {}
+
+  value = slice(param.way, 0, max(0, min(floor(param.who.SPEED / 5), length(param.way) - 1)))
+}
+
 # The monsters' tactics, for the turns the rules take: attack the nearest
 # foe in reach, or else walk towards the nearest and attack on arriving (the
 # walk's steps come in later Passes, so the attack waits for `then`)
@@ -1284,11 +1309,11 @@ rule "monster_turn" {
   effect "walk" {
     when   = let.target == null
     entity = self
-    path   = slice(route(self, min_by(foes_of(self), distance(self, each))), 0, min(floor(self.SPEED / 5), length(route(self, min_by(foes_of(self), distance(self, each)))) - 1))
+    path   = as_far_as_it_walks(self, way_to_a_foe(self))
     then   = arrived
   }
 
-  message = "%{ if let.target != null }${self.name} attacks ${let.target.name}: ${call.blow.said} against AC ${let.target.AC}. %{ if call.blow.crit }A critical hit!%{ else }%{ if call.blow.hit }A hit.%{ else }A miss.%{ endif }%{ endif }%{ else }${self.name} closes in.%{ endif }"
+  message = "%{ if let.target != null }${self.name} attacks ${let.target.name}: ${call.blow.said} against AC ${let.target.AC}. %{ if call.blow.crit }A critical hit!%{ else }%{ if call.blow.hit }A hit.%{ else }A miss.%{ endif }%{ endif }%{ else }${self.name} ${length(way_to_a_foe(self)) > 0 ? "closes in" : "has no way to a foe"}.%{ endif }"
 }
 
 # A monster with no weapon in hand, as most have none, attacks with its own
@@ -1318,11 +1343,11 @@ rule "monster_closes_in" {
 
   effect "walk" {
     entity = self
-    path   = slice(route(self, min_by(foes_of(self), distance(self, each))), 0, min(floor(self.SPEED / 5), length(route(self, min_by(foes_of(self), distance(self, each)))) - 1))
+    path   = as_far_as_it_walks(self, way_to_a_foe(self))
     then   = arrived
   }
 
-  message = "${self.name} closes in."
+  message = "${self.name} ${length(way_to_a_foe(self)) > 0 ? "closes in" : "has no way to a foe"}."
 }
 
 event "arrived" {}
