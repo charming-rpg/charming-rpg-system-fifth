@@ -1323,6 +1323,45 @@ entity_type "creature" {
     label = "Darkvision"
     value = max(max(self.DARKVISION_BASE, default(self.species.DARKVISION, 0)), default(self.lineage.DARKVISION, 0))
   }
+  # Its other senses, each a range in feet, a monster's from its stat block
+  # (SRD 5.2.1, Rules Glossary; see seen_past_sight in conditions.charmrpg).
+  # Tremorsense "doesn't count as a form of sight", so it is shown, and what
+  # it finds is the GM's to say
+  attribute "BLINDSIGHT_BASE" {
+    type    = number
+    section = "Movement and senses"
+    default = 0
+    hidden  = true
+    label   = "Own blindsight"
+  }
+  attribute "TREMORSENSE_BASE" {
+    type    = number
+    section = "Movement and senses"
+    default = 0
+    hidden  = true
+    label   = "Own tremorsense"
+  }
+  attribute "TRUESIGHT_BASE" {
+    type    = number
+    section = "Movement and senses"
+    default = 0
+    hidden  = true
+    label   = "Own truesight"
+  }
+  # A ranger's Feral Senses: "Blindsight with a range of 30 feet"
+  derived "BLINDSIGHT" {
+    label = "Blindsight"
+    value = max(self.BLINDSIGHT_BASE, has_feature(self, definition.feral_senses) ? 30 : 0)
+  }
+  derived "TREMORSENSE" {
+    label = "Tremorsense"
+    value = self.TREMORSENSE_BASE
+  }
+  # Boon of Truesight: "Truesight with a range of 60 feet"
+  derived "TRUESIGHT" {
+    label = "Truesight"
+    value = max(self.TRUESIGHT_BASE, has_feature(self, definition.boon_truesight) ? 60 : 0)
+  }
 
   # The d6s Searing Smite's burning deals, by the slot it was cast with
   attribute "SEAR_DICE" {
@@ -1646,6 +1685,14 @@ entity_type "creature" {
     sees "darkvision" {
       range = self.DARKVISION
       when  = self.DARKVISION > 0
+    }
+    sees "blindsight" {
+      range = self.BLINDSIGHT
+      when  = self.BLINDSIGHT > 0
+    }
+    sees "truesight" {
+      range = self.TRUESIGHT
+      when  = self.TRUESIGHT > 0
     }
   }
 }

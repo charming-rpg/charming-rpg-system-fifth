@@ -128,6 +128,9 @@ status "wild_shaped" {
     HOVER       = try(table.monsters[under.WILD_FORM].HOVER, under.HOVER)
     SIZE        = try(table.monsters[under.WILD_FORM].SIZE_BASE, under.SIZE)
     DARKVISION  = max(under.DARKVISION, default(try(table.monsters[under.WILD_FORM].DARKVISION_BASE, 0), 0))
+    BLINDSIGHT  = max(under.BLINDSIGHT, default(try(table.monsters[under.WILD_FORM].BLINDSIGHT_BASE, 0), 0))
+    TREMORSENSE = max(under.TREMORSENSE, default(try(table.monsters[under.WILD_FORM].TREMORSENSE_BASE, 0), 0))
+    TRUESIGHT   = max(under.TRUESIGHT, default(try(table.monsters[under.WILD_FORM].TRUESIGHT_BASE, 0), 0))
   }
 
   # Temporary hit points equal to the druid level, and the beast's attacks

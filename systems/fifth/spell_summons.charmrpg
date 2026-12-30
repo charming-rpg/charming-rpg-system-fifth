@@ -90,6 +90,7 @@ definition "draconic_spirit" {
   RESIST_BASE            = ["acid", "cold", "fire", "lightning", "poison"]
   IMMUNE_CONDITIONS_BASE = [status.charmed, status.frightened, status.poisoned]
   DARKVISION_BASE        = 60
+  BLINDSIGHT_BASE        = 30
   CR                     = "0"
   XP_VALUE               = 0
 }

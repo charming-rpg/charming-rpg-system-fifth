@@ -930,6 +930,24 @@ sheet "character" {
           format = "distance"
           when   = subject.DARKVISION > 0
         }
+        row "blindsight" {
+          label  = "Blindsight"
+          value  = subject.BLINDSIGHT
+          format = "distance"
+          when   = subject.BLINDSIGHT > 0
+        }
+        row "tremorsense" {
+          label  = "Tremorsense"
+          value  = subject.TREMORSENSE
+          format = "distance"
+          when   = subject.TREMORSENSE > 0
+        }
+        row "truesight" {
+          label  = "Truesight"
+          value  = subject.TRUESIGHT
+          format = "distance"
+          when   = subject.TRUESIGHT > 0
+        }
         row "resist" {
           label = "Resists"
           value = length(subject.RESIST) > 0 ? join(subject.RESIST, ", ") : "None"
@@ -1483,7 +1501,7 @@ sheet "stat_block" {
       }
       row "senses" {
         label = "Senses"
-        value = join(compact([subject.DARKVISION > 0 ? "Darkvision ${subject.DARKVISION} ft." : null, "Passive Perception ${passive_perception(subject)}"]), "; ")
+        value = "${join(special_senses(subject), ", ")}${length(special_senses(subject)) > 0 ? "; " : ""}Passive Perception ${passive_perception(subject)}"
       }
       row "challenge" {
         label = "CR"

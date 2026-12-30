@@ -920,16 +920,18 @@ function "sees_cell" {
 }
 
 # Whether a creature may strike a foe as it leaves: nothing stops the one, and
-# the other gives the chance and is seen where it was. A light which outlines
-# an Invisible creature shows it (see `invisible`)
+# the other gives the chance and is seen where it was: by Blindsight, Blinded or
+# not, by Truesight, or in the ordinary way. A light which outlines an Invisible
+# creature shows it (see `invisible`)
 function "may_strike_leaving" {
   param "who" {}
   param "foe" {}
   param "from" {}
 
-  value = (!has_status(param.who, status.addled) && !has_status(param.who, status.charmed, param.foe) && !has_status(param.who, status.blinded)
+  value = (!has_status(param.who, status.addled) && !has_status(param.who, status.charmed, param.foe)
     && !has_any_status(param.foe, [status.disengaged, status.withdrawing]) && !contains(param.foe.TRAITS, "Flyby") && !contains(param.foe.TRAITS, "Agile")
-    && (!has_status(param.foe, status.invisible) || has_any_status(param.foe, [status.faerie_fire_lit, status.shining])) && sees_cell(param.who, param.from))
+    && (seen_past_sight(param.who, param.from) || (!has_status(param.who, status.blinded)
+        && (!has_status(param.foe, status.invisible) || has_any_status(param.foe, [status.faerie_fire_lit, status.shining])) && sees_cell(param.who, param.from))))
 }
 
 # Whether the rules strike for a creature nobody plays, with its own attack or

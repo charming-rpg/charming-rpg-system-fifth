@@ -3994,13 +3994,11 @@ action "false_life" {
 
 # Blur (SRD 5.2.1): "any creature has Disadvantage on attack rolls against
 # you. An attacker is immune to this effect if it perceives you with
-# Blindsight or Truesight". Fifth has neither sense, so that exemption is the
-# GM's: it turns the Disadvantage off by ending the status, or rolls the
-# attack as it is
+# Blindsight or Truesight" (see seen_past_sight)
 status "blurred" {
   applies_to  = creature
   label       = "Blur"
-  description = "Attack rolls against ${self.name} have Disadvantage, but for an attacker which perceives it with Blindsight or Truesight (the GM says)."
+  description = "Attack rolls against ${self.name} have Disadvantage, but for an attacker which perceives it with Blindsight or Truesight."
 
   # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
   param "level" {
@@ -4011,6 +4009,7 @@ status "blurred" {
     holder = "rolled_against"
     rolls  = [attack]
     flag   = disadvantage
+    when   = roller == null || !seen_past_sight(roller, self)
   }
 }
 
@@ -4958,8 +4957,8 @@ action "revivify" {
 # duplicates. If any of the d6s rolls a 3 or higher, one of the duplicates is
 # hit instead of you, and the duplicate is destroyed. ... The spell ends when
 # all three duplicates are destroyed. A creature is unaffected by this spell
-# if it has the Blinded condition, Blindsight, or Truesight" (Blindsight and
-# Truesight are the GM's). The d6s are rolled as the attacker's hit is
+# if it has the Blinded condition, Blindsight, or Truesight", whatever their
+# range. The d6s are rolled as the attacker's hit is
 # worked out, by its own rule (`mirror_image_turns` for the attacker, which
 # `against` the creature it hits), and the hit is decided a miss
 procedure "mirror_dice" {
@@ -4992,7 +4991,7 @@ rule "mirror_image_turns" {
   on         = engine.roll_resolved
   rolls      = [attack]
   when       = (trigger.roll.against != null && is_a(trigger.roll.against, entity_type.creature) && trigger.roll.succeeded == true
-    && trigger.roll.against.IMAGES > 0 && !has_status(self, status.blinded))
+    && trigger.roll.against.IMAGES > 0 && !has_status(self, status.blinded) && self.BLINDSIGHT <= 0 && self.TRUESIGHT <= 0)
 
   effect "mirror_dice" "mirror" {
     victim = trigger.roll.against

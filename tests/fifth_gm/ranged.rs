@@ -17,10 +17,11 @@ fn attack_disadvantage(game: &Game<MemoryStorage>) -> u32 {
 #[test]
 fn a_ranged_spell_attack_next_to_a_foe_has_disadvantage() {
     // Ilse, and the zombie beside her, then in reach of her but not beside
-    let bolt = |near: bool, with: Option<&str>| {
+    let bolt = |near: bool, with: Option<&str>, blindsight: i64| {
         let mut game = crypt(1);
         let ilse = id(&game, "ilse");
         let zombie = id(&game, "zombie");
+        set_level(&mut game, zombie, "BLINDSIGHT_BASE", blindsight);
         stand(&mut game, ilse, 4, 4);
         stand(&mut game, zombie, if near { 5 } else { 7 }, 4);
         if let Some(status) = with {
@@ -30,11 +31,13 @@ fn a_ranged_spell_attack_next_to_a_foe_has_disadvantage() {
         accepted(take(&mut game, ilse, "ray_of_frost", given));
         attack_disadvantage(&game)
     };
-    assert_eq!(bolt(true, None), 1);
-    assert_eq!(bolt(false, None), 0);
+    assert_eq!(bolt(true, None, 0), 1);
+    assert_eq!(bolt(false, None, 0), 0);
     // One who cannot see her, or cannot act, does not trouble her
-    assert_eq!(bolt(true, Some("blinded")), 0);
-    assert_eq!(bolt(true, Some("incapacitated")), 0);
+    assert_eq!(bolt(true, Some("blinded"), 0), 0);
+    assert_eq!(bolt(true, Some("incapacitated"), 0), 0);
+    // One who is Blinded and has Blindsight can see her
+    assert_eq!(bolt(true, Some("blinded"), 10), 1);
 }
 
 /// The same for a ranged weapon, but not for a thrown one within 5 feet,

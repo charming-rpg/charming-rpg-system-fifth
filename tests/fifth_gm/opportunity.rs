@@ -125,6 +125,30 @@ fn a_wolf_does_not_bite_one_it_may_not() {
     }
 }
 
+/// "A creature that you can see": by Blindsight, one who is Invisible, and
+/// though the wolf is Blinded; by Truesight, one who is Invisible, but not
+/// while it is Blinded.
+#[test]
+fn a_wolf_bites_one_it_sees_by_blindsight_or_truesight() {
+    for (sense, blinded, bites) in [
+        ("BLINDSIGHT_BASE", false, true),
+        ("BLINDSIGHT_BASE", true, true),
+        ("TRUESIGHT_BASE", false, true),
+        ("TRUESIGHT_BASE", true, false),
+        ("TREMORSENSE_BASE", false, false),
+    ] {
+        let (mut game, brannoc, wolf) = against("wolf", 7);
+        fight(&mut game, brannoc, wolf);
+        start(&mut game, brannoc, "invisible");
+        if blinded {
+            start(&mut game, wolf, "blinded");
+        }
+        set_level(&mut game, wolf, sense, 60);
+        walk(&mut game, brannoc, &[(5, 3), (4, 3)]);
+        assert_eq!(made(&game).len(), usize::from(bites), "{sense} {blinded}");
+    }
+}
+
 /// Out of a fight, a creature nobody plays lets those who pass it go: every
 /// monster is on the side "monsters", a commoner in a market too.
 #[test]

@@ -349,10 +349,7 @@ fn fly_cast_in_a_fight_adds_to_the_movement_left_and_takes_it_away_again() {
 /// "bear form only", which the row cannot say.
 #[test]
 fn the_monster_rows_give_the_srds_fly_and_climb_speeds_and_hover() {
-    let rows: Vec<_> = plain_rows("monsters/monsters.csv")
-        .into_iter()
-        .filter(|r| r.get("FLY_BASE").is_some_and(|n| n.parse::<i64>().is_ok()))
-        .collect();
+    let rows = csv_table("monsters/monsters.csv");
     assert_eq!(rows.len(), 328);
     let column = |name: &str| rows.iter().filter(|r| r[name] != "0").count();
     assert_eq!(column("FLY_BASE"), 107);

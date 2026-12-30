@@ -216,6 +216,39 @@ roll_modifier "untrained_armour" {
 # rolls are roll modifiers; their effects on what a creature can do are read
 # by `incapacitated` (see functions.charmrpg), which `acts` on `creature` reads. Each of the
 # 15 says `condition = true`, so the GM's list puts them first (see The GM's table on the page in docs/page/gm-screen.md)
+# Whether a creature sees another, or a cell, by Blindsight (SRD 5.2.1):
+# "Within that range, you can see anything that isn't behind Total Cover even
+# if you have the Blinded condition or are in Darkness. Moreover, in that range,
+# you can see something that has the Invisible condition"
+function "seen_by_blindsight" {
+  param "who" {}
+  param "what" {}
+
+  value = param.who.BLINDSIGHT > 0 && in_range(param.who, param.what, param.who.BLINDSIGHT) && can_see(param.who, param.what)
+}
+
+# Whether it sees it by a sense which darkness and the Invisible condition do
+# not stop: Blindsight, or Truesight, which "pierces through" both, and which a
+# Blinded creature has no use of
+function "seen_past_sight" {
+  param "who" {}
+  param "what" {}
+
+  value = seen_by_blindsight(param.who, param.what) || (param.who.TRUESIGHT > 0 && !has_status(param.who, status.blinded) && in_range(param.who, param.what, param.who.TRUESIGHT) && can_see(param.who, param.what))
+}
+
+# A creature's senses as a stat block lists them, but its Passive Perception
+function "special_senses" {
+  param "who" {}
+
+  value = compact([
+      param.who.BLINDSIGHT > 0 ? "Blindsight ${param.who.BLINDSIGHT} ft." : null,
+      param.who.DARKVISION > 0 ? "Darkvision ${param.who.DARKVISION} ft." : null,
+      param.who.TREMORSENSE > 0 ? "Tremorsense ${param.who.TREMORSENSE} ft." : null,
+      param.who.TRUESIGHT > 0 ? "Truesight ${param.who.TRUESIGHT} ft." : null
+    ])
+}
+
 status "blinded" {
   applies_to = creature
   label      = "Blinded"
@@ -413,17 +446,19 @@ status "invisible" {
   EOT
 
   # Faerie Fire's outline takes both away (see faerie_fire_lit), and so does
-  # Shining Smite's light (see shining)
+  # Shining Smite's light (see shining). "If a creature can somehow see you, you
+  # don't gain this benefit against that creature": one with Blindsight or
+  # Truesight
   roll_modifier {
     rolls = [attack, initiative]
     flag  = advantage
-    when  = !has_status(self, status.faerie_fire_lit) && !has_status(self, status.shining)
+    when  = !has_status(self, status.faerie_fire_lit) && !has_status(self, status.shining) && (target == null || !is_a(target, entity_type.creature) || !seen_past_sight(target, self))
   }
   roll_modifier {
     holder = "rolled_against"
     rolls  = [attack]
     flag   = disadvantage
-    when   = !has_status(self, status.faerie_fire_lit) && !has_status(self, status.shining)
+    when   = !has_status(self, status.faerie_fire_lit) && !has_status(self, status.shining) && (roller == null || !seen_past_sight(roller, self))
   }
 }
 
@@ -904,7 +939,7 @@ roll_modifier "incapacitated_initiative" {
 roll_modifier "ranged_in_close_combat" {
   applies_to = creature
   rolls      = [ranged]
-  when       = any(others_of(self), each.SIDE == opposed_side(self) && in_range(self, each, 5) && !incapacitated(each) && !has_status(each, status.blinded) && can_see(each, self))
+  when       = any(others_of(self), each.SIDE == opposed_side(self) && in_range(self, each, 5) && !incapacitated(each) && (!has_status(each, status.blinded) || seen_by_blindsight(each, self)) && can_see(each, self))
   flag       = disadvantage
 }
 

@@ -76,6 +76,12 @@ system "fifth" {
     sense "darkvision" {
       label = "Darkvision"
     }
+    sense "blindsight" {
+      label = "Blindsight"
+    }
+    sense "truesight" {
+      label = "Truesight"
+    }
   }
 }
 

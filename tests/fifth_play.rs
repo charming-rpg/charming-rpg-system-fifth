@@ -29,6 +29,8 @@ mod interrupted;
 mod reactions;
 #[path = "fifth_play/resting.rs"]
 mod resting;
+#[path = "fifth_play/senses.rs"]
+mod senses;
 #[path = "fifth_play/sheets.rs"]
 mod sheets;
 #[path = "fifth_play/species.rs"]

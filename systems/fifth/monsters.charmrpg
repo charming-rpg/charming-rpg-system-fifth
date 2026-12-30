@@ -45,6 +45,25 @@ table "monsters" {
     section = "Movement and senses"
     default = 0
   }
+  # Its senses beside Darkvision, from its stat block
+  column "BLINDSIGHT_BASE" {
+    label   = "Blindsight (feet)"
+    type    = number
+    section = "Movement and senses"
+    default = 0
+  }
+  column "TREMORSENSE_BASE" {
+    label   = "Tremorsense (feet)"
+    type    = number
+    section = "Movement and senses"
+    default = 0
+  }
+  column "TRUESIGHT_BASE" {
+    label   = "Truesight (feet)"
+    type    = number
+    section = "Movement and senses"
+    default = 0
+  }
   # Its attacks and powers (see monster_powers.charmrpg)
   column "ABILITIES" {
     label   = "Attacks and powers"
@@ -104,6 +123,7 @@ definition "half_dragon" {
   SAVES            = ["DEX", "WIS"]
   SKILLS           = ["Athletics", "Perception", "Stealth"]
   DARKVISION_BASE  = 60
+  BLINDSIGHT_BASE  = 10
   INITIATIVE_BONUS = 3
   MULTIATTACK      = 2
   TRAITS           = ["Draconic Origin"]
