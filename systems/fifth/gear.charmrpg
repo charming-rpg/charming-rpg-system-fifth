@@ -248,6 +248,42 @@ definition "bolts" {
   WEIGHT      = 1.5
 }
 
+definition "firearm_bullets" {
+  type        = gear
+  name        = "Firearm bullets (${self.PIECES})"
+  description = "Ammunition is required by a weapon that has the Ammunition property. A weapon’s description specifies the type of ammunition used by the weapon. The Ammunition table lists the different types and the amount you get when you buy them. The table also lists the item that is typically used to store each type; storage must be bought separately."
+  KEY         = "firearm_bullets"
+  KIND        = "Ammunition"
+  AMMO_TYPE   = "Firearm bullet"
+  PIECES      = 10
+  COST        = 3
+  WEIGHT      = 2
+}
+
+definition "sling_bullets" {
+  type        = gear
+  name        = "Sling bullets (${self.PIECES})"
+  description = "Ammunition is required by a weapon that has the Ammunition property. A weapon’s description specifies the type of ammunition used by the weapon. The Ammunition table lists the different types and the amount you get when you buy them. The table also lists the item that is typically used to store each type; storage must be bought separately."
+  KEY         = "sling_bullets"
+  KIND        = "Ammunition"
+  AMMO_TYPE   = "Sling bullet"
+  PIECES      = 20
+  COST        = 0.04
+  WEIGHT      = 1.5
+}
+
+definition "needles" {
+  type        = gear
+  name        = "Needles (${self.PIECES})"
+  description = "Ammunition is required by a weapon that has the Ammunition property. A weapon’s description specifies the type of ammunition used by the weapon. The Ammunition table lists the different types and the amount you get when you buy them. The table also lists the item that is typically used to store each type; storage must be bought separately."
+  KEY         = "needles"
+  KIND        = "Ammunition"
+  AMMO_TYPE   = "Needle"
+  PIECES      = 50
+  COST        = 1
+  WEIGHT      = 1
+}
+
 # Tools and foci
 definition "thieves_tools" {
   type        = gear

@@ -633,3 +633,36 @@ fn a_loading_weapon_fires_once_for_an_action() {
     accepted(shoot(&mut game));
     assert_eq!(number(&game, brannoc, "ATTACKS_LEFT"), 0);
 }
+
+/// Each weapon's own ammunition (SRD 5.2.1, Weapons and Ammunition): a sling's
+/// and a firearm's bullets are two things, and neither fires the other's.
+#[test]
+fn slings_blowguns_and_firearms_fire_their_own_ammunition() {
+    let shoot = |weapon: &str, ammunition: &str| {
+        let (mut game, brannoc) = armed_with(weapon);
+        hold(&mut game, brannoc, ammunition, "pack");
+        let bundle = id(&game, &format!("{ammunition}_held"));
+        let before = number(&game, bundle, "PIECES");
+        let given = offer(&game, brannoc, "attack", "Attack Goblin");
+        let outcome = take(&mut game, brannoc, "attack", given);
+        (outcome, before, number(&game, bundle, "PIECES"))
+    };
+    for (weapon, ammunition, pieces) in [
+        ("sling", "sling_bullets", 20),
+        ("blowgun", "needles", 50),
+        ("musket", "firearm_bullets", 10),
+        ("pistol", "firearm_bullets", 10),
+    ] {
+        let (outcome, before, after) = shoot(weapon, ammunition);
+        accepted(outcome);
+        assert_eq!((before, after), (pieces, pieces - 1), "{weapon}");
+    }
+    for (weapon, wrong) in [("sling", "firearm_bullets"), ("musket", "sling_bullets")] {
+        let (outcome, before, after) = shoot(weapon, wrong);
+        assert!(
+            matches!(outcome, Outcome::Rejected { .. }),
+            "{weapon}: {outcome:?}"
+        );
+        assert_eq!(before, after);
+    }
+}
