@@ -2173,7 +2173,8 @@ fn mindless_rage_and_aura_of_devotion_give_immunity_to_charms() {
 }
 
 /// Open Hand Technique (SRD 5.2.1): Topple, on a Flurry of Blows hit, asks
-/// a Dexterity save.
+/// a Dexterity save, which is against no spell, so Magic Resistance gives
+/// nothing.
 #[test]
 fn open_hand_technique_topples_on_a_flurry_hit() {
     for seed in 1..=30 {
@@ -2182,6 +2183,12 @@ fn open_hand_technique_topples_on_a_flurry_hit() {
         take_class(&mut game, tamsin, "monk", 3);
         hold(&mut game, tamsin, "open_hand", "subclasses");
         stand(&mut game, tamsin, 6, 3);
+        let set = Edit::Set {
+            entity: id(&game, "goblin_1"),
+            attribute: "TRAITS".into(),
+            value: Value::List(vec![Value::String("Magic Resistance".into())]),
+        };
+        accepted(game.edit(set, None).unwrap());
         let mut flurry = offer(
             &game,
             tamsin,
@@ -2201,7 +2208,8 @@ fn open_hand_technique_topples_on_a_flurry_hit() {
         if damage_taken(&game).len() == before {
             continue; // two misses
         }
-        last_roll(&game, "dex_save");
+        let save = last_roll(&game, "dex_save");
+        assert_eq!(save.flags.get("advantage").copied().unwrap_or(0), 0);
         return;
     }
     panic!("Tamsin never hit");

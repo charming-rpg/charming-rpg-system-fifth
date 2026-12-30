@@ -1,7 +1,8 @@
 //! Spells of the 4th level and above which put a creature through nightmares
 //! or death: Phantasmal Killer and Finger of Death (each played for a monster
 //! too, in fifth_gm/casting.rs), Power Word Stun and Power Word Kill; and
-//! those whose condition a save ends: Hold Monster, Sunburst and Weird.
+//! those whose condition a save ends: Hold Monster, Sunburst and Weird. Magic
+//! Resistance counts on each save of Hold Person and Sleep.
 
 use super::*;
 
@@ -17,7 +18,7 @@ entity "vesper" {
   LEVEL        = 17
   SORCERER_LEVEL = 17
   SLOTS        = [4, 3, 3, 3, 2, 1, 1, 1, 1]
-  abilities    = [phantasmal_killer, finger_of_death, power_word_stun, power_word_kill, hold_monster, sunburst, weird]
+  abilities    = [phantasmal_killer, finger_of_death, power_word_stun, power_word_kill, hold_monster, sunburst, weird, hold_person, sleep]
 }
 "#;
 
@@ -583,4 +584,94 @@ fn the_conditions_end_with_the_casters_concentration() {
         });
         assert!(ended, "{action} never took hold");
     }
+}
+
+/// Casts a spell at a bandit, with Magic Resistance or without, until it has
+/// failed the first save, and gives whether it had Advantage on that save and
+/// on the next, which it makes as its turn or the round ends.
+fn advantage_on_both_saves(
+    name: &str,
+    resists: bool,
+    cast: impl Fn(&mut Game<MemoryStorage>, EntityId),
+) -> (bool, bool) {
+    for seed in 1..=80 {
+        let mut game = vesper_game(seed, name);
+        let (vesper, bandit) = (id(&game, "vesper"), bring(&mut game, "bandit", 7, 6));
+        if resists {
+            let set = Edit::Set {
+                entity: bandit,
+                attribute: "TRAITS".into(),
+                value: Value::List(vec![Value::String("Magic Resistance".into())]),
+            };
+            accepted(game.edit(set, None).unwrap());
+        }
+        // Its own saves alone, as Sleep's area may catch another: whether each
+        // had Advantage, and whether it succeeded
+        let saves = |game: &Game<MemoryStorage>| -> Vec<(bool, bool)> {
+            game.timeline()
+                .unwrap()
+                .iter()
+                .filter(|e| e.target == Some(bandit))
+                .filter_map(|e| match &e.kind {
+                    EntryKind::Roll { record, .. }
+                        if record.tags.iter().any(|t| t == "wis_save") =>
+                    {
+                        let advantage = record.flags.get("advantage").copied().unwrap_or(0) > 0;
+                        Some((advantage, record.succeeded.unwrap()))
+                    }
+                    _ => None,
+                })
+                .collect()
+        };
+        cast(&mut game, bandit);
+        if saves(&game)[0].1 {
+            continue;
+        }
+        accepted(
+            game.set_encounter(true, Some(vec![vesper, bandit]))
+                .unwrap(),
+        );
+        let mut turns = 0;
+        while saves(&game).len() < 2 {
+            next_turn(&mut game);
+            turns += 1;
+            assert!(turns < 6, "{name} never asks for its save again");
+        }
+        let made = saves(&game);
+        return (made[0].0, made[1].0);
+    }
+    panic!("never failed against {name}");
+}
+
+/// Magic Resistance (SRD 5.2.1): "Advantage on saving throws against spells
+/// and other magical effects", so on both of Hold Person's saves.
+#[test]
+fn magic_resistance_counts_on_each_of_hold_persons_saves() {
+    let hold = |game: &mut Game<MemoryStorage>, foe: EntityId| {
+        let vesper = id(game, "vesper");
+        let mut given = offer(game, vesper, "hold_person", "Hold Person on");
+        given.insert("level".to_string(), Input::of(&Value::whole(2)));
+        given.insert("target".to_string(), Input::Entity(foe));
+        accepted(take(game, vesper, "hold_person", given));
+    };
+    let saves = |resists| advantage_on_both_saves("resist_hold", resists, hold);
+    assert_eq!(saves(true), (true, true));
+    assert_eq!(saves(false), (false, false));
+}
+
+/// And on both of Sleep's.
+#[test]
+fn magic_resistance_counts_on_each_of_sleeps_saves() {
+    let sleep = |game: &mut Game<MemoryStorage>, _: EntityId| {
+        let vesper = id(game, "vesper");
+        let mut given = offer(game, vesper, "sleep", "Sleep");
+        given.insert("level".to_string(), Input::of(&Value::whole(1)));
+        area_at(&mut given, 7, 6);
+        let area = given.remove("area").unwrap();
+        given.insert("burst".to_string(), area);
+        accepted(take(game, vesper, "sleep", given));
+    };
+    let saves = |resists| advantage_on_both_saves("resist_sleep", resists, sleep);
+    assert_eq!(saves(true), (true, true));
+    assert_eq!(saves(false), (false, false));
 }

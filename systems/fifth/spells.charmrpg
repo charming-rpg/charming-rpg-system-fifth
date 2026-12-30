@@ -1938,6 +1938,7 @@ rule "drowsy_again" {
   effect "save" "again" {
     ability = "WIS"
     dc      = max([for s in statuses(self, status.drowsy) : best_dc(default(s.source, self))])
+    spell   = true
   }
 
   message = "${self.name} ${call.again.held ? "shakes off the drowsiness" : "falls asleep"}: ${call.again.said}."
@@ -3435,6 +3436,7 @@ rule "hold_person" {
   effect "save" "save" {
     ability = "WIS"
     dc      = trigger.dc
+    spell   = true
   }
 
   message = "${self.name} ${call.save.held ? "shakes it off" : "freezes"}: ${call.save.said} against ${trigger.dc}."
@@ -3499,6 +3501,7 @@ status "held" {
     effect "save" "save" {
       ability = "WIS"
       dc      = instance.HOLD_DC > 0 ? instance.HOLD_DC : held_dc(source, instance.origin)
+      spell   = true
     }
 
     message = "${self.name} strains against the spell: ${call.save.said}."

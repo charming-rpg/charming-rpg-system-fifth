@@ -1281,7 +1281,8 @@ event "save_or_status" {
   }
 }
 
-# The save, then the condition given, whichever it is (see Statuses as values in docs/dsl/statuses.md). Petrified creatures cannot be poisoned
+# The save, then the condition given, whichever it is (see Statuses as values in docs/dsl/statuses.md). Petrified creatures cannot be poisoned.
+# One with a level is a spell's, which Magic Resistance counts against
 rule "save_or_status" {
   applies_to = creature
   on         = save_or_status
@@ -1292,6 +1293,7 @@ rule "save_or_status" {
     dc      = trigger.dc
     against = "${trigger.status}"
     edge    = trigger.edge
+    spell   = trigger.level != null
   }
 
   message = "${self.name} ${call.save.held ? "resists" : "is ${trigger.status}"}: ${call.save.said} against ${trigger.dc}."
