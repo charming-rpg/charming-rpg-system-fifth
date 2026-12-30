@@ -63,7 +63,7 @@ The fen, as the scenario lays it out (`#` wall, `:` low wall or fence, `~` mud a
 ~~ #######:   #TTTTTTTTTTTTTTT#   : ::::::~~
 ~~ #     #:   #TTTTTTTTTTTTTTT#   : :LL  :~~
 ~~ #      :   #TTTTTTTTTTTTTTT#   :  LL  :~~
-~~ #     #:   #TTTTTTTTTTTTTTT#   : :    :~~
+~~ #     #:   #TTTTTTTTTTTTTTT#   :      :~~
 ~~ #     #:   #TTTTTTTTTTTTTTT#   : : LL :~~
 ~~ #######:   #TTTTTTTTTTTTTTT#   : : LL :~~
 ~~        :   #TTTTTTTTTTTTTTT#   : ::::::~~

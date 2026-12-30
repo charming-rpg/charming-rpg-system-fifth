@@ -289,7 +289,7 @@ action "exhale_dragons_breath" {
 
   input "area" {
     area {
-      shape = cone(self, each, 15, 1)
+      shape = cone(own_edge(self, each), each, 15, 1)
       range = 15
       ask   = area_ask(self, caught, "Exhale")
     }

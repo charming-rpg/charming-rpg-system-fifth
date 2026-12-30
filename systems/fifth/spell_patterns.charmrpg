@@ -527,7 +527,15 @@ function "cube_from" {
     type = number
   }
 
-  value = point(param.who.position.x + (param.towards.x - param.who.position.x) * (param.size + 5) / 10, param.who.position.y + (param.towards.y - param.who.position.y) * (param.size + 5) / 10)
+  let {
+    # From the middle of the creature's space, whatever its size, out to its
+    # face and half the Cube beyond
+    half = (squares_wide(param.who) - 1) / 2
+    edge = own_edge(param.who, param.towards)
+    out  = let.half + (param.size + 5) / 10
+  }
+
+  value = point(param.who.position.x + let.half + (param.towards.x - let.edge.x) * let.out, param.who.position.y + let.half + (param.towards.y - let.edge.y) * let.out)
 }
 
 # Whether a spell's area is a Cube originating from the caster, on one of
@@ -823,7 +831,7 @@ rule "spell_save" {
   effect "walk" {
     when   = !call.save.held && trigger.push > 0 && self.position != null
     entity = self
-    path   = away_from(self, trigger.source, floor(trigger.push / 5))
+    path   = away_from(self, push_from(self, trigger.source), floor(trigger.push / 5))
     forced = true
   }
   # Confusion's layer keeps the DC its save is repeated against
@@ -1278,8 +1286,8 @@ action "spell_save_area_pattern" {
   input "area" {
     area {
       shape = starts_beside_caster(row.SPELL) ? square(cube_from(self, each, row.SIZE), row.SIZE) : switch(row.SHAPE, {
-          cone = cone(self, each, row.SIZE, 1)
-          line = line(self, each, 5)
+          cone = cone(own_edge(self, each), each, row.SIZE, 1)
+          line = line(own_edge(self, each), each, 5)
           cube = square(each, row.SIZE + row.SIZE_UPCAST * max(0, input.level - row.SPELL_LEVEL))
         }, circle(each, row.SIZE + row.SIZE_UPCAST * max(0, input.level - row.SPELL_LEVEL)))
       range = spell_area_range(row.SHAPE, row.SIZE, row.RANGE, starts_beside_caster(row.SPELL))

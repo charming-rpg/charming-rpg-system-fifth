@@ -600,7 +600,7 @@ rule "unarmed_save" {
   effect "walk" {
     when   = !call.hold.held && trigger.how == "Shove away"
     entity = self
-    path   = away_from(self, actor_of(trigger.origin), trigger.steps)
+    path   = away_from(self, push_from(self, actor_of(trigger.origin)), trigger.steps)
     forced = true
   }
 }

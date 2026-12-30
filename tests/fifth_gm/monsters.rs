@@ -907,7 +907,7 @@ fn other_damage_counts_on_what_the_hit_knows() {
 
 /// A hit's push or pull is the rules': a satyr's Hooves push a Medium
 /// target 10 feet straight away, and a merrow's Harpoon pulls one 15 feet
-/// straight towards it, neither left to the GM.
+/// straight towards it, or until beside it, neither left to the GM.
 #[test]
 fn a_hit_pushes_or_pulls_its_target() {
     let (game, before) = monster_hits(
@@ -933,7 +933,8 @@ fn a_hit_pushes_or_pulls_its_target() {
             stand(g, who, 7, 3);
         },
     );
-    assert_eq!(game.world().position(brannoc), Point::whole(4, 3));
+    // The merrow is Large, from (3, 3) to (4, 4)
+    assert_eq!(game.world().position(brannoc), Point::whole(5, 3));
 }
 
 /// A charge is the rules': a boar which runs 20 feet straight at Brannoc

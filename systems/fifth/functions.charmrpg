@@ -927,6 +927,61 @@ function "list_names" {
   value = length(param.list) < 2 ? join([for e in param.list : e.name], "") : "${join([for e in slice(param.list, 0, length(param.list) - 1) : e.name], ", ")} and ${param.list[length(param.list) - 1].name}"
 }
 
+# How many squares wide a creature's space is (SRD 5.2.1, Creature Size): Large
+# 2, Huge 3 and Gargantuan 4, and one for the rest, as a map has no smaller. A
+# region's cells are miles across, so there everyone has one
+function "squares_wide" {
+  param "who" {}
+
+  value = (!is_a(param.who, entity_type.creature) || (param.who.map != null && is_a(param.who.map, entity_type.region)) ? 1
+    : switch(param.who.SIZE, { Large = 2, Huge = 3, Gargantuan = 4 }, 1))
+}
+
+# Which of the squares a creature covers is nearest a place, for a Cone or a
+# Line from it to start at, and not from its north-west corner, which is its
+# position: on a face of its space, whichever way it is aimed
+function "own_edge" {
+  param "who" {}
+  param "towards" {}
+
+  value = (param.who.position == null || param.towards == null ? param.who.position : point(
+      clamp(param.towards.x, param.who.position.x, param.who.position.x + squares_wide(param.who) - 1),
+      clamp(param.towards.y, param.who.position.y, param.who.position.y + squares_wide(param.who) - 1)))
+}
+
+# Where a push straight away from `who`, or a pull straight towards it, is
+# measured from, for the creature moved: as far from its position as the
+# nearest squares of the two are apart. So one beside a dragon goes straight
+# back from the square it stands beside, and not from the dragon's corner
+function "push_from" {
+  param "moved" {}
+  param "who" {}
+
+  value = (param.who == null || param.who.position == null || param.moved.position == null ? param.who : point(
+      param.moved.position.x + squares_between(param.moved.position.x, squares_wide(param.moved), param.who.position.x, squares_wide(param.who)),
+      param.moved.position.y + squares_between(param.moved.position.y, squares_wide(param.moved), param.who.position.y, squares_wide(param.who))))
+}
+
+# How far on one axis from a space of `wide` squares at `at` to the nearest of
+# `other_wide` at `other`: below 0 before it, 0 where they overlap
+function "squares_between" {
+  param "at" {
+    type = number
+  }
+  param "wide" {
+    type = number
+  }
+  param "other" {
+    type = number
+  }
+  param "other_wide" {
+    type = number
+  }
+
+  value = (param.other > param.at + param.wide - 1 ? param.other - (param.at + param.wide - 1)
+    : (param.other + param.other_wide - 1 < param.at ? param.other + param.other_wide - 1 - param.at : 0))
+}
+
 # Bloodied, as SRD 5.2.1 has it: at half its Hit Points or fewer, and not
 # at 0
 function "bloodied" {

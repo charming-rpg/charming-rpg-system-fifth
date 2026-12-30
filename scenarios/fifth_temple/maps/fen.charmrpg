@@ -101,9 +101,9 @@ map "fen" {
     look   = "timber"
   }
 
-  # The lizard pen: a fence of stakes, which hides nothing
+  # The lizard pen: stakes, which hide nothing, open as wide as a lizard
   wall {
-    points = [point(36, 14), point(36, 12), point(41, 12), point(41, 18), point(36, 18), point(36, 15)]
+    points = [point(36, 14), point(36, 12), point(41, 12), point(41, 18), point(36, 18), point(36, 16)]
     stops  = ["move"]
     look   = "stakes"
   }

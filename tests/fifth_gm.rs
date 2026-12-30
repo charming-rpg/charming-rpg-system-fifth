@@ -31,6 +31,8 @@ mod multiattack;
 mod opportunity;
 #[path = "fifth_gm/ranged.rs"]
 mod ranged;
+#[path = "fifth_gm/sizes.rs"]
+mod sizes;
 
 /// A monster brought beside `target` attacks it, from seed 1, until it
 /// hits, with `ready` making each game ready first. The game of the hit, and

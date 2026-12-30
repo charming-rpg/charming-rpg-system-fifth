@@ -173,6 +173,10 @@ difference and a gap to close. Each is listed once.
   interruptions are the GM's, by command
 * **Circle of the Land:** Natural Recovery's free cast is not built, as the
   Circle spells it casts are not played
+* **A creature's size on a map** is its space, Large 2 by 2 squares, Huge 3 by
+  3 and Gargantuan 4 by 4, and one square for the rest. Squeezing through an
+  opening for one a size smaller, as Difficult Terrain, and moving through the
+  space of a creature Tiny, or two sizes larger or smaller, are the GM's
 * **A goliath's Large Form** is text only. The size change is the GM's
 * **Skilled** offers skills, not tools, and a soldier's gaming set is a
   proficiency, not an item in the kit

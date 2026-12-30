@@ -793,13 +793,13 @@ procedure "monster_rider" {
   effect "walk" {
     when   = let.fits && !let.spared && param.attack.RIDER_PUSH > 0
     entity = param.target
-    path   = away_from(param.target, self, floor(param.attack.RIDER_PUSH / 5))
+    path   = away_from(param.target, push_from(param.target, self), floor(param.attack.RIDER_PUSH / 5))
     forced = true
   }
   effect "walk" {
     when   = let.fits && !let.spared && param.attack.RIDER_PULL > 0
     entity = param.target
-    path   = towards(param.target, self, floor(param.attack.RIDER_PULL / 5))
+    path   = towards(param.target, push_from(param.target, self), floor(param.attack.RIDER_PULL / 5))
     forced = true
   }
   effect "set" {
@@ -2640,8 +2640,8 @@ function "monster_area" {
   }
 
   value = switch(param.shape, {
-      cone = cone(param.who, param.at, param.size, 1)
-      line = line(param.who, param.at, 5)
+      cone = cone(own_edge(param.who, param.at), param.at, param.size, 1)
+      line = line(own_edge(param.who, param.at), param.at, 5)
       cube = square(param.at, param.size)
     }, circle(param.at, param.size))
 }

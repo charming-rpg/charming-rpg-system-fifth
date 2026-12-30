@@ -1687,6 +1687,8 @@ entity_type "creature" {
   }
 
   token {
+    # The squares a side it covers, by its size as it is now (see squares_wide)
+    size = squares_wide(self)
     # How far up it is: a flyer is not beside what it flies over (see flying.charmrpg)
     height = self.HEIGHT
     # The party blue, the foes' red, and ochre for those on no side, a

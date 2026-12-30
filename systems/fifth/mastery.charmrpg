@@ -221,7 +221,7 @@ procedure "weapon_mastery" {
   effect "walk" {
     when   = param.hit && param.property == "Push" && size_rank(param.target) <= 3
     entity = param.target
-    path   = away_from(param.target, self, 2)
+    path   = away_from(param.target, push_from(param.target, self), 2)
     forced = true
   }
 }

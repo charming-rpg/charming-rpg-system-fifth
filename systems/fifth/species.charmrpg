@@ -780,7 +780,7 @@ action "breath_cone" {
 
   input "cone" {
     area {
-      shape = cone(self, each, 15, 1)
+      shape = cone(own_edge(self, each), each, 15, 1)
       range = 15
       ask   = area_ask(self, caught, "Breathe")
     }
@@ -815,7 +815,7 @@ action "breath_line" {
 
   input "line" {
     area {
-      shape = line(self, each, 5)
+      shape = line(own_edge(self, each), each, 5)
       range = 30
       ask   = area_ask(self, caught, "Breathe")
     }

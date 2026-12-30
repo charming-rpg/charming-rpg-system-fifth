@@ -402,8 +402,8 @@ action "monster_spell_save_area" {
   input "area" {
     area {
       shape = let.beside ? square(cube_from(self, each, let.size), let.size) : switch(let.shape, {
-          cone = cone(self, each, let.size, 1)
-          line = line(self, each, 5)
+          cone = cone(own_edge(self, each), each, let.size, 1)
+          line = line(own_edge(self, each), each, 5)
           cube = square(each, let.size)
         }, circle(each, let.size))
       range = spell_area_range(let.shape, let.size, table.spell_save_areas["cast_${row.SPELL}"].RANGE, let.beside)
