@@ -448,3 +448,202 @@ fn a_prone_flyer_on_the_ground_is_not_offered_to_rise() {
     // A Wraith hovers, Prone or not
     assert!(!labels(&game, wraith, "change_height").is_empty());
 }
+
+/// The Swim and Burrow Speeds of SRD 5.2.1's stat blocks, each as its "Speed"
+/// line gives it, 0 for none: every block with either.
+const SWIM_AND_BURROW: [(&str, i64, i64); 80] = [
+    ("aboleth", 40, 0),
+    ("adult_black_dragon", 40, 0),
+    ("adult_blue_dragon", 0, 30),
+    ("adult_brass_dragon", 0, 30),
+    ("adult_bronze_dragon", 40, 0),
+    ("adult_gold_dragon", 40, 0),
+    ("adult_green_dragon", 40, 0),
+    ("adult_white_dragon", 40, 30),
+    ("ancient_black_dragon", 40, 0),
+    ("ancient_blue_dragon", 0, 40),
+    ("ancient_brass_dragon", 0, 40),
+    ("ancient_bronze_dragon", 40, 0),
+    ("ancient_gold_dragon", 40, 0),
+    ("ancient_green_dragon", 40, 0),
+    ("ancient_white_dragon", 40, 40),
+    ("ankheg", 0, 10),
+    ("archelon", 80, 0),
+    ("badger", 0, 5),
+    ("black_bear", 30, 0),
+    ("black_dragon_wyrmling", 30, 0),
+    ("blue_dragon_wyrmling", 0, 15),
+    ("brass_dragon_wyrmling", 0, 15),
+    ("bronze_dragon_wyrmling", 30, 0),
+    ("bulette", 0, 40),
+    ("chuul", 30, 0),
+    ("constrictor_snake", 30, 0),
+    ("crab", 20, 0),
+    ("crocodile", 30, 0),
+    ("dragon_turtle", 50, 0),
+    ("earth_elemental", 0, 30),
+    ("flying_snake", 30, 0),
+    ("frog", 20, 0),
+    ("giant_badger", 0, 10),
+    ("giant_constrictor_snake", 30, 0),
+    ("giant_crab", 30, 0),
+    ("giant_crocodile", 50, 0),
+    ("giant_frog", 30, 0),
+    ("giant_octopus", 60, 0),
+    ("giant_seahorse", 40, 0),
+    ("giant_shark", 60, 0),
+    ("giant_toad", 30, 0),
+    ("giant_venomous_snake", 40, 0),
+    ("gibbering_mouther", 20, 0),
+    ("gold_dragon_wyrmling", 30, 0),
+    ("green_dragon_wyrmling", 30, 0),
+    ("green_hag", 30, 0),
+    ("guardian_naga", 40, 0),
+    ("hippopotamus", 30, 0),
+    ("hunter_shark", 40, 0),
+    ("hydra", 40, 0),
+    ("killer_whale", 60, 0),
+    ("kraken", 120, 0),
+    ("merfolk_skirmisher", 40, 0),
+    ("merrow", 40, 0),
+    ("octopus", 30, 0),
+    ("piranha", 40, 0),
+    ("plesiosaurus", 40, 0),
+    ("polar_bear", 40, 0),
+    ("purple_worm", 0, 50),
+    ("reef_shark", 30, 0),
+    ("remorhaz", 0, 30),
+    ("sahuagin_warrior", 40, 0),
+    ("sea_hag", 40, 0),
+    ("seahorse", 20, 0),
+    ("shambling_mound", 20, 0),
+    ("storm_giant", 50, 0),
+    ("swarm_of_piranhas", 40, 0),
+    ("swarm_of_venomous_snakes", 30, 0),
+    ("tarrasque", 0, 40),
+    ("venomous_snake", 30, 0),
+    ("water_elemental", 90, 0),
+    ("white_dragon_wyrmling", 30, 15),
+    ("xorn", 0, 20),
+    ("young_black_dragon", 40, 0),
+    ("young_blue_dragon", 0, 20),
+    ("young_brass_dragon", 0, 20),
+    ("young_bronze_dragon", 40, 0),
+    ("young_gold_dragon", 40, 0),
+    ("young_green_dragon", 40, 0),
+    ("young_white_dragon", 40, 20),
+];
+
+/// A monster's Swim and Burrow Speeds are its stat block's, and a row whose
+/// block has neither gives none.
+#[test]
+fn the_monster_rows_give_the_srds_swim_and_burrow_speeds() {
+    let feet = |cell: Option<&String>| -> i64 {
+        cell.filter(|c| !c.is_empty())
+            .map_or(0, |c| c.parse().unwrap())
+    };
+    let given: std::collections::BTreeSet<_> = csv_table("monsters/monsters.csv")
+        .into_iter()
+        .map(|r| {
+            (
+                r["id"].clone(),
+                feet(r.get("SWIM_BASE")),
+                feet(r.get("BURROW_BASE")),
+            )
+        })
+        .filter(|(_, swim, burrow)| *swim > 0 || *burrow > 0)
+        .collect();
+    let printed = SWIM_AND_BURROW
+        .iter()
+        .map(|(id, swim, burrow)| (id.to_string(), *swim, *burrow))
+        .collect();
+    assert_eq!(given, printed);
+}
+
+/// The GM sees them on the stat block, beside its Speed: a Giant Shark's
+/// "Speed 5 ft., Swim 60 ft.". A wolf's says nothing of either. They follow
+/// its Speed, as its other speeds do, and so are 0 while it is Restrained.
+#[test]
+fn a_stat_block_shows_its_swim_and_burrow_speeds() {
+    for (monster, swim, burrow) in [
+        ("giant_shark", 60, 0),
+        ("giant_badger", 0, 10),
+        ("purple_worm", 0, 50),
+        ("wolf", 0, 0),
+    ] {
+        let mut game = orla_game(1, "speeds");
+        let beast = bring(&mut game, monster, 7, 4);
+        let sheet = |game: &Game<MemoryStorage>| {
+            format!(
+                "{:?}",
+                game.sheet_for(
+                    "stat_block",
+                    beast,
+                    None,
+                    charming_rpg_engine::Viewer::gm(None)
+                )
+                .unwrap()
+            )
+        };
+        for (attribute, label, feet) in [
+            ("SWIM_SPEED", "Swim Speed", swim),
+            ("BURROW_SPEED", "Burrow Speed", burrow),
+        ] {
+            assert_eq!(number(&game, beast, attribute), feet, "{monster}");
+            let shown = sheet(&game);
+            let after = shown.split_once(&format!("label: \"{label}\""));
+            assert_eq!(after.is_some(), feet > 0, "{monster}: {label}");
+            if let Some((_, after)) = after {
+                let value: String = after.chars().take(120).collect();
+                assert!(
+                    value.contains(&format!("{feet} feet")),
+                    "{monster}: {value}"
+                );
+            }
+        }
+        start(&mut game, beast, "restrained");
+        assert_eq!(number(&game, beast, "SWIM_SPEED"), 0);
+        assert_eq!(number(&game, beast, "BURROW_SPEED"), 0);
+    }
+}
+
+/// Neither is a speed an action moves by on the map, so a Giant Shark on it
+/// goes as far as its Speed, 5 feet, and its movement is refilled to that.
+#[test]
+fn a_swim_speed_is_no_movement_over_the_ground() {
+    let mut game = orla_game(1, "ashore");
+    let shark = bring(&mut game, "giant_shark", 7, 4);
+    assert_eq!(number(&game, shark, "TOP_SPEED"), 5);
+}
+
+/// Roving (SRD 5.2.1, Ranger): "You also have a Climb Speed and a Swim Speed
+/// equal to your Speed."
+#[test]
+fn roving_gives_a_climb_speed_and_a_swim_speed() {
+    let mut game = orla_game(1, "roving");
+    let brannoc = id(&game, "brannoc");
+    take_class(&mut game, brannoc, "ranger", 5);
+    assert_eq!(number(&game, brannoc, "CLIMB_SPEED"), 0);
+    assert_eq!(number(&game, brannoc, "SWIM_SPEED"), 0);
+    set_level(&mut game, brannoc, "RANGER_LEVEL", 6);
+    let speed = number(&game, brannoc, "SPEED");
+    assert!(speed > 0);
+    assert_eq!(number(&game, brannoc, "CLIMB_SPEED"), speed);
+    assert_eq!(number(&game, brannoc, "SWIM_SPEED"), speed);
+    assert_eq!(number(&game, brannoc, "BURROW_SPEED"), 0);
+}
+
+/// A druid in a beast's shape has the beast's Swim Speed (SRD 5.2.1, Wild
+/// Shape: "your game statistics are replaced by the Beast's stat block").
+#[test]
+fn a_druid_in_a_crocodiles_shape_has_its_swim_speed() {
+    let mut game = orla_game(1, "crocodile");
+    let tamsin = id(&game, "tamsin");
+    take_class(&mut game, tamsin, "druid", 4);
+    assert_eq!(number(&game, tamsin, "SWIM_SPEED"), 0);
+    let shape = offer(&game, tamsin, "wild_shape", "Wild Shape into Crocodile");
+    accepted(take(&mut game, tamsin, "wild_shape", shape));
+    pass_time(&mut game);
+    assert_eq!(number(&game, tamsin, "SPEED"), 20);
+    assert_eq!(number(&game, tamsin, "SWIM_SPEED"), 30);
+}

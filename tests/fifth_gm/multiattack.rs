@@ -2,34 +2,6 @@
 
 use super::*;
 
-/// The rows of a CSV file of the game system, quoted cells with commas and
-/// lines in them whole: a row for each, its cells by the header's column.
-fn csv_table(file: &str) -> Vec<BTreeMap<String, String>> {
-    let text = std::fs::read_to_string(private("systems/fifth").join(file)).unwrap();
-    let mut rows: Vec<Vec<String>> = vec![];
-    let (mut row, mut cell, mut quoted) = (vec![], String::new(), false);
-    let mut chars = text.chars().peekable();
-    while let Some(c) = chars.next() {
-        match (c, quoted) {
-            ('"', true) if chars.peek() == Some(&'"') => {
-                cell.push('"');
-                chars.next();
-            }
-            ('"', _) => quoted = !quoted,
-            (',', false) => row.push(std::mem::take(&mut cell)),
-            ('\n', false) => {
-                row.push(std::mem::take(&mut cell));
-                rows.push(std::mem::take(&mut row));
-            }
-            (c, _) => cell.push(c),
-        }
-    }
-    let header = rows.remove(0);
-    rows.into_iter()
-        .map(|r| header.iter().cloned().zip(r).collect())
-        .collect()
-}
-
 /// A monster's Multiattack is data (SRD 5.2.1, Monsters: a stat block's
 /// Multiattack): each of the 172 monsters of monsters.csv which makes two or
 /// more attacks has a way of making them, naming only attacks and powers it

@@ -13,8 +13,8 @@ table "monsters" {
     section = "Actions"
     default = null
   }
-  # Its Fly and Climb Speeds and whether it hovers, from its stat block's
-  # Speed (see flying.charmrpg)
+  # Its Fly, Climb, Swim and Burrow Speeds and whether it hovers, from its
+  # stat block's Speed (see flying.charmrpg)
   column "FLY_BASE" {
     label   = "Fly Speed (feet)"
     type    = number
@@ -23,6 +23,18 @@ table "monsters" {
   }
   column "CLIMB_BASE" {
     label   = "Climb Speed (feet)"
+    type    = number
+    section = "Movement and senses"
+    default = 0
+  }
+  column "SWIM_BASE" {
+    label   = "Swim Speed (feet)"
+    type    = number
+    section = "Movement and senses"
+    default = 0
+  }
+  column "BURROW_BASE" {
+    label   = "Burrow Speed (feet)"
     type    = number
     section = "Movement and senses"
     default = 0

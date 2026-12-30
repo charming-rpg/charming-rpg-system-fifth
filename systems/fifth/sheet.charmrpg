@@ -614,6 +614,18 @@ sheet "character" {
           format = "distance"
           when   = subject.CLIMB_SPEED > 0
         }
+        stat "swim_speed" {
+          label  = "Swim Speed"
+          value  = subject.SWIM_SPEED
+          format = "distance"
+          when   = subject.SWIM_SPEED > 0
+        }
+        stat "burrow_speed" {
+          label  = "Burrow Speed"
+          value  = subject.BURROW_SPEED
+          format = "distance"
+          when   = subject.BURROW_SPEED > 0
+        }
         # While drafting, hit points at 1st level, as finishing sets them,
         # and past it those of the levels gained
         stat "hp" {
@@ -1400,6 +1412,18 @@ sheet "stat_block" {
         value  = subject.CLIMB_SPEED
         format = "distance"
         when   = subject.CLIMB_SPEED > 0
+      }
+      stat "swim_speed" {
+        label  = "Swim Speed"
+        value  = subject.SWIM_SPEED
+        format = "distance"
+        when   = subject.SWIM_SPEED > 0
+      }
+      stat "burrow_speed" {
+        label  = "Burrow Speed"
+        value  = subject.BURROW_SPEED
+        format = "distance"
+        when   = subject.BURROW_SPEED > 0
       }
       track "hp" {
         bands = true

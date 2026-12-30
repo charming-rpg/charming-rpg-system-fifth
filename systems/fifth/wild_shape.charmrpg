@@ -115,17 +115,19 @@ status "wild_shaped" {
   closes = [main_hand, off_hand, shield, armour, cloak, boots, focus]
 
   values {
-    STR        = try(table.monsters[under.WILD_FORM].STR_BASE, under.STR)
-    DEX        = try(table.monsters[under.WILD_FORM].DEX_BASE, under.DEX)
-    CON        = try(table.monsters[under.WILD_FORM].CON_BASE, under.CON)
-    AC         = try(table.monsters[under.WILD_FORM].NATURAL_AC, under.AC)
-    SPEED      = try(table.monsters[under.WILD_FORM].SPEED_BASE, under.SPEED)
-    SPEED_BASE = try(table.monsters[under.WILD_FORM].SPEED_BASE, under.SPEED_BASE)
-    FLY_BASE   = try(table.monsters[under.WILD_FORM].FLY_BASE, under.FLY_BASE)
-    CLIMB_BASE = try(table.monsters[under.WILD_FORM].CLIMB_BASE, under.CLIMB_BASE)
-    HOVER      = try(table.monsters[under.WILD_FORM].HOVER, under.HOVER)
-    SIZE       = try(table.monsters[under.WILD_FORM].SIZE_BASE, under.SIZE)
-    DARKVISION = max(under.DARKVISION, default(try(table.monsters[under.WILD_FORM].DARKVISION_BASE, 0), 0))
+    STR         = try(table.monsters[under.WILD_FORM].STR_BASE, under.STR)
+    DEX         = try(table.monsters[under.WILD_FORM].DEX_BASE, under.DEX)
+    CON         = try(table.monsters[under.WILD_FORM].CON_BASE, under.CON)
+    AC          = try(table.monsters[under.WILD_FORM].NATURAL_AC, under.AC)
+    SPEED       = try(table.monsters[under.WILD_FORM].SPEED_BASE, under.SPEED)
+    SPEED_BASE  = try(table.monsters[under.WILD_FORM].SPEED_BASE, under.SPEED_BASE)
+    FLY_BASE    = try(table.monsters[under.WILD_FORM].FLY_BASE, under.FLY_BASE)
+    CLIMB_BASE  = try(table.monsters[under.WILD_FORM].CLIMB_BASE, under.CLIMB_BASE)
+    SWIM_BASE   = try(table.monsters[under.WILD_FORM].SWIM_BASE, under.SWIM_BASE)
+    BURROW_BASE = try(table.monsters[under.WILD_FORM].BURROW_BASE, under.BURROW_BASE)
+    HOVER       = try(table.monsters[under.WILD_FORM].HOVER, under.HOVER)
+    SIZE        = try(table.monsters[under.WILD_FORM].SIZE_BASE, under.SIZE)
+    DARKVISION  = max(under.DARKVISION, default(try(table.monsters[under.WILD_FORM].DARKVISION_BASE, 0), 0))
   }
 
   # Temporary hit points equal to the druid level, and the beast's attacks

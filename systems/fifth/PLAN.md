@@ -243,6 +243,9 @@ spent, and the effect left to the GM.
   of Death (no rows)
 
 **The rest of the rules**
+* Swimming and burrowing on a map: a Swim and a Burrow Speed are shown
+  beside its Speed, a monster's and Roving's, and the GM moves the token.
+  What a spell, an invocation or a magic item gives of either is in its text
 * Mounted combat, fighting underwater, and Light Obscurement. The GM
   applies them with conditions, checks and the map's terrain
 * Curses and Influence's attitudes

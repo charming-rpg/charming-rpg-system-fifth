@@ -1023,9 +1023,9 @@ entity_type "creature" {
     value = natural_speed(self)
   }
 
-  # Speeds other than walking (SRD 5.2.1, Speed; see flying.charmrpg): a Fly
-  # Speed and a Climb Speed a creature has of itself, a monster's from its
-  # stat block, and 1 if it can hover. Spells and traits give more by
+  # Speeds other than walking (SRD 5.2.1, Speed; see flying.charmrpg): a Fly,
+  # a Climb, a Swim and a Burrow Speed a creature has of itself, a monster's
+  # from its stat block, and 1 if it can hover. Spells and traits give more by
   # changing these; each speed then follows its Speed as the SRD says
   attribute "FLY_BASE" {
     type    = number
@@ -1033,6 +1033,16 @@ entity_type "creature" {
     hidden  = true
   }
   attribute "CLIMB_BASE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "SWIM_BASE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "BURROW_BASE" {
     type    = number
     default = 0
     hidden  = true
@@ -1067,10 +1077,20 @@ entity_type "creature" {
   }
   derived "CLIMB_SPEED" {
     label = "Climb Speed"
-    value = max(special_speed(self, self.CLIMB_BASE), self.CLIMB_AS_SPEED > 0 ? self.SPEED : 0)
+    value = max(special_speed(self, self.CLIMB_BASE), self.CLIMB_AS_SPEED > 0 || has_feature(self, definition.roving) ? self.SPEED : 0)
   }
-  # The most it can go in a turn, by any of its speeds: what its movement
-  # is refilled to, and what a speed is counted against
+  # Shown, for the GM to go by: a map says nothing of water or of what can be
+  # dug through, so no action moves by these
+  derived "SWIM_SPEED" {
+    label = "Swim Speed"
+    value = max(special_speed(self, self.SWIM_BASE), has_feature(self, definition.roving) ? self.SPEED : 0)
+  }
+  derived "BURROW_SPEED" {
+    label = "Burrow Speed"
+    value = special_speed(self, self.BURROW_BASE)
+  }
+  # The most it can go in a turn, by any of the speeds an action moves by:
+  # what its movement is refilled to, and what a speed is counted against
   derived "TOP_SPEED" {
     value = max(self.SPEED, self.FLY_SPEED, self.CLIMB_SPEED)
   }
