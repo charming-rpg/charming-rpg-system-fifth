@@ -17,11 +17,13 @@ function "wild_shape_left" {
 }
 
 # Whether a creature can cast a spell now: not while incapacitated, nor in
-# a beast's shape, nor in armour it is not trained in (see `armour_untrained`)
+# a beast's shape, nor in armour it is not trained in (see `armour_untrained`),
+# nor in a Rage: "You can't maintain Concentration, and you can't cast spells"
+# (SRD 5.2.1, Barbarian; for the first, see the sustain in spells.charmrpg)
 function "can_cast" {
   param "who" {}
 
-  value = !incapacitated(param.who) && !has_status(param.who, status.wild_shaped) && !(is_a(param.who, entity_type.character) && armour_untrained(param.who))
+  value = !incapacitated(param.who) && !has_any_status(param.who, [status.wild_shaped, status.raging]) && !(is_a(param.who, entity_type.character) && armour_untrained(param.who))
 }
 
 # The XP of the highest challenge rating a druid's form may have: 1/4 to

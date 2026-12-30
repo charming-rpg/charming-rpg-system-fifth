@@ -323,6 +323,103 @@ fn divine_smite_and_hunters_mark_add_their_dice_to_a_hit() {
     panic!("Rhea never hit");
 }
 
+/// Rage (SRD 5.2.1): "You can't maintain Concentration, and you can't cast
+/// spells." Tamsin, with a level of barbarian, loses the spell she
+/// concentrates on as she rages, and is offered none until the Rage ends.
+#[test]
+fn a_rage_ends_concentration_and_no_spell_can_be_cast_in_it() {
+    let mut game = crypt(1);
+    let tamsin = id(&game, "tamsin");
+    take_class(&mut game, tamsin, "barbarian", 1);
+    // No Rage in heavy armour
+    let mail = id(&game, "tamsin_mail");
+    accepted(game.edit(Edit::Remove { entity: mail }, None).unwrap());
+    let spells = ["sacred_flame", "cure_wounds", "shield_of_faith"];
+    let cast = |game: &Game<MemoryStorage>| -> Vec<&str> {
+        spells
+            .into_iter()
+            .filter(|a| !labels(game, tamsin, a).is_empty())
+            .collect()
+    };
+    assert_eq!(cast(&game), spells);
+    let mut faith = offer(
+        &game,
+        tamsin,
+        "shield_of_faith",
+        "Shield of Faith on Tamsin",
+    );
+    faith.insert("level".to_string(), Input::of(&Value::whole(1)));
+    accepted(take(&mut game, tamsin, "shield_of_faith", faith));
+    assert!(!labels(&game, tamsin, "end_sustain").is_empty());
+    let ac = number(&game, tamsin, "AC");
+    set_level(&mut game, tamsin, "BONUS_ACTIONS", 1);
+    let rage = offer(&game, tamsin, "rage", "Rage");
+    accepted(take(&mut game, tamsin, "rage", rage));
+    assert!(labels(&game, tamsin, "end_sustain").is_empty());
+    assert_eq!(number(&game, tamsin, "AC"), ac - 2);
+    assert_eq!(cast(&game), [""; 0]);
+    let calm = offer(&game, tamsin, "end_rage", "End rage");
+    accepted(take(&mut game, tamsin, "end_rage", calm));
+    assert_eq!(cast(&game), spells);
+}
+
+/// Nor by a reaction, nor straight after a hit: Brannoc, a paladin too, with
+/// Shield and Hellish Rebuke, is asked about each as he fights, and about none
+/// in a Rage.
+#[test]
+fn no_spell_is_asked_about_in_a_rage() {
+    let defs = crypt_defs_with(
+        "",
+        (
+            "entity \"brannoc\" {\n  type          = character",
+            "entity \"brannoc\" {\n  type          = character\n  PALADIN_LEVEL = 2\n  SLOTS         = [2, 0, 0, 0, 0, 0, 0, 0, 0]\n  abilities     = [divine_smite, shield_spell, hellish_rebuke]",
+        ),
+        "raging_spells",
+    );
+    let asked = |raging: bool| {
+        let mut asked = std::collections::BTreeSet::new();
+        for seed in 1..=12 {
+            let mut game = Game::create_seeded(
+                defs.clone(),
+                MemoryStorage::default(),
+                Box::new(FixedClock(0)),
+                seed,
+            )
+            .unwrap();
+            let (brannoc, goblin) = (id(&game, "brannoc"), id(&game, "goblin_1"));
+            let mail = id(&game, "brannoc_mail");
+            game.edit(Edit::Remove { entity: mail }, None).unwrap();
+            stand(&mut game, brannoc, 6, 3);
+            stand(&mut game, goblin, 6, 4);
+            for who in [brannoc, goblin] {
+                set_level(&mut game, who, "HP_MAX", 200);
+                set_level(&mut game, who, "HP", 200);
+            }
+            if raging {
+                start(&mut game, brannoc, "raging");
+            }
+            for (who, at) in [(brannoc, "Attack Goblin"), (goblin, "Attack Brannoc")] {
+                let given = offer(&game, who, "attack", at);
+                let given = Inputs::from([("target".to_string(), given["target"].clone())]);
+                game.submit_as(Some(who), "attack", &given, Answerer::Gm)
+                    .unwrap();
+                while game.prompt().is_some() {
+                    let question = game.summary().prompt.unwrap().question;
+                    for spell in ["Divine Smite", "Shield", "Hellish Rebuke"] {
+                        if question.contains(spell) {
+                            asked.insert(spell);
+                        }
+                    }
+                    game.answer(false, Answerer::Player).unwrap();
+                }
+            }
+        }
+        asked.into_iter().collect::<Vec<_>>()
+    };
+    assert_eq!(asked(false), ["Divine Smite", "Hellish Rebuke", "Shield"]);
+    assert_eq!(asked(true), [""; 0]);
+}
+
 /// Hex (SRD 5.2.1): a bonus action and a slot curse a creature, which takes
 /// 1d6 necrotic more from each of the warlock's attack hits, spells too: a
 /// part of each Eldritch Blast beam's hit (see A roll's parts in docs/dsl/rolls.md).

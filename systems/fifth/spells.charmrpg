@@ -187,7 +187,7 @@ sustain "concentration" {
   applies_to = creature
   label      = "Concentrating"
   limit      = 1
-  while      = self.HP > 0 && !incapacitated(self)
+  while      = self.HP > 0 && !incapacitated(self) && !has_status(self, status.raging)
 }
 
 # Damage breaks concentration unless a Constitution save holds: DC 10, or
@@ -1669,7 +1669,7 @@ reaction "shield" {
   on       = engine.roll_resolved
   rolls    = [attack]
   when     = (trigger.roll.succeeded && trigger.roll.natural < self.CRIT_ON
-    && is_ready(self, definition.shield_spell))
+    && spell_ready(self, definition.shield_spell))
   # A spell, so a Counterspell may answer it; the copy cast, free or with a
   # slot, is its source
   announces = true
@@ -4295,7 +4295,7 @@ reaction "hellish_rebuke" {
   when     = (trigger.origin != null && trigger.origin.actor != null && trigger.origin.actor != self
     && is_a(trigger.origin.actor, entity_type.creature) && trigger.origin.actor.HP > 0
     && in_range(self, trigger.origin.actor, 60) && can_see(self, trigger.origin.actor)
-    && is_ready(self, definition.hellish_rebuke))
+    && spell_ready(self, definition.hellish_rebuke))
   # A spell, so a Counterspell may answer it
   announces = true
   source    = rebuke_copy(self, input.level)

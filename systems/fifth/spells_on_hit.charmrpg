@@ -9,12 +9,13 @@ function "lowest_slot" {
   value = default(one_of([for r in table.spell_slots : r.LEVEL if param.who.SLOTS[r.LEVEL - 1] > 0]), 0)
 }
 
-# Whether a character has a spell ready, by its definition
+# Whether a character has a spell ready, by its definition, and can cast now: a
+# spell cast by a reaction, or straight after a hit
 function "spell_ready" {
   param "who" {}
   param "spell" {}
 
-  value = is_ready(param.who, param.spell)
+  value = is_ready(param.who, param.spell) && can_cast(param.who)
 }
 
 # Divine Smite: straight after a melee hit, a bonus action and a slot, of
