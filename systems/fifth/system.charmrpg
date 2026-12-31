@@ -13,7 +13,7 @@
 # and where it differs.
 system "fifth" {
   name        = "Fifth"
-  version     = "0.2.0"
+  version     = "0.3.0"
   kind        = "game"
   description = "A game to play for months, compatible with fifth edition: twelve classes to 20th level, with their spells, the monsters and magic items, and a crypt to explore. Includes material from the System Reference Document 5.2.1 (CC-BY-4.0)."
   # Every d20 test shows its dice in the Event Log: an attack, a check, a
