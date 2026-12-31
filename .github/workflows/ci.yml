@@ -100,6 +100,12 @@ jobs:
     name: Checks and tests
     runs-on: [self-hosted, fifth-ci]
     timeout-minutes: 90
+    # No debug information: it was most of each test program, each written to
+    # the container's disk again as Charming or a test changes, and nothing
+    # here reads it (it is for a debugger, or a crash's trace, which
+    # RUST_BACKTRACE turns on). A test which fails still says its file and line
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - name: Check out Fifth
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
