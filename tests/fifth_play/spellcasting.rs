@@ -2365,3 +2365,118 @@ fn a_scenarios_hunters_mark_beside_the_features_is_offered_once() {
     once.dedup();
     assert!(!marks.is_empty() && marks == once, "{marks:?}");
 }
+
+/// A roll's total, as a whole number.
+fn total(record: &RollRecord) -> i64 {
+    record.total.to_string().parse().unwrap()
+}
+
+/// Brannoc with a Charisma well above his Intelligence and Wisdom, and his
+/// spell save DC by Charisma.
+fn charismatic(game: &mut Game<MemoryStorage>) -> i64 {
+    let brannoc = id(game, "brannoc");
+    for (ability, score) in [("CHA_BASE", 18), ("INT_BASE", 8), ("WIS_BASE", 8)] {
+        set_level(game, brannoc, ability, score);
+    }
+    let charisma = number(game, brannoc, "CHA_MOD");
+    let guess = number(game, brannoc, "INT_MOD").max(number(game, brannoc, "WIS_MOD"));
+    assert!(charisma >= guess + 3, "{charisma} {guess}");
+    8 + number(game, brannoc, "PROF") + charisma
+}
+
+/// Searing Smite (SRD 5.2.1): the burning target's saves are against the
+/// caster's spell save DC, by Charisma for a paladin, not the better of
+/// Intelligence and Wisdom.
+#[test]
+fn searing_smites_later_save_is_against_a_paladins_charisma() {
+    let game_of = paladin("searing_smite", "searing_dc");
+    for seed in 1..=120 {
+        let mut game = game_of(seed);
+        let (brannoc, goblin) = (id(&game, "brannoc"), id(&game, "goblin_1"));
+        let dc = charismatic(&mut game);
+        set_level(&mut game, goblin, "HP_MAX", 90);
+        set_level(&mut game, goblin, "HP", 90);
+        let level = |question: &str| {
+            question
+                .starts_with("Searing Smite on Goblin")
+                .then(|| Inputs::from([("level".to_string(), Input::of(&Value::whole(1)))]))
+        };
+        if !brannoc_attacks(&mut game, level) || !has(&game, goblin, "seared") {
+            continue;
+        }
+        let manual = Edit::Gm {
+            mode: charming_rpg_dsl::model::GmMode::Manual,
+        };
+        game.edit(manual, None).unwrap();
+        accepted(
+            game.set_encounter(true, Some(vec![brannoc, goblin]))
+                .unwrap(),
+        );
+        // Its turn may come first, or after Brannoc's
+        if saves_with(&game, "con_save").is_empty() {
+            accepted(game.end_turn(Some(brannoc), Answerer::Gm).unwrap());
+        }
+        let save = total(&last_roll(&game, "con_save"));
+        assert_eq!(
+            has(&game, goblin, "seared"),
+            save < dc,
+            "{save} against {dc}"
+        );
+        // One the guess would have let off
+        if save < dc && save >= dc - 3 {
+            return;
+        }
+    }
+    panic!("no save fell between the two DCs");
+}
+
+/// Sleep (SRD 5.2.1): the second save is against the first one's DC, by the
+/// ability it was cast with, here a low Intelligence, and not the caster's
+/// better Wisdom.
+#[test]
+fn sleeps_second_save_is_against_the_dc_it_was_cast_with() {
+    let game_of = paladin("sleep", "sleep_dc");
+    for seed in 1..=120 {
+        let mut game = game_of(seed);
+        let (brannoc, goblin) = (id(&game, "brannoc"), id(&game, "goblin_1"));
+        for (ability, score) in [("INT_BASE", 8), ("WIS_BASE", 18)] {
+            set_level(&mut game, brannoc, ability, score);
+        }
+        let dc = 8 + number(&game, brannoc, "PROF") + number(&game, brannoc, "INT_MOD");
+        let mut given = offer(&game, brannoc, "sleep", &format!("Sleep (DC {dc})"));
+        given.insert("level".to_string(), Input::of(&Value::whole(1)));
+        given.insert(
+            "burst".to_string(),
+            Input::Area {
+                area: Point::whole(7, 3).unwrap(),
+                shape: None,
+                version: None,
+            },
+        );
+        accepted(take(&mut game, brannoc, "sleep", given));
+        if !has(&game, goblin, "drowsy") {
+            continue;
+        }
+        pass_time(&mut game);
+        let line = said(&game)
+            .into_iter()
+            .find(|l| {
+                l.starts_with("Goblin warrior shakes off")
+                    || l.starts_with("Goblin warrior falls asleep")
+            })
+            .unwrap();
+        // The other goblin saves as well, so this one's is read from its line
+        let said = line.split_once(": ").unwrap().1;
+        let save: i64 = said.split_once(' ').unwrap().0.parse().unwrap();
+        assert_eq!(
+            has(&game, goblin, "asleep"),
+            save < dc,
+            "{line} against {dc}"
+        );
+        // One the guess would have put to sleep
+        if save >= dc && save < dc + 3 {
+            return;
+        }
+    }
+    panic!("no save fell between the two DCs");
+}

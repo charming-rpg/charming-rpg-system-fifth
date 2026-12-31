@@ -185,6 +185,17 @@ entity_type "creature" {
     default = 0
     hidden  = true
   }
+  # and Sleep's, for its second save, and Searing Smite's, for each turn's
+  attribute "SLEEP_DC" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "SEAR_DC" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
   # and Ensnaring Strike's, with the dice its vines pierce for
   attribute "ENSNARE_DC" {
     type    = number

@@ -1255,8 +1255,7 @@ procedure "monster_scorching_ray_ray" {
 # within 60 feet makes a Wisdom save at the stat block's DC or is drowsy,
 # Incapacitated until the end of its next turn, and then saves again or is
 # asleep (SRD 5.2.1, Sleep). The second save is `drowsy_again`'s, at the
-# caster's best of Intelligence and Wisdom, which is a couatl's and an oni's
-# own DC (8 + proficiency + 5 and 8 + 3 + 2), a test holds
+# same DC, which a test holds
 action "monster_sleep" {
   for_each  = filter(table.monster_played_spells, each.PATTERN == "sleep")
   label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"

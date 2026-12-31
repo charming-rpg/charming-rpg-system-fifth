@@ -1832,6 +1832,11 @@ status "drowsy" {
   stops_acting = true
   description  = "Incapacitated, fighting off sleep, until the round passes or it is hurt."
 
+  # The DC it was cast with, or 0 where the GM started it by hand
+  stores {
+    SLEEP_DC = 0
+  }
+
   ends_on {
     event = hurt
   }
@@ -1937,8 +1942,8 @@ function "sleepers" {
 }
 
 # The second save, as the round passes: asleep for the rest of the minute.
-# Its DC is the best of those who cast it, or the drowsy creature's own where
-# the GM started it by hand, from nobody
+# Its DC is the first save's, kept as that failed, or where the GM started it
+# by hand, the best of whoever it is from, or of the drowsy creature itself
 rule "drowsy_again" {
   applies_to = creature
   on         = round_passes
@@ -1946,7 +1951,7 @@ rule "drowsy_again" {
 
   effect "save" "again" {
     ability = "WIS"
-    dc      = max([for s in statuses(self, status.drowsy) : best_dc(default(s.source, self))])
+    dc      = self.SLEEP_DC > 0 ? self.SLEEP_DC : max([for s in statuses(self, status.drowsy) : best_dc(default(s.source, self))])
     spell   = true
   }
 

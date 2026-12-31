@@ -1878,3 +1878,39 @@ fn call_lightning_lasts_ten_minutes_and_dragons_breath_one() {
     accepted(game.advance_time_sure(1).unwrap());
     assert!(!has(&game, brannoc, "dragons_breath"));
 }
+
+/// Ensnaring Strike (SRD 5.2.1): the save is against the caster's spell save
+/// DC, by the Wisdom a ranger's spell is cast with, though the Intelligence is
+/// better.
+#[test]
+fn ensnaring_strikes_save_is_against_the_ability_it_is_cast_with() {
+    let game_of = paladin_with(
+        "ensnaring_strike",
+        "[4, 2, 0, 0, 0, 0, 0, 0, 0]",
+        "ensnaring_dc",
+    );
+    for seed in 1..=30 {
+        let mut game = game_of(seed);
+        let brannoc = id(&game, "brannoc");
+        set_level(&mut game, brannoc, "INT_BASE", 18);
+        set_level(&mut game, brannoc, "WIS_BASE", 8);
+        let dc = 8 + number(&game, brannoc, "PROF") + number(&game, brannoc, "WIS_MOD");
+        let level = |question: &str| {
+            question
+                .starts_with("Ensnaring Strike on Goblin")
+                .then(|| Inputs::from([("level".to_string(), Input::of(&Value::whole(1)))]))
+        };
+        if !brannoc_attacks(&mut game, level) || saves_with(&game, "str_save").is_empty() {
+            continue;
+        }
+        let log = said(&game);
+        // Caught in the vines, or free as they shrivel away
+        let line = log
+            .iter()
+            .find(|l| l.contains("vines") && l.contains("against"))
+            .unwrap();
+        assert!(line.contains(&format!("against {dc}")), "{line}, not {dc}");
+        return;
+    }
+    panic!("Brannoc never hit");
+}

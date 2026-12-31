@@ -1329,4 +1329,10 @@ rule "save_or_status" {
       level = trigger.level
     }
   }
+  # Sleep's second save is against the first one's DC
+  effect "set" {
+    when      = !call.save.held && trigger.status == status.drowsy
+    attribute = self.SLEEP_DC
+    value     = trigger.dc
+  }
 }

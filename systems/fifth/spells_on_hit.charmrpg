@@ -432,12 +432,21 @@ reaction "searing_smite" {
       level = cast_at(input.level, 1)
     }
   }
+  effect "set" {
+    attribute = trigger.roll.against.SEAR_DC
+    value     = spell_dc(self, casting(self, own_ability(self, definition.searing_smite)))
+  }
 }
 
 status "seared" {
   applies_to  = creature
   label       = "Searing Smite"
   description = "Burning: fire damage at the start of each turn, then a Constitution save to put it out."
+
+  # The DC it was cast with, or 0 where the GM started it by hand
+  stores {
+    SEAR_DC = 0
+  }
 
   # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
   param "level" {
@@ -464,7 +473,7 @@ rule "searing_burn" {
   }
   effect "save" "douse" {
     ability = "CON"
-    dc      = best_dc(seared_by(self))
+    dc      = self.SEAR_DC > 0 ? self.SEAR_DC : best_dc(seared_by(self))
     spell   = true
   }
 
@@ -584,7 +593,7 @@ reaction "ensnaring_strike" {
     event  = ensnaring
     target = trigger.roll.against
     args {
-      dc   = best_dc(self)
+      dc   = spell_dc(self, casting(self, own_ability(self, definition.ensnaring_strike)))
       dice = input.level
     }
   }
