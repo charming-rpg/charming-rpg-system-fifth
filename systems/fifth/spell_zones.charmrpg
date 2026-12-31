@@ -332,7 +332,7 @@ action "silence_ritual_from_book" {
   label = "Silence (ritual, 10 minutes, from the spellbook)"
   actor = character
   takes = 0
-  when  = self.position != null && can_cast(self) && has_feature(self, definition.ritual_adept) && !has_status(self, status.performing_ritual) && count(abilities(self, entity_type.spell), is_a(each, definition.silence)) > 0 && count(ready_abilities(self, entity_type.spell), is_a(each, definition.silence)) == 0
+  when  = self.position != null && reads_ritual(self, definition.silence)
 
   input "there" {
     point {

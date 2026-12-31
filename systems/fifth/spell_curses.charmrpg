@@ -271,7 +271,7 @@ function "curse_adds_to" {
   param "origin" {}
   param "parts" {}
 
-  value = param.origin != null && param.origin.actor != null && param.origin.source != null && (is_a(param.origin.source, entity_type.spell) || is_a(param.origin.source, entity_type.cantrip)) && has_status(param.victim, status.cursed_necrotic, param.origin.actor) && sum([for p in param.parts : p.total]) > 0 && !any(param.parts, each.source != null && each.source == status_from(param.victim, status.cursed_necrotic, param.origin.actor))
+  value = param.origin != null && param.origin.actor != null && param.origin.source != null && is_a(param.origin.source, entity_type.spell_or_cantrip) && has_status(param.victim, status.cursed_necrotic, param.origin.actor) && sum([for p in param.parts : p.total]) > 0 && !any(param.parts, each.source != null && each.source == status_from(param.victim, status.cursed_necrotic, param.origin.actor))
 }
 
 rule "bestow_curse_spell_damage" {

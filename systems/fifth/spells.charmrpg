@@ -4731,7 +4731,7 @@ procedure "slowed_gestures" {
 function "somatic_cast" {
   param "source" {}
 
-  value = ((is_a(param.source, entity_type.spell) || is_a(param.source, entity_type.cantrip)) ? somatic(param.source.COMPONENTS)
+  value = (is_a(param.source, entity_type.spell_or_cantrip) ? somatic(param.source.COMPONENTS)
     : any(monster_casts(), each.POWER == param.source.definition && somatic_spell(each.NAME)))
 }
 

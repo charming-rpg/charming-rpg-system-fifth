@@ -35,7 +35,7 @@ function "casting_a_spell" {
   param "origin" {}
 
   value = (param.origin != null && (param.origin.kind == "action" || param.origin.kind == "reaction") && param.origin.source != null
-    && (is_a(param.origin.source, entity_type.spell) || is_a(param.origin.source, entity_type.cantrip)
+    && (is_a(param.origin.source, entity_type.spell_or_cantrip)
       || is_a(param.origin.source, entity_type.monster_power)))
 }
 

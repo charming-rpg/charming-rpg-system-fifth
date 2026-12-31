@@ -91,7 +91,7 @@ rule "elemental_affinity" {
   on         = engine.roll_made
   rolls      = [damage]
   when       = (trigger.roll.origin != null && self.AFFINITY_CAST != trigger.roll.origin.id
-    && (is_a(trigger.roll.origin.source, entity_type.spell) || is_a(trigger.roll.origin.source, entity_type.cantrip))
+    && is_a(trigger.roll.origin.source, entity_type.spell_or_cantrip)
     && affinity_for(self, trigger.roll) != null)
 
   effect "add_to_roll" {

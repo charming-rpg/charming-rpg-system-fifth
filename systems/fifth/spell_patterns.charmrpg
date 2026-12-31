@@ -1766,7 +1766,7 @@ action "cast_ritual_from_book" {
   label    = "Cast ${row.SPELL.name} (ritual, ${floor(row.ROUNDS / 10)} minutes, from the spellbook)"
   actor    = character
   takes    = 0
-  when     = can_cast(self) && has_feature(self, definition.ritual_adept) && !has_status(self, status.performing_ritual) && count(abilities(self, entity_type.spell), is_a(each, row.SPELL)) > 0 && count(ready_abilities(self, entity_type.spell), is_a(each, row.SPELL)) == 0
+  when     = reads_ritual(self, row.SPELL)
 
   message = "${self.name} reads the ritual of ${row.SPELL.name} from their spellbook."
 

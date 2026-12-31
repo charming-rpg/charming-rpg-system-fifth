@@ -1178,3 +1178,15 @@ function "cantrips_to_learn" {
 
   value = [for d in definitions(entity_type.cantrip) : d if on_list(d, param.class) && !any(abilities(param.who, entity_type.cantrip), each.definition == d && ability_source(each) == param.source)]
 }
+
+# Whether a wizard may cast this spell as a ritual from the spellbook, with
+# it not prepared (SRD 5.2.1, Ritual Adept): it is in the book, no ritual is
+# under way, and there is no copy ready, which is cast as a ritual as it is
+function "reads_ritual" {
+  param "who" {}
+  param "spell" {}
+
+  value = (can_cast(param.who) && has_feature(param.who, definition.ritual_adept)
+    && !has_status(param.who, status.performing_ritual)
+    && has_ability(param.who, param.spell) && !is_ready(param.who, param.spell))
+}

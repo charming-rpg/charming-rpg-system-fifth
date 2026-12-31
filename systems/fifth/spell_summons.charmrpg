@@ -269,7 +269,7 @@ action "find_familiar_ritual_from_book" {
   label = "Find Familiar (ritual, 1 hour 10 minutes, from the spellbook)"
   actor = character
   takes = 0
-  when  = self.position != null && can_cast(self) && has_feature(self, definition.ritual_adept) && !has_status(self, status.performing_ritual) && length(familiars_of(self)) == 0 && count(abilities(self, entity_type.spell), is_a(each, definition.find_familiar)) > 0 && count(ready_abilities(self, entity_type.spell), is_a(each, definition.find_familiar)) == 0
+  when  = self.position != null && length(familiars_of(self)) == 0 && reads_ritual(self, definition.find_familiar)
 
   # The point first: an action is listed once for each option of its first
   # input, unless that is a point
