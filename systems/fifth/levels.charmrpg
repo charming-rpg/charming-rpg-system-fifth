@@ -537,8 +537,8 @@ function "level_hp" {
   param "who" {}
   param "class" {}
 
-  value = ((is_a(param.who.hp_method, definition.rolled_hp) ? param.who.HP_ROLL : param.class.HIT_DIE / 2 + 1)
-    + param.who.CON_MOD + default(param.who.species.HP_PER_LEVEL, 0) + draconic_hp(param.who, param.class))
+  value = (max(1, (is_a(param.who.hp_method, definition.rolled_hp) ? param.who.HP_ROLL : param.class.HIT_DIE / 2 + 1) + param.who.CON_MOD)
+    + default(param.who.species.HP_PER_LEVEL, 0) + draconic_hp(param.who, param.class))
 }
 
 # The cantrips a level of a class adds: what its table says at the new

@@ -795,6 +795,11 @@ procedure "heal_dice" {
     type    = number
     default = 0
   }
+  # The least it heals, as a Hit Die gives back at least 1
+  param "least" {
+    type    = number
+    default = 0
+  }
 
   roll "healing" {
     label   = "healing"
@@ -811,7 +816,7 @@ procedure "heal_dice" {
 
   effect "heal" {
     target = param.target
-    amount = roll.healing.total
+    amount = max(param.least, roll.healing.total)
   }
 }
 

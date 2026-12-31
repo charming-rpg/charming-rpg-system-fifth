@@ -864,6 +864,7 @@ action "spend_hit_die" {
     target = self
     dice   = "1d${input.die}"
     plus   = self.CON_MOD
+    least  = 1
   }
 }
 

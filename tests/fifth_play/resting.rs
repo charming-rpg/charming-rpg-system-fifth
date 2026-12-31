@@ -1047,3 +1047,26 @@ fn a_short_rests_benefits_are_in_sight_and_cost_no_time() {
         assert!(listed.in_sight, "{action} folded under Other");
     }
 }
+
+/// Short Rest (SRD 5.2.1): "You regain Hit Points equal to the total (minimum
+/// of 1 Hit Point)". Her Constitution takes 4 off, so a d8's 5 or less would
+/// give 1 or nothing, or take some away.
+#[test]
+fn a_hit_die_gives_back_at_least_1_hit_point() {
+    let mut least = 0;
+    for seed in 1..=12 {
+        let mut game = crypt(seed);
+        let wren = id(&game, "wren");
+        set_level(&mut game, wren, "CON_BASE", 1);
+        assert_eq!(number(&game, wren, "CON_MOD"), -4);
+        set_level(&mut game, wren, "HP", 5);
+        start(&mut game, wren, "short_rested");
+        let given = offer(&game, wren, "spend_hit_die", "Spend a hit die (d8");
+        accepted(take(&mut game, wren, "spend_hit_die", given));
+        let rolled = last_roll(&game, "healing").total.to_string();
+        let healed = number(&game, wren, "HP") - 5;
+        assert_eq!(healed, rolled.parse::<i64>().unwrap().max(1));
+        least += i64::from(rolled.starts_with('-') || rolled == "0");
+    }
+    assert!(least > 0, "no roll came to less than 1");
+}

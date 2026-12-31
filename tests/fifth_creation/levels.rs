@@ -369,6 +369,33 @@ fn a_level_can_roll_its_hit_points() {
     assert_eq!(number(&done, "HP_MAX"), (10 + roll + 2).to_string());
 }
 
+/// Gaining a Level (SRD 5.2.1): "add your Constitution modifier to the roll,
+/// and add the total (minimum of 1) to your Hit Point maximum". A 1 rolled
+/// with a Constitution of 8 adds 1, not 0.
+#[test]
+fn a_level_adds_at_least_1_hit_point() {
+    let m = a_cleric([
+        "STR_BASE", "DEX_BASE", "WIS_BASE", "INT_BASE", "CHA_BASE", "CON_BASE",
+    ]);
+    let first: i64 = number(&m.finish(), "HP_MAX").parse().unwrap();
+    let mut level = Maker {
+        game: m.game.clone(),
+        draft: edit::start_level(&m.game, &m.draft, "ilse", "Ilse", None).unwrap(),
+    };
+    level.pick("class", &["cleric"]);
+    level.pick("hp_method", &["rolled_hp"]);
+    level.pick("prepared", &["command"]);
+    draft::roll(&level.game, &mut level.draft, "hp_roll", false).unwrap();
+    // A 5 shows what the Constitution takes off
+    for (rolled, added) in [(5, 4), (1, 1)] {
+        let roll = level.draft.rolls.get_mut("hp_roll").unwrap();
+        roll.faces = vec![rolled];
+        roll.total = charming_rpg_dsl::decimal::Decimal::from_thousandths(rolled * 1000);
+        let done = draft::finish(&m.game, &edit::made_from(&level.draft)).unwrap();
+        assert_eq!(number(&done, "HP_MAX"), (first + added).to_string());
+    }
+}
+
 /// A level for a character seated in a world: the change it makes is
 /// worked out from the start, before the class is chosen, as the page asks
 /// for it at every step. It changes nothing until then, as the advancement's
