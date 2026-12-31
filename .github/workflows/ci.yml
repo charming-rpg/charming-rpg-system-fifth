@@ -137,13 +137,26 @@ jobs:
           rustup toolchain install "$RUST" --profile minimal --component clippy,rustfmt
           rustup default "$RUST"
 
-      # The build is kept on the container's own disk, outside the checkout,
-      # which each run cleans: so a run builds only what changed, and
+      # The build is kept in the container's memory, or on its own disk where
+      # it has none set aside (RUNNER_BUILD_MEMORY, in Charming's
+      # deploy/runner/README.md), outside the checkout, which each run cleans:
+      # so a run builds only what changed, and
       # Charming's command again only when CHARMING_REV moves. GitHub's cache
       # is not used: it took a minute to download 1.9 GB, and the command was
       # built again. Cargo's downloads stay in the runner's home as well
-      - name: Keep the build on the container's disk
-        run: echo "CARGO_TARGET_DIR=$HOME/target/fifth" >> "$GITHUB_ENV"
+      - name: Keep the build in the container's memory
+        run: |
+          memory=$HOME/target-memory
+          target=$HOME/target/fifth
+          if mountpoint -q "$memory"; then
+            # A run which filled it would fail. One adds up to 3 GB, so with
+            # less than 4 free, everything is built again
+            room() { [ "$(df --output=avail -BM "$memory" | tail -1 | tr -dc 0-9)" -ge 4096 ]; }
+            room || rm -rf "$memory/fifth"
+            if room; then target=$memory/fifth; fi
+          fi
+          echo "The build is in $target"
+          echo "CARGO_TARGET_DIR=$target" >> "$GITHUB_ENV"
 
       - name: charming-rpg check and fmt --check, links to lines, and no trademarks
         working-directory: charming-rpg-system-fifth
