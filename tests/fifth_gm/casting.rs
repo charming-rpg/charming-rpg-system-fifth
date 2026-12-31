@@ -1607,3 +1607,39 @@ fn an_efreetis_wall_of_fire_and_a_mummy_lords_insect_plague_are_cast_at_their_le
     assert_eq!(number(&game, swarm, "DICE_COUNT"), 6);
     assert_eq!(number(&game, swarm, "DICE_SIDES"), 10);
 }
+
+/// An oni's Charm Person takes a Humanoid only too (SRD 5.2.1): Wren, and not
+/// Wren as a Fey.
+#[test]
+fn an_onis_charm_person_takes_only_a_humanoid() {
+    for (kind, takes) in [("humanoid", true), ("fey", false)] {
+        let mut game = crypt(1);
+        let wren = id(&game, "wren");
+        stand(&mut game, wren, 5, 4);
+        let oni = bring(&mut game, "oni", 3, 4);
+        let set = Edit::Set {
+            entity: wren,
+            attribute: "KIND".into(),
+            value: Value::List(vec![Value::String(kind.into())]),
+        };
+        game.edit(set, None).unwrap();
+        let mut cast = offer(&game, oni, "oni_spellcasting_charm_person", "");
+        cast.insert(
+            "targets".to_string(),
+            Input::List(vec![Input::Entity(wren)]),
+        );
+        let outcome = game
+            .submit_as(
+                Some(oni),
+                "oni_spellcasting_charm_person",
+                &cast,
+                Answerer::Gm,
+            )
+            .unwrap();
+        assert_eq!(
+            !matches!(outcome, Outcome::Rejected { .. }),
+            takes,
+            "{kind}: {outcome:?}"
+        );
+    }
+}

@@ -374,17 +374,18 @@ fn color_spray_blinds_those_in_the_cone_who_fail() {
 
 /// Charm Person (SRD 5.2.1): a Wisdom save, and "You can target one
 /// additional creature for each spell slot level above 1": one at the 1st
-/// level, two at the 2nd. A creature which fails is Charmed.
+/// level, two at the 2nd. A creature which fails is Charmed. Both are Humanoids,
+/// as goblins are Fey.
 #[test]
 fn charm_person_charms_one_creature_and_one_more_a_slot_level() {
     let mut charmed = false;
     for seed in 1..=40 {
         let (mut game, lyra) = lyra_knowing("charm_person", seed);
-        let goblins = [id(&game, "goblin_1"), id(&game, "goblin_2")];
-        for (i, g) in goblins.iter().enumerate() {
-            stand(&mut game, *g, 6, 3 + i as i64);
-        }
-        let two = Input::List(goblins.iter().map(|g| Input::Entity(*g)).collect());
+        let people = [
+            bring(&mut game, "bandit", 6, 3),
+            bring(&mut game, "commoner", 6, 4),
+        ];
+        let two = Input::List(people.iter().map(|g| Input::Entity(*g)).collect());
         let mut cast = offer(&game, lyra, "cast_charm_person", "Charm Person");
         cast.insert("targets".to_string(), two.clone());
         assert!(
@@ -398,12 +399,59 @@ fn charm_person_charms_one_creature_and_one_more_a_slot_level() {
         let mut cast = offer(&game, lyra, "cast_charm_person", "Charm Person on  at 2nd");
         cast.insert("targets".to_string(), two);
         accepted(take(&mut game, lyra, "cast_charm_person", cast));
-        if goblins.iter().any(|g| has(&game, *g, "charmed")) {
+        if people.iter().any(|g| has(&game, *g, "charmed")) {
             charmed = true;
             break;
         }
     }
-    assert!(charmed, "no goblin was ever charmed");
+    assert!(charmed, "nobody was ever charmed");
+}
+
+/// Charm Person and Dominate Person target "One Humanoid", and Dominate Beast
+/// "One Beast" (SRD 5.2.1): each takes the one, and refuses the others and a
+/// goblin, which is Fey. Charm Monster takes them all.
+#[test]
+fn charming_and_dominating_take_only_their_kind_of_creature() {
+    let spells = "charm_person, dominate_person, dominate_beast, charm_monster";
+    let (mut game, lyra) = lyra_knowing(spells, 1);
+    let creatures = [
+        ("bandit", bring(&mut game, "bandit", 6, 3)),
+        ("wolf", bring(&mut game, "wolf", 6, 4)),
+        ("goblin", id(&game, "goblin_1")),
+    ];
+    for (spell, level, takes) in [
+        ("charm_person", 1, vec!["bandit"]),
+        ("dominate_person", 5, vec!["bandit"]),
+        ("dominate_beast", 4, vec!["wolf"]),
+        ("charm_monster", 4, vec!["bandit", "wolf", "goblin"]),
+    ] {
+        for (name, whom) in creatures {
+            // Each is cast afresh, whatever the last one spent
+            let slots = Edit::Set {
+                entity: lyra,
+                attribute: "SLOTS".into(),
+                value: Value::List(vec![Value::whole(1); 9]),
+            };
+            game.edit(slots, None).unwrap();
+            set_level(&mut game, lyra, "ACTIONS", 1);
+            set_level(&mut game, lyra, "SLOT_SPELL_LEFT", 1);
+            let action = format!("cast_{spell}");
+            let mut cast = offer(&game, lyra, &action, "");
+            cast.insert("level".to_string(), Input::of(&Value::whole(level)));
+            cast.insert(
+                "targets".to_string(),
+                Input::List(vec![Input::Entity(whom)]),
+            );
+            let outcome = game
+                .submit_as(Some(lyra), &action, &cast, Answerer::Player)
+                .unwrap();
+            assert_eq!(
+                !matches!(outcome, Outcome::Rejected { .. }),
+                takes.contains(&name),
+                "{spell} on {name}: {outcome:?}"
+            );
+        }
+    }
 }
 
 /// Invisibility (SRD 5.2.1): "A creature you touch has the Invisible

@@ -112,6 +112,22 @@ table "spell_save_targets" {
     type    = number
     default = 0
   }
+  # The only kind of creature it can target, as Charm Person's "One Humanoid";
+  # none for any
+  column "KIND" {
+    type    = string
+    default = ""
+  }
+}
+
+# Whether a spell can target a creature, by the one kind its row allows
+function "of_kind" {
+  param "who" {}
+  param "kind" {
+    type = string
+  }
+
+  value = param.kind == "" || contains(param.who.KIND, param.kind)
 }
 
 table "spell_save_areas" {
@@ -925,7 +941,7 @@ action "spell_save_target_pattern" {
   }
   input "targets" {
     label       = "On whom?"
-    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each))
+    options     = filter(foes_of(self), in_range(self, each, setting.range) && can_see(self, each) && of_kind(each, row.KIND))
     option_note = side_note(self, each)
     option_ask  = side_ask(self, each)
     min         = 1

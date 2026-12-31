@@ -246,7 +246,7 @@ action "monster_spell_save_target" {
 
   input "targets" {
     label       = "On whom?"
-    options     = filter(foes_of(self), in_range(self, each, max(5, default(table.spells[row.SPELL].RANGE, 0))))
+    options     = filter(foes_of(self), in_range(self, each, max(5, default(table.spells[row.SPELL].RANGE, 0))) && of_kind(each, table.spell_save_targets["cast_${row.SPELL}"].KIND))
     option_note = side_note(self, each)
     option_ask  = side_ask(self, each)
     min         = 1
