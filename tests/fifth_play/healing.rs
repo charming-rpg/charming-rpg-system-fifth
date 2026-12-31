@@ -621,3 +621,41 @@ fn healing_word_and_divine_spark_offer_the_same_creatures_in_sight() {
         );
     }
 }
+
+/// Order of Application (SRD 5.2.1): "Resistance is applied second; and
+/// Vulnerability is applied third", so one with both to a type takes the
+/// damage halved, rounded down, and then doubled.
+#[test]
+fn resistance_and_vulnerability_to_one_type_both_count() {
+    for (resists, vulnerable, taken) in [
+        (false, false, 23),
+        (true, false, 11),
+        (false, true, 46),
+        (true, true, 22),
+    ] {
+        let mut game = crypt(1);
+        let brannoc = id(&game, "brannoc");
+        set_level(&mut game, brannoc, "HP_MAX", 100);
+        set_level(&mut game, brannoc, "HP", 100);
+        for (has_it, attribute) in [(resists, "RESIST_BASE"), (vulnerable, "VULNERABLE")] {
+            if has_it {
+                let edit = Edit::Set {
+                    entity: brannoc,
+                    attribute: attribute.into(),
+                    value: Value::List(vec![Value::String("fire".into())]),
+                };
+                game.edit(edit, None).unwrap();
+            }
+        }
+        let blow = BTreeMap::from([
+            ("dice".to_string(), Value::String("23".into())),
+            ("kind".to_string(), Value::String("fire".into())),
+        ]);
+        accepted(game.run_command("deal_damage", &[brannoc], blow).unwrap());
+        assert_eq!(
+            100 - number(&game, brannoc, "HP"),
+            taken,
+            "{resists} {vulnerable}"
+        );
+    }
+}

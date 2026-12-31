@@ -635,8 +635,9 @@ function "halved" {
   value = param.half ? floor(max(0, param.amount) / 2) : max(0, param.amount)
 }
 
-# Damage of one type after immunity, resistance and vulnerability. Being
-# petrified, and Uncanny Dodge, resist every type
+# Damage of one type after immunity, resistance and then vulnerability, so
+# that one with both takes it halved and then doubled. Being petrified, and
+# Uncanny Dodge, resist every type
 function "mitigated" {
   param "who" {}
   param "kind" {
@@ -647,8 +648,8 @@ function "mitigated" {
   }
 
   value = (contains(param.who.IMMUNE, param.kind) ? 0 : (
-    contains(param.who.RESIST, param.kind) || has_any_status(param.who, [status.petrified, status.dodging_uncannily, status.sheltering]) ? floor(param.amount / 2) : (
-    contains(param.who.VULNERABLE, param.kind) ? param.amount * 2 : param.amount)))
+    (contains(param.who.RESIST, param.kind) || has_any_status(param.who, [status.petrified, status.dodging_uncannily, status.sheltering]) ? floor(param.amount / 2) : param.amount)
+    * (contains(param.who.VULNERABLE, param.kind) ? 2 : 1)))
 }
 
 # Whether a hit has a part of any of these types
