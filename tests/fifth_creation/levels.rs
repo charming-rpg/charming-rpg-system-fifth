@@ -670,3 +670,78 @@ fn a_library_character_replaces_a_seats_character_made_by_choices() {
         Value::whole(2)
     );
 }
+
+/// The hit point maximum of a character as made.
+fn hp_max(m: &Maker, made: &Draft) -> i64 {
+    number(&draft::finish(&m.game, made).unwrap(), "HP_MAX")
+        .parse()
+        .unwrap()
+}
+
+/// A Constitution modifier which rises by 1 (SRD 5.2.1, Gaining a Level)
+/// raises the hit point maximum by 1 for each level attained, those before
+/// it too, and a feat which does not raise it changes nothing.
+#[test]
+fn a_higher_constitution_counts_for_every_level() {
+    let m = a_cleric([
+        "CON_BASE", "STR_BASE", "DEX_BASE", "WIS_BASE", "INT_BASE", "CHA_BASE",
+    ]);
+    let cleric: (&str, &[&str]) = ("class", &["cleric"]);
+    let mut made = gain_level(&m, &m.draft, &[cleric, ("hp_method", &["average_hp"])]);
+    made = gain_level(&m, &made, &[cleric, ("subclass", &["life"])]);
+    // Constitution 15: 5 and 2 each level
+    assert_eq!(hp_max(&m, &made), 10 + 7 * 2);
+    // 4th, and 17: 5 and 3 for the level, and 1 for each of the three before
+    let mending: (&str, &[&str]) = ("cantrips", &["mending"]);
+    let fourth = gain_level(&m, &made, &[cleric, mending, ("feat", &["asi_con"])]);
+    assert_eq!(hp_max(&m, &fourth), 24 + 8 + 3);
+    let done = draft::finish(&m.game, &fourth).unwrap();
+    assert_eq!(number(&done, "HP"), number(&done, "HP_MAX"));
+    // or with Strength in its place, 7
+    let other = gain_level(&m, &made, &[cleric, mending, ("feat", &["asi_str"])]);
+    assert_eq!(hp_max(&m, &other), 24 + 7);
+    // 5th to 8th, with Strength at 8th: the rise is not counted again
+    made = fourth;
+    for _ in 5..=7 {
+        made = gain_level(&m, &made, &[cleric]);
+    }
+    made = gain_level(&m, &made, &[cleric, ("feat", &["asi_str"])]);
+    assert_eq!(hp_max(&m, &made), 35 + 8 * 4);
+    // and the other way about, Strength at 4th and Constitution at 8th
+    made = other;
+    for _ in 5..=7 {
+        made = gain_level(&m, &made, &[cleric]);
+    }
+    made = gain_level(&m, &made, &[cleric, ("feat", &["asi_con"])]);
+    assert_eq!(hp_max(&m, &made), 35 + 8 * 4);
+}
+
+/// Primal Champion (SRD 5.2.1, barbarian, 20th): Constitution rises by 4, so
+/// the hit point maximum by 2 for each of the 20 levels.
+#[test]
+fn primal_champion_raises_hit_points_for_every_level() {
+    let m = made_as("barbarian");
+    let mut made = edit::made_from(&m.draft);
+    let mut before = 0;
+    for level in 2..=20 {
+        let mut next = Maker {
+            game: m.game.clone(),
+            draft: draft::new_level(&m.game, &made).unwrap(),
+        };
+        next.pick("class", &["barbarian"]);
+        if level == 2 {
+            next.pick("hp_method", &["average_hp"]);
+        }
+        next.complete();
+        before = hp_max(&m, &made);
+        made = edit::made_from(&next.draft);
+    }
+    let done = draft::finish(&m.game, &made).unwrap();
+    assert_eq!(number(&done, "BARBARIAN_LEVEL"), "20");
+    let sheet = draft::finished_sheet(&m.game, &done, Some("character")).unwrap();
+    let con: i64 = score(&sheet, "Constitution").parse().unwrap();
+    assert!(con <= 24, "{con}: the most is not in the way");
+    let was = (con - 4 - 10).div_euclid(2);
+    let species = hp_max(&m, &made) - before - (7 + was + 2 * 20);
+    assert_eq!(species, 0, "{before} to {}", hp_max(&m, &made));
+}

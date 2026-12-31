@@ -513,8 +513,8 @@ choice_process "advance" {
     RANGER_LEVEL    = self.RANGER_LEVEL + (this.class.KEY == "ranger" ? 1 : 0)
     SORCERER_LEVEL  = self.SORCERER_LEVEL + (this.class.KEY == "sorcerer" ? 1 : 0)
     WARLOCK_LEVEL   = self.WARLOCK_LEVEL + (this.class.KEY == "warlock" ? 1 : 0)
-    HP_MAX          = self.HP_MAX + level_hp(self, this.class)
-    HP              = self.HP + level_hp(self, this.class)
+    HP_MAX          = self.HP_MAX + level_hp(self, this.class) + con_rise_hp(self, this.class)
+    HP              = self.HP + level_hp(self, this.class) + con_rise_hp(self, this.class)
     HIT_D6          = self.HIT_D6 + (this.class.HIT_DIE == 6 ? 1 : 0)
     HIT_D8          = self.HIT_D8 + (this.class.HIT_DIE == 8 ? 1 : 0)
     HIT_D10         = self.HIT_D10 + (this.class.HIT_DIE == 10 ? 1 : 0)
@@ -539,6 +539,29 @@ function "level_hp" {
 
   value = (max(1, (is_a(param.who.hp_method, definition.rolled_hp) ? param.who.HP_ROLL : param.class.HIT_DIE / 2 + 1) + param.who.CON_MOD)
     + default(param.who.species.HP_PER_LEVEL, 0) + draconic_hp(param.who, param.class))
+}
+
+# Hit points for the levels before this one, as it raises the Constitution
+# modifier: 1 each for each 1 it rises by. A feat has raised it already as
+# the level finishes, so level_hp counts it for this level. Primal Champion
+# has not, as features come after, so it counts for this level here too
+function "con_rise_hp" {
+  param "who" {}
+  param "class" {}
+
+  value = (param.who.LEVEL * (param.who.CON_MOD - floor((param.who.CON - level_con_up(param.who, param.class) - 10) / 2))
+    + (param.class.KEY == "barbarian" && param.who.BARBARIAN_LEVEL == 19
+      ? (param.who.LEVEL + 1) * (floor((param.who.CON + clamp(25 - param.who.CON, 0, 4) - 10) / 2) - param.who.CON_MOD) : 0))
+}
+
+# What the feat chosen at this level, if it has one, raises Constitution by.
+# It is the newest the character has
+function "level_con_up" {
+  param "who" {}
+  param "class" {}
+
+  value = (contains(param.class.FEAT_LEVELS, class_level(param.who, param.class.KEY) + 1) && length(param.who.feats) > 0
+    ? param.who.feats[length(param.who.feats) - 1].CON_UP : 0)
 }
 
 # The cantrips a level of a class adds: what its table says at the new
