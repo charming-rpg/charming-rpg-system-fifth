@@ -716,13 +716,6 @@ action "spell_attack_pattern" {
       level = cast_at(input.level, row.SPELL_LEVEL)
     }
   }
-  # One kept up with no condition to hold it, as Vampiric Touch
-  effect "status" {
-    when    = row.CONCENTRATION && row.CONDITION == ""
-    status  = concentrating_on_spell
-    target  = self
-    sustain = concentration
-  }
   effect "spent_initiate_cast" {
     when  = input.level == 0 && row.SPELL_LEVEL > 0
     spell = source

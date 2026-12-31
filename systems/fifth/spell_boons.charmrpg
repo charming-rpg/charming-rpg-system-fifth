@@ -190,6 +190,157 @@ action "flame_blade_strike" {
   }
 }
 
+# Vampiric Touch: "Make a melee spell attack against one creature within reach.
+# On a hit, the target takes 3d6 Necrotic damage, and you regain Hit Points
+# equal to half the amount of Necrotic damage dealt. Until the spell ends, you
+# can make the attack again on each of your turns as a Magic action", 1d6 more
+# for each slot level above the 3rd. Concentration, up to 1 minute
+status "vampiric_touch" {
+  applies_to  = creature
+  label       = "Vampiric Touch"
+  description = "As a Magic action, a melee spell attack for ${self.TOUCH_DICE}d6 Necrotic damage, regaining half of what it deals."
+
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+
+  # What the casting sets. Started by the GM by hand, it is at the spell's own
+  # level, with the better of the creature's Intelligence and Charisma
+  stores {
+    TOUCH_DICE   = 3
+    TOUCH_ATTACK = under.PROF + max(under.INT_MOD, under.CHA_MOD)
+  }
+}
+
+action "vampiric_touch" {
+  label   = "Vampiric Touch at ${input.target.name}${slot_text(input.level, source.SPELL_LEVEL)} (+${spell_attack(self, casting(self, source))}${ability_note(self, source)})${free_note(self, source, input.level)}"
+  actor   = character
+  ability = vampiric_touch
+  when    = can_cast(self) && cast_offered(self, source)
+
+  settings {
+    kind = "attack"
+  }
+
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
+  }
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, 5) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    ACTIONS         = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  message = "${self.name} casts Vampiric Touch at ${input.target.name}: ${call.touch.said}. ${call.touch.crit ? "A critical hit!" : (call.touch.hit ? "A hit." : "A miss.")}"
+
+  effect "status" {
+    status  = vampiric_touch
+    target  = self
+    lasts   = 10
+    sustain = concentration
+    params {
+      level = cast_at(input.level, source.SPELL_LEVEL)
+    }
+  }
+  effect "set" {
+    attribute = self.TOUCH_DICE
+    value     = spell_dice(self, source.DICE_COUNT, source.UPCAST, source.SPELL_LEVEL, input.level)
+  }
+  effect "set" {
+    attribute = self.TOUCH_ATTACK
+    value     = spell_attack(self, casting(self, source))
+  }
+  effect "spell_attack" "touch" {
+    target  = input.target
+    ability = casting(self, source)
+    ranged  = false
+  }
+  effect "deal" {
+    when   = call.touch.hit
+    target = input.target
+    dice   = dice(spell_dice(self, source.DICE_COUNT, source.UPCAST, source.SPELL_LEVEL, input.level) * (call.touch.crit ? 2 : 1), source.DICE_SIDES)
+    attack = true
+    crit   = call.touch.crit
+    plus   = spell_damage_bonus(self, source, source.DAMAGE_TYPE)
+    kind   = source.DAMAGE_TYPE
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0
+    spell = source
+  }
+}
+
+action "vampiric_touch_again" {
+  label = "Vampiric Touch again, at ${input.target.name} (+${self.TOUCH_ATTACK})"
+  actor = creature
+  when  = has_status(self, status.vampiric_touch)
+
+  input "target" {
+    options     = filter(foes_of(self), in_range(self, each, 5) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} reaches for ${input.target.name} with a shadowed hand: ${call.touch.said}. ${call.touch.crit ? "A critical hit!" : (call.touch.hit ? "A hit." : "A miss.")}"
+
+  effect "spell_attack" "touch" {
+    target  = input.target
+    ability = "INT"
+    ranged  = false
+    bonus   = self.TOUCH_ATTACK
+  }
+  effect "deal" {
+    when   = call.touch.hit
+    target = input.target
+    dice   = dice(self.TOUCH_DICE * (call.touch.crit ? 2 : 1), 6)
+    attack = true
+    crit   = call.touch.crit
+    kind   = "necrotic"
+  }
+}
+
+# Half the Necrotic damage it dealt, after Resistance and the like, is
+# regained by whoever's touch it was
+rule "vampiric_touch_feeds" {
+  applies_to = creature
+  on         = hurt
+  when       = actor_of(trigger.origin) != null && contains([action.vampiric_touch, action.vampiric_touch_again], trigger.origin.action) && touch_healing(self, trigger.parts, trigger.amount) > 0
+
+  message = "${actor_of(trigger.origin).name} regains ${touch_healing(self, trigger.parts, trigger.amount)} hit points."
+
+  effect "heal" {
+    target = actor_of(trigger.origin)
+    amount = touch_healing(self, trigger.parts, trigger.amount)
+  }
+}
+
+function "touch_healing" {
+  param "who" {}
+  param "parts" {}
+  param "amount" {
+    type = number
+  }
+
+  value = floor(min(param.amount, mitigated(param.who, "${roll_tag.necrotic}", sum([for p in param.parts : p.total if contains(p.tags, roll_tag.necrotic)]))) / 2)
+}
+
 # Dragon's Breath: "You touch one willing creature, and choose Acid, Cold, Fire,
 # Lightning, or Poison. Until the spell ends, the target can take a Magic action
 # to exhale a 15-foot Cone. Each creature in that area makes a Dexterity saving

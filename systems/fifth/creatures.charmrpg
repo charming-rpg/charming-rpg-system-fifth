@@ -124,6 +124,17 @@ entity_type "creature" {
     default = 0
     hidden  = true
   }
+  # Vampiric Touch's: the dice of its damage, and what is added to its attack
+  attribute "TOUCH_DICE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "TOUCH_ATTACK" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
   # Heat Metal's: the dice of its damage, its type and save DC, for the Bonus
   # Action which burns again
   attribute "HEAT_DICE" {

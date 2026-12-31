@@ -198,7 +198,7 @@ entity "pell" {
   LEVEL      = 5
   DRUID_LEVEL = 5
   SLOTS      = [4, 3, 2, 0, 0, 0, 0, 0, 0]
-  abilities  = [expeditious_retreat, flame_blade, dragons_breath]
+  abilities  = [expeditious_retreat, flame_blade, dragons_breath, vampiric_touch]
 }
 "#;
 
@@ -1913,4 +1913,75 @@ fn ensnaring_strikes_save_is_against_the_ability_it_is_cast_with() {
         return;
     }
     panic!("Brannoc never hit");
+}
+
+/// Vampiric Touch (SRD 5.2.1): on a hit, 3d6 Necrotic damage, "and you regain
+/// Hit Points equal to half the amount of Necrotic damage dealt. Until the
+/// spell ends, you can make the attack again on each of your turns as a Magic
+/// action", with no slot.
+#[test]
+fn vampiric_touch_heals_half_and_touches_again_each_turn() {
+    let (mut first, mut later, mut resisted) = (false, false, false);
+    for seed in 1..=60 {
+        let mut game = pell_game(seed, "vampiric");
+        let (pell, goblin) = (id(&game, "pell"), id(&game, "goblin_1"));
+        stand(&mut game, goblin, 5, 3);
+        for (who, attribute, value) in [
+            (goblin, "HP_MAX", 200),
+            (goblin, "HP", 200),
+            (pell, "HP_MAX", 200),
+            (pell, "HP", 50),
+        ] {
+            set_level(&mut game, who, attribute, value);
+        }
+        // Half of what is dealt, which Resistance has halved already
+        if seed % 2 == 0 {
+            let resist = Edit::Set {
+                entity: goblin,
+                attribute: "RESIST_BASE".into(),
+                value: Value::List(vec![Value::String("necrotic".into())]),
+            };
+            game.edit(resist, None).unwrap();
+        }
+        assert!(labels(&game, pell, "vampiric_touch_again").is_empty());
+        let mut cast = offer(&game, pell, "vampiric_touch", "Vampiric Touch at");
+        cast.insert("level".to_string(), Input::of(&Value::whole(3)));
+        cast.insert("target".to_string(), Input::Entity(goblin));
+        accepted(take(&mut game, pell, "vampiric_touch", cast));
+        assert_eq!(slot(&game, pell, 3), 1);
+        assert!(has(&game, pell, "vampiric_touch"), "hit or miss");
+        // What it dealt since, and what Pell gained by it
+        let fed = |game: &Game<MemoryStorage>, hp: i64, own: i64| {
+            let (dealt, gained) = (
+                hp - number(game, goblin, "HP"),
+                number(game, pell, "HP") - own,
+            );
+            assert_eq!(gained, dealt / 2, "{dealt} dealt");
+            if dealt > 0 {
+                let rolled: i64 = last_roll(game, "damage").total.to_string().parse().unwrap();
+                assert_eq!(dealt, if seed % 2 == 0 { rolled / 2 } else { rolled });
+            }
+            dealt > 0
+        };
+        if fed(&game, 200, 50) {
+            assert!(["3d6", "6d6"].contains(&dice_of(&game, "damage", "dice").as_str()));
+            first = true;
+        }
+
+        set_level(&mut game, pell, "ACTIONS", 1);
+        let (hp, own) = (number(&game, goblin, "HP"), number(&game, pell, "HP"));
+        let mut again = offer(&game, pell, "vampiric_touch_again", "Vampiric Touch again");
+        again.insert("target".to_string(), Input::Entity(goblin));
+        accepted(take(&mut game, pell, "vampiric_touch_again", again));
+        assert_eq!(number(&game, pell, "ACTIONS"), 0, "a Magic action");
+        assert_eq!(slot(&game, pell, 3), 1, "no slot");
+        if fed(&game, hp, own) {
+            later = true;
+            resisted |= seed % 2 == 0;
+        }
+        if first && later && resisted {
+            return;
+        }
+    }
+    panic!("it never hit: {first} {later} {resisted}");
 }

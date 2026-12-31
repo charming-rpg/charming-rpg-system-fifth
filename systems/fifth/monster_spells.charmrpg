@@ -225,7 +225,7 @@ action "monster_spell_attack" {
       level = cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
     }
   }
-  # One kept up with no condition to hold it, as Vampiric Touch
+  # One kept up with no condition to hold it
   effect "status" {
     when    = default(table.spells[row.SPELL].CONCENTRATION, false) && table.spell_attacks["cast_${row.SPELL}"].CONDITION == ""
     status  = concentrating_on_spell

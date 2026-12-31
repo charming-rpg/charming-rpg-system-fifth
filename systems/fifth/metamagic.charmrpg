@@ -314,7 +314,7 @@ function "spell_damage_of" {
 
   value = (param.origin != null && param.origin.actor == param.caster
     && (is_a(param.origin.source, entity_type.spell) || is_a(param.origin.source, entity_type.cantrip)
-      || contains([action.call_down_lightning, action.heat_metal_again, action.flame_blade_strike, action.swing_spiritual_weapon], param.origin.action)
+      || contains([action.call_down_lightning, action.heat_metal_again, action.flame_blade_strike, action.vampiric_touch_again, action.swing_spiritual_weapon], param.origin.action)
       || (param.origin.action == action.exhale_dragons_breath
         && count(statuses(param.caster, status.dragons_breath), each.origin != null && each.origin.actor == param.caster) > 0)))
 }
