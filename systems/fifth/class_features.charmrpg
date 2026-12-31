@@ -36,7 +36,7 @@ action "martial_arts_strike" {
     BONUS_ACTIONS = 1
   }
 
-  message = "${self.name} strikes ${input.target.name}: ${call.blow.said} against AC ${input.target.AC}. ${call.blow.hit ? "A hit." : "A miss."}"
+  message = "${self.name} strikes ${input.target.name}: ${call.blow.said} against AC ${input.target.AC}. ${call.blow.crit ? "A critical hit!" : (call.blow.hit ? "A hit." : "A miss.")}"
 
   effect "punch" "blow" {
     target = input.target
@@ -72,7 +72,7 @@ action "flurry_of_blows" {
   }
 
   # Heightened Focus's third strike is said as the first two are
-  message = "${self.name} strikes ${has_feature(self, definition.heightened_focus) ? "three times" : "twice"}, against AC ${input.target.AC}: ${call.first.said}, ${call.first.hit ? "a hit" : "a miss"}; then ${call.second.said}, ${call.second.hit ? "a hit" : "a miss"}${has_feature(self, definition.heightened_focus) ? "; then ${call.third.said}, ${call.third.hit ? "a hit" : "a miss"}" : ""}."
+  message = "${self.name} strikes ${has_feature(self, definition.heightened_focus) ? "three times" : "twice"}, against AC ${input.target.AC}: ${call.first.said}, ${call.first.crit ? "a critical hit" : (call.first.hit ? "a hit" : "a miss")}; then ${call.second.said}, ${call.second.crit ? "a critical hit" : (call.second.hit ? "a hit" : "a miss")}${has_feature(self, definition.heightened_focus) ? "; then ${call.third.said}, ${call.third.crit ? "a critical hit" : (call.third.hit ? "a hit" : "a miss")}" : ""}."
 
   effect "change" {
     attribute = self.FOCUS_USED

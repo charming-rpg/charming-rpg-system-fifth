@@ -706,3 +706,98 @@ fn slings_blowguns_and_firearms_fire_their_own_ammunition() {
         assert_eq!(before, after);
     }
 }
+
+/// A punch at a goblin, by an action offered as `label`, from the first seed
+/// whose attack roll `wanted` takes. The goblin has the Hit Points to live.
+fn a_punch(
+    action: &str,
+    label: &str,
+    ready: impl Fn(&mut Game<MemoryStorage>, EntityId, EntityId),
+    wanted: impl Fn(&str) -> bool,
+) -> Game<MemoryStorage> {
+    for seed in 1..=300 {
+        let mut game = crypt(seed);
+        let (tamsin, goblin) = (id(&game, "tamsin"), id(&game, "goblin_1"));
+        set_level(&mut game, goblin, "HP_MAX", 60);
+        set_level(&mut game, goblin, "HP", 60);
+        stand(&mut game, tamsin, 6, 3);
+        ready(&mut game, tamsin, goblin);
+        let given = if action == "unarmed_strike" {
+            unarmed(&game, tamsin, "Goblin", "Punch")
+        } else {
+            offer(&game, tamsin, action, label)
+        };
+        take(&mut game, tamsin, action, given);
+        while game.prompt().is_some() {
+            accepted(game.answer(false, Answerer::Player).unwrap());
+        }
+        if wanted(&last_roll(&game, "attack").natural.to_string())
+            && !damage_taken(&game).is_empty()
+        {
+            return game;
+        }
+    }
+    panic!("no such attack in 300 seeds");
+}
+
+/// Critical Hits (SRD 5.2.1): "Roll the attack's damage dice twice". A monk's
+/// Martial Arts die is one of an Unarmed Strike's damage dice, so a natural 20
+/// rolls two, and any other hit one.
+#[test]
+fn a_monks_critical_hit_rolls_its_martial_arts_die_twice() {
+    let monk = |game: &mut Game<MemoryStorage>, tamsin: EntityId, _: EntityId| {
+        take_class(game, tamsin, "monk", 3);
+    };
+    let label = "Martial Arts: strike Goblin";
+    let game = a_punch("martial_arts_strike", label, monk, |n| n == "20");
+    assert!(
+        damage_dice(&game)[0].starts_with("2d6"),
+        "{:?}",
+        damage_dice(&game)
+    );
+    let log = game.event_log();
+    assert!(
+        log.iter()
+            .any(|l| l.starts_with("Tamsin strikes Goblin") && l.ends_with("A critical hit!")),
+        "{log:?}"
+    );
+    let game = a_punch("martial_arts_strike", label, monk, |n| n != "20");
+    assert!(
+        damage_dice(&game)[0].starts_with("1d6"),
+        "{:?}",
+        damage_dice(&game)
+    );
+}
+
+/// Paralyzed (SRD 5.2.1): "Any attack roll that hits you is a Critical Hit if
+/// the attacker is within 5 feet of you", an Unarmed Strike's too.
+#[test]
+fn a_punch_at_a_paralyzed_creature_is_a_critical_hit() {
+    let held = |game: &mut Game<MemoryStorage>, tamsin: EntityId, goblin: EntityId| {
+        take_class(game, tamsin, "monk", 3);
+        start(game, goblin, "paralyzed");
+    };
+    let label = "Martial Arts: strike Goblin";
+    let game = a_punch("martial_arts_strike", label, held, |n| n != "20");
+    assert!(
+        damage_dice(&game)[0].starts_with("2d6"),
+        "{:?}",
+        damage_dice(&game)
+    );
+}
+
+/// A punch with no Martial Arts die has no dice to double, but its critical
+/// hit is still one, as death saves and Undead Fortitude ask.
+#[test]
+fn a_plain_punchs_critical_hit_is_one_with_no_dice_to_double() {
+    let plain = |_: &mut Game<MemoryStorage>, _: EntityId, _: EntityId| {};
+    let hits = |natural: fn(&str) -> bool| {
+        let game = a_punch("unarmed_strike", "", plain, natural);
+        let strength = number(&game, id(&game, "tamsin"), "STR_MOD");
+        let taken = 60 - number(&game, id(&game, "goblin_1"), "HP");
+        assert_eq!(taken, (1 + strength).max(0));
+        damage_taken(&game)[0].clone()
+    };
+    let (critical, normal) = (hits(|n| n == "20"), hits(|n| n != "20"));
+    assert_ne!(critical, normal);
+}

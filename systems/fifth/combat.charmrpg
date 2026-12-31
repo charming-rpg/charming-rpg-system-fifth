@@ -525,9 +525,11 @@ action "unarmed_strike" {
 procedure "punch" {
   param "target" {}
 
-  # Martial Arts: Dexterity if it is better, and the monk's die for damage
+  # Martial Arts: Dexterity if it is better, and the monk's die for damage,
+  # which a critical hit rolls twice
   let {
-    mod = martial_arts_die(self) > 0 ? max(self.STR_MOD, self.DEX_MOD) : self.STR_MOD
+    mod  = martial_arts_die(self) > 0 ? max(self.STR_MOD, self.DEX_MOD) : self.STR_MOD
+    crit = is_crit(roll.hit.natural, self.CRIT_ON, self, param.target)
   }
 
   roll "hit" {
@@ -548,12 +550,14 @@ procedure "punch" {
     target = param.target
     amount = max(0, 1 + self.STR_MOD)
     kind   = "bludgeoning"
+    crit   = let.crit
   }
   effect "deal" {
     when   = roll.hit.succeeded && martial_arts_die(self) > 0
     target = param.target
-    dice   = "1d${martial_arts_die(self)}"
+    dice   = "${let.crit ? 2 : 1}d${martial_arts_die(self)}"
     plus   = max(self.STR_MOD, self.DEX_MOD)
+    crit   = let.crit
     # Empowered Strikes: force, where bludgeoning would be resisted
     kind = (has_feature(self, definition.empowered_strikes) && (contains(param.target.RESIST, "bludgeoning") || contains(param.target.IMMUNE, "bludgeoning"))
       ? "force" : "bludgeoning")
@@ -561,8 +565,9 @@ procedure "punch" {
 
   result {
     hit   = roll.hit.succeeded
+    crit  = roll.hit.succeeded && let.crit
     total = roll.hit.total
-    said  = roll_said(roll.hit.rolled, roll.hit.natural, roll.hit.total)
+    said  = "${roll_said(roll.hit.rolled, roll.hit.natural, roll.hit.total)}${crit_turned(roll.hit.natural, self.CRIT_ON, param.target)}"
   }
 }
 

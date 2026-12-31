@@ -458,8 +458,23 @@ fn a_monk_strikes_with_martial_arts_and_a_flurry() {
         .filter(|e| matches!(&e.kind, EntryKind::Roll { record, .. } if record.tags.iter().any(|t| t == "attack")))
         .count();
     assert_eq!(attacks, 3);
-    let dice: Vec<String> = damage_dice(&game);
-    assert!(dice.iter().all(|d| d == "1d6"), "{dice:?}");
+    // Each hit's d6, twice on a natural 20: this seed has one
+    let (mut natural, mut hits) = (String::new(), Vec::new());
+    for entry in game.timeline().unwrap().iter() {
+        let EntryKind::Roll { record, .. } = &entry.kind else {
+            continue;
+        };
+        if record.tags.iter().any(|t| t == "attack") {
+            natural = record.natural.to_string();
+        } else if record.tags.iter().any(|t| t == "damage") {
+            hits.push((natural.clone(), record.parts[0].dice.clone()));
+        }
+    }
+    assert!(!hits.is_empty());
+    for (natural, dice) in &hits {
+        let expected = if natural == "20" { "2d6" } else { "1d6" };
+        assert_eq!(dice, expected, "{hits:?}");
+    }
 }
 
 /// A 6th-level paladin: Lay On Hands heals from a pool of 30, and Aura of
