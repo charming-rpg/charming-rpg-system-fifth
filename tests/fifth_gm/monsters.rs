@@ -776,6 +776,27 @@ fn a_crocodiles_bite_grapples_and_restrains() {
     assert_eq!(number(&game, id(&game, "crocodile"), "GRAPPLE_ESCAPE"), 12);
 }
 
+/// A grapple's range is its attack's reach (SRD 5.2.1, Grappling): a giant
+/// octopus holds Brannoc from 10 feet away as rounds pass, and not from 15.
+#[test]
+fn a_grapple_reaches_as_far_as_the_attack_which_made_it() {
+    let (mut game, _) = monster_hits(
+        "giant_octopus",
+        "giant_octopus_tentacles",
+        "Tentacles Brannoc",
+        "brannoc",
+        |_, _, _| {},
+    );
+    let (brannoc, octopus) = (id(&game, "brannoc"), id(&game, "giant_octopus"));
+    assert!(has(&game, brannoc, "grappled"));
+    stand(&mut game, octopus, 10, 4);
+    for (x, held) in [(8, true), (7, false)] {
+        stand(&mut game, brannoc, x, 4);
+        game.advance_time(1).unwrap();
+        assert_eq!(has(&game, brannoc, "grappled"), held, "from {x}");
+    }
+}
+
 /// Damage SRD 5.2.1 gives beside the hit's own is rolled with it, not left
 /// in its words: a cultist's sickle's flat 1 Necrotic and a mimic's bite's
 /// 1d8 Acid.

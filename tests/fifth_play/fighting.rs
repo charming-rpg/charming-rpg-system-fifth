@@ -33,6 +33,74 @@ fn a_grapple_is_an_unarmed_strike_saved_against() {
     panic!("no goblin was ever caught");
 }
 
+/// "One Grapple per Hand" (SRD 5.2.1): Brannoc, his sword in one hand and a
+/// goblin in the other, has none for a second goblin until he lets go.
+#[test]
+fn each_grapple_takes_a_hand() {
+    for seed in 1..=20 {
+        let mut game = crypt(seed);
+        let (brannoc, first) = (id(&game, "brannoc"), id(&game, "goblin_1"));
+        let second = id(&game, "goblin_2");
+        stand(&mut game, brannoc, 6, 3);
+        stand(&mut game, second, 6, 4);
+        let shield = id(&game, "brannoc_shield");
+        accepted(game.edit(Edit::Remove { entity: shield }, None).unwrap());
+        let grab = |game: &mut Game<MemoryStorage>, who: EntityId| {
+            let mut given = unarmed(game, brannoc, "Goblin", "Grapple");
+            given.insert("target".to_string(), Input::Entity(who));
+            take(game, brannoc, "unarmed_strike", given)
+        };
+        accepted(grab(&mut game, first));
+        if !has(&game, first, "grappled") {
+            continue;
+        }
+        set_level(&mut game, brannoc, "ACTIONS", 1);
+        let refused = grab(&mut game, second);
+        assert!(matches!(refused, Outcome::Rejected { .. }), "{refused:?}");
+        let release = offer(&game, brannoc, "release", "Let go");
+        accepted(take(&mut game, brannoc, "release", release));
+        accepted(grab(&mut game, second));
+        return;
+    }
+    panic!("no goblin was ever caught");
+}
+
+/// "The condition also ends if ... the distance between the Grappled target and
+/// the grappler exceeds the grapple's range" (SRD 5.2.1): a goblin Brannoc
+/// holds is free as Wren shoves it away from him, without waiting for the
+/// round.
+#[test]
+fn a_captive_shoved_away_is_free_at_once() {
+    for seed in 1..=60 {
+        let mut game = crypt(seed);
+        let (brannoc, wren) = (id(&game, "brannoc"), id(&game, "wren"));
+        let goblin = id(&game, "goblin_1");
+        stand(&mut game, goblin, 7, 4);
+        stand(&mut game, brannoc, 6, 4);
+        stand(&mut game, wren, 6, 3);
+        let hold = Edit::StartStatus {
+            until: None,
+            entity: goblin,
+            status: "grappled".into(),
+            lasts: None,
+            source: Some(brannoc),
+            anyway: false,
+        };
+        accepted(game.edit(hold, None).unwrap());
+        let mut given = unarmed(&game, wren, "Goblin", "Shove away");
+        given.insert("target".to_string(), Input::Entity(goblin));
+        let before = game.world().position(goblin);
+        accepted(take(&mut game, wren, "unarmed_strike", given));
+        if game.world().position(goblin) == before {
+            assert!(has(&game, goblin, "grappled"), "seed {seed}");
+            continue;
+        }
+        assert!(!has(&game, goblin, "grappled"), "seed {seed}");
+        return;
+    }
+    panic!("no goblin was ever shoved");
+}
+
 /// Grappler (SRD 5.2.1): a punch which grapples on a hit, and advantage on
 /// attacks against a creature grappled.
 #[test]

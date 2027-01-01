@@ -31,6 +31,13 @@ entity_type "creature" {
     default = 0
     hidden  = true
   }
+  # How far that grapple reaches, in feet, the reach of the attack which
+  # grappled; 0 for an Unarmed Strike's 5
+  attribute "GRAPPLE_RANGE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
   # The DC of the save Confusion repeats at the end of each of its turns,
   # kept by the confused layer
   attribute "CONFUSED_DC" {

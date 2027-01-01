@@ -630,12 +630,21 @@ function "off_weapon" {
 # The hands a creature has full, of its two: its main hand's weapon, both
 # if it is two-handed, its off hand's, its shield, strapped to an arm, and
 # what it holds, a wand or a staff (SRD 5.2.1: a Two-Handed weapon "requires
-# two hands when you attack with it", and a Shield is "strapped to the arm")
+# two hands when you attack with it", and a Shield is "strapped to the arm"),
+# and one for each creature it grapples ("One Grapple per Hand")
 function "hands_used" {
   param "who" {}
 
   value = ((param.who.main_hand == null ? 0 : (default(param.who.main_hand.TWO_HANDED, false) ? 2 : 1))
-    + (off_weapon(param.who) == null ? 0 : 1) + (param.who.shield == null ? 0 : 1) + (param.who.focus == null ? 0 : 1))
+    + (off_weapon(param.who) == null ? 0 : 1) + (param.who.shield == null ? 0 : 1) + (param.who.focus == null ? 0 : 1) + length(held_by_hand(param.who)))
+}
+
+# Those a character grapples, each by a hand. A monster's grapple is by what its
+# stat block says, a tentacle or a maw, so it takes none of its hands
+function "held_by_hand" {
+  param "who" {}
+
+  value = is_a(param.who, entity_type.character) && param.who.location != null ? filter(contents(param.who.location), is_a(each, entity_type.creature) && has_status(each, status.grappled, param.who)) : []
 }
 
 # Whether a creature has a hand free
@@ -703,11 +712,36 @@ command "grapple" {
   }
 }
 
+# Whether a grappler still holds a creature: "The condition also ends if the
+# grappler has the Incapacitated condition or if the distance between the
+# Grappled target and the grappler exceeds the grapple's range" (SRD 5.2.1)
+function "still_holds" {
+  param "grappler" {}
+  param "who" {}
+
+  value = !incapacitated(param.grappler) && in_range(param.who, param.grappler, max(5, param.grappler.GRAPPLE_RANGE))
+}
+
+# A captive pushed, pulled or taken away is free at once. A grappler which walks
+# off may be dragging it, which the GM does by hand, so that waits for the round
+rule "grapple_torn" {
+  applies_to = creature
+  on         = engine.moved
+  when       = trigger.how != "walk" && has_status(self, status.grappled) && !any(grapplers(self), still_holds(each, self))
+
+  message = "${self.name} is torn free."
+
+  effect "end_status" {
+    status = grappled
+    target = self
+  }
+}
+
 # A grapple ends when the grappler is incapacitated, or out of reach
 rule "grapple_slips" {
   applies_to = creature
   on         = round_passes
-  when       = has_status(self, status.grappled) && !any(grapplers(self), !incapacitated(each) && in_range(self, each, 5))
+  when       = has_status(self, status.grappled) && !any(grapplers(self), still_holds(each, self))
 
   message = "${self.name} slips free."
 

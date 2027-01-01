@@ -838,6 +838,11 @@ procedure "monster_rider" {
     attribute = self.GRAPPLE_ESCAPE
     value     = param.attack.RIDER_ESCAPE
   }
+  effect "set" {
+    when      = let.fits && !let.spared && param.attack.RIDER_CONDITION == "grappled"
+    attribute = self.GRAPPLE_RANGE
+    value     = param.attack.REACH
+  }
   # Nonmagical armour, which has no bonus, worn down, and gone at AC 10
   effect "change" {
     when      = corrodes_armour(param.attack) && let.corrodes && !let.ruined
