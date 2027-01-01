@@ -43,9 +43,9 @@ scripts/test.sh
 
 `CHARMING_REV` names the version of Charming that Fifth last passed every test with. If a test fails on a newer Charming, check out that version in `../charming-rpg` to see whether the failure is yours.
 
-[prek](https://github.com/j178/prek) runs the checks for you on every commit, and every test before a push. Run `prek install` once to turn it on.
+[prek](https://github.com/j178/prek) runs the checks and the `play` tests for you on every commit, and the checks again before a push. Run `prek install` once to turn it on.
 
-GitHub runs the same checks and every test on each pull request, and on each push to `trunk`, against Charming at the revision in `CHARMING_REV` (see `.github/workflows/ci.yml`). A pull request is merged only when they pass.
+GitHub runs the same checks and every test on each pull request, and every night, against Charming at the revision in `CHARMING_REV` (see `.github/workflows/ci.yml`). A pull request is merged only when they pass, and that commit is not tested again on `trunk`.
 
 A change to the character maker, the sheet, a scenario or what the page shows of Fifth should also pass `scripts/test-web.sh`, which plays Fifth through Charming's page (see [README.md](README.md#working-on-fifth)). It needs Docker and Node, and runs on each pull request and nightly too.
 
@@ -72,7 +72,7 @@ This is guidance, not legal advice. If you aren't sure about something, leave it
 
 1. Fork the repository, and make a branch for your change
 2. Make the change, with a test that fails without it. In Fifth, a fix is also checked on other classes, species and backgrounds than the one it was found on
-3. Run `scripts/check.sh` and `scripts/test.sh`. Both must pass. `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` must be clean if you changed the tests
+3. Run `scripts/check.sh`, and the groups of `scripts/test.sh` your change could break. They must pass, and CI runs every group on the pull request. `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` must be clean if you changed the tests
 4. Format content with `charming-rpg fmt` (`scripts/check.sh` tells you if it isn't)
 5. Open the pull request, saying what changed and why, and which SRD rule it follows
 

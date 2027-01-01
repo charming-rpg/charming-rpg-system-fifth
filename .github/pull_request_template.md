@@ -17,6 +17,6 @@ Closes #
 ## Before asking for a review
 
 - [ ] A fix has a test which fails without it
-- [ ] `scripts/check.sh` and `scripts/test.sh` pass
+- [ ] `scripts/check.sh` passes, and the groups of `scripts/test.sh` the change could break; CI runs every group
 - [ ] Nothing in it comes from outside SRD 5.2.1, and it names no trademark
 - [ ] I have the right to submit it, under the licence of the part of the repository it is in

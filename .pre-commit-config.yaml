@@ -1,5 +1,7 @@
-# Checks run by prek (https://github.com/j178/prek) on every commit, and on
-# every push: `prek install` once. Each needs Charming checked out beside
+# Checks run by prek (https://github.com/j178/prek) on every commit, and the
+# quick ones on every push: `prek install` once. A push to a branch runs no
+# tests: its commits ran the play group, and CI runs every group before it is
+# merged. Each needs Charming checked out beside
 # this repository, at ../charming-rpg (see README.md).
 repos:
   - repo: local
@@ -28,10 +30,11 @@ repos:
         entry: scripts/test.sh play
         files: (^systems/|^scenarios/|^tests/|^Cargo\.(toml|lock)$)
         pass_filenames: false
-      - id: test-all
-        name: every group of Fifth's tests
+        stages: [pre-commit]
+      - id: test-push
+        name: Fifth's tests, every group if this is pushed to trunk
         language: system
-        entry: scripts/test.sh
+        entry: scripts/test-push.sh
         always_run: true
         pass_filenames: false
         stages: [pre-push]

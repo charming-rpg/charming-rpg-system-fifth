@@ -54,6 +54,6 @@ So treat a change to a type's attributes, or to a game system table's columns, w
 ## Checking a change
 
 * `scripts/check.sh` runs `charming-rpg check` and `charming-rpg fmt --check` over the system and each scenario. Content stays formatted with `charming-rpg fmt`
-* `scripts/test.sh` runs Fifth's tests by group: `creation` (characters made and levelled, the slowest by far), `maps` (zones, hazards, walls, moving and travel), `gm` (monsters, and what the GM and the rules run), `play` (class features, combat, spells, items and the scenarios) and `scale` (what Fifth's size asks of Charming: the browser's module, storage and speed). A change runs `play`, and the others when what they test changes; all of them before a push
+* `scripts/test.sh` runs Fifth's tests by group: `creation` (characters made and levelled, the slowest by far), `maps` (zones, hazards, walls, moving and travel), `gm` (monsters, and what the GM and the rules run), `play` (class features, combat, spells, items and the scenarios) and `scale` (what Fifth's size asks of Charming: the browser's module, storage and speed). A commit runs `play`; run the others by hand when what they test changes. CI runs all of them on the pull request, before a merge, so a push to a branch runs none
 * A fix is checked beyond the character it was found on: other classes, species and backgrounds, and what earlier play-tests list as fixed
 * `CHARMING_REV` moves only with every group passing against that revision (`scripts/pin.sh`)
