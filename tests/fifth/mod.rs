@@ -404,24 +404,52 @@ pub fn ask_for_save(game: &mut Game<MemoryStorage>, who: EntityId, ability: &str
 }
 
 /// The crypt's definitions with more entities, written after its own, and
-/// a change to its text, from a copy of its scenario. Each call has a
-/// directory of its own, as the tests run at the same time.
+/// a change to its text, from a copy of its scenario. Each game is read once
+/// and cloned, as `load_cached` does: a test which tries many seeds asks for the
+/// same one each time, and reading it was most of what such a test took. The
+/// last few are kept, as many as there are tests at once and some to spare.
 pub fn crypt_defs_with(
     more: &str,
     change: (&str, &str),
     name: &str,
 ) -> charming_rpg_dsl::model::GameDefinition {
-    static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("fifth_crypt_{name}_{call}"));
-    std::fs::create_dir_all(&dir).unwrap();
+    use std::collections::VecDeque;
+    use std::sync::{Arc, Mutex, OnceLock};
+    type Read = Arc<OnceLock<charming_rpg_dsl::model::GameDefinition>>;
+    static READ: Mutex<VecDeque<(String, Read)>> = Mutex::new(VecDeque::new());
+    const KEPT: usize = 40;
+
     let scenario =
         std::fs::read_to_string(private("scenarios/fifth_crypt/scenario.charmrpg")).unwrap();
     assert!(scenario.contains(change.0));
-    let scenario = scenario.replacen(change.0, change.1, 1);
-    std::fs::write(dir.join("scenario.charmrpg"), scenario + more).unwrap();
-    charming_rpg_dsl::load_game(&private("systems/fifth"), &dir)
-        .unwrap_or_else(|f| panic!("{}", f.render()))
+    let scenario = scenario.replacen(change.0, change.1, 1) + more;
+    // Held while the game is found, not while it is read, so tests of other
+    // games do not wait for it
+    let game = {
+        let mut read = READ.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let found = read.iter().position(|(text, _)| *text == scenario);
+        let (text, game) = match found.and_then(|at| read.remove(at)) {
+            Some(kept) => kept,
+            None => (scenario.clone(), Read::default()),
+        };
+        read.push_back((text, game.clone()));
+        if read.len() > KEPT {
+            read.pop_front();
+        }
+        game
+    };
+    game.get_or_init(|| {
+        // A directory of its own, as the tests run at the same time
+        static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let dir =
+            PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("fifth_crypt_{name}_{call}"));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("scenario.charmrpg"), &scenario).unwrap();
+        charming_rpg_dsl::load_game(&private("systems/fifth"), &dir)
+            .unwrap_or_else(|f| panic!("{}", f.render()))
+    })
+    .clone()
 }
 
 pub const SMITERS: &str = r#"
