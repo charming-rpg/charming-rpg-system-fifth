@@ -355,6 +355,40 @@ fn a_ritual_broken_off_ends_in_nothing() {
     assert!(!has(&game, tamsin, "performing_ritual"));
 }
 
+/// A ritual needs the Magic action on each turn and Concentration (SRD 5.2.1,
+/// Longer Casting Times), so one is performed at a time: while one is under
+/// way no other is offered, Detect Magic's by a spell prepared and from the
+/// spellbook too, and once it is broken off they are again.
+#[test]
+fn one_ritual_is_performed_at_a_time() {
+    let mut game = crypt(1);
+    let ilse = id(&game, "ilse");
+    after_a_long_rest(&mut game, ilse);
+    let given = offer(&game, ilse, "unprepare_spell", "Unprepare Detect Magic");
+    accepted(take(&mut game, ilse, "unprepare_spell", given));
+    let rituals = |game: &Game<MemoryStorage>| -> Vec<String> {
+        labels_of(game, ilse)
+            .into_iter()
+            .filter(|l| l.contains("(ritual"))
+            .collect()
+    };
+    // Her lineage's, which is always prepared, and the book's
+    let offered = rituals(&game);
+    for action in ["detect_magic_ritual", "detect_magic_ritual_from_book"] {
+        assert_eq!(labels(&game, ilse, action).len(), 1, "{action}");
+        let given = offer(&game, ilse, action, "Detect Magic (ritual");
+        accepted(take(&mut game, ilse, action, given));
+        accepted(game.hold_time().unwrap());
+        assert!(has(&game, ilse, "performing_ritual"));
+        assert_eq!(rituals(&game), Vec::<String>::new(), "{action}");
+        accepted(
+            game.run_command("break_off_ritual", &[ilse], BTreeMap::new())
+                .unwrap(),
+        );
+        assert_eq!(rituals(&game), offered, "{action}");
+    }
+}
+
 /// Time passed in parts, as more than 10,000 rounds may not pass at once.
 fn pass_rounds(game: &mut Game<MemoryStorage>, mut rounds: u64) {
     while rounds > 0 {

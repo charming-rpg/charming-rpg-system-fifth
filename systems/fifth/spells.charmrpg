@@ -2138,7 +2138,7 @@ action "detect_magic_ritual" {
   actor   = character
   ability = detect_magic
   takes   = 0
-  when    = can_cast(self) && !slot_yielded(self, source)
+  when    = can_cast(self) && !slot_yielded(self, source) && !has_status(self, status.performing_ritual)
   message = "${self.name} performs the ritual."
 
   effect "status" {
@@ -2173,7 +2173,7 @@ action "detect_magic_ritual_from_book" {
   label = "Detect Magic (ritual, 10 minutes, from the spellbook)"
   actor = character
   takes = 0
-  when  = can_cast(self) && has_feature(self, definition.ritual_adept) && count(abilities(self, entity_type.spell), is_a(each, definition.detect_magic) && !contains(ready_abilities(self, entity_type.spell), each)) > 0 && count(ready_abilities(self, entity_type.spell), is_a(each, definition.detect_magic) && !from_lineage(each)) == 0
+  when  = can_cast(self) && has_feature(self, definition.ritual_adept) && !has_status(self, status.performing_ritual) && count(abilities(self, entity_type.spell), is_a(each, definition.detect_magic) && !contains(ready_abilities(self, entity_type.spell), each)) > 0 && count(ready_abilities(self, entity_type.spell), is_a(each, definition.detect_magic) && !from_lineage(each)) == 0
 
   message = "${self.name} reads the ritual from their spellbook."
 
