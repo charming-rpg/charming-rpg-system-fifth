@@ -140,3 +140,44 @@ fn a_dominations_charm_ends_with_it_and_it_with_the_charm() {
         assert!(done, "the bandit always saved");
     }
 }
+
+/// Charm Person and Charm Monster (SRD 5.2.1): the target is Charmed "until the
+/// spell ends or until you or your allies damage it". A blow from a goblin,
+/// who is no ally of Lyra's, leaves a neutral bandit Charmed. One from Wren, or
+/// Lyra's own, ends it.
+#[test]
+fn a_charm_ends_as_its_caster_or_an_ally_hurts_the_charmed() {
+    for (spell, level, by) in [
+        ("charm_person", 1, "wren"),
+        ("charm_monster", 4, "wren"),
+        ("charm_person", 1, "lyra"),
+    ] {
+        let done = (1..=60).any(|seed| {
+            let (mut game, lyra) = lyra_charming(seed);
+            let it = sturdy(&mut game, "bandit");
+            let neutral = Edit::Set {
+                entity: it,
+                attribute: "SIDE".into(),
+                value: Value::String("neutral".into()),
+            };
+            game.edit(neutral, None).unwrap();
+            cast_on(&mut game, lyra, spell, level, it);
+            let save = last_roll(&game, "wis_save");
+            assert!(save.tags.iter().any(|t| t == "vs_charmed"), "{spell}");
+            if save.succeeded.unwrap() {
+                return false;
+            }
+            let goblin = id(&game, "goblin_1");
+            stand(&mut game, goblin, 6, 2);
+            hit(&mut game, goblin, "bandit", it);
+            assert!(has(&game, it, "charmed"), "{spell}: no ally of hers");
+            let who = id(&game, by);
+            stand(&mut game, who, 5, 3);
+            hit(&mut game, who, "bandit", it);
+            assert!(!has(&game, it, "charmed"), "{spell}, hurt by {by}");
+            assert!(!has(&game, it, "spell_charmed"), "{spell}, hurt by {by}");
+            true
+        });
+        assert!(done, "{spell}: the bandit always saved");
+    }
+}

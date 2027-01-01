@@ -514,6 +514,7 @@ function "condition_named" {
     hypnotized         = status.hypnotized
     slowed             = status.slowed
     spell_blinded      = status.spell_blinded
+    spell_charmed      = status.spell_charmed
     spell_deafened     = status.spell_deafened
     enfeebled          = status.enfeebled
     phantasmal_terror  = status.phantasmal_terror
