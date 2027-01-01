@@ -371,6 +371,15 @@ function "shields_trained" {
   value = any(param.who.classes, class_shields(param.who, each))
 }
 
+# Whether a character lacks training with Shields (SRD 5.2.1, Shield: "You
+# gain the Armor Class benefit of a Shield only if you have training with
+# it"). A monster has no class to be trained by, and uses what it holds
+function "shield_untrained" {
+  param "who" {}
+
+  value = class_of(param.who) != null && !shields_trained(param.who)
+}
+
 # Armour and weapon training, as the sheet lists it
 function "training_of" {
   param "who" {}

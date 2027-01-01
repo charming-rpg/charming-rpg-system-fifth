@@ -1592,7 +1592,7 @@ action "don_shield" {
     HASTED_ACTION = hasted_cost(self)
   }
 
-  message = "${self.name} straps on ${input.item.name}."
+  message = "${self.name} straps on ${input.item.name}${shield_untrained(self) ? ", and has no training to gain AC by it" : ""}."
 
   effect "move" {
     when   = self.shield != null

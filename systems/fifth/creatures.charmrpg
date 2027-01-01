@@ -1082,7 +1082,7 @@ entity_type "creature" {
     short = "What an attack must reach to hit."
     value = ((self.NATURAL_AC > 0 ? self.NATURAL_AC : (
         self.armour == null ? 10 + self.DEX_MOD + unarmored_bonus(self) : self.armour.BASE_AC + magic_bonus(self.armour, self) - self.armour.WORN + (self.armour.MAX_DEX > 0 ? min(self.DEX_MOD, self.armour.MAX_DEX) : 0)))
-      + (self.shield != null ? 2 + magic_bonus(self.shield, self) : 0)
+      + (self.shield != null && !shield_untrained(self) ? 2 + magic_bonus(self.shield, self) : 0)
       + (self.armour != null && has_feature(self, definition.defense_style) ? 1 : 0))
   }
 

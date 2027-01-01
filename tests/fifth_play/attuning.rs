@@ -905,6 +905,45 @@ fn a_two_handed_weapon_and_a_shield_fill_the_off_hand() {
     accepted(game.edit(into(shield, "shield"), None).unwrap());
 }
 
+/// "You gain the Armor Class benefit of a Shield only if you have training
+/// with it" (SRD 5.2.1): Wren, a rogue, gains none and is told so, until a
+/// level of fighter trains her. A goblin, of no class, gains it as ever.
+#[test]
+fn a_shield_gives_ac_only_to_the_trained() {
+    let mut game = crypt(1);
+    let (wren, goblin) = (id(&game, "wren"), id(&game, "goblin_1"));
+    let bare = number(&game, wren, "AC");
+    hold(&mut game, wren, "shield", "pack");
+    // A hand free for it
+    for hand in ["main_hand", "off_hand"] {
+        if let Value::Entity(held) = game.attribute(wren, hand).unwrap() {
+            let away = Edit::Move {
+                entity: held,
+                to: wren,
+                holder: Some("pack".into()),
+            };
+            accepted(game.edit(away, None).unwrap());
+        }
+    }
+    let given = offer(&game, wren, "don_shield", "Don shield");
+    accepted(take(&mut game, wren, "don_shield", given));
+    assert_eq!(number(&game, wren, "AC"), bare);
+    let log = game.event_log();
+    let said = "Wren straps on shield, and has no training to gain AC by it.";
+    assert!(log.iter().any(|l| l.contains(said)), "{log:?}");
+    take_class(&mut game, wren, "fighter", 1);
+    assert_eq!(number(&game, wren, "AC"), bare + 2);
+
+    let shield = Edit::Move {
+        entity: id(&game, "shield_held"),
+        to: goblin,
+        holder: Some("shield".into()),
+    };
+    let before = number(&game, goblin, "AC");
+    accepted(game.edit(shield, None).unwrap());
+    assert_eq!(number(&game, goblin, "AC"), before + 2);
+}
+
 /// A Luck Blade gives +1 to saving throws "While the weapon is on your
 /// person", so from the pack, once attuned.
 #[test]
