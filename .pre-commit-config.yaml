@@ -1,8 +1,8 @@
 # Checks run by prek (https://github.com/j178/prek) on every commit, and the
-# quick ones on every push: `prek install` once. A push to a branch runs no
-# tests: its commits ran the play group, and CI runs every group before it is
-# merged. Each needs Charming checked out beside
-# this repository, at ../charming-rpg (see README.md).
+# quick ones on every push: `prek install` once. A commit runs the smoke test
+# alone, and a push to a branch no tests: CI runs all of Fifth's before it is
+# merged. Each needs Charming checked out beside this repository, at
+# ../charming-rpg (see README.md).
 repos:
   - repo: local
     hooks:
@@ -24,10 +24,10 @@ repos:
         entry: cargo clippy --all-targets -- -D warnings
         files: (^tests/|^src/|^Cargo\.(toml|lock)$)
         pass_filenames: false
-      - id: play
-        name: Fifth's play group
+      - id: smoke
+        name: Fifth's smoke test, of every monster, spell and magic item
         language: system
-        entry: scripts/test.sh play
+        entry: cargo test -q --test fifth_smoke
         files: (^systems/|^scenarios/|^tests/|^Cargo\.(toml|lock)$)
         pass_filenames: false
         stages: [pre-commit]

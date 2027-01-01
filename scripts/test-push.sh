@@ -1,6 +1,6 @@
 #!/bin/bash
 # The tests a push needs, as prek runs it on `git push`: none to a branch, as
-# its commits ran the play group and CI runs every group before it is merged;
+# CI runs all of Fifth's before it is merged;
 # to trunk, a tag, or where it cannot tell, every group.
 #
 #   scripts/test-push.sh

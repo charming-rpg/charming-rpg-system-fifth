@@ -43,7 +43,7 @@ scripts/test.sh
 
 `CHARMING_REV` names the version of Charming that Fifth last passed every test with. If a test fails on a newer Charming, check out that version in `../charming-rpg` to see whether the failure is yours.
 
-[prek](https://github.com/j178/prek) runs the checks and the `play` tests for you on every commit, and the checks again before a push. Run `prek install` once to turn it on.
+[prek](https://github.com/j178/prek) runs the checks and a smoke test, of every monster, spell and magic item, for you on every commit, and the checks again before a push. Run `prek install` once to turn it on. Run the tests of what you changed yourself, e.g. `cargo test --test fifth_play hypnotic`.
 
 GitHub runs the same checks and every test of Fifth on each pull request, and those of Charming itself, which use Fifth as a sample, every night and when `CHARMING_REV` moves, against Charming at the revision in `CHARMING_REV` (see `.github/workflows/ci.yml`). A pull request is merged only when they pass, and that commit is not tested again on `trunk`.
 
