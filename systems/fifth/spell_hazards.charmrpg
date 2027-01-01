@@ -635,12 +635,14 @@ function "against_the_wind" {
 }
 
 # What a step costs: Difficult Terrain, or the wind of a gust, costs a foot
-# more for each foot (see Zones in docs/dsl/maps.md)
+# more for each foot (see Zones in docs/dsl/maps.md), and so does crawling, all
+# a Prone creature can do: "each foot of movement costs 1 extra foot (2 extra
+# feet in Difficult Terrain)" (SRD 5.2.1)
 function "step_cost" {
   param "who" {}
   param "step" {}
 
-  value = contains(param.step.terrain, "difficult") || against_the_wind(param.who, param.step) ? param.step.distance * 2 : param.step.distance
+  value = param.step.distance * (1 + (contains(param.step.terrain, "difficult") || against_the_wind(param.who, param.step) ? 1 : 0) + (has_status(param.who, status.prone) ? 1 : 0))
 }
 
 action "cast_gust_of_wind" {

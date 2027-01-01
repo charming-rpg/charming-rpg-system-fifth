@@ -390,7 +390,7 @@ rule "found" {
 # reminders on the way go off, as a free move's would not (see Free move in
 # docs/engine/maps.md). It still needs a speed, which Steady Aim or a grapple holds at 0
 action "walk" {
-  label = in_encounter(self) ? "Move (${speed_left(self, self.SPEED)} feet left)" : "Move"
+  label = "${has_status(self, status.prone) ? "Crawl" : "Move"}${in_encounter(self) ? " (${speed_left(self, self.SPEED)} feet left)" : ""}"
   actor = creature
   free  = true
   takes = 0
@@ -426,7 +426,7 @@ action "stand_up" {
   actor = creature
   free  = true
   takes = 0
-  when  = has_status(self, status.prone) && !has_status(self, status.hideously_laughing)
+  when  = has_status(self, status.prone) && self.SPEED > 0 && !has_status(self, status.hideously_laughing)
 
   costs {
     MOVE_LEFT = floor(self.SPEED / 2)
@@ -445,7 +445,7 @@ action "drop_prone" {
   actor = creature
   free  = true
   takes = 0
-  when  = !has_status(self, status.prone)
+  when  = !has_status(self, status.prone) && self.SPEED > 0
 
   message = "${self.name} drops prone."
 

@@ -257,6 +257,14 @@ function "sees" {
       && perceives(param.who, param.foe)))
 }
 
+# Whether both stand on a map, so the feet between them can be measured
+function "placed" {
+  param "who" {}
+  param "other" {}
+
+  value = param.who.position != null && param.other != null && param.other.position != null
+}
+
 # A creature's senses as a stat block lists them, but its Passive Perception
 function "special_senses" {
   param "who" {}
@@ -633,14 +641,32 @@ status "prone" {
     rolls = [attack]
     flag  = disadvantage
   }
+  # By how near the attacker is, not by the weapon: a polearm from 10 feet away
+  # has Disadvantage, and a bow beside it Advantage
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [attack]
+    when   = placed(self, roller) && in_range(self, roller, 5)
+    flag   = advantage
+  }
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [attack]
+    when   = placed(self, roller) && !in_range(self, roller, 5)
+    flag   = disadvantage
+  }
+  # With no map to measure on, a melee attack is taken to be near, and a ranged
+  # one not
   roll_modifier {
     holder = "rolled_against"
     rolls  = [melee]
+    when   = !placed(self, roller)
     flag   = advantage
   }
   roll_modifier {
     holder = "rolled_against"
     rolls  = [ranged]
+    when   = !placed(self, roller)
     flag   = disadvantage
   }
 }

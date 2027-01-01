@@ -780,6 +780,89 @@ fn a_dodge_needs_sight_of_the_attacker_and_speed() {
     }
 }
 
+/// Prone (SRD 5.2.1): "An attack roll against you has Advantage if the attacker
+/// is within 5 feet of you. Otherwise, that attack roll has Disadvantage",
+/// whatever it is made with: an awakened tree's slam, which reaches 10 feet, has
+/// Advantage beside Brannoc and Disadvantage from 10 feet away.
+#[test]
+fn an_attack_on_the_prone_goes_by_distance_and_not_by_weapon() {
+    for (x, flag, other) in [
+        (7, "advantage", "disadvantage"),
+        (8, "disadvantage", "advantage"),
+    ] {
+        let mut game = crypt(1);
+        let brannoc = id(&game, "brannoc");
+        stand(&mut game, brannoc, 6, 5);
+        start(&mut game, brannoc, "prone");
+        let tree = bring(&mut game, "awakened_tree", x, 5);
+        let given = game
+            .actions_for(tree)
+            .into_iter()
+            .find(|o| o.label.contains("lam") && o.label.contains("Brannoc"))
+            .unwrap_or_else(|| panic!("no slam from {x}"));
+        game.submit_as(Some(tree), &given.action, &given.inputs, Answerer::Gm)
+            .unwrap();
+        let roll = last_roll(&game, "attack");
+        let count = |flag: &str| roll.flags.get(flag).copied().unwrap_or(0);
+        assert_eq!(
+            (count(flag), count(other)),
+            (1, 0),
+            "from {x}: {:?}",
+            roll.flags
+        );
+    }
+}
+
+/// A Prone creature's "only movement options are to crawl or to spend an amount
+/// of movement equal to half your Speed (round down) to right yourself", and
+/// crawling costs 1 extra foot a foot (SRD 5.2.1). With a Speed of 0 it cannot
+/// stand, nor drop Prone.
+#[test]
+fn the_prone_crawl_and_cannot_stand_without_speed() {
+    let mut game = crypt(1);
+    let wren = id(&game, "wren");
+    stand(&mut game, wren, 3, 5);
+    accepted(game.set_encounter(true, Some(vec![wren])).unwrap());
+    let walk = |game: &mut Game<MemoryStorage>, x: i64| {
+        let before = number(game, wren, "MOVE_LEFT");
+        let route = Input::Path {
+            path: vec![Point::whole(x, 5).unwrap()],
+            version: None,
+        };
+        let inputs = Inputs::from([("route".to_string(), route)]);
+        accepted(
+            game.submit_as(Some(wren), "walk", &inputs, Answerer::Gm)
+                .unwrap(),
+        );
+        before - number(game, wren, "MOVE_LEFT")
+    };
+    assert_eq!(walk(&mut game, 4), 5);
+    let drop = offer(&game, wren, "drop_prone", "Drop prone");
+    accepted(take(&mut game, wren, "drop_prone", drop));
+    assert!(labels(&game, wren, "walk")[0].starts_with("Crawl ("));
+    assert_eq!(walk(&mut game, 5), 10);
+    // Held, it cannot right itself, and let go it can
+    start(&mut game, wren, "grappled");
+    assert!(labels(&game, wren, "stand_up").is_empty());
+    let end = Edit::EndStatus {
+        entity: wren,
+        status: "grappled".into(),
+    };
+    accepted(game.edit(end, None).unwrap());
+    let left = number(&game, wren, "MOVE_LEFT");
+    let up = offer(&game, wren, "stand_up", "Stand up");
+    accepted(take(&mut game, wren, "stand_up", up));
+    let half = number(&game, wren, "SPEED") / 2;
+    assert_eq!(number(&game, wren, "MOVE_LEFT"), left - half);
+    assert!(
+        labels(&game, wren, "walk")
+            .iter()
+            .all(|l| !l.starts_with("Crawl"))
+    );
+    start(&mut game, wren, "grappled");
+    assert!(labels(&game, wren, "drop_prone").is_empty());
+}
+
 /// Uncanny Dodge (SRD 5.2.1): "When an attacker that you can see hits you":
 /// a rogue is not asked of an Invisible goblin's hit, nor when Blinded, and is
 /// of an Invisible goblin Faerie Fire outlines.
