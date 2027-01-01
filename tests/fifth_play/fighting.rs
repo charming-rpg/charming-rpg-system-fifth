@@ -226,6 +226,80 @@ fn a_hidden_creature_is_invisible_until_it_attacks() {
     }
 }
 
+/// "Choose one of your skill or tool proficiencies and one ally ... That ally
+/// has Advantage on the next ability check they make with the chosen skill or
+/// tool" (SRD 5.2.1, Help): Wren offers what she is proficient with and no
+/// more, and a check of another skill neither gains by her help nor uses it.
+#[test]
+fn help_is_with_a_proficiency_of_the_helpers() {
+    let mut game = crypt(1);
+    let (wren, ilse) = (id(&game, "wren"), id(&game, "ilse"));
+    stand(&mut game, wren, 3, 5);
+    stand(&mut game, ilse, 3, 6);
+    let mut help = offer(&game, wren, "help", "Help Ilse");
+    let asked = game
+        .choosing(wren, "help", &help, Answerer::Player)
+        .unwrap()
+        .next
+        .unwrap();
+    let offered: Vec<_> = asked.options.iter().map(|o| o.label.as_str()).collect();
+    assert!(offered.contains(&"Stealth"), "{offered:?}");
+    assert!(offered.contains(&"Thieves' tools"), "{offered:?}");
+    assert!(!offered.contains(&"Arcana"), "{offered:?}");
+    let stealth = Input::of(&Value::String("Stealth".into()));
+    help.insert("proficiency".to_string(), stealth);
+    accepted(take(&mut game, wren, "help", help));
+    for (skill, advantage) in [("Medicine", 0), ("Stealth", 1), ("Stealth", 0)] {
+        let args = BTreeMap::from([
+            ("skill".to_string(), Value::String(skill.into())),
+            ("dc".to_string(), Value::whole(-10)),
+        ]);
+        accepted(ask_and_answer(&mut game, "check", ilse, args));
+        let roll = last_roll(&game, "check");
+        let got = roll.flags.get("advantage").copied().unwrap_or(0);
+        assert_eq!(got, advantage, "{skill}");
+    }
+}
+
+/// "giving Advantage to the next attack roll by one of your allies against
+/// that enemy" (SRD 5.2.1, Help): Wren's own attack on the goblin she distracts
+/// has none, and leaves it for Brannoc's.
+#[test]
+fn a_distracted_foe_gives_the_helpers_allies_advantage() {
+    let mut game = crypt(1);
+    let (wren, brannoc) = (id(&game, "wren"), id(&game, "brannoc"));
+    let goblin = id(&game, "goblin_1");
+    stand(&mut game, goblin, 7, 4);
+    stand(&mut game, wren, 6, 4);
+    stand(&mut game, brannoc, 6, 5);
+    set_level(&mut game, goblin, "HP_MAX", 200);
+    set_level(&mut game, goblin, "HP", 200);
+    let mut help = offer(&game, wren, "help_attack", "Distract");
+    help.insert("foe".to_string(), Input::Entity(goblin));
+    accepted(take(&mut game, wren, "help_attack", help));
+    for (who, advantage) in [(wren, 0), (brannoc, 1), (brannoc, 0)] {
+        set_level(&mut game, who, "ACTIONS", 1);
+        let given = game
+            .actions_for(who)
+            .into_iter()
+            .find(|o| {
+                o.action == "attack" && o.inputs.get("target") == Some(&Input::Entity(goblin))
+            })
+            .unwrap()
+            .inputs;
+        let mut outcome = game
+            .submit_as(Some(who), "attack", &given, Answerer::Gm)
+            .unwrap();
+        while matches!(outcome, Outcome::Waiting { .. }) {
+            outcome = game.answer(false, Answerer::Gm).unwrap();
+        }
+        accepted(outcome);
+        let roll = last_roll(&game, "attack");
+        let got = roll.flags.get("advantage").copied().unwrap_or(0);
+        assert_eq!(got, advantage, "{}", game.name(who));
+    }
+}
+
 /// Stunned, in SRD 5.2.1, can still move.
 #[test]
 fn a_stunned_creature_can_move() {

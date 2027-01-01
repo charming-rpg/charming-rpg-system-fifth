@@ -246,27 +246,56 @@ action "dodge" {
 }
 
 # Help (SRD 5.2.1): an ally's next ability check with advantage, or a foe
-# within 5 feet distracted, so an ally's next attack on it has advantage.
-# Which skill the ally is helped with is the GM's
+# within 5 feet distracted, so an ally's next attack on it has advantage. The
+# check is one with a skill or tool the helper is proficient with, so one with
+# no proficiency has nothing to help with. Whether it is possible is the GM's
 action "help" {
   label = "Help ${input.ally.name} with a check"
   actor = creature
+  when  = length(proficiencies_to_help(self)) > 0
 
   input "ally" {
     options = filter(allies_of(self), each != self && in_range(self, each, 5) && !has_status(each, status.dead))
+  }
+  input "proficiency" {
+    label   = "With which of your proficiencies?"
+    options = proficiencies_to_help(self)
   }
 
   costs {
     ACTIONS = 1
   }
 
-  message = "${self.name} helps ${input.ally.name}."
+  message = "${self.name} helps ${input.ally.name} with ${input.proficiency}."
 
   effect "status" {
     status = helped
     target = input.ally
     source = self
+    params {
+      proficiency = input.proficiency
+    }
   }
+}
+
+# "Choose one of your skill or tool proficiencies" (SRD 5.2.1, Help)
+function "proficiencies_to_help" {
+  param "who" {}
+
+  value = concat([for r in table.skills : r.SKILL if proficient(param.who, r.SKILL)], [for r in table.tool_abilities : r.TOOL if check_tool_trained(param.who, r.TOOL)])
+}
+
+# Whether another helps a creature with a check of a skill or a tool
+function "helped_in" {
+  param "who" {}
+  param "skill" {
+    type = string
+  }
+  param "tool" {
+    type = string
+  }
+
+  value = any(statuses(param.who, status.helped), each.proficiency == "" || each.proficiency == param.skill || each.proficiency == param.tool)
 }
 
 action "help_attack" {

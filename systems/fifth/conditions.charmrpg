@@ -85,6 +85,10 @@ roll_tag "str_attack" {
 roll_tag "check" {
   label = "Ability check"
 }
+# A check with the skill or tool another helps with (see `helped`)
+roll_tag "helped_check" {
+  label = "Helped check"
+}
 # A check using the skill a Guidance names (see `guided`)
 roll_tag "guided_check" {
   label = "Guided check"
@@ -948,18 +952,25 @@ status "hidden" {
 status "helped" {
   applies_to  = creature
   label       = "Helped"
-  description = "**Assist an Ability Check.** Choose one of your skill or tool proficiencies and one ally who is near enough for you to assist verbally or physically when they make an ability check. That ally has Advantage on the next ability check they make with the chosen skill or tool. This benefit expires if the ally doesn’t use it before the start of your next turn. The GM has final say on whether your assistance is possible."
-  charges     = 1
+  description = "${instance.proficiency == "" ? "" : "Helped with ${instance.proficiency}. "}**Assist an Ability Check.** Choose one of your skill or tool proficiencies and one ally who is near enough for you to assist verbally or physically when they make an ability check. That ally has Advantage on the next ability check they make with the chosen skill or tool. This benefit expires if the ally doesn’t use it before the start of your next turn. The GM has final say on whether your assistance is possible."
+  # The skill or tool helped with, by its name: "the next ability check they make
+  # with the chosen skill or tool". One the GM starts by hand names none, and is
+  # for any check
+  param "proficiency" {
+    type    = string
+    default = ""
+  }
+  charges = 1
   ends_on {
     turn_start = source
   }
   roll_modifier {
-    rolls = [check]
+    rolls = [helped_check]
     flag  = advantage
   }
 }
 
-# Distracted by Help: the next attack on it has advantage
+# Distracted by Help: the next attack on it by an ally of who did has Advantage
 status "distracted" {
   applies_to  = creature
   label       = "Distracted"
@@ -971,7 +982,9 @@ status "distracted" {
   roll_modifier {
     holder = "rolled_against"
     rolls  = [attack]
-    flag   = advantage
+    # "by one of your allies", so not the helper's own, which leaves it for them
+    when = instance.source == null || (roller != null && roller != instance.source && roller.SIDE == instance.source.SIDE)
+    flag = advantage
   }
 }
 
