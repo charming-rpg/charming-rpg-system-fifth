@@ -1198,7 +1198,9 @@ rule "comes_round" {
 }
 
 # Death saves, as a dying character's turn starts: 10 or more is a success,
-# a 1 two failures, and a 20 brings them round with 1 hit point
+# a 1 two failures, and a 20 brings them round with 1 hit point. Each is a
+# saving throw (SRD 5.2.1), so Bless, a paladin's aura and Exhaustion count in
+# its total. The 1 and the 20 are the die's own
 rule "death_save" {
   applies_to = character
   on         = engine.turn_started
@@ -1206,19 +1208,19 @@ rule "death_save" {
 
   effect "death_roll" "save" {}
 
-  message = "${self.name} makes a death save: ${call.save.natural}."
+  message = "${self.name} makes a death save: ${call.save.total}."
 }
 
 procedure "death_roll" {
   roll "death" {
     label    = "your death save"
     dice     = d20(this.flags)
-    tags     = [death_save]
-    succeeds = this.natural >= 10
+    tags     = [death_save, save, d20_test]
+    succeeds = this.natural == 20 || (this.natural > 1 && this.total >= 10)
   }
 
   result {
-    natural = roll.death.natural
+    total = roll.death.total
   }
 
   effect "set" {
@@ -1227,12 +1229,12 @@ procedure "death_roll" {
     value     = 1
   }
   effect "change" {
-    when      = roll.death.natural >= 10 && roll.death.natural < 20
+    when      = roll.death.succeeded && roll.death.natural < 20
     attribute = self.DEATH_SUCCESSES
     by        = 1
   }
   effect "change" {
-    when      = roll.death.natural < 10
+    when      = !roll.death.succeeded
     attribute = self.DEATH_FAILURES
     by        = roll.death.natural == 1 ? 2 : 1
   }

@@ -635,6 +635,45 @@ fn one_at_0_hit_points_cannot_act_but_still_makes_a_death_save() {
     assert!(saved > 0 || number(&game, wren, "HP") > 0, "no death save");
 }
 
+/// A death save is a saving throw (SRD 5.2.1), so what changes one counts:
+/// with five levels of Exhaustion, 10 less, a 10 to 19 on the die fails, and
+/// with Bless a 6 to 9 may succeed.
+#[test]
+fn a_death_save_counts_what_changes_a_save() {
+    for (exhaustion, blessed) in [(5, false), (0, true)] {
+        let turned = (1..=40).any(|seed| {
+            let mut game = crypt(seed);
+            let (wren, goblin) = (id(&game, "wren"), id(&game, "goblin_1"));
+            for _ in 0..exhaustion {
+                let none = BTreeMap::new();
+                accepted(game.run_command("exhaust", &[wren], none).unwrap());
+            }
+            if blessed {
+                start(&mut game, wren, "blessed");
+            }
+            set_level(&mut game, wren, "HP", 0);
+            start(&mut game, wren, "unconscious");
+            until_turn_of(&mut game, wren, goblin);
+            let roll = last_roll(&game, "death_save");
+            let natural: i64 = roll.natural.to_string().parse().unwrap();
+            let total: i64 = roll.total.to_string().parse().unwrap();
+            if !(2..20).contains(&natural) {
+                return false;
+            }
+            let succeeded = i64::from(total >= 10);
+            assert_eq!(number(&game, wren, "DEATH_SUCCESSES"), succeeded, "{seed}");
+            assert_eq!(
+                number(&game, wren, "DEATH_FAILURES"),
+                1 - succeeded,
+                "{seed}"
+            );
+            // One which the bare die would have had the other way
+            (natural >= 10) != (total >= 10)
+        });
+        assert!(turned, "exhaustion {exhaustion}, blessed {blessed}");
+    }
+}
+
 /// Undead Fortitude (SRD 5.2.1) does not stand up from a critical hit: a
 /// paralyzed zombie, hit from beside it, falls with no save. Any other hit
 /// gives it its save.
