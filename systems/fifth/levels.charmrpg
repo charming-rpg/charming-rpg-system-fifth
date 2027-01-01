@@ -531,27 +531,36 @@ choice_process "advance" {
 }
 
 # Hit points for a level after the first: the average of the class's die,
-# or what was rolled, with Constitution, a dwarf's toughness and Draconic
-# Resilience
+# or what was rolled, with the Constitution modifier from before the level
+# (at least 1), a dwarf's toughness and Draconic Resilience. What the level
+# raises the modifier by is con_rise_hp's
 function "level_hp" {
   param "who" {}
   param "class" {}
 
-  value = (max(1, (is_a(param.who.hp_method, definition.rolled_hp) ? param.who.HP_ROLL : param.class.HIT_DIE / 2 + 1) + param.who.CON_MOD)
+  value = (max(1, (is_a(param.who.hp_method, definition.rolled_hp) ? param.who.HP_ROLL : param.class.HIT_DIE / 2 + 1) + con_mod_before(param.who, param.class))
     + default(param.who.species.HP_PER_LEVEL, 0) + draconic_hp(param.who, param.class))
 }
 
-# Hit points for the levels before this one, as it raises the Constitution
-# modifier: 1 each for each 1 it rises by. A feat has raised it already as
-# the level finishes, so level_hp counts it for this level. Primal Champion
-# has not, as features come after, so it counts for this level here too
+# Hit points for every level, this one too, as it raises the Constitution
+# modifier: 1 each for each 1 it rises by, on top of what level_hp gives. A
+# feat has raised it already as the level finishes. Primal Champion has not,
+# as features come after
 function "con_rise_hp" {
   param "who" {}
   param "class" {}
 
-  value = (param.who.LEVEL * (param.who.CON_MOD - floor((param.who.CON - level_con_up(param.who, param.class) - 10) / 2))
-    + (param.class.KEY == "barbarian" && param.who.BARBARIAN_LEVEL == 19
-      ? (param.who.LEVEL + 1) * (floor((param.who.CON + clamp(25 - param.who.CON, 0, 4) - 10) / 2) - param.who.CON_MOD) : 0))
+  value = ((param.who.LEVEL + 1) * ((param.class.KEY == "barbarian" && param.who.BARBARIAN_LEVEL == 19
+        ? floor((param.who.CON + clamp(25 - param.who.CON, 0, 4) - 10) / 2) : param.who.CON_MOD)
+      - con_mod_before(param.who, param.class)))
+}
+
+# The Constitution modifier before this level's feat raised it
+function "con_mod_before" {
+  param "who" {}
+  param "class" {}
+
+  value = floor((param.who.CON - level_con_up(param.who, param.class) - 10) / 2)
 }
 
 # What the feat chosen at this level, if it has one, raises Constitution by.

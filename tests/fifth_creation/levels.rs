@@ -396,6 +396,41 @@ fn a_level_adds_at_least_1_hit_point() {
     }
 }
 
+/// A feat which raises the Constitution modifier (SRD 5.2.1, Gaining a Level)
+/// gives 1 for each level "in addition to the Hit Points gained" for the new
+/// one, which are at least 1 by the modifier from before. At 4th level, with a
+/// Constitution of 8 made 10, a 1 rolled adds 1 and 4, and a 5 adds 4 and 4.
+#[test]
+fn a_rise_in_constitution_is_on_top_of_the_least_a_level_adds() {
+    let m = a_cleric([
+        "STR_BASE", "DEX_BASE", "WIS_BASE", "INT_BASE", "CHA_BASE", "CON_BASE",
+    ]);
+    let rolling = |made: &Draft, picks: &[(&str, &[&str])], rolled: i64| -> Draft {
+        let mut level = Maker {
+            game: m.game.clone(),
+            draft: draft::new_level(&m.game, made).unwrap(),
+        };
+        level.pick("class", &["cleric"]);
+        for (step, options) in picks {
+            level.pick(step, options);
+        }
+        draft::roll(&level.game, &mut level.draft, "hp_roll", false).unwrap();
+        let roll = level.draft.rolls.get_mut("hp_roll").unwrap();
+        roll.faces = vec![rolled];
+        roll.total = charming_rpg_dsl::decimal::Decimal::from_thousandths(rolled * 1000);
+        level.complete();
+        edit::made_from(&level.draft)
+    };
+    let first = hp_max(&m, &m.draft);
+    let second = rolling(&m.draft, &[("hp_method", &["rolled_hp"])], 5);
+    let third = rolling(&second, &[("subclass", &["life"])], 5);
+    assert_eq!(hp_max(&m, &third), first + 4 + 4);
+    for (rolled, added) in [(5, 4 + 4), (1, 1 + 4)] {
+        let fourth = rolling(&third, &[("feat", &["asi_con"])], rolled);
+        assert_eq!(hp_max(&m, &fourth) - hp_max(&m, &third), added, "{rolled}");
+    }
+}
+
 /// A level for a character seated in a world: the change it makes is
 /// worked out from the start, before the class is chosen, as the page asks
 /// for it at every step. It changes nothing until then, as the advancement's
