@@ -75,6 +75,18 @@ entity_type "hazard" {
     default = false
     hidden  = true
   }
+  # The damage it deals in all before it vanishes, as a definition sets it:
+  # Guardian of Faith's 60; 0 for no end to it. And what it has dealt so far
+  attribute "VANISHES_AT" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "DEALT" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
   # Whether what it restrains goes free by leaving it, as a definition sets it:
   # Web's "while in the webs", and not Black Tentacles' "until the spell ends"
   attribute "HOLDS_INSIDE" {
@@ -203,7 +215,33 @@ procedure "hazard_save" {
       lasts       = self.CONDITION_LASTS > 0 ? self.CONDITION_LASTS : null
       concentrate = false
       push        = self.PUSH
+      area        = self.VANISHES_AT > 0 ? self : null
     }
+  }
+}
+
+# What a save against an area which vanishes came to, in damage dealt
+event "area_dealt" {
+  param "amount" {
+    type = number
+  }
+}
+
+rule "area_vanishes" {
+  applies_to = hazard
+  on         = area_dealt
+  when       = self.VANISHES_AT > 0
+
+  message = "%{ if self.DEALT + trigger.amount >= self.VANISHES_AT }${self.name} has dealt ${self.DEALT + trigger.amount} damage, and vanishes.%{ endif }"
+
+  effect "change" {
+    when      = self.DEALT + trigger.amount < self.VANISHES_AT
+    attribute = self.DEALT
+    by        = trigger.amount
+  }
+  effect "remove" {
+    when   = self.DEALT + trigger.amount >= self.VANISHES_AT
+    entity = self
   }
 }
 
@@ -332,11 +370,13 @@ action "break_from_area" {
 
 # Guardian of Faith: a spectral guardian whose foes within 10 feet take 20
 # Radiant, half on a Dexterity save, as they first come near on a turn or
-# start a turn there. Its vanishing after dealing 60 damage is the GM's
+# start a turn there. "The guardian vanishes when it has dealt a total of 60
+# damage" (SRD 5.2.1): what each takes, after Resistance or Immunity
 definition "guardian_of_faith_area" {
-  type = hazard
-  name = "Guardian of Faith"
-  FOES = true
+  type        = hazard
+  name        = "Guardian of Faith"
+  FOES        = true
+  VANISHES_AT = 60
 }
 
 # Cloudkill: a 20-foot-radius sphere, Heavily Obscured; 5d8 Poison, half on

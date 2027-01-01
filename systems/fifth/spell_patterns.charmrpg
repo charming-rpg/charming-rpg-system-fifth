@@ -833,6 +833,11 @@ event "spell_save" {
     type    = definition
     default = null
   }
+  # The area the save is against, if it vanishes once it has dealt so much (see
+  # `area_vanishes`), which is told what this save came to
+  param "area" {
+    default = null
+  }
 }
 
 rule "spell_save" {
@@ -857,6 +862,14 @@ rule "spell_save" {
     target = self
     parts  = trigger.parts
     half   = save_share(self, trigger.ability, trigger.half, call.save.held) == "half"
+  }
+  effect "emit" {
+    when    = trigger.area != null && save_share(self, trigger.ability, trigger.half, call.save.held) != "none"
+    event   = area_dealt
+    targets = [trigger.area]
+    args {
+      amount = damage_taken(self, hit_kinds(self, trigger.parts), [for k in hit_kinds(self, trigger.parts) : halved(save_share(self, trigger.ability, trigger.half, call.save.held) == "half", damage_of(trigger.parts, k))], 0)
+    }
   }
   # For as long as it says, or with no time, as a hazard's restraint, until
   # it is ended

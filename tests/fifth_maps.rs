@@ -407,6 +407,63 @@ fn guardian_of_faith_reaches_its_casters_enemies_and_not_her_allies() {
     assert!(!near.contains(&mira), "{near:?}");
 }
 
+/// "The guardian vanishes when it has dealt a total of 60 damage" (SRD 5.2.1):
+/// a goblin with Hit Points to spare comes near it turn after turn, 20 damage
+/// on a failed save and 10 on a success, until it has taken 60, or 70 where the
+/// last blow goes past it. Against one Immune to Radiant damage it stays.
+#[test]
+fn a_guardian_of_faith_vanishes_when_it_has_dealt_sixty_damage() {
+    let guardians = |game: &Game<MemoryStorage>| {
+        let things = game.world().things();
+        things
+            .filter(|e| e.definition.as_deref() == Some("guardian_of_faith_area"))
+            .count()
+    };
+    for immune in [false, true] {
+        let mut game = mira_crypt(1);
+        let (mira, goblin) = (id(&game, "mira"), id(&game, "goblin_1"));
+        let other = id(&game, "goblin_2");
+        stand(&mut game, other, 1, 8);
+        stand(&mut game, goblin, 8, 7);
+        set_level(&mut game, goblin, "HP_MAX", 500);
+        set_level(&mut game, goblin, "HP", 500);
+        if immune {
+            let set = Edit::Set {
+                entity: goblin,
+                attribute: "IMMUNE_BASE".into(),
+                value: Value::List(vec![Value::String("radiant".into())]),
+            };
+            accepted(game.edit(set, None).unwrap());
+        }
+        let action = "cast_guardian_of_faith";
+        cast(
+            &mut game,
+            mira,
+            action,
+            "Guardian of Faith",
+            &[],
+            (8, 4),
+            None,
+        );
+        for _ in 0..8 {
+            let lost = 500 - number(&game, goblin, "HP");
+            assert_eq!(guardians(&game), usize::from(lost < 60), "{lost} dealt");
+            stand(&mut game, goblin, 8, 7);
+            game.advance_time(1).unwrap();
+            walk_to(&mut game, goblin, (8, 6));
+        }
+        let lost = 500 - number(&game, goblin, "HP");
+        if immune {
+            assert_eq!((lost, guardians(&game)), (0, 1));
+        } else {
+            assert!(lost == 60 || lost == 70, "{lost}");
+            let said = game.event_log();
+            let gone = format!("Guardian of Faith has dealt {lost} damage, and vanishes.");
+            assert!(said.contains(&gone), "{said:?}");
+        }
+    }
+}
+
 /// A hazard which does not name enemies reaches Mira's ally as it does a
 /// goblin: Grease's save, as one enters it.
 #[test]
