@@ -9,6 +9,7 @@ mod support;
 use support::private;
 
 use std::fmt::Debug;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use charming_rpg_dsl::decimal::Decimal;
 use charming_rpg_dsl::model::GameDefinition;
@@ -268,6 +269,61 @@ fn classes(game: &GameDefinition) -> Vec<String> {
         .collect()
 }
 
+/// Makes one class's character in both games, and its next two levels. Says
+/// whether the robot could finish the 1st.
+fn class_made(
+    (whole, cut): (&GameDefinition, &GameDefinition),
+    (species, backgrounds): (&[String], &[String]),
+    n: usize,
+    class: &str,
+) -> bool {
+    let wanted = [
+        ("class", class),
+        ("species", species[n % species.len()].as_str()),
+        ("background", backgrounds[n % backgrounds.len()].as_str()),
+    ];
+    let what = format!("{class}, {}, {}", wanted[1].1, wanted[2].1);
+    let mut pair = Pair::new(whole, cut, 11 + n as u64);
+    let ok = make(&mut pair, &wanted, n, &what);
+    eprintln!(
+        "{what}: {}",
+        if ok {
+            "made"
+        } else {
+            "not finished by the robot"
+        }
+    );
+    if !ok {
+        return false;
+    }
+    // Two levels, each a draft of its own on the character made
+    for level in 2..=3 {
+        let (a, b) = (
+            draft::new_level(whole, &pair.a).unwrap(),
+            draft::new_level(cut, &pair.b).unwrap(),
+        );
+        let mut next = Pair { whole, cut, a, b };
+        let what = format!("{what}, level {level}");
+        if !make(&mut next, &wanted[..1], n, &what) {
+            eprintln!("{what}: not finished by the robot");
+            break;
+        }
+        eprintln!("{what}: made");
+        // The level, kept as one more of the character's levels
+        let (da, db) = (next.a.clone(), next.b.clone());
+        pair.a.levels.push(charming_rpg_engine::draft::Level {
+            choices: da.choices,
+            rolls: da.rolls,
+        });
+        pair.b.levels.push(charming_rpg_engine::draft::Level {
+            choices: db.choices,
+            rolls: db.rolls,
+        });
+        pair.compare(&what);
+    }
+    true
+}
+
 /// Fifth's cut, which can only be found out by making characters: each
 /// class, with species and backgrounds in turn, 1st level and then two
 /// levels more (a druid's Wild Shape comes at 2nd).
@@ -287,59 +343,25 @@ fn fifth_makes_the_same_characters_cut_as_whole() {
         .filter(|d| d.entity_type == "background")
         .map(|d| d.name.clone())
         .collect();
-    let mut finished = 0;
-    for (n, class) in classes(&whole).iter().enumerate() {
-        let wanted = [
-            ("class", class.as_str()),
-            ("species", species[n % species.len()].as_str()),
-            ("background", backgrounds[n % backgrounds.len()].as_str()),
-        ];
-        let what = format!("{class}, {}, {}", wanted[1].1, wanted[2].1);
-        let mut pair = Pair::new(&whole, &cut, 11 + n as u64);
-        let ok = make(&mut pair, &wanted, n, &what);
-        eprintln!(
-            "{what}: {}",
-            if ok {
-                "made"
-            } else {
-                "not finished by the robot"
-            }
-        );
-        if !ok {
-            continue;
-        }
-        finished += 1;
-        // Two levels, each a draft of its own on the character made
-        for level in 2..=3 {
-            let (a, b) = (
-                draft::new_level(&whole, &pair.a).unwrap(),
-                draft::new_level(&cut, &pair.b).unwrap(),
-            );
-            let mut next = Pair {
-                whole: &whole,
-                cut: &cut,
-                a,
-                b,
-            };
-            let what = format!("{what}, level {level}");
-            if !make(&mut next, &wanted[..1], n, &what) {
-                eprintln!("{what}: not finished by the robot");
-                break;
-            }
-            eprintln!("{what}: made");
-            // The level, kept as one more of the character's levels
-            let (da, db) = (next.a.clone(), next.b.clone());
-            pair.a.levels.push(charming_rpg_engine::draft::Level {
-                choices: da.choices,
-                rolls: da.rolls,
+    // Several at once, each on a thread of its own, as they share nothing but
+    // the games: the next class is taken as one is done
+    let classes = classes(&whole);
+    let (next, finished) = (AtomicUsize::new(0), AtomicUsize::new(0));
+    let workers = std::thread::available_parallelism().map_or(4, |n| n.get().min(4));
+    std::thread::scope(|threads| {
+        for _ in 0..workers {
+            threads.spawn(|| {
+                loop {
+                    let n = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(class) = classes.get(n) else { break };
+                    if class_made((&whole, &cut), (&species, &backgrounds), n, class) {
+                        finished.fetch_add(1, Ordering::Relaxed);
+                    }
+                }
             });
-            pair.b.levels.push(charming_rpg_engine::draft::Level {
-                choices: db.choices,
-                rolls: db.rolls,
-            });
-            pair.compare(&what);
         }
-    }
+    });
+    let finished = finished.into_inner();
     assert!(
         finished >= 10,
         "the robot made only {finished} of the classes"
