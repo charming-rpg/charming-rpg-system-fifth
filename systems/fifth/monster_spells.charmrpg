@@ -287,7 +287,7 @@ action "monster_spell_save_target" {
       half        = table.spell_save_targets["cast_${row.SPELL}"].HALF
       condition   = table.spell_save_targets["cast_${row.SPELL}"].CONDITION
       level       = cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL)
-      lasts       = row.LASTS > 0 ? row.LASTS : (table.spell_save_targets["cast_${row.SPELL}"].LASTS > 0 ? table.spell_save_targets["cast_${row.SPELL}"].LASTS : null)
+      lasts       = row.LASTS > 0 ? row.LASTS : lasts_at(table.spell_save_targets["cast_${row.SPELL}"].LASTS, table.spell_save_targets["cast_${row.SPELL}"].LASTS_UPCAST, cast_at(row.VERSION, table.spells[row.SPELL].SPELL_LEVEL) - table.spells[row.SPELL].SPELL_LEVEL)
       concentrate = table.spell_save_targets["cast_${row.SPELL}"].CONCENTRATION
       cast        = table.spell_save_targets["cast_${row.SPELL}"].SPELL
     }

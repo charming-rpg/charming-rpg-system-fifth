@@ -222,3 +222,40 @@ fn a_creature_being_fought_saves_with_advantage_against_a_charm() {
         }
     }
 }
+
+/// Dominate Beast, Monster and Person (SRD 5.2.1): "Your Concentration can last
+/// longer with a spell slot of level" one above, 10 minutes, two above, 1 hour,
+/// or three and more, 8 hours; Dominate Monster's hour is 8 with the 9th.
+#[test]
+fn a_higher_slot_dominates_for_longer() {
+    for (spell, name, lasts) in [
+        (
+            "dominate_beast",
+            "wolf",
+            vec![(4, 10), (5, 100), (6, 600), (7, 4800), (9, 4800)],
+        ),
+        ("dominate_monster", "wolf", vec![(8, 600), (9, 4800)]),
+        (
+            "dominate_person",
+            "bandit",
+            vec![(5, 10), (6, 100), (7, 600), (8, 4800), (9, 4800)],
+        ),
+    ] {
+        for (level, rounds) in lasts {
+            let done = (1..=60).any(|seed| {
+                let (mut game, lyra) = lyra_charming(seed);
+                let it = sturdy(&mut game, name);
+                cast_on(&mut game, lyra, spell, level, it);
+                if !has(&game, it, "dominated") {
+                    return false;
+                }
+                accepted(game.advance_time_sure(rounds - 1).unwrap());
+                assert!(has(&game, it, "dominated"), "{spell} at {level}: too short");
+                accepted(game.advance_time_sure(1).unwrap());
+                assert!(!has(&game, it, "dominated"), "{spell} at {level}: too long");
+                true
+            });
+            assert!(done, "{spell} at {level}: the {name} always saved");
+        }
+    }
+}

@@ -118,6 +118,33 @@ table "spell_save_targets" {
     type    = string
     default = ""
   }
+  # How long it lasts with a slot one level above the spell's, two above, and
+  # so on, the last of them for any higher, as Dominate Person's 10 minutes, 1
+  # hour and 8 hours; none where a slot makes no difference
+  column "LASTS_UPCAST" {
+    type    = list(number)
+    default = []
+  }
+}
+
+# The rounds a spell lasts by its row's LASTS and LASTS_UPCAST, cast so many
+# levels above its own; null for no time of its own
+function "lasts_at" {
+  param "lasts" {
+    type = number
+  }
+  param "longer" {
+    type = list(number)
+  }
+  param "above" {
+    type = number
+  }
+
+  let {
+    step = min(param.above, length(param.longer))
+  }
+
+  value = let.step > 0 ? param.longer[let.step - 1] : (param.lasts > 0 ? param.lasts : null)
 }
 
 # Whether a caster or their allies are fighting a creature: it takes its turns
@@ -1014,7 +1041,7 @@ action "spell_save_target_pattern" {
       half        = row.HALF
       condition   = row.CONDITION
       level       = cast_at(input.level, row.SPELL_LEVEL)
-      lasts       = row.LASTS > 0 ? row.LASTS : null
+      lasts       = lasts_at(row.LASTS, row.LASTS_UPCAST, cast_at(input.level, row.SPELL_LEVEL) - row.SPELL_LEVEL)
       concentrate = row.CONCENTRATION
       cast        = row.SPELL
     }
