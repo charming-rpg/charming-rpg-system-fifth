@@ -123,6 +123,34 @@ fn protection_from_energy_gives_resistance_to_the_type_chosen() {
     assert_eq!(resists(&game), before);
 }
 
+/// Fey Ancestry (SRD 5.2.1): "You have Advantage on saving throws you make to
+/// avoid or end the Charmed condition", which is what Hypnotic Pattern's save
+/// avoids: Ilse, an elf, has it, and Brannoc, a human beside her, does not.
+#[test]
+fn an_elf_saves_against_hypnotic_pattern_with_advantage() {
+    for (name, dice) in [("ilse", "2d20kh1"), ("brannoc", "1d20")] {
+        let mut game = orla_game(1, "hypnotic_elf");
+        let (orla, who) = (id(&game, "orla"), id(&game, name));
+        stand(&mut game, orla, 3, 3);
+        // The rest are out of the pattern, so the one save is this creature's
+        for (y, other) in (2..).zip(["wren", "tamsin", "ilse", "brannoc", "goblin_1", "goblin_2"]) {
+            let other = id(&game, other);
+            stand(&mut game, other, 1, y);
+        }
+        stand(&mut game, who, 7, 3);
+        let mut cast = offer(&game, orla, "cast_hypnotic_pattern", "Hypnotic Pattern");
+        area_at(&mut cast, 7, 3);
+        accepted(take(&mut game, orla, "cast_hypnotic_pattern", cast));
+        let saves = game.timeline().unwrap();
+        let saves = saves.iter().filter(|e| {
+            matches!(&e.kind, charming_rpg_engine::timeline::EntryKind::Roll { record, .. }
+                if record.tags.iter().any(|t| t == "wis_save"))
+        });
+        assert_eq!(saves.count(), 1);
+        assert_eq!(last_roll(&game, "wis_save").notation, dice, "{name}");
+    }
+}
+
 /// Hypnotic Pattern (SRD 5.2.1): a creature which fails its Wisdom save is
 /// Charmed and Incapacitated, with a Speed of 0; "The spell ends for an
 /// affected creature if it takes any damage or if someone else uses an action
