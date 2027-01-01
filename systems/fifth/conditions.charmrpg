@@ -835,12 +835,15 @@ status "dodging" {
     You lose these benefits if you have the Incapacitated condition or if your Speed is 0.
   EOT
 
+  # "You lose these benefits" is for good: they do not come back with its Speed
+  until = incapacitated(self) || self.SPEED <= 0
   ends_on {
     turn_start = target
   }
   roll_modifier {
     holder = "rolled_against"
     rolls  = [attack]
+    when   = sees(self, roller)
     flag   = disadvantage
   }
   roll_modifier {

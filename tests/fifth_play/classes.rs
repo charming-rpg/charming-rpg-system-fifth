@@ -735,6 +735,51 @@ fn a_rogue_evades_and_dodges_uncannily() {
     panic!("the goblin never hit");
 }
 
+/// Dodge (SRD 5.2.1): "any attack roll made against you has Disadvantage if
+/// you can see the attacker", and "You lose these benefits if you have the
+/// Incapacitated condition or if your Speed is 0": for good, so one let go
+/// from a grapple is not dodging again.
+#[test]
+fn a_dodge_needs_sight_of_the_attacker_and_speed() {
+    for (who, status, lasts, disadvantages) in [
+        ("wren", "", true, 1),
+        ("goblin_1", "invisible", true, 0),
+        ("wren", "blinded", true, 0),
+        ("wren", "incapacitated", false, 0),
+        ("wren", "grappled", false, 0),
+    ] {
+        let mut game = crypt(1);
+        let (wren, goblin) = (id(&game, "wren"), id(&game, "goblin_1"));
+        stand(&mut game, wren, 6, 3);
+        let dodge = offer(&game, wren, "dodge", "Dodge");
+        accepted(take(&mut game, wren, "dodge", dodge));
+        if !status.is_empty() {
+            let who = id(&game, who);
+            start(&mut game, who, status);
+        }
+        assert_eq!(has(&game, wren, "dodging"), lasts, "{status}");
+        if status == "grappled" {
+            let edit = Edit::EndStatus {
+                entity: wren,
+                status: status.into(),
+            };
+            accepted(game.edit(edit, None).unwrap());
+            assert!(!has(&game, wren, "dodging"));
+        }
+        let given = game
+            .actions_for(goblin)
+            .into_iter()
+            .find(|o| o.action == "attack" && o.inputs.get("target") == Some(&Input::Entity(wren)))
+            .unwrap()
+            .inputs;
+        game.submit_as(Some(goblin), "attack", &given, Answerer::Gm)
+            .unwrap();
+        let roll = last_roll(&game, "attack");
+        let got = roll.flags.get("disadvantage").copied().unwrap_or(0);
+        assert_eq!(got, disadvantages, "{status}");
+    }
+}
+
 /// Uncanny Dodge (SRD 5.2.1): "When an attacker that you can see hits you":
 /// a rogue is not asked of an Invisible goblin's hit, nor when Blinded, and is
 /// of an Invisible goblin Faerie Fire outlines.
