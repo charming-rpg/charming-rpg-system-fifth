@@ -413,12 +413,18 @@ function "subclass_grants" {
     type = number
   }
 
-  value = (
-    (param.class == "cleric" && contains(param.who.SUBCLASS, "Life") && any([for r in table.life : contains(r.FEATURES, param.spell.definition) if r.LEVEL <= param.level]))
-    || (param.class == "paladin" && contains(param.who.SUBCLASS, "Devotion") && any([for r in table.devotion : contains(r.FEATURES, param.spell.definition) if r.LEVEL <= param.level]))
-    || (param.class == "warlock" && contains(param.who.SUBCLASS, "Fiend") && any([for r in table.fiend : contains(r.FEATURES, param.spell.definition) if r.LEVEL <= param.level]))
-    || (param.class == "sorcerer" && contains(param.who.SUBCLASS, "Draconic") && any([for r in table.draconic_sorcery : contains(r.FEATURES, param.spell.definition) if r.LEVEL <= param.level]))
-    || (param.class == "druid" && contains(param.who.SUBCLASS, "Land") && circle_has(param.who, param.spell.definition, param.level)))
+  let {
+    has   = param.who.SUBCLASS
+    spell = param.spell.definition
+  }
+
+  value = switch(param.class, {
+      cleric   = contains(let.has, "Life") && any(table.life, each.LEVEL <= param.level && contains(each.FEATURES, let.spell))
+      paladin  = contains(let.has, "Devotion") && any(table.devotion, each.LEVEL <= param.level && contains(each.FEATURES, let.spell))
+      warlock  = contains(let.has, "Fiend") && any(table.fiend, each.LEVEL <= param.level && contains(each.FEATURES, let.spell))
+      sorcerer = contains(let.has, "Draconic") && any(table.draconic_sorcery, each.LEVEL <= param.level && contains(each.FEATURES, let.spell))
+      druid    = contains(let.has, "Land") && circle_has(param.who, let.spell, param.level)
+    }, false)
 }
 
 # Whether a class's own feature gives a spell always prepared by the time
@@ -1008,13 +1014,14 @@ function "hit_when" {
     type = bool
   }
 
-  value = (param.when == ""
-    || (param.when == "advantage" && param.advantage)
-    || (param.when == "bloodied" && bloodied(param.who))
-    || (param.when == "target_bloodied" && bloodied(param.target))
-    || (param.when == "grappling" && has_status(param.target, status.grappled, param.who))
-    || (param.when == "fits" && fits_size(param.target, param.attack.RIDER_MAX_SIZE))
-    || (param.when == "charge" && charged(param.who, param.target, param.attack.CHARGE_FEET)))
+  value = param.when == "" || switch(param.when, {
+      advantage       = param.advantage
+      bloodied        = bloodied(param.who)
+      target_bloodied = bloodied(param.target)
+      grappling       = has_status(param.target, status.grappled, param.who)
+      fits            = fits_size(param.target, param.attack.RIDER_MAX_SIZE)
+      charge          = charged(param.who, param.target, param.attack.CHARGE_FEET)
+    }, false)
 }
 
 # Whether `who` has just run at least `feet` straight towards `target`, as a

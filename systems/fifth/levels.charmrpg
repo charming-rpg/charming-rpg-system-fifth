@@ -73,9 +73,11 @@ choice_process "advance" {
     kind  = "choose"
     label = "Expertise"
     short = "Choose ${this.class.KEY == "ranger" && self.RANGER_LEVEL == 1 ? "one of your skills" : "two of your skills"}: you add twice your proficiency to ${this.class.KEY == "ranger" && self.RANGER_LEVEL == 1 ? "it" : "them"}."
-    when  = ((this.class.KEY == "rogue" && (self.ROGUE_LEVEL == 0 || self.ROGUE_LEVEL == 5))
-      || (this.class.KEY == "bard" && (self.BARD_LEVEL == 1 || self.BARD_LEVEL == 8))
-      || (this.class.KEY == "ranger" && (self.RANGER_LEVEL == 1 || self.RANGER_LEVEL == 8)))
+    when  = switch(this.class.KEY, {
+        rogue  = contains([0, 5], self.ROGUE_LEVEL)
+        bard   = contains([1, 8], self.BARD_LEVEL)
+        ranger = contains([1, 8], self.RANGER_LEVEL)
+      }, false)
     from  = skill
     to    = self.expert
     min   = this.class.KEY == "ranger" && self.RANGER_LEVEL == 1 ? 1 : 2
