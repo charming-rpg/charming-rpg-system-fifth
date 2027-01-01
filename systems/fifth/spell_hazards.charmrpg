@@ -75,6 +75,13 @@ entity_type "hazard" {
     default = false
     hidden  = true
   }
+  # Whether what it restrains goes free by leaving it, as a definition sets it:
+  # Web's "while in the webs", and not Black Tentacles' "until the spell ends"
+  attribute "HOLDS_INSIDE" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
   attribute "DIFFICULT" {
     type    = bool
     default = false
@@ -217,12 +224,13 @@ definition "flaming_sphere_area" {
 }
 
 # Web: a 20-foot cube of Difficult Terrain; restrained on a failed Dexterity
-# save, as one first enters it on a turn or starts a turn there. Breaking
-# free, its being only Lightly Obscured, and its collapsing or burning are
-# the GM's
+# save, as one first enters it on a turn or starts a turn there, while in the
+# webs or until it breaks free (see `hazard_held`). Its being only Lightly
+# Obscured, and its collapsing or burning, are the GM's
 definition "web_area" {
-  type = hazard
-  name = "Web"
+  type         = hazard
+  name         = "Web"
+  HOLDS_INSIDE = true
 }
 
 # Sleet Storm: a 20-foot-radius cylinder, Heavily Obscured and Difficult
@@ -243,11 +251,83 @@ definition "stinking_cloud_area" {
 
 # Black Tentacles: a 20-foot square of Difficult Terrain; 3d6 Bludgeoning
 # and restrained on a failed Strength save, as it appears, and as one
-# enters it or ends a turn there. The restraint ending with the spell, and
-# breaking free, are the GM's
+# enters it or ends a turn there, until the spell ends or it breaks free (see
+# `hazard_held`)
 definition "black_tentacles_area" {
   type = hazard
   name = "Black Tentacles"
+}
+
+# The area of a caster's which holds a creature, or null once it has gone, or
+# the creature has left one which holds only what is in it
+function "area_holding" {
+  param "who" {}
+  param "caster" {}
+
+  value = first(filter(contents(param.who.location), is_a(each, entity_type.hazard) && each.CONDITION == "hazard_held" && each.OWNER == param.caster
+      && (!each.HOLDS_INSIDE || inside(param.who, square(each, each.SIZE)))))
+}
+
+# Restrained by Web or Black Tentacles (SRD 5.2.1), for as long as the area
+# holds it: "A creature Restrained by the webs can take an action to make a
+# Strength (Athletics) check against your spell save DC. If it succeeds, it is
+# no longer Restrained", and so for the tentacles
+status "hazard_held" {
+  applies_to  = creature
+  label       = "Held fast"
+  description = "Restrained by ${source.name}'s spell, while it lasts. It can take an action for a Strength (Athletics) check against the spell save DC to break free."
+  repeat      = "keep"
+  until       = !has_status(self, status.restrained) || area_holding(self, source) == null
+
+  # As every condition a save gives is told; none for a hazard's (see
+  # `spell_save`)
+  param "level" {
+    type    = number
+    default = null
+  }
+
+  on_start {
+    effect "status" {
+      status = restrained
+      target = self
+      source = source
+    }
+  }
+  on_end {
+    effect "end_status" {
+      status = restrained
+      target = self
+      source = source
+    }
+  }
+}
+
+action "break_from_area" {
+  label = "Break free of ${let.area.name} (Athletics, DC ${let.area.DC})"
+  actor = creature
+  when  = has_status(self, status.hazard_held) && area_holding(self, first(statuses(self, status.hazard_held)).source) != null
+
+  let {
+    area = area_holding(self, first(statuses(self, status.hazard_held)).source)
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  effect "check" "pull" {
+    ability = "STR"
+    skill   = "Athletics"
+    dc      = let.area.DC
+  }
+
+  message = "${self.name} strains against ${let.area.name}: ${call.pull.said} against ${let.area.DC}. ${call.pull.success ? "It gives way." : "It holds."}"
+
+  effect "end_status" {
+    when   = call.pull.success
+    status = hazard_held
+    target = self
+  }
 }
 
 # Guardian of Faith: a spectral guardian whose foes within 10 feet take 20

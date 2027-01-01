@@ -567,6 +567,7 @@ function "condition_named" {
     scorched           = status.scorched
     prone              = status.prone
     restrained         = status.restrained
+    hazard_held        = status.hazard_held
     stunned            = status.stunned
     unconscious        = status.unconscious
   }[param.name]

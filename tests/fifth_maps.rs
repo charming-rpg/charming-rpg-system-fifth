@@ -21,7 +21,7 @@ entity "mira" {
   LEVEL        = 11
   WIZARD_LEVEL = 11
   SLOTS        = [4, 3, 3, 3, 2, 1, 0, 0, 0]
-  abilities    = [black_tentacles, grease, guardian_of_faith, gust_of_wind, ice_storm, silence, wall_of_thorns]
+  abilities    = [black_tentacles, grease, guardian_of_faith, gust_of_wind, ice_storm, silence, wall_of_thorns, web]
 }
 "#;
 
@@ -278,6 +278,87 @@ fn black_tentacles_seize_who_is_there_as_they_appear() {
         "{seized:?}"
     );
     assert!(!seized.contains(&mira));
+}
+
+/// A goblin which walks into the area of Mira's spell, from seed 1, until it
+/// holds one fast: the game, Mira and the goblin.
+fn held_by(action: &str, label: &str) -> (Game<MemoryStorage>, EntityId, EntityId) {
+    for seed in 1..=40 {
+        let mut game = mira_crypt(seed);
+        let (mira, goblin) = (id(&game, "mira"), id(&game, "goblin_1"));
+        let other = id(&game, "goblin_2");
+        stand(&mut game, other, 1, 8);
+        // Enough to outlive the tentacles
+        set_level(&mut game, goblin, "HP_MAX", 500);
+        set_level(&mut game, goblin, "HP", 500);
+        stand(&mut game, goblin, 10, 3);
+        cast(&mut game, mira, action, label, &[], (7, 4), None);
+        walk_to(&mut game, goblin, (9, 3));
+        if has(&game, goblin, "restrained") {
+            return (game, mira, goblin);
+        }
+    }
+    panic!("{label} never held the goblin");
+}
+
+/// What restrains by Web or Black Tentacles (SRD 5.2.1) ends with the spell:
+/// "while in the webs or until it breaks free", and "until the spell ends".
+/// Only the webs let go of one who is out of them.
+#[test]
+fn webs_and_tentacles_hold_no_longer_than_they_last() {
+    for (action, label, outside) in [
+        ("cast_web", "Web", false),
+        ("cast_black_tentacles", "Black Tentacles", true),
+    ] {
+        let (mut game, mira, goblin) = held_by(action, label);
+        let stop = offer(&game, mira, "end_sustain", "Stop Concentrating");
+        accepted(take(&mut game, mira, "end_sustain", stop));
+        assert!(!has(&game, goblin, "restrained"), "{label} has ended");
+        assert!(!has(&game, goblin, "hazard_held"), "{label} has ended");
+
+        let (mut game, _, goblin) = held_by(action, label);
+        stand(&mut game, goblin, 1, 3);
+        game.advance_time(1).unwrap();
+        assert_eq!(has(&game, goblin, "restrained"), outside, "out of {label}");
+    }
+}
+
+/// "A creature Restrained by the webs can take an action to make a Strength
+/// (Athletics) check against your spell save DC" (SRD 5.2.1, Web), and so for
+/// Black Tentacles: a success frees it, and a failure does not.
+#[test]
+fn a_creature_breaks_free_of_webs_and_tentacles_by_athletics() {
+    for (action, label) in [
+        ("cast_web", "Web"),
+        ("cast_black_tentacles", "Black Tentacles"),
+    ] {
+        let (mut game, mira, goblin) = held_by(action, label);
+        // Her spell save DC, which the spell shows as it is cast
+        let cast_label = labels(&game, mira, action).remove(0);
+        let dc = cast_label.split("(DC ").nth(1).unwrap();
+        let dc: i64 = dc.split(')').next().unwrap().parse().unwrap();
+        let words = format!("Break free of {label} (Athletics, DC {dc})");
+        let mut freed = false;
+        for _ in 0..60 {
+            set_level(&mut game, goblin, "ACTIONS", 1);
+            let pull = offer(&game, goblin, "break_from_area", &words);
+            accepted(
+                game.submit_as(Some(goblin), "break_from_area", &pull, Answerer::Gm)
+                    .unwrap(),
+            );
+            let said = game.event_log();
+            let said = said.iter().rfind(|l| l.contains("strains against"));
+            let said = said.unwrap();
+            assert!(said.contains(&format!("against {dc}.")), "{said}");
+            freed = said.ends_with("It gives way.");
+            assert_eq!(has(&game, goblin, "restrained"), !freed, "{said}");
+            if freed {
+                break;
+            }
+        }
+        assert!(freed, "{label}: never free");
+        assert!(labels(&game, goblin, "break_from_area").is_empty());
+    }
 }
 
 /// A step by the walk action, as the GM answers for it, onto a point on
