@@ -971,6 +971,18 @@ rule "spell_save" {
   }
 }
 
+# Whether a spell's bolts can leap between those chosen: Chain Lightning's, each
+# "within 30 feet of the first target" (SRD 5.2.1). Any of them may be the
+# first, so nobody is asked which; every other spell takes them where they are
+function "bolts_reach" {
+  param "spell" {
+    type = definition
+  }
+  param "targets" {}
+
+  value = param.spell != definition.chain_lightning || any(param.targets, all([for t in param.targets : in_range(each, t, 30)]))
+}
+
 # Up to a number of creatures chosen make the save
 action "spell_save_target_pattern" {
   for_each = table.spell_save_targets
@@ -1009,6 +1021,10 @@ action "spell_save_target_pattern" {
   require {
     condition = row.CUBE == 0 || (max([for t in input.targets : t.position.x]) - min([for t in input.targets : t.position.x]) < row.CUBE / 5 && max([for t in input.targets : t.position.y]) - min([for t in input.targets : t.position.y]) < row.CUBE / 5)
     reason    = "${source.name} takes creatures within one ${row.CUBE}-foot Cube, and those chosen are further apart."
+  }
+  require {
+    condition = bolts_reach(row.SPELL, input.targets)
+    reason    = "${source.name} leaps from one target to others within 30 feet of it, and those chosen are further apart."
   }
 
   roll "damage" {

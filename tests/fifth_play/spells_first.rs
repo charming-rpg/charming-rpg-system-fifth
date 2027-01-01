@@ -431,6 +431,47 @@ fn color_spray_and_ray_of_sickness_last_to_the_end_of_the_casters_next_turn() {
     }
 }
 
+/// Chain Lightning (SRD 5.2.1): three bolts leap from the first target to others
+/// "within 30 feet of the first target", and "One additional bolt leaps ... for
+/// each spell slot level above 6": four creatures at the 6th level, five at the
+/// 7th. Any may be the first, so a creature in the middle joins two which are 50
+/// feet apart.
+#[test]
+fn chain_lightning_leaps_thirty_feet_and_once_more_a_slot_level() {
+    let cast = |level: i64, at: &[(i64, i64)]| {
+        let (mut game, lyra) = lyra_knowing("chain_lightning", 1);
+        let slots = [0, 0, 0, 0, 0, 1, 1, 0, 0].map(Value::whole).to_vec();
+        let set = Edit::Set {
+            entity: lyra,
+            attribute: "SLOTS".into(),
+            value: Value::List(slots),
+        };
+        accepted(game.edit(set, None).unwrap());
+        let foes: Vec<_> = ["bandit", "cultist", "skeleton", "zombie", "goblin_boss"]
+            .iter()
+            .zip(at)
+            .map(|(who, (x, y))| Input::Entity(bring(&mut game, who, *x, *y)))
+            .collect();
+        let mut given = offer(&game, lyra, "cast_chain_lightning", "Chain Lightning");
+        given.insert("level".to_string(), Input::of(&Value::whole(level)));
+        given.insert("targets".to_string(), Input::List(foes));
+        let outcome = game
+            .submit_as(Some(lyra), "cast_chain_lightning", &given, Answerer::Player)
+            .unwrap();
+        match outcome {
+            Outcome::Rejected { reason } => reason,
+            _ => format!("{} saves", saves_with(&game, "dex_save").len()),
+        }
+    };
+    let near = [(5, 2), (7, 2), (8, 4), (6, 6), (8, 6)];
+    assert_eq!(cast(6, &near[..4]), "4 saves");
+    assert_ne!(cast(6, &near), "5 saves");
+    assert_eq!(cast(7, &near), "5 saves");
+    let apart = cast(6, &[(1, 4), (11, 4)]);
+    assert!(apart.contains("within 30 feet"), "{apart}");
+    assert_eq!(cast(6, &[(1, 4), (11, 4), (6, 4)]), "3 saves");
+}
+
 /// Charm Person (SRD 5.2.1): a Wisdom save, and "You can target one
 /// additional creature for each spell slot level above 1": one at the 1st
 /// level, two at the 2nd. A creature which fails is Charmed. Both are Humanoids,

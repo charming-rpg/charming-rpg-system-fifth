@@ -259,6 +259,11 @@ action "monster_spell_save_target" {
     tags  = concat([roll_tag.damage], kind_tags(default(table.spells[row.SPELL].DAMAGE_TYPE, "")))
   }
 
+  require {
+    condition = bolts_reach(table.spell_save_targets["cast_${row.SPELL}"].SPELL, input.targets)
+    reason    = "${row.NAME} leaps from one target to others within 30 feet of it, and those chosen are further apart."
+  }
+
   costs {
     ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
     ATTACKS_LEFT     = swaps_attack(self, source.REPLACES_ATTACK) ? source.REPLACES_ATTACK : 0
