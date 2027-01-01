@@ -472,6 +472,81 @@ fn chain_lightning_leaps_thirty_feet_and_once_more_a_slot_level() {
     assert_eq!(cast(6, &[(1, 4), (11, 4), (6, 4)]), "3 saves");
 }
 
+/// Acid Arrow's 2d4 and Vitriolic Sphere's 5d4 (SRD 5.2.1) come "at the end of
+/// its next turn": nothing more as others' turns end, then that damage, once.
+/// Only a hit and a failed save burn on. Lyra, in her own Sphere, burns at the
+/// end of her next turn, not of the one she cast it in.
+#[test]
+fn acid_burns_again_at_the_end_of_the_targets_next_turn() {
+    for (spell, label, level, later) in [
+        ("acid_arrow", "Acid Arrow", 2, (2, 8)),
+        ("acid_arrow", "Acid Arrow", 3, (3, 12)),
+        ("vitriolic_sphere", "Vitriolic Sphere", 4, (5, 20)),
+        ("vitriolic_sphere", "Vitriolic Sphere", 5, (5, 20)),
+    ] {
+        let sphere = spell == "vitriolic_sphere";
+        let (mut burned, mut spared) = (false, false);
+        for seed in 1..=60 {
+            let (mut game, lyra) = lyra_knowing(spell, seed);
+            let slots = [0, 1, 1, 1, 1, 0, 0, 0, 0].map(Value::whole).to_vec();
+            let set = Edit::Set {
+                entity: lyra,
+                attribute: "SLOTS".into(),
+                value: Value::List(slots),
+            };
+            accepted(game.edit(set, None).unwrap());
+            let (goblin, other) = (id(&game, "goblin_1"), id(&game, "goblin_2"));
+            stand(&mut game, goblin, 6, 3);
+            stand(&mut game, other, 15, 9);
+            let who = if sphere { lyra } else { goblin };
+            for each in [lyra, goblin] {
+                set_level(&mut game, each, "HP_MAX", 300);
+                set_level(&mut game, each, "HP", 300);
+            }
+            accepted(
+                game.set_encounter(true, Some(vec![lyra, goblin, other]))
+                    .unwrap(),
+            );
+            while !game.turn_of().contains(&lyra) {
+                next_turn(&mut game);
+            }
+            let action = format!("cast_{spell}");
+            let mut cast = offer(&game, lyra, &action, label);
+            cast.insert("level".to_string(), Input::of(&Value::whole(level)));
+            if sphere {
+                area_at(&mut cast, 5, 3);
+            } else {
+                cast.insert("target".to_string(), Input::Entity(goblin));
+            }
+            accepted(take(&mut game, lyra, &action, cast));
+            let acid = if sphere { "sphere_acid" } else { "arrow_acid" };
+            let burns = has(&game, who, acid);
+            let first = number(&game, who, "HP");
+            // To the turn of the one it burns, the one after the cast's own
+            next_turn(&mut game);
+            while !game.turn_of().contains(&who) {
+                assert_eq!(number(&game, who, "HP"), first, "{spell}, seed {seed}");
+                next_turn(&mut game);
+            }
+            assert_eq!(number(&game, who, "HP"), first, "{spell}, seed {seed}");
+            next_turn(&mut game);
+            let more = first - number(&game, who, "HP");
+            if burns {
+                assert!((later.0..=later.1).contains(&more), "{spell}: {more}");
+                burned = true;
+            } else {
+                assert_eq!(more, 0, "{spell}, seed {seed}");
+                spared = true;
+            }
+            assert!(!has(&game, who, acid), "{spell}, seed {seed}");
+            if burned && spared {
+                break;
+            }
+        }
+        assert!(burned && spared, "{spell}: {burned}, {spared}");
+    }
+}
+
 /// Charm Person (SRD 5.2.1): a Wisdom save, and "You can target one
 /// additional creature for each spell slot level above 1": one at the 1st
 /// level, two at the 2nd. A creature which fails is Charmed. Both are Humanoids,

@@ -97,6 +97,13 @@ entity_type "creature" {
     default = 0
     hidden  = true
   }
+  # Whether the acid of Acid Arrow or Vitriolic Sphere waits out the turn it
+  # landed in, as its damage is at the end of the creature's next one
+  attribute "ACID_WAITS" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
   attribute "SUNBURST_DC" {
     type    = number
     default = 0

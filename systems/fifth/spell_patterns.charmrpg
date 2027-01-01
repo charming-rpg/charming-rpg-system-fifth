@@ -528,6 +528,7 @@ function "condition_named" {
 
   value = {
     addled             = status.addled
+    arrow_acid         = status.arrow_acid
     baned              = status.baned
     blinded            = status.blinded
     charmed            = status.charmed
@@ -557,6 +558,7 @@ function "condition_named" {
     enfeebled          = status.enfeebled
     phantasmal_terror  = status.phantasmal_terror
     monster_held       = status.monster_held
+    sphere_acid        = status.sphere_acid
     sunburst_blinded   = status.sunburst_blinded
     weird_terror       = status.weird_terror
     fear_terror        = status.fear_terror

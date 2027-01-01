@@ -5793,6 +5793,112 @@ status "ray_sickened" {
   }
 }
 
+# Acid Arrow (SRD 5.2.1): "and 2d4 Acid damage at the end of its next turn", and
+# a die more of it for each spell slot level above 2
+status "arrow_acid" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Acid Arrow"
+  description = "Acid from ${source.name}'s Acid Arrow burns on: more Acid damage at the end of its next turn."
+
+  # Two casters' acid burns on apart
+  repeat     = "separate"
+  per_source = 1
+  max        = 8
+
+  stores {
+    ACID_WAITS = 0
+  }
+  on_start {
+    effect "set" {
+      when      = has_turn(self)
+      attribute = self.ACID_WAITS
+      value     = 1
+    }
+  }
+
+  rule "burns" {
+    on = engine.turn_ended
+
+    effect "deal" "acid" {
+      when   = instance.ACID_WAITS == 0
+      target = self
+      dice   = dice(max(2, instance.level), 4)
+      kind   = "acid"
+    }
+
+    message = "%{ if instance.ACID_WAITS == 0 }${self.name} takes ${call.acid.total} Acid damage as ${source.name}'s Acid Arrow burns on.%{ endif }"
+
+    effect "end_status" {
+      when   = instance.ACID_WAITS == 0
+      status = arrow_acid
+      target = self
+      source = instance.source
+    }
+    effect "set" {
+      when      = instance.ACID_WAITS > 0
+      attribute = self.ACID_WAITS
+      value     = 0
+    }
+  }
+}
+
+# Vitriolic Sphere (SRD 5.2.1): on a failed save "another 5d4 Acid damage at the
+# end of its next turn", which a higher slot does not add to
+status "sphere_acid" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Vitriolic Sphere"
+  description = "Acid from ${source.name}'s Vitriolic Sphere burns on: more Acid damage at the end of its next turn."
+
+  # Two casters' acid burns on apart
+  repeat     = "separate"
+  per_source = 1
+  max        = 8
+
+  stores {
+    ACID_WAITS = 0
+  }
+  on_start {
+    effect "set" {
+      when      = has_turn(self)
+      attribute = self.ACID_WAITS
+      value     = 1
+    }
+  }
+
+  rule "burns" {
+    on = engine.turn_ended
+
+    effect "deal" "acid" {
+      when   = instance.ACID_WAITS == 0
+      target = self
+      dice   = "5d4"
+      kind   = "acid"
+    }
+
+    message = "%{ if instance.ACID_WAITS == 0 }${self.name} takes ${call.acid.total} Acid damage as ${source.name}'s Vitriolic Sphere burns on.%{ endif }"
+
+    effect "end_status" {
+      when   = instance.ACID_WAITS == 0
+      status = sphere_acid
+      target = self
+      source = instance.source
+    }
+    effect "set" {
+      when      = instance.ACID_WAITS > 0
+      attribute = self.ACID_WAITS
+      value     = 0
+    }
+  }
+}
+
 # Sunburst (SRD 5.2.1): "A creature Blinded by this spell makes another
 # Constitution saving throw at the end of each of its turns, ending the effect
 # on itself on a success", for a minute, without concentration. The first save
