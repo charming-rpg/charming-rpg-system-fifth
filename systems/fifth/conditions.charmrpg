@@ -240,6 +240,19 @@ function "seen_past_sight" {
   value = seen_by_blindsight(param.who, param.what) || (param.who.TRUESIGHT > 0 && !has_status(param.who, status.blinded) && in_range(param.who, param.what, param.who.TRUESIGHT) && can_see(param.who, param.what))
 }
 
+# Whether a creature sees another where it is now: past sight, or in the
+# ordinary way, with light or Darkvision, unless the one is Blinded or the
+# other Invisible. A light which outlines an Invisible creature shows it (see
+# `invisible`). With no map to see across, the GM places nobody, so it does
+function "sees" {
+  param "who" {}
+  param "foe" {}
+
+  value = (param.who.position == null || param.foe.position == null || seen_past_sight(param.who, param.foe)
+    || (!has_status(param.who, status.blinded) && (!has_status(param.foe, status.invisible) || has_any_status(param.foe, [status.faerie_fire_lit, status.shining]))
+      && perceives(param.who, param.foe)))
+}
+
 # A creature's senses as a stat block lists them, but its Passive Perception
 function "special_senses" {
   param "who" {}

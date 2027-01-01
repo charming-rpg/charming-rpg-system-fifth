@@ -341,8 +341,8 @@ reaction "use_bardic_inspiration" {
 
 # Rogue
 
-# Uncanny Dodge: when an attack the rogue can see hits it, a reaction
-# halves the attack's damage. The first damage it then takes is halved,
+# Uncanny Dodge (SRD 5.2.1): "When an attacker that you can see hits you with an
+# attack roll", a reaction halves the attack's damage. The first damage it then takes is halved,
 # which is the attack's own; a second kind of damage from the same attack
 # is the GM's to halve
 reaction "uncanny_dodge" {
@@ -350,7 +350,7 @@ reaction "uncanny_dodge" {
   actor_is = "rolled_against"
   on       = engine.roll_resolved
   rolls    = [attack]
-  when     = trigger.roll.succeeded && has_feature(self, definition.uncanny_dodge)
+  when     = trigger.roll.succeeded && has_feature(self, definition.uncanny_dodge) && (trigger.roll.roller == null || sees(self, trigger.roll.roller))
 
   costs {
     REACTIONS = 1

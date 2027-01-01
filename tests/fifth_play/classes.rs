@@ -735,6 +735,51 @@ fn a_rogue_evades_and_dodges_uncannily() {
     panic!("the goblin never hit");
 }
 
+/// Uncanny Dodge (SRD 5.2.1): "When an attacker that you can see hits you":
+/// a rogue is not asked of an Invisible goblin's hit, nor when Blinded, and is
+/// of an Invisible goblin Faerie Fire outlines.
+#[test]
+fn a_rogue_dodges_uncannily_only_what_they_see() {
+    for (unseen, asked) in [
+        (vec![("goblin_1", "invisible")], false),
+        (vec![("wren", "blinded")], false),
+        (
+            vec![("goblin_1", "invisible"), ("goblin_1", "faerie_fire_lit")],
+            true,
+        ),
+    ] {
+        let mut hit = false;
+        for seed in 1..=30 {
+            let mut game = crypt(seed);
+            let (wren, goblin) = (id(&game, "wren"), id(&game, "goblin_1"));
+            set_level(&mut game, wren, "ROGUE_LEVEL", 7);
+            stand(&mut game, wren, 6, 3);
+            for (who, status) in &unseen {
+                let who = id(&game, who);
+                start(&mut game, who, status);
+            }
+            let given = game
+                .actions_for(goblin)
+                .into_iter()
+                .find(|o| {
+                    o.action == "attack" && o.inputs.get("target") == Some(&Input::Entity(wren))
+                })
+                .unwrap()
+                .inputs;
+            game.submit_as(Some(goblin), "attack", &given, Answerer::Gm)
+                .unwrap();
+            let prompt = game.prompt().map(|p| format!("{p:?}")).unwrap_or_default();
+            let dodges = prompt.contains("Uncanny Dodge");
+            if dodges || !damage_taken(&game).is_empty() {
+                assert_eq!(dodges, asked, "{unseen:?}");
+                hit = true;
+                break;
+            }
+        }
+        assert!(hit, "the goblin never hit: {unseen:?}");
+    }
+}
+
 /// Arcane Recovery (SRD 5.2.1): the wizard chooses expended slots of a
 /// combined level up to half their Wizard level, rounded up, none of 6th
 /// level or higher; it is part of a Short Rest, so takes no time.
