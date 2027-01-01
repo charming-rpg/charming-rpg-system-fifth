@@ -44,6 +44,13 @@ entity_type "hazard" {
     default = ""
     hidden  = true
   }
+  # The type of what it deals once it is there, as a definition sets it, if that
+  # is not the type it deals as it appears: Wall of Thorns's Slashing
+  attribute "LATER_TYPE" {
+    type    = string
+    default = ""
+    hidden  = true
+  }
   attribute "HALF" {
     type    = bool
     default = false
@@ -141,8 +148,10 @@ entity_type "hazard" {
       repeat = "each_turn"
       when   = self.TIMING == "appear_enter_end"
 
+      # It appears by its own spell's cast, and by nothing else
       effect "hazard_save" {
         target = trigger.entity
+        later  = trigger.origin == null || trigger.origin.action != action.cast_wall_of_thorns
       }
     }
     trigger "entering_or_starting" {
@@ -195,6 +204,11 @@ entity_type "hazard" {
 # A hazard's save, made as a spell's is, against its caster's DC
 procedure "hazard_save" {
   param "target" {}
+  # Not as it appears, for one whose damage is then of another type
+  param "later" {
+    type    = bool
+    default = false
+  }
 
   roll "damage" {
     label = "damage"
@@ -209,7 +223,7 @@ procedure "hazard_save" {
       source      = self.OWNER
       ability     = self.SAVE
       dc          = self.DC
-      parts       = damage_parts((self.DICE_COUNT > 0 ? roll.damage.total : 0) + self.FLAT, self.DAMAGE_TYPE)
+      parts       = damage_parts((self.DICE_COUNT > 0 ? roll.damage.total : 0) + self.FLAT, param.later && self.LATER_TYPE != "" ? self.LATER_TYPE : self.DAMAGE_TYPE)
       half        = self.HALF
       condition   = self.CONDITION
       lasts       = self.CONDITION_LASTS > 0 ? self.CONDITION_LASTS : null
@@ -825,12 +839,16 @@ definition "wall_of_ice_wall" {
 }
 
 # Wall of Thorns: up to 60 feet of thorns, which no sense sees through,
-# Difficult Terrain; 7d8 Piercing, half on a Dexterity save, once a turn as
-# it appears, and as one enters it or ends a turn there. That moving through
-# costs four feet a foot, and its later damage being Slashing, are the GM's
+# 7d8 Piercing, half on a Dexterity save, as it appears, and 7d8 Slashing as
+# one enters it or ends a turn there, once a turn. "For every 1 foot a creature
+# moves through the wall, it must spend 4 feet of movement", and the wall is 5
+# feet thick, so crossing it costs 15 feet more than open ground. Here it is the
+# cells on its line and beside it, three across, and as Difficult Terrain they
+# cost 15 feet more too
 definition "wall_of_thorns_wall" {
-  type = hazard_wall
-  name = "Wall of Thorns"
+  type       = hazard_wall
+  name       = "Wall of Thorns"
+  LATER_TYPE = "slashing"
 }
 
 table "spell_hazard_walls" {

@@ -617,6 +617,81 @@ fn a_wall_of_thorns_runs_along_its_line_and_tears_who_is_beside_it() {
     assert!(game.world().maps[&crypt_map].barriers.contains_key(&wall));
 }
 
+/// Wall of Thorns (SRD 5.2.1) deals Piercing damage "when the wall appears",
+/// and Slashing to one which enters it or ends its turn there. A goblin which
+/// walks through spends 15 feet more than over open ground, as "for every 1
+/// foot ... 4 feet" of a wall 5 feet thick comes to, and is cut once.
+#[test]
+fn a_wall_of_thorns_pierces_as_it_appears_and_slashes_after() {
+    let mut game = mira_crypt(1);
+    let (mira, near) = (id(&game, "mira"), id(&game, "goblin_1"));
+    let walker = id(&game, "goblin_2");
+    for each in [near, walker] {
+        set_level(&mut game, each, "HP_MAX", 500);
+        set_level(&mut game, each, "HP", 500);
+    }
+    stand(&mut game, near, 8, 2);
+    stand(&mut game, walker, 10, 5);
+    let action = "cast_wall_of_thorns";
+    let ends = ((8, 1), Some((8, 8)));
+    cast(
+        &mut game,
+        mira,
+        action,
+        "Wall of Thorns",
+        &[],
+        ends.0,
+        ends.1,
+    );
+    let kinds = |game: &Game<MemoryStorage>| -> Vec<String> {
+        game.timeline()
+            .unwrap()
+            .iter()
+            .filter_map(|e| match &e.kind {
+                EntryKind::Event { event, args, .. } if event == "spell_save" => {
+                    Some(args.join(", "))
+                }
+                _ => None,
+            })
+            .map(|p| {
+                let has = |k: &str| p.contains(k);
+                assert!(has("piercing") != has("slashing"), "{p}");
+                let kind = if has("piercing") {
+                    "piercing"
+                } else {
+                    "slashing"
+                };
+                kind.to_string()
+            })
+            .collect()
+    };
+    let first = kinds(&game);
+    assert!(
+        !first.is_empty() && first.iter().all(|k| k == "piercing"),
+        "{first:?}"
+    );
+    let (had, seen) = (number(&game, near, "HP"), first.len());
+    accepted(game.set_encounter(true, Some(vec![near, walker])).unwrap());
+    // The one beside it ends its turn there
+    while !game.turn_of().contains(&near) {
+        let whose = game.turn_of()[0];
+        accepted(game.end_turn(Some(whose), Answerer::Gm).unwrap());
+    }
+    accepted(game.end_turn(Some(near), Answerer::Gm).unwrap());
+    let after = kinds(&game);
+    assert!(after.len() > seen && number(&game, near, "HP") < had);
+    assert!(after[seen..].iter().all(|k| k == "slashing"), "{after:?}");
+    // The other walks through to the far side, 20 feet over open ground
+    set_level(&mut game, walker, "MOVE_LEFT", 40);
+    let seen = after.len();
+    for x in [9, 8, 7, 6] {
+        walk_to(&mut game, walker, (x, 5));
+    }
+    assert_eq!(40 - number(&game, walker, "MOVE_LEFT"), 20 + 15);
+    let through = kinds(&game);
+    assert!(through[seen..] == ["slashing"], "once a turn: {through:?}");
+}
+
 /// Moonbeam (SRD 5.2.1) leaves a beam on the map: a goblin in it saves as
 /// it appears, one it is moved onto saves too, and it goes when Fern's
 /// concentration does (see Zones in docs/dsl/maps.md).
