@@ -1128,3 +1128,28 @@ fn a_cleric_and_a_druid_choose_their_strikes_at_7th_level() {
         assert_eq!(held(&done, "choices"), [options[1]], "{class}");
     }
 }
+
+/// A Thaumaturge (SRD 5.2.1, Divine Order) adds their Wisdom modifier, at
+/// least 1, to Arcana and Religion checks, and to no other skill's: each is
+/// so much more than the same cleric's as a Protector, 2 with Wisdom 15.
+#[test]
+fn a_thaumaturge_adds_wisdom_to_arcana_and_religion() {
+    let bonuses = |order: &str, cantrips: &[&str]| {
+        let mut m = a_cleric([
+            "WIS_BASE", "STR_BASE", "CON_BASE", "DEX_BASE", "INT_BASE", "CHA_BASE",
+        ]);
+        m.pick("divine_order", &[order]);
+        m.pick("cantrips", cantrips);
+        assert!(m.problems().is_empty(), "{:?}", m.problems());
+        let sheet = draft::finished_sheet(&m.game, &m.finish(), Some("character")).unwrap();
+        ["Arcana", "Religion", "Nature"]
+            .map(|s| row(&sheet, "abilities", s).parse::<i64>().unwrap())
+    };
+    let protector = bonuses("protector", &["sacred_flame", "guidance", "light"]);
+    let thaumaturge = bonuses(
+        "thaumaturge",
+        &["sacred_flame", "guidance", "light", "resistance"],
+    );
+    let more = [0, 1, 2].map(|i| thaumaturge[i] - protector[i]);
+    assert_eq!(more, [2, 2, 0]);
+}

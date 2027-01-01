@@ -51,24 +51,7 @@ function "attack_odds" {
 function "marks_of" {
   param "who" {}
 
-  value = concat(is_a(param.who, entity_type.monster) && param.who.HP > 0 && param.who.HP * 2 <= param.who.HP_MAX ? ["Bloodied"] : [], [for s in statuses(param.who) : s.name if s.condition || s.stops_acting || s.status == status.turned])
-}
-
-# A saving throw's bonus, by its ability's key
-function "save_of" {
-  param "who" {}
-  param "ability" {
-    type = string
-  }
-
-  value = switch(param.ability, {
-      STR = param.who.STR_SAVE
-      DEX = param.who.DEX_SAVE
-      CON = param.who.CON_SAVE
-      INT = param.who.INT_SAVE
-      WIS = param.who.WIS_SAVE
-      CHA = param.who.CHA_SAVE
-    }, null)
+  value = concat(is_a(param.who, entity_type.monster) && bloodied(param.who) ? ["Bloodied"] : [], [for s in statuses(param.who) : s.name if s.condition || s.stops_acting || s.status == status.turned])
 }
 
 # Which class a character casts by: its levels, or while it is made, the
@@ -1301,7 +1284,7 @@ sheet "monster" {
     }
     chips "bloodied" {
       label = "Bloodied"
-      items = subject.HP > 0 && subject.HP * 2 <= subject.HP_MAX ? ["Bloodied"] : []
+      items = bloodied(subject) ? ["Bloodied"] : []
       empty = ""
     }
     stat "ac" {
@@ -1358,7 +1341,7 @@ sheet "monster" {
     }
     chips "statuses" {
       label = "Statuses"
-      items = concat(subject.HP > 0 && subject.HP * 2 <= subject.HP_MAX ? ["Bloodied"] : [], statuses_text(subject))
+      items = concat(bloodied(subject) ? ["Bloodied"] : [], statuses_text(subject))
       empty = ""
     }
     row "odds" {
@@ -1479,7 +1462,7 @@ sheet "stat_block" {
 
       row "saves" {
         label = "Saving throws"
-        value = join([for a in table.abilities : "${a.NAME} ${signed_text(save_of(subject, a.KEY))}" if save_proficient(subject, a.KEY)], ", ")
+        value = join([for a in table.abilities : "${a.NAME} ${signed_text(save_bonus(subject, a.KEY))}" if save_proficient(subject, a.KEY)], ", ")
         when  = any(table.abilities, save_proficient(subject, each.KEY))
       }
       row "skills" {

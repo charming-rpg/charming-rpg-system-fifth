@@ -52,10 +52,14 @@ function "unarmored_bonus" {
 function "class_speed" {
   param "who" {}
 
-  value = ((has_feature(param.who, definition.fast_movement) && (param.who.armour == null || armour_kind(param.who.armour) != "heavy") ? 10 : 0)
-    + (has_feature(param.who, definition.roving) && (param.who.armour == null || armour_kind(param.who.armour) != "heavy") ? 10 : 0)
-    + (has_feature(param.who, definition.unarmored_movement) && param.who.armour == null && param.who.shield == null
-      ? table.monk[param.who.MONK_LEVEL].UNARMORED_MOVEMENT : 0))
+  let {
+    not_heavy = param.who.armour == null || armour_kind(param.who.armour) != "heavy"
+    unworn    = param.who.armour == null && param.who.shield == null
+  }
+
+  value = ((let.not_heavy && has_feature(param.who, definition.fast_movement) ? 10 : 0)
+    + (let.not_heavy && has_feature(param.who, definition.roving) ? 10 : 0)
+    + (let.unworn && has_feature(param.who, definition.unarmored_movement) ? table.monk[param.who.MONK_LEVEL].UNARMORED_MOVEMENT : 0))
 }
 
 action "rage" {

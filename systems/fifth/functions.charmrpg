@@ -89,15 +89,22 @@ function "skill_bonus_with" {
     default = false
   }
 
-  # Primal Knowledge: Strength for five skills while raging, if better
-  value = ((has_status(param.who, status.raging) && has_feature(param.who, definition.primal_knowledge)
-      && contains(["Acrobatics", "Intimidation", "Perception", "Stealth", "Survival"], param.skill)
-      ? max(param.who.STR_MOD, mod_of(param.who, param.ability)) : mod_of(param.who, param.ability))
-    + (proficient(param.who, param.skill) || param.trained ? param.who.PROF : 0)
+  let {
+    own     = mod_of(param.who, param.ability)
+    trained = proficient(param.who, param.skill) || param.trained
+    # Primal Knowledge: Strength for five skills while raging, if better
+    primal = (has_status(param.who, status.raging) && has_feature(param.who, definition.primal_knowledge)
+      && contains(["Acrobatics", "Intimidation", "Perception", "Stealth", "Survival"], param.skill))
+    thaumaturge = contains(["Arcana", "Religion"], param.skill) && has_feature(param.who, definition.thaumaturge)
+    magician    = contains(["Arcana", "Nature"], param.skill) && has_feature(param.who, definition.magician)
+  }
+
+  value = ((let.primal ? max(param.who.STR_MOD, let.own) : let.own)
+    + (let.trained ? param.who.PROF : 0)
     + (expert(param.who, param.skill) ? param.who.PROF : 0)
-    + (contains(["Arcana", "Religion"], param.skill) && has_feature(param.who, definition.thaumaturge) ? max(1, param.who.WIS_MOD) : 0)
-    + (contains(["Arcana", "Nature"], param.skill) && has_feature(param.who, definition.magician) ? max(1, param.who.WIS_MOD) : 0)
-    + (!proficient(param.who, param.skill) && !param.trained && has_feature(param.who, definition.jack_of_all_trades) ? floor(param.who.PROF / 2) : 0))
+    + (let.thaumaturge ? max(1, param.who.WIS_MOD) : 0)
+    + (let.magician ? max(1, param.who.WIS_MOD) : 0)
+    + (!let.trained && has_feature(param.who, definition.jack_of_all_trades) ? floor(param.who.PROF / 2) : 0))
 }
 
 # Expertise in a skill: by the character's own list, or chosen when made
@@ -686,11 +693,13 @@ function "casting" {
   param "who" {}
   param "spell" {}
 
-  value = (ability_source(param.spell) == null ? class_casting(param.spell.CLASS) : (
-    is_a(ability_source(param.spell), entity_type.class) ? ability_source(param.spell).CASTING : (
-    is_a(ability_source(param.spell), entity_type.origin_feat) ? ability_source(param.spell).CASTING
-    : (is_a(ability_source(param.spell), entity_type.subclass) ? class_casting(ability_source(param.spell).CLASS)
-      : default(param.who.origin_casting.KEY, "INT")))))
+  let {
+    from = ability_source(param.spell)
+  }
+
+  value = let.from == null ? class_casting(param.spell.CLASS) : (
+    is_a(let.from, entity_type.class) || is_a(let.from, entity_type.origin_feat) ? let.from.CASTING : (
+    is_a(let.from, entity_type.subclass) ? class_casting(let.from.CLASS) : default(param.who.origin_casting.KEY, "INT")))
 }
 
 # A class's spellcasting ability, by its key

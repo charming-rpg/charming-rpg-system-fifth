@@ -237,7 +237,11 @@ function "pace_rank" {
 function "terrain_pace" {
   param "terrain" {}
 
-  value = min(3, (contains(param.terrain, "mountain") || contains(param.terrain, "swamp") ? 1 : (
-      contains(param.terrain, "forest") || contains(param.terrain, "hill") || contains(param.terrain, "desert") || contains(param.terrain, "coastal") || contains(param.terrain, "urban") || contains(param.terrain, "underdark") ? 2 : 3))
-    + (contains(param.terrain, "road") ? 1 : 0))
+  let {
+    slow   = any(["mountain", "swamp"], contains(param.terrain, each))
+    normal = any(["forest", "hill", "desert", "coastal", "urban", "underdark"], contains(param.terrain, each))
+    road   = contains(param.terrain, "road") ? 1 : 0
+  }
+
+  value = min(3, (let.slow ? 1 : (let.normal ? 2 : 3)) + let.road)
 }

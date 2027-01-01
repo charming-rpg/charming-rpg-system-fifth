@@ -1133,12 +1133,18 @@ function "class_scores" {
 function "class_scores_rolled" {
   param "who" {}
 
-  value = (class_of(param.who) == null || length(class_of(param.who).ARRAY) < 6 || length(default(param.who.ROLLED, [])) < 6 ? null : {
-      STR_BASE = param.who.ROLLED[index_of([15, 14, 13, 12, 10, 8], class_of(param.who).ARRAY[0])]
-      DEX_BASE = param.who.ROLLED[index_of([15, 14, 13, 12, 10, 8], class_of(param.who).ARRAY[1])]
-      CON_BASE = param.who.ROLLED[index_of([15, 14, 13, 12, 10, 8], class_of(param.who).ARRAY[2])]
-      INT_BASE = param.who.ROLLED[index_of([15, 14, 13, 12, 10, 8], class_of(param.who).ARRAY[3])]
-      WIS_BASE = param.who.ROLLED[index_of([15, 14, 13, 12, 10, 8], class_of(param.who).ARRAY[4])]
-      CHA_BASE = param.who.ROLLED[index_of([15, 14, 13, 12, 10, 8], class_of(param.who).ARRAY[5])]
+  let {
+    array  = class_of(param.who).ARRAY
+    rolled = param.who.ROLLED
+    best   = [for score in let.array : let.rolled[index_of([15, 14, 13, 12, 10, 8], score)]]
+  }
+
+  value = (length(let.array) < 6 || length(let.rolled) < 6 ? null : {
+      STR_BASE = let.best[0]
+      DEX_BASE = let.best[1]
+      CON_BASE = let.best[2]
+      INT_BASE = let.best[3]
+      WIS_BASE = let.best[4]
+      CHA_BASE = let.best[5]
     })
 }

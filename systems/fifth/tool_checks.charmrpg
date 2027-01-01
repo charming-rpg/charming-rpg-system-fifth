@@ -91,6 +91,10 @@ function "d20_with" {
     type = string
   }
 
-  value = (param.flags.advantage > 0 || param.advantage || param.edge == "Advantage") && param.flags.disadvantage == 0 && param.edge != "Disadvantage" ? "2d20kh1" : (
-    (param.flags.disadvantage > 0 || param.edge == "Disadvantage") && !(param.flags.advantage > 0 || param.advantage || param.edge == "Advantage") ? "2d20kl1" : "1d20")
+  let {
+    up   = param.flags.advantage > 0 || param.advantage || param.edge == "Advantage"
+    down = param.flags.disadvantage > 0 || param.edge == "Disadvantage"
+  }
+
+  value = let.up == let.down ? "1d20" : (let.up ? "2d20kh1" : "2d20kl1")
 }
