@@ -9,6 +9,8 @@ mod support;
 use fifth::*;
 
 // Its tests, by what they are of; what several use is below
+#[path = "fifth_gm/area_walls.rs"]
+mod area_walls;
 #[path = "fifth_gm/casting.rs"]
 mod casting;
 #[path = "fifth_gm/checks.rs"]

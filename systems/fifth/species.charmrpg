@@ -780,9 +780,10 @@ action "breath_cone" {
 
   input "cone" {
     area {
-      shape = cone(own_edge(self, each), each, 15, 1)
-      range = 15
-      ask   = area_ask(self, caught, "Breathe")
+      shape      = cone(own_edge(self, each), each, 15, 1)
+      range      = 15
+      blocked_by = ["move", "sight"]
+      ask        = area_ask(self, caught, "Breathe")
     }
   }
 
@@ -799,7 +800,7 @@ action "breath_cone" {
   message = "${self.name} breathes ${self.lineage.DAMAGE}."
 
   effect "save_or_damage" {
-    targets = filter(contents(self.location), is_a(each, entity_type.creature) && each != self && !has_status(each, status.dead) && inside(each, input.cone))
+    targets = creatures_in(self, input.cone)
     ability = "DEX"
     dc      = breath_dc(self)
     amount  = roll.breath.total
@@ -815,9 +816,10 @@ action "breath_line" {
 
   input "line" {
     area {
-      shape = line(own_edge(self, each), each, 5)
-      range = 30
-      ask   = area_ask(self, caught, "Breathe")
+      shape      = line(own_edge(self, each), each, 5)
+      range      = 30
+      blocked_by = ["move", "sight"]
+      ask        = area_ask(self, caught, "Breathe")
     }
   }
 
@@ -834,7 +836,7 @@ action "breath_line" {
   message = "${self.name} breathes ${self.lineage.DAMAGE}."
 
   effect "save_or_damage" {
-    targets = filter(contents(self.location), is_a(each, entity_type.creature) && each != self && !has_status(each, status.dead) && inside(each, input.line))
+    targets = creatures_in(self, input.line)
     ability = "DEX"
     dc      = breath_dc(self)
     amount  = roll.breath.total

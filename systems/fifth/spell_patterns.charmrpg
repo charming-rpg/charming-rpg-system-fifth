@@ -636,7 +636,7 @@ function "creatures_in" {
   param "caster" {}
   param "area" {}
 
-  value = filter(contents(param.caster.location), is_a(each, entity_type.creature) && each != param.caster && !has_status(each, status.dead) && inside(each, param.area))
+  value = filter(contents(param.caster.location), is_a(each, entity_type.creature) && each != param.caster && !has_status(each, status.dead) && in_blast(each, param.area))
 }
 
 # Whether a spell's area catches its caster, if it is in it. "Each creature" in
@@ -660,7 +660,45 @@ function "all_in" {
   param "caster" {}
   param "area" {}
 
-  value = concat(creatures_in(param.caster, param.area), inside(param.caster, param.area) ? [param.caster] : [])
+  value = concat(creatures_in(param.caster, param.area), in_blast(param.caster, param.area) ? [param.caster] : [])
+}
+
+# Whether something is in an area and not cut off from where it starts: "To
+# block a line, an obstruction must provide Total Cover" (SRD 5.2.1, Area of
+# Effect), as `behind_total_cover` says of a wall. Every such area an action
+# asks for says the same with `blocked_by`, so the map shows who it catches
+function "in_blast" {
+  param "who" {}
+  param "area" {}
+
+  value = inside(param.who, param.area, ["move", "sight"])
+}
+
+# Who a spell's area catches: its caster too where it says so, and one which
+# starts beside its caster is blocked from there, and not from its middle
+function "caught_by" {
+  param "caster" {}
+  param "spell" {
+    type = definition
+  }
+  param "shape" {
+    type = string
+  }
+  param "area" {}
+
+  value = (starts_beside_caster(param.spell)
+    ? filter(near_point(param.caster, param.area), each != param.caster && !behind_total_cover(param.caster, each))
+    : (catches_caster(param.spell, param.shape) ? all_in(param.caster, param.area) : creatures_in(param.caster, param.area)))
+}
+
+# Every creature in an area, its caster too, whatever is between: for what is
+# only so near a point, as Call Lightning's bolt is, "each creature within 5
+# feet of that point", and is no area of effect (SRD 5.2.1)
+function "near_point" {
+  param "caster" {}
+  param "area" {}
+
+  value = filter(contents(param.caster.location), is_a(each, entity_type.creature) && !has_status(each, status.dead) && inside(each, param.area))
 }
 
 # Those of a spell's creatures whom Careful Spell may protect: the ones its
@@ -1382,15 +1420,16 @@ action "spell_save_area_pattern" {
           line = line(own_edge(self, each), each, 5)
           cube = square(each, row.SIZE + row.SIZE_UPCAST * max(0, input.level - row.SPELL_LEVEL))
         }, circle(each, row.SIZE + row.SIZE_UPCAST * max(0, input.level - row.SPELL_LEVEL)))
-      range = spell_area_range(row.SHAPE, row.SIZE, row.RANGE, starts_beside_caster(row.SPELL))
-      ask   = catches_caster(row.SPELL, row.SHAPE) ? own_area_ask(self, caught, "Cast") : area_ask(self, caught, "Cast")
+      range      = spell_area_range(row.SHAPE, row.SIZE, row.RANGE, starts_beside_caster(row.SPELL))
+      blocked_by = ["move", "sight"]
+      ask        = catches_caster(row.SPELL, row.SHAPE) ? own_area_ask(self, caught, "Cast") : area_ask(self, caught, "Cast")
     }
   }
   # Those Careful Spell protects (see careful_spell in metamagic.charmrpg)
   input "spared" {
     label   = "Whom does Careful Spell protect?"
-    options = setting.careful ? careful_options(self, creatures_in(self, input.area)) : []
-    min     = setting.careful ? min(1, length(careful_options(self, creatures_in(self, input.area)))) : 0
+    options = setting.careful ? careful_options(self, caught_by(self, row.SPELL, row.SHAPE, input.area)) : []
+    min     = setting.careful ? min(1, length(careful_options(self, caught_by(self, row.SPELL, row.SHAPE, input.area)))) : 0
     max     = max(1, self.CHA_MOD)
   }
   # The type Transmuted Spell changes its damage to (see transmuted_spell)
@@ -1445,7 +1484,7 @@ action "spell_save_area_pattern" {
   }
   effect "emit" {
     event   = spell_save
-    targets = without(catches_caster(row.SPELL, row.SHAPE) ? all_in(self, input.area) : creatures_in(self, input.area), input.spared)
+    targets = without(caught_by(self, row.SPELL, row.SHAPE, input.area), input.spared)
     args {
       source      = self
       ability     = source.SAVE

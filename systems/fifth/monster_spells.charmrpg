@@ -411,8 +411,9 @@ action "monster_spell_save_area" {
           line = line(own_edge(self, each), each, 5)
           cube = square(each, let.size)
         }, circle(each, let.size))
-      range = spell_area_range(let.shape, let.size, table.spell_save_areas["cast_${row.SPELL}"].RANGE, let.beside)
-      ask   = let.own ? own_area_ask(self, caught, "Cast") : area_ask(self, caught, "Cast")
+      range      = spell_area_range(let.shape, let.size, table.spell_save_areas["cast_${row.SPELL}"].RANGE, let.beside)
+      blocked_by = ["move", "sight"]
+      ask        = let.own ? own_area_ask(self, caught, "Cast") : area_ask(self, caught, "Cast")
     }
   }
 
@@ -450,7 +451,7 @@ action "monster_spell_save_area" {
 
   effect "emit" {
     event   = spell_save
-    targets = let.own ? all_in(self, input.area) : creatures_in(self, input.area)
+    targets = caught_by(self, table.spell_save_areas["cast_${row.SPELL}"].SPELL, let.shape, input.area)
     args {
       source      = self
       ability     = default(table.spells[row.SPELL].SAVE, "")
@@ -1245,9 +1246,10 @@ action "monster_sleep" {
 
   input "burst" {
     area {
-      shape = circle(each, 5)
-      range = 60
-      ask   = area_ask(self, filter(caught, each.SIDE != self.SIDE), "Cast")
+      shape      = circle(each, 5)
+      range      = 60
+      blocked_by = ["move", "sight"]
+      ask        = area_ask(self, filter(caught, each.SIDE != self.SIDE), "Cast")
     }
   }
 

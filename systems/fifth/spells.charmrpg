@@ -1773,9 +1773,10 @@ action "burning_hands" {
 
   input "cone" {
     area {
-      shape = cone(own_edge(self, each), each, 15, 1)
-      range = 15
-      ask   = area_ask(self, caught, "Cast")
+      shape      = cone(own_edge(self, each), each, 15, 1)
+      range      = 15
+      blocked_by = ["move", "sight"]
+      ask        = area_ask(self, caught, "Cast")
     }
   }
   input "level" {
@@ -1901,9 +1902,10 @@ action "sleep" {
 
   input "burst" {
     area {
-      shape = circle(each, 5)
-      range = 60
-      ask   = area_ask(self, filter(caught, each.SIDE != self.SIDE), "Cast")
+      shape      = circle(each, 5)
+      range      = 60
+      blocked_by = ["move", "sight"]
+      ask        = area_ask(self, filter(caught, each.SIDE != self.SIDE), "Cast")
     }
   }
   input "level" {
@@ -1958,7 +1960,7 @@ function "sleepers" {
   param "caster" {}
   param "area" {}
 
-  value = filter(foes_of(param.caster), inside(each, param.area)
+  value = filter(foes_of(param.caster), in_blast(each, param.area)
     && !has_feature(each, definition.trance) && !immune_to(each, status.exhaustion)
     && !has_any_status(each, [status.asleep, status.drowsy]))
 }

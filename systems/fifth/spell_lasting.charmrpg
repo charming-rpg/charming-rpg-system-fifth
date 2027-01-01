@@ -356,8 +356,8 @@ action "call_lightning" {
   # Those Careful Spell protects (see careful_spell in metamagic.charmrpg)
   input "spared" {
     label   = "Whom does Careful Spell protect?"
-    options = setting.careful ? careful_options(self, creatures_in(self, input.area)) : []
-    min     = setting.careful ? min(1, length(careful_options(self, creatures_in(self, input.area)))) : 0
+    options = setting.careful ? careful_options(self, without(near_point(self, input.area), [self])) : []
+    min     = setting.careful ? min(1, length(careful_options(self, without(near_point(self, input.area), [self])))) : 0
     max     = max(1, self.CHA_MOD)
   }
   # The type Transmuted Spell changes its damage to (see transmuted_spell)
@@ -425,7 +425,7 @@ action "call_lightning" {
   }
   effect "emit" {
     event   = spell_save
-    targets = without(all_in(self, input.area), input.spared)
+    targets = without(near_point(self, input.area), input.spared)
     args {
       source      = self
       ability     = "DEX"
@@ -477,7 +477,7 @@ action "call_down_lightning" {
 
   effect "emit" {
     event   = spell_save
-    targets = all_in(self, input.area)
+    targets = near_point(self, input.area)
     args {
       source      = self
       ability     = "DEX"

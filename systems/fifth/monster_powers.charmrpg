@@ -2584,9 +2584,10 @@ action "area_power" {
 
   input "area" {
     area {
-      shape = monster_area(self, each, row.SHAPE, row.SIZE)
-      range = row.SHAPE == "cone" || row.SHAPE == "line" ? row.SIZE : max(5, row.RANGE)
-      ask   = area_ask(self, caught, "Use it")
+      shape      = monster_area(self, each, row.SHAPE, row.SIZE)
+      range      = row.SHAPE == "cone" || row.SHAPE == "line" ? row.SIZE : max(5, row.RANGE)
+      blocked_by = ["move", "sight"]
+      ask        = area_ask(self, caught, "Use it")
     }
   }
 
@@ -2605,7 +2606,7 @@ action "area_power" {
 
   effect "emit" {
     event   = spell_save
-    targets = row.SHAPE == "emanation" ? filter(foes_and_friends(self), distance(self, each) <= row.SIZE) : creatures_in(self, input.area)
+    targets = row.SHAPE == "emanation" ? filter(foes_and_friends(self), distance(self, each) <= row.SIZE && !behind_total_cover(self, each)) : creatures_in(self, input.area)
     args {
       source      = self
       ability     = row.SAVE
@@ -2628,9 +2629,10 @@ action "area_recharge_power" {
 
   input "area" {
     area {
-      shape = monster_area(self, each, row.SHAPE, row.SIZE)
-      range = row.SHAPE == "cone" || row.SHAPE == "line" ? row.SIZE : max(5, row.RANGE)
-      ask   = area_ask(self, caught, "Use it")
+      shape      = monster_area(self, each, row.SHAPE, row.SIZE)
+      range      = row.SHAPE == "cone" || row.SHAPE == "line" ? row.SIZE : max(5, row.RANGE)
+      blocked_by = ["move", "sight"]
+      ask        = area_ask(self, caught, "Use it")
     }
   }
 
@@ -2650,7 +2652,7 @@ action "area_recharge_power" {
 
   effect "emit" {
     event   = spell_save
-    targets = row.SHAPE == "emanation" ? filter(foes_and_friends(self), in_range(self, each, row.SIZE)) : creatures_in(self, input.area)
+    targets = row.SHAPE == "emanation" ? filter(foes_and_friends(self), can_strike(self, each, row.SIZE)) : creatures_in(self, input.area)
     args {
       source      = self
       ability     = row.SAVE
