@@ -21,7 +21,7 @@ entity "mira" {
   LEVEL        = 11
   WIZARD_LEVEL = 11
   SLOTS        = [4, 3, 3, 3, 2, 1, 0, 0, 0]
-  abilities    = [black_tentacles, grease, guardian_of_faith, gust_of_wind, ice_storm, silence, wall_of_thorns, web]
+  abilities    = [black_tentacles, grease, guardian_of_faith, gust_of_wind, ice_storm, silence, stinking_cloud, wall_of_thorns, web]
 }
 "#;
 
@@ -462,6 +462,55 @@ fn a_guardian_of_faith_vanishes_when_it_has_dealt_sixty_damage() {
             assert!(said.contains(&gone), "{said:?}");
         }
     }
+}
+
+/// Stinking Cloud (SRD 5.2.1): a creature which fails as its turn starts there
+/// has "the Poisoned condition until the end of the current turn", and "can't
+/// take an action or a Bonus Action". It can still move. One which holds its
+/// breath acts as ever, and so does a skeleton, Immune to being Poisoned.
+#[test]
+fn a_creature_sick_in_a_stinking_cloud_takes_no_action_that_turn() {
+    let (mut sick, mut well) = (false, false);
+    for (seed, immune) in (1..=40).map(|s| (s, false)).chain([(1, true), (2, true)]) {
+        if sick && well && !immune {
+            continue;
+        }
+        let mut game = mira_crypt(seed);
+        let mira = id(&game, "mira");
+        // A skeleton is Immune to being Poisoned
+        let foe = if immune {
+            bring(&mut game, "skeleton", 8, 5)
+        } else {
+            id(&game, "goblin_1")
+        };
+        stand(&mut game, foe, 8, 5);
+        let action = "cast_stinking_cloud";
+        cast(&mut game, mira, action, "Stinking Cloud", &[], (8, 4), None);
+        accepted(game.set_encounter(true, Some(vec![mira, foe])).unwrap());
+        for _ in 0..2 {
+            if !game.turn_of().contains(&foe) {
+                let whose = game.turn_of()[0];
+                accepted(game.end_turn(Some(whose), Answerer::Gm).unwrap());
+            }
+        }
+        assert!(game.turn_of().contains(&foe), "seed {seed}");
+        let left = (
+            number(&game, foe, "ACTIONS"),
+            number(&game, foe, "BONUS_ACTIONS"),
+        );
+        assert!(number(&game, foe, "SPEED") > 0);
+        if has(&game, foe, "poisoned") {
+            assert!(!immune);
+            assert_eq!(left, (0, 0), "seed {seed}");
+            accepted(game.end_turn(Some(foe), Answerer::Gm).unwrap());
+            assert!(!has(&game, foe, "poisoned"), "seed {seed}");
+            sick = true;
+        } else {
+            assert_eq!(left, (1, 1), "seed {seed}");
+            well = true;
+        }
+    }
+    assert!(sick && well, "sick {sick}, well {well}");
 }
 
 /// A hazard which does not name enemies reaches Mira's ally as it does a

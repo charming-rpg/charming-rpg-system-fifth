@@ -279,12 +279,48 @@ definition "sleet_storm_area" {
   name = "Sleet Storm"
 }
 
-# Stinking Cloud: a 20-foot-radius sphere, Heavily Obscured; poisoned for
-# the round on a failed Constitution save as a turn starts there. That
-# poisoned creature can take no action or Bonus Action is the GM's
+# Stinking Cloud: a 20-foot-radius sphere, Heavily Obscured; nauseated on a
+# failed Constitution save as a turn starts there
 definition "stinking_cloud_area" {
   type = hazard
   name = "Stinking Cloud"
+}
+
+# "the Poisoned condition until the end of the current turn. While Poisoned in
+# this way, the creature can't take an action or a Bonus Action" (SRD 5.2.1,
+# Stinking Cloud). It may still move, and so leave the cloud
+status "nauseated" {
+  applies_to = creature
+  # None: a hazard's save gives no level (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type    = number
+    default = null
+  }
+  label       = "Nauseated"
+  description = "Poisoned by ${source.name}'s Stinking Cloud, with no action or Bonus Action, until the end of its turn."
+  until       = !has_status(self, status.poisoned)
+
+  ends_on {
+    turn_end = target
+  }
+  final {
+    ACTIONS       = 0
+    BONUS_ACTIONS = 0
+  }
+  on_start {
+    effect "status" {
+      status = poisoned
+      target = self
+      source = source
+    }
+  }
+  on_end {
+    effect "end_status" {
+      status = poisoned
+      target = self
+      source = source
+    }
+  }
 }
 
 # Black Tentacles: a 20-foot square of Difficult Terrain; 3d6 Bludgeoning

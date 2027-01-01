@@ -556,6 +556,7 @@ function "condition_named" {
     spell_charmed      = status.spell_charmed
     spell_deafened     = status.spell_deafened
     enfeebled          = status.enfeebled
+    nauseated          = status.nauseated
     phantasmal_terror  = status.phantasmal_terror
     monster_held       = status.monster_held
     sphere_acid        = status.sphere_acid

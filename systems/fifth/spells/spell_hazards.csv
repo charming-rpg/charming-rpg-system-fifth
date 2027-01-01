@@ -3,7 +3,7 @@ cast_grease,grease,1,grease_area,60,10,false,square,10,DEX,0,0,0,0,,false,prone,
 cast_flaming_sphere,flaming_sphere,2,flaming_sphere_area,60,10,true,sphere,5,DEX,2,6,1,0,fire,true,,0,end,false,false
 cast_web,web,2,web_area,60,600,true,square,20,DEX,0,0,0,0,,false,hazard_held,0,enter_start,true,false
 cast_sleet_storm,sleet_storm,3,sleet_storm_area,150,10,true,sphere,20,DEX,0,0,0,0,,false,prone,0,enter_start,true,true
-cast_stinking_cloud,stinking_cloud,3,stinking_cloud_area,90,10,true,sphere,20,CON,0,0,0,0,,false,poisoned,1,start,false,true
+cast_stinking_cloud,stinking_cloud,3,stinking_cloud_area,90,10,true,sphere,20,CON,0,0,0,0,,false,nauseated,1,start,false,true
 cast_black_tentacles,black_tentacles,4,black_tentacles_area,90,10,true,square,20,STR,3,6,0,0,bludgeoning,false,hazard_held,0,appear_enter_end,true,false
 cast_guardian_of_faith,guardian_of_faith,4,guardian_of_faith_area,30,4800,false,sphere,10,DEX,0,0,0,20,radiant,true,,0,enter_start,false,false
 cast_cloudkill,cloudkill,5,cloudkill_area,120,100,true,sphere,20,CON,5,8,1,0,poison,true,,0,appear_enter_end,false,true
