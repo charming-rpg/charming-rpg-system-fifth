@@ -1,0 +1,142 @@
+//! The spells which charm one creature (SRD 5.2.1): what ends them, and when
+//! the save against them has Advantage.
+
+use super::*;
+use charming_rpg_dsl::model::GameDefinition;
+use std::sync::LazyLock;
+
+/// Lyra, a bard of the 17th level with these spells and a slot of each level,
+/// in a seat of her own. Her game is read once, and made afresh for each seed.
+fn lyra_charming(seed: u64) -> (Game<MemoryStorage>, EntityId) {
+    static DEFS: LazyLock<GameDefinition> = LazyLock::new(|| {
+        let lyra = r#"
+entity "lyra" {
+  type       = character
+  name       = "Lyra"
+  location   = crypt
+  at         = point(4, 3)
+  LEVEL      = 17
+  BARD_LEVEL = 17
+  CHA_BASE   = 16
+  SLOTS      = [1, 1, 1, 1, 1, 1, 1, 1, 1]
+  abilities  = [charm_person, charm_monster, dominate_beast, dominate_monster, dominate_person]
+}
+"#;
+        crypt_defs_with(lyra, ("crypt", "crypt"), "lyra_charming")
+    });
+    let game = Game::create_seeded(
+        DEFS.clone(),
+        MemoryStorage::default(),
+        Box::new(FixedClock(0)),
+        seed,
+    )
+    .unwrap();
+    let lyra = id(&game, "lyra");
+    (game, lyra)
+}
+
+/// Brings a creature beside Wren, with hit points to spare.
+fn sturdy(game: &mut Game<MemoryStorage>, definition: &str) -> EntityId {
+    let wren = id(game, "wren");
+    stand(game, wren, 7, 3);
+    let it = bring(game, definition, 6, 3);
+    set_level(game, it, "HP_MAX", 500);
+    set_level(game, it, "HP", 500);
+    it
+}
+
+/// Lyra casts a spell on one creature, with a slot of this level.
+fn cast_on(game: &mut Game<MemoryStorage>, lyra: EntityId, spell: &str, level: i64, on: EntityId) {
+    let action = format!("cast_{spell}");
+    let mut cast = offer(game, lyra, &action, "");
+    cast.insert("level".to_string(), Input::of(&Value::whole(level)));
+    cast.insert("targets".to_string(), Input::List(vec![Input::Entity(on)]));
+    accepted(take(game, lyra, &action, cast));
+}
+
+/// Strikes until a blow lands.
+fn hit(game: &mut Game<MemoryStorage>, who: EntityId, name: &str, on: EntityId) {
+    let hp = number(game, on, "HP");
+    for _ in 0..40 {
+        set_level(game, who, "ACTIONS", 1);
+        strike(game, who, name);
+        if number(game, on, "HP") < hp {
+            return;
+        }
+    }
+    panic!("{name} was never hit");
+}
+
+/// Dominate Beast, Monster and Person (SRD 5.2.1): "Whenever the target takes
+/// damage, it repeats the save, ending the spell on itself on a success." Each
+/// save is one against being Charmed, and at the caster's DC.
+#[test]
+fn a_dominated_creature_saves_again_each_time_it_is_hurt() {
+    for (spell, level, name) in [
+        ("dominate_beast", 4, "wolf"),
+        ("dominate_monster", 8, "goblin_boss"),
+        ("dominate_person", 5, "bandit"),
+    ] {
+        let (mut held, mut freed) = (0, 0);
+        for seed in 1..=60 {
+            let (mut game, lyra) = lyra_charming(seed);
+            let (wren, it) = (id(&game, "wren"), sturdy(&mut game, name));
+            cast_on(&mut game, lyra, spell, level, it);
+            let first = last_roll(&game, "wis_save");
+            assert!(first.tags.iter().any(|t| t == "vs_charmed"), "{spell}");
+            assert_eq!(has(&game, it, "charmed"), !first.succeeded.unwrap());
+            assert_eq!(has(&game, it, "dominated"), !first.succeeded.unwrap());
+            if first.succeeded.unwrap() {
+                continue;
+            }
+            let saves = wis_saves(&game).len();
+            hit(&mut game, wren, name, it);
+            assert_eq!(wis_saves(&game).len(), saves + 1, "{spell}, seed {seed}");
+            let again = last_roll(&game, "wis_save");
+            assert!(again.tags.iter().any(|t| t == "vs_charmed"), "{spell}");
+            let free = again.succeeded.unwrap();
+            assert_eq!(has(&game, it, "charmed"), !free, "{spell}, seed {seed}");
+            assert_eq!(has(&game, it, "dominated"), !free, "{spell}, seed {seed}");
+            if free {
+                freed += 1;
+            } else {
+                held += 1;
+            }
+            if held > 0 && freed > 0 {
+                break;
+            }
+        }
+        assert!(held > 0 && freed > 0, "{spell}: {held} held, {freed} freed");
+    }
+}
+
+/// The spell lasts as its caster concentrates, and ends with the condition it
+/// gives, as when it is taken away: one does not outlast the other.
+#[test]
+fn a_dominations_charm_ends_with_it_and_it_with_the_charm() {
+    for ends in ["concentration", "charm"] {
+        let done = (1..=60).any(|seed| {
+            let (mut game, lyra) = lyra_charming(seed);
+            let it = sturdy(&mut game, "bandit");
+            cast_on(&mut game, lyra, "dominate_person", 5, it);
+            if !has(&game, it, "dominated") {
+                return false;
+            }
+            if ends == "concentration" {
+                accepted(game.advance_time_sure(9).unwrap());
+                assert!(has(&game, it, "charmed"));
+                accepted(game.advance_time_sure(1).unwrap());
+            } else {
+                let end = Edit::EndStatus {
+                    entity: it,
+                    status: "charmed".into(),
+                };
+                game.edit(end, None).unwrap();
+            }
+            assert!(!has(&game, it, "charmed"), "{ends}");
+            assert!(!has(&game, it, "dominated"), "{ends}");
+            true
+        });
+        assert!(done, "the bandit always saved");
+    }
+}

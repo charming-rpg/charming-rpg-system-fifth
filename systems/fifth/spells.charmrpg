@@ -4831,6 +4831,61 @@ action "protection_from_energy" {
   }
 }
 
+# Dominate Beast, Monster and Person (SRD 5.2.1): a creature which fails its
+# Wisdom save has "the Charmed condition for the duration. ... Whenever the
+# target takes damage, it repeats the save, ending the spell on itself on a
+# success." The first save is spell_save_targets.csv's, which keeps the DC for
+# these. What the caster has it do is the GM's. Ending the Charmed condition
+# ends the spell on it too
+status "dominated" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Dominated"
+  description = "Charmed by ${source.name}, who can command it: a Wisdom save against ${instance.DOMINATE_DC} each time it takes damage ends it."
+  until       = !has_status(self, status.charmed)
+
+  stores {
+    DOMINATE_DC = 0
+  }
+
+  on_start {
+    effect "status" {
+      status = charmed
+      target = self
+      source = source
+    }
+  }
+  on_end {
+    effect "end_status" {
+      status = charmed
+      target = self
+      source = source
+    }
+  }
+
+  rule "again_when_hurt" {
+    on = hurt
+
+    effect "save" "save" {
+      ability = "WIS"
+      dc      = instance.DOMINATE_DC
+      against = "charmed"
+      spell   = true
+    }
+
+    message = "${self.name} ${call.save.held ? "breaks free" : "is still dominated"}, hurt: ${call.save.said} against ${instance.DOMINATE_DC}."
+
+    effect "end_status" {
+      when   = call.save.held
+      status = dominated
+      target = self
+    }
+  }
+}
+
 # Hypnotic Pattern (SRD 5.2.1): a creature which fails its Wisdom save "has the
 # Charmed condition for the duration. While Charmed, the creature has the
 # Incapacitated condition and a Speed of 0. The spell ends for an affected

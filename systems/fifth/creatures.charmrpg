@@ -85,6 +85,12 @@ entity_type "creature" {
     default = 0
     hidden  = true
   }
+  # and the Dominate spells'
+  attribute "DOMINATE_DC" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
   # and Hold Monster's, Sunburst's and Weird's
   attribute "MONSTER_HOLD_DC" {
     type    = number

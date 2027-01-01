@@ -505,6 +505,7 @@ function "condition_named" {
     cursed_dodge       = status.cursed_dodge
     cursed_necrotic    = status.cursed_necrotic
     deafened           = status.deafened
+    dominated          = status.dominated
     frightened         = status.frightened
     grappled           = status.grappled
     incapacitated      = status.incapacitated
@@ -910,6 +911,12 @@ rule "spell_save" {
   effect "set" {
     when      = !call.save.held && trigger.condition == "cursed_dodge"
     attribute = self.CURSE_DC
+    value     = trigger.dc
+  }
+  # and the Dominate spells'
+  effect "set" {
+    when      = !call.save.held && trigger.condition == "dominated"
+    attribute = self.DOMINATE_DC
     value     = trigger.dc
   }
   # and Ray of Enfeeblement's

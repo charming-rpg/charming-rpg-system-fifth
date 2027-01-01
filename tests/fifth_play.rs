@@ -13,6 +13,8 @@ use support::rejected;
 // Its tests, by what they are of; what several use is below
 #[path = "fifth_play/attuning.rs"]
 mod attuning;
+#[path = "fifth_play/charms.rs"]
+mod charms;
 #[path = "fifth_play/classes.rs"]
 mod classes;
 #[path = "fifth_play/cleave.rs"]
