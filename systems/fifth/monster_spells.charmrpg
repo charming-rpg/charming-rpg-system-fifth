@@ -1085,8 +1085,8 @@ action "monster_spell_place" {
 # level of its version above the 2nd (SRD 5.2.1, Spiritual Weapon: "Force
 # damage equal to 1d8 plus your spellcasting ability modifier", "1d8 for
 # every slot level above 2"). The stat block's numbers go with the weapon
-# (`STRIKE_*`), as it is swung by a later action. As a character's cast does,
-# it leaves the first blow to that action
+# (`STRIKE_*`), as it is swung again by a later action, which is a character's
+# (see `swing_spiritual_weapon`)
 action "monster_spiritual_weapon" {
   for_each  = filter(table.monster_played_spells, each.PATTERN == "spiritual_weapon")
   label     = "Cast ${monster_spell_name(row.NAME, row.VERSION)}${monster_spell_use(self, source, row.NAME, row.DC, row.ATTACK)}"
@@ -1102,6 +1102,13 @@ action "monster_spiritual_weapon" {
       where = each == null
     }
   }
+  input "target" {
+    label       = "Whom does it strike at once?"
+    options     = filter(foes_of(self), in_range(each, input.there, 5))
+    min         = 0
+    max         = 1
+    option_note = side_note(self, each)
+  }
 
   costs {
     ACTIONS          = source.COST == "action" && !swaps_attack(self, source.REPLACES_ATTACK) && !multiattack_uses(self, source.definition, row.COVERS) ? 1 : 0
@@ -1112,7 +1119,7 @@ action "monster_spiritual_weapon" {
     LEGENDARY_LEFT   = source.COST == "legendary" ? source.LEGENDARY_COST : 0
   }
 
-  message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}: a spectral weapon appears."
+  message = "${self.name} casts ${monster_spell_name(row.NAME, row.VERSION)}: a spectral weapon appears.%{ if length(input.target) > 0 } ${call.blow.said}%{ endif }"
 
   effect "create" {
     definition = definition.spiritual_weapon_token
@@ -1127,45 +1134,12 @@ action "monster_spiritual_weapon" {
       STRIKE_PLUS   = spell_mod(self, ability_key(row.ABILITY))
     }
   }
-}
-
-# Swinging it is a bonus action, from where it floats, as a character's is
-action "monster_swing_spiritual_weapon" {
-  label = "Spiritual weapon strikes ${input.target.name}"
-  actor = monster
-  free  = true
-  when  = any(contents(self.location), is_a(each, entity_type.conjured) && each.OWNER == self && each.STRIKE_DICE > 0)
-
-  input "target" {
-    options     = filter(foes_of(self), any([for w in contents(self.location) : is_a(w, entity_type.conjured) && w.OWNER == self && w.STRIKE_DICE > 0 && in_range(w, each, 5)]))
-    option_note = side_note(self, each)
-    option_ask  = side_ask(self, each)
-  }
-
-  costs {
-    BONUS_ACTIONS = 1
-  }
-
-  let {
-    weapon = first(filter(contents(self.location), is_a(each, entity_type.conjured) && each.OWNER == self && each.STRIKE_DICE > 0))
-  }
-
-  message = "The spiritual weapon swings at ${input.target.name}: ${call.swing.said}. ${call.swing.crit ? "A critical hit!" : (call.swing.hit ? "A hit." : "A miss.")}"
-
-  effect "spell_attack" "swing" {
-    target  = input.target
-    ability = "WIS"
-    ranged  = false
-    bonus   = let.weapon.STRIKE_ATTACK
-  }
-  effect "deal" {
-    when   = call.swing.hit
-    target = input.target
-    dice   = dice(let.weapon.STRIKE_DICE * (call.swing.crit ? 2 : 1), 8)
-    attack = true
-    crit   = call.swing.crit
-    plus   = let.weapon.STRIKE_PLUS
-    kind   = "force"
+  effect "weapon_strikes" "blow" {
+    when   = length(input.target) > 0
+    target = first(input.target)
+    attack = row.ATTACK
+    dice   = monster_spell_dice(table.spells[row.SPELL], row.VERSION)
+    plus   = spell_mod(self, ability_key(row.ABILITY))
   }
 }
 

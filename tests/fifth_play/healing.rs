@@ -97,6 +97,95 @@ fn spiritual_weapon_goes_when_concentration_ends() {
     assert!(labels(&game, tamsin, "swing_spiritual_weapon").is_empty());
 }
 
+/// Spiritual Weapon (SRD 5.2.1): "you can immediately make one melee spell
+/// attack against one creature within 5 feet of the force", for "1d8 plus your
+/// spellcasting ability modifier", and "1d8 for every slot level above 2"; and
+/// "as a Bonus Action on your later turns, you can move the force up to 20 feet
+/// and repeat the attack". Brannoc casts it with Wisdom, from a 3rd-level slot.
+#[test]
+fn spiritual_weapon_strikes_as_it_is_cast_and_follows_its_foe() {
+    let make = paladin("spiritual_weapon", "spectral");
+    let mut hits = [0, 0];
+    for seed in 1..=12 {
+        let mut game = make(seed);
+        let (brannoc, goblin) = (id(&game, "brannoc"), id(&game, "goblin_1"));
+        let slots = [0, 1, 1, 0, 0, 0, 0, 0, 0].map(Value::whole).to_vec();
+        let set = Edit::Set {
+            entity: brannoc,
+            attribute: "SLOTS".into(),
+            value: Value::List(slots),
+        };
+        accepted(game.edit(set, None).unwrap());
+        set_level(&mut game, brannoc, "WIS_BASE", 18);
+        let plus = number(&game, brannoc, "WIS_MOD");
+        assert!(plus >= 4, "{plus}");
+        set_level(&mut game, goblin, "HP_MAX", 200);
+        set_level(&mut game, goblin, "HP", 200);
+        let other = id(&game, "goblin_2");
+        stand(&mut game, other, 12, 8);
+        stand(&mut game, goblin, 8, 3);
+        let bonus = number(&game, brannoc, "PROF") + plus;
+
+        let at = |x, y| Input::Point {
+            point: Point::whole(x, y).unwrap(),
+            version: None,
+        };
+        let mut cast = offer(&game, brannoc, "spiritual_weapon", "Spiritual Weapon");
+        cast.insert("level".to_string(), Input::of(&Value::whole(3)));
+        cast.insert("there".to_string(), at(9, 3));
+        cast.insert(
+            "target".to_string(),
+            Input::List(vec![Input::Entity(goblin)]),
+        );
+        accepted(take(&mut game, brannoc, "spiritual_weapon", cast));
+        assert_eq!(last_bonus(&game, "attack"), bonus);
+        let struck = |game: &Game<MemoryStorage>, before: i64| {
+            let lost = before - number(game, goblin, "HP");
+            if lost > 0 {
+                let blow = last_roll(game, "damage");
+                let dice = &blow.parts[0].dice;
+                assert!(dice == "2d8" || dice == "4d8", "{dice}");
+                assert_eq!(lost, blow.total.to_string().parse::<i64>().unwrap());
+                let most = if dice == "2d8" { 16 } else { 32 };
+                assert!((2 + plus..=most + plus).contains(&lost), "{lost} of {dice}");
+            }
+            lost > 0
+        };
+        hits[0] += i32::from(struck(&game, 200));
+
+        // 25 feet from the weapon, it comes 20 feet, and strikes
+        set_level(&mut game, brannoc, "BONUS_ACTIONS", 1);
+        stand(&mut game, goblin, 4, 3);
+        let before = number(&game, goblin, "HP");
+        let swing = offer(
+            &game,
+            brannoc,
+            "swing_spiritual_weapon",
+            "Spiritual weapon strikes Goblin",
+        );
+        accepted(take(&mut game, brannoc, "swing_spiritual_weapon", swing));
+        assert_eq!(last_bonus(&game, "attack"), bonus);
+        let weapon = game
+            .world()
+            .things()
+            .find(|e| e.definition.as_deref() == Some("spiritual_weapon_token"))
+            .map(|e| e.id)
+            .unwrap();
+        assert_eq!(
+            game.world().position(weapon),
+            Some(Point::whole(5, 3).unwrap())
+        );
+        hits[1] += i32::from(struck(&game, before));
+
+        // 30 feet from it, it cannot reach
+        set_level(&mut game, brannoc, "BONUS_ACTIONS", 1);
+        stand(&mut game, goblin, 11, 3);
+        let strikes = labels(&game, brannoc, "swing_spiritual_weapon");
+        assert!(strikes.is_empty(), "{strikes:?}");
+    }
+    assert!(hits[0] > 0 && hits[1] > 0, "{hits:?}");
+}
+
 /// Cure Wounds heals 2d8 + the spellcasting modifier, with Disciple of
 /// Life's 2 + the spell's level: from 2 + 3 + 3 = 8 to 16 + 3 + 3 = 22.
 #[test]

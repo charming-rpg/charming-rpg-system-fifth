@@ -3761,9 +3761,9 @@ entity_type "conjured" {
     hidden  = true
   }
 
-  # What a monster's casting gives it, from its stat block, as a character's
-  # are worked out as it swings: its spell attack bonus, the dice it rolls,
-  # and the modifier added (see monster_spiritual_weapon)
+  # What its casting gives it, from the slot and the caster, or from a
+  # monster's stat block: its spell attack bonus, the dice it rolls, and the
+  # modifier added
   attribute "STRIKE_ATTACK" {
     type    = number
     default = 0
@@ -3791,29 +3791,107 @@ definition "spiritual_weapon_token" {
   name = "Spiritual weapon"
 }
 
+# A caster's spiritual weapon, if it has one here
+function "spiritual_weapon_of" {
+  param "who" {}
+
+  value = first(filter(contents(param.who.location), is_a(each, definition.spiritual_weapon_token) && each.OWNER == param.who))
+}
+
+# Where a spiritual weapon goes to strike a creature: where it is, if that is
+# within 5 feet of it, or else the first place on a straight way to it which
+# is, up to 20 feet off; null where there is none, or a wall is between
+function "weapon_goes" {
+  param "weapon" {}
+  param "target" {}
+
+  value = (in_range(param.weapon, param.target, 5) ? param.weapon.position
+    : (line_clear(param.weapon, param.target) ? first(filter(towards(param.weapon, param.target, 4), in_range(param.target, each, 5))) : null))
+}
+
+# A spiritual weapon's blow: a melee spell attack by its caster, for Force
+# damage
+procedure "weapon_strikes" {
+  param "target" {}
+  param "attack" {
+    type = number
+  }
+  param "dice" {
+    type = number
+  }
+  param "plus" {
+    type = number
+  }
+
+  # What the Event Log says of it
+  result {
+    said = "The spiritual weapon swings at ${param.target.name}: ${call.swing.said}. ${call.swing.crit ? "A critical hit!" : (call.swing.hit ? "A hit." : "A miss.")}"
+  }
+
+  effect "spell_attack" "swing" {
+    target  = param.target
+    ability = "WIS"
+    ranged  = false
+    bonus   = param.attack
+  }
+  effect "deal" {
+    when   = call.swing.hit
+    target = param.target
+    dice   = dice(param.dice * (call.swing.crit ? 2 : 1), 8)
+    attack = true
+    crit   = call.swing.crit
+    plus   = param.plus
+    kind   = "force"
+  }
+}
+
+# "The force appears within range in a space of your choice, and you can
+# immediately make one melee spell attack against one creature within 5 feet of
+# the force. ... The damage increases by 1d8 for every slot level above 2" (SRD
+# 5.2.1)
 action "spiritual_weapon" {
-  label   = "Spiritual Weapon"
+  label   = "Spiritual Weapon${slot_text(input.level, source.SPELL_LEVEL)} (+${spell_attack(self, casting(self, source))}${ability_note(self, source)})${free_note(self, source, input.level)}"
   actor   = character
   ability = spiritual_weapon
-  when    = self.position != null && can_cast(self) && !slot_yielded(self, source)
+  when    = self.position != null && can_cast(self) && cast_offered(self, source)
   settings {
     kind = "other"
   }
 
+  input "level" {
+    label        = "Which slot?"
+    options      = cast_levels(self, source.SPELL_LEVEL, source)
+    option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each} (${each - source.SPELL_LEVEL + 1}d8)"
+  }
   input "there" {
     point {
       range = 60
       where = each == null
     }
   }
-
-  costs {
-    BONUS_ACTIONS   = 1
-    SLOTS           = { at = 1, by = 1 }
-    SLOT_SPELL_LEFT = 1
+  input "target" {
+    label       = "Whom does it strike at once?"
+    options     = filter(foes_of(self), in_range(each, input.there, 5))
+    min         = 0
+    max         = 1
+    option_note = side_note(self, each)
   }
 
-  message = "A spectral weapon appears."
+  require {
+    condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
+    reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
+  }
+  costs {
+    BONUS_ACTIONS   = 1
+    SLOTS           = { at = max(0, input.level - 1), by = input.level > 0 ? 1 : 0 }
+    SLOT_SPELL_LEFT = input.level > 0 ? 1 : 0
+  }
+
+  let {
+    dice = 1 + cast_at(input.level, source.SPELL_LEVEL) - source.SPELL_LEVEL
+  }
+
+  message = "A spectral weapon appears.%{ if length(input.target) > 0 } ${call.blow.said}%{ endif }"
 
   effect "create" {
     definition = definition.spiritual_weapon_token
@@ -3822,20 +3900,36 @@ action "spiritual_weapon" {
     sustain    = concentration
     lasts      = 10
     values {
-      OWNER = self
+      OWNER         = self
+      STRIKE_ATTACK = spell_attack(self, casting(self, source))
+      STRIKE_DICE   = let.dice
+      STRIKE_PLUS   = spell_mod(self, casting(self, source))
     }
+  }
+  effect "weapon_strikes" "blow" {
+    when   = length(input.target) > 0
+    target = first(input.target)
+    attack = spell_attack(self, casting(self, source))
+    dice   = let.dice
+    plus   = spell_mod(self, casting(self, source))
+  }
+  effect "spent_initiate_cast" {
+    when  = input.level == 0 && source.SPELL_LEVEL > 0
+    spell = source
   }
 }
 
-# Swinging it is a bonus action, from where it floats. Moving it 20 feet
-# first is the GM's, by dragging it
+# "As a Bonus Action on your later turns, you can move the force up to 20 feet
+# and repeat the attack against a creature within 5 feet of it": it goes to
+# whom it strikes, so nobody is asked where. A monster's does too, with the
+# numbers of its stat block
 action "swing_spiritual_weapon" {
   label = "Spiritual weapon strikes ${input.target.name}"
-  actor = character
-  when  = any(contents(self.location), is_a(each, entity_type.conjured) && each.OWNER == self)
+  actor = creature
+  when  = spiritual_weapon_of(self) != null
 
   input "target" {
-    options     = filter(foes_of(self), any([for w in contents(self.location) : is_a(w, entity_type.conjured) && w.OWNER == self && in_range(w, each, 5)]))
+    options     = filter(foes_of(self), weapon_goes(spiritual_weapon_of(self), each) != null)
     option_note = side_note(self, each)
     option_ask  = side_ask(self, each)
   }
@@ -3844,21 +3938,22 @@ action "swing_spiritual_weapon" {
     BONUS_ACTIONS = 1
   }
 
-  message = "The spiritual weapon swings at ${input.target.name}: ${call.swing.said}. ${call.swing.crit ? "A critical hit!" : (call.swing.hit ? "A hit." : "A miss.")}"
-
-  effect "spell_attack" "swing" {
-    target  = input.target
-    ability = "WIS"
-    ranged  = false
+  let {
+    weapon = spiritual_weapon_of(self)
   }
-  effect "deal" {
-    when   = call.swing.hit
+
+  effect "move" {
+    when   = !in_range(let.weapon, input.target, 5)
+    entity = let.weapon
+    at     = weapon_goes(let.weapon, input.target)
+  }
+  message = "${call.blow.said}"
+
+  effect "weapon_strikes" "blow" {
     target = input.target
-    dice   = call.swing.crit ? "2d8" : "1d8"
-    attack = true
-    crit   = call.swing.crit
-    plus   = spell_mod(self, "WIS")
-    kind   = "force"
+    attack = let.weapon.STRIKE_ATTACK
+    dice   = let.weapon.STRIKE_DICE
+    plus   = let.weapon.STRIKE_PLUS
   }
 }
 

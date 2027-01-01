@@ -1225,15 +1225,10 @@ fn a_cultist_fanatics_spiritual_weapon_swings_at_its_numbers() {
         let swing = offer(
             &game,
             fanatic,
-            "monster_swing_spiritual_weapon",
+            "swing_spiritual_weapon",
             "Spiritual weapon strikes Wren",
         );
-        accepted(take(
-            &mut game,
-            fanatic,
-            "monster_swing_spiritual_weapon",
-            swing,
-        ));
+        accepted(take(&mut game, fanatic, "swing_spiritual_weapon", swing));
         assert_eq!(last_bonus(&game, "attack"), 4);
         let lost = hp - number(&game, wren, "HP");
         if lost > 0 {
@@ -1244,10 +1239,39 @@ fn a_cultist_fanatics_spiritual_weapon_swings_at_its_numbers() {
         }
     }
     assert!(hits > 0 && missed > 0, "{hits} hits, {missed} misses");
-    // Out of reach of it, there is no swing
+    // Further from it than it moves, 20 feet, and then reaches, there is no swing
     stand(&mut game, wren, 12, 6);
     set_level(&mut game, fanatic, "BONUS_ACTIONS", 1);
-    assert!(labels(&game, fanatic, "monster_swing_spiritual_weapon").is_empty());
+    let strikes = labels(&game, fanatic, "swing_spiritual_weapon");
+    assert!(!strikes.iter().any(|l| l.contains("Wren")), "{strikes:?}");
+}
+
+/// "You can immediately make one melee spell attack against one creature within
+/// 5 feet of the force" (SRD 5.2.1, Spiritual Weapon): a cultist fanatic's
+/// strikes as it is cast, at the stat block's +4.
+#[test]
+fn a_cultist_fanatics_spiritual_weapon_strikes_as_it_is_cast() {
+    let mut game = crypt(1);
+    let fanatic = bring(&mut game, "cultist_fanatic", 8, 4);
+    let wren = id(&game, "wren");
+    stand(&mut game, wren, 4, 4);
+    let action = "cultist_fanatic_spiritual_weapon_spiritual_weapon";
+    let mut cast = offer(&game, fanatic, action, "Cast Spiritual Weapon");
+    let point = Point::whole(5, 4).unwrap();
+    let there = Input::Point {
+        point,
+        version: None,
+    };
+    cast.insert("there".to_string(), there);
+    cast.insert("target".to_string(), Input::List(vec![Input::Entity(wren)]));
+    accepted(take(&mut game, fanatic, action, cast));
+    let said = game.event_log();
+    assert!(
+        said.iter()
+            .any(|l| l.contains("The spiritual weapon swings at Wren")),
+        "{said:?}"
+    );
+    assert_eq!(last_bonus(&game, "attack"), 4);
 }
 
 /// A red dragon's Scorching Ray (SRD 5.2.1, Scorching Ray: "three fiery
