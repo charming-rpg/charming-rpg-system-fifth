@@ -180,6 +180,52 @@ fn cunning_action_hide_is_against_15_and_sets_the_dc_to_find() {
     panic!("Wren never hid");
 }
 
+/// "On a successful check, you have the Invisible condition while hidden" (SRD
+/// 5.2.1, Hide): an attack on a hidden creature has Disadvantage, and leaves it
+/// hidden. Its own has Advantage, and gives it away. A foe with Blindsight sees
+/// it, so there is neither, though its attack still gives it away.
+#[test]
+fn a_hidden_creature_is_invisible_until_it_attacks() {
+    for blindsight in [false, true] {
+        let mut game = crypt(1);
+        let (wren, goblin) = (id(&game, "wren"), id(&game, "goblin_1"));
+        stand(&mut game, wren, 6, 3);
+        if blindsight {
+            set_level(&mut game, goblin, "BLINDSIGHT_BASE", 60);
+        }
+        start(&mut game, wren, "hidden");
+        let flags = |game: &Game<MemoryStorage>| {
+            let roll = last_roll(game, "attack");
+            let count = |flag: &str| roll.flags.get(flag).copied().unwrap_or(0);
+            (count("advantage"), count("disadvantage"))
+        };
+        let strike = |game: &mut Game<MemoryStorage>, who: EntityId, target: EntityId| {
+            let given = game
+                .actions_for(who)
+                .into_iter()
+                .find(|o| {
+                    o.action == "attack" && o.inputs.get("target") == Some(&Input::Entity(target))
+                })
+                .unwrap()
+                .inputs;
+            let mut outcome = game
+                .submit_as(Some(who), "attack", &given, Answerer::Gm)
+                .unwrap();
+            while matches!(outcome, Outcome::Waiting { .. }) {
+                outcome = game.answer(false, Answerer::Gm).unwrap();
+            }
+            accepted(outcome);
+        };
+        let gains = u32::from(!blindsight);
+        strike(&mut game, goblin, wren);
+        assert_eq!(flags(&game), (0, gains), "blindsight {blindsight}");
+        assert!(has(&game, wren, "hidden"), "blindsight {blindsight}");
+        strike(&mut game, wren, goblin);
+        assert_eq!(flags(&game), (gains, 0), "blindsight {blindsight}");
+        assert!(!has(&game, wren, "hidden"), "blindsight {blindsight}");
+    }
+}
+
 /// Stunned, in SRD 5.2.1, can still move.
 #[test]
 fn a_stunned_creature_can_move() {

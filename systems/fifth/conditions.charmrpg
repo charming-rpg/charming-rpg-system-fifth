@@ -244,6 +244,14 @@ function "seen_past_sight" {
   value = seen_by_blindsight(param.who, param.what) || (param.who.TRUESIGHT > 0 && !has_status(param.who, status.blinded) && in_range(param.who, param.what, param.who.TRUESIGHT) && can_see(param.who, param.what))
 }
 
+# Whether a creature has the Invisible condition, by a spell or by hiding (SRD
+# 5.2.1, Hide), and no light outlines it: Faerie Fire's or Shining Smite's
+function "unseen" {
+  param "who" {}
+
+  value = has_any_status(param.who, [status.invisible, status.hidden]) && !has_any_status(param.who, [status.faerie_fire_lit, status.shining])
+}
+
 # Whether a creature sees another where it is now: past sight, or in the
 # ordinary way, with light or Darkvision, unless the one is Blinded or the
 # other Invisible. A light which outlines an Invisible creature shows it (see
@@ -253,7 +261,7 @@ function "sees" {
   param "foe" {}
 
   value = (param.who.position == null || param.foe.position == null || seen_past_sight(param.who, param.foe)
-    || (!has_status(param.who, status.blinded) && (!has_status(param.foe, status.invisible) || has_any_status(param.foe, [status.faerie_fire_lit, status.shining]))
+    || (!has_status(param.who, status.blinded) && !unseen(param.foe)
       && perceives(param.who, param.foe)))
 }
 
@@ -898,23 +906,43 @@ status "hidden" {
 
     You stop being hidden immediately after any of the following occurs: you make a sound louder than a whisper, an enemy finds you, you make an attack roll, or you cast a spell with a Verbal component.
   EOT
-  charges = 1
-
+  # "On a successful check, you have the Invisible condition while hidden": what
+  # `invisible` gives, and nothing against a creature which can somehow see it
   roll_modifier {
-    rolls = [attack]
+    rolls = [attack, initiative]
     flag  = advantage
+    when  = unseen(self) && (target == null || !is_a(target, entity_type.creature) || !seen_past_sight(target, self))
   }
-}
+  roll_modifier {
+    holder = "rolled_against"
+    rolls  = [attack]
+    flag   = disadvantage
+    when   = unseen(self) && (roller == null || !seen_past_sight(roller, self))
+  }
 
-# Hidden gives the Invisible condition (SRD 5.2.1, Hide), whose Surprise is
-# "If you're Invisible when you roll Initiative, you have Advantage on the
-# roll". It is a modifier of its own, not the status's, as the status's one
-# charge goes with an attack roll, not with Initiative
-roll_modifier "hidden_surprise" {
-  applies_to = creature
-  rolls      = [initiative]
-  when       = has_status(self, status.hidden) && !has_status(self, status.faerie_fire_lit) && !has_status(self, status.shining)
-  flag       = advantage
+  # An attack roll gives it away, once it is made with the Advantage
+  rule "attacks" {
+    on    = engine.roll_settled
+    rolls = [attack]
+
+    effect "end_status" {
+      status = hidden
+      target = self
+    }
+  }
+  # and so does a spell with a Verbal component, as it is cast. A louder sound
+  # than a whisper is the GM's
+  rule "speaks" {
+    on   = engine.action_started
+    when = casting_a_spell(trigger.origin) && has_components(trigger.origin, trigger.input) && verbal_cast(trigger.origin.source)
+
+    message = "${self.name} speaks a spell, and is no longer hidden."
+
+    effect "end_status" {
+      status = hidden
+      target = self
+    }
+  }
 }
 
 status "helped" {

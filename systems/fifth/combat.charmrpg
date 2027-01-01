@@ -993,7 +993,7 @@ function "may_strike_leaving" {
   value = (!has_status(param.who, status.addled) && !has_status(param.who, status.charmed, param.foe)
     && !has_any_status(param.foe, [status.disengaged, status.withdrawing]) && !contains(param.foe.TRAITS, "Flyby") && !contains(param.foe.TRAITS, "Agile")
     && (seen_past_sight(param.who, param.from) || (!has_status(param.who, status.blinded)
-        && (!has_status(param.foe, status.invisible) || has_any_status(param.foe, [status.faerie_fire_lit, status.shining])) && sees_cell(param.who, param.from))))
+        && !unseen(param.foe) && sees_cell(param.who, param.from))))
 }
 
 # Whether the rules strike for a creature nobody plays, with its own attack or

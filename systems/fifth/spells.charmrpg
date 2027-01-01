@@ -4861,6 +4861,34 @@ function "somatic" {
   value = contains(["S", "S, M", "V, S", "V, S, M"], param.components)
 }
 
+# Whether the spell being cast has a Verbal component, which gives away one who
+# is hidden (see `hidden`). A monster's power which casts no one spell by the
+# rules has one, as nearly every spell does
+function "verbal_cast" {
+  param "source" {}
+
+  value = (is_a(param.source, entity_type.spell_or_cantrip) ? verbal(param.source.COMPONENTS)
+    : !any(monster_casts(), each.POWER == param.source.definition) || any(monster_casts(), each.POWER == param.source.definition && verbal_spell(each.NAME)))
+}
+
+# Whether a spell's components, as its entry writes them, hold a Verbal one
+function "verbal" {
+  param "components" {
+    type = string
+  }
+
+  value = contains(["V", "V, S", "V, M", "V, S, M"], param.components)
+}
+
+# Whether a spell, by the name a stat block gives it, has a Verbal component
+function "verbal_spell" {
+  param "name" {
+    type = string
+  }
+
+  value = any([for d in concat(definitions(entity_type.spell), definitions(entity_type.cantrip)) : true if d.name == param.name && verbal(d.COMPONENTS)])
+}
+
 # Whether a spell, by the name a stat block gives it, has a Somatic component
 function "somatic_spell" {
   param "name" {

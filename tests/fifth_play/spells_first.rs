@@ -583,6 +583,32 @@ fn guidance_adds_to_checks_of_the_chosen_skill_alone() {
     }
 }
 
+/// "You stop being hidden immediately after ... you cast a spell with a Verbal
+/// component" (SRD 5.2.1, Hide): Color Spray, V, S, M, gives Lyra away, and
+/// Hypnotic Pattern, S, M, does not.
+#[test]
+fn a_spell_with_a_verbal_component_gives_the_hidden_away() {
+    for (spell, label, stays) in [
+        ("color_spray", "Color Spray", false),
+        ("hypnotic_pattern", "Hypnotic Pattern", true),
+    ] {
+        let (mut game, lyra) = lyra_knowing(spell, 1);
+        let slots = [1, 1, 1, 0, 0, 0, 0, 0, 0].map(Value::whole).to_vec();
+        let set = Edit::Set {
+            entity: lyra,
+            attribute: "SLOTS".into(),
+            value: Value::List(slots),
+        };
+        accepted(game.edit(set, None).unwrap());
+        start(&mut game, lyra, "hidden");
+        let action = format!("cast_{spell}");
+        let mut cast = offer(&game, lyra, &action, label);
+        area_at(&mut cast, 7, 3);
+        accepted(take(&mut game, lyra, &action, cast));
+        assert_eq!(has(&game, lyra, "hidden"), stays, "{spell}");
+    }
+}
+
 /// Charm Person (SRD 5.2.1): a Wisdom save, and "You can target one
 /// additional creature for each spell slot level above 1": one at the 1st
 /// level, two at the 2nd. A creature which fails is Charmed. Both are Humanoids,
