@@ -67,7 +67,7 @@ You need a copy of Charming next to this one, in a folder called `charming-rpg`.
 git clone git@github.com:charming-rpg/charming-rpg.git ../charming-rpg
 scripts/check.sh           # checks the game's files and their formatting
 scripts/test.sh            # runs every test
-scripts/test.sh creation   # or one group: creation, maps, gm, play or scale
+scripts/test.sh creation   # or one group: creation, maps, gm, play or engine
 scripts/test-web.sh        # plays Fifth through Charming's page (needs Docker and Node, see below)
 scripts/release.sh         # runs every check and test, then builds the release archive in dist/
 ```

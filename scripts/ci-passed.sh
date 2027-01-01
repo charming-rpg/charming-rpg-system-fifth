@@ -6,6 +6,8 @@
 #
 #   scripts/ci-passed.sh COMMIT      GITHUB_TOKEN is used if it is set
 set -uo pipefail
+# GitHub not answering is "false" and not an error, which would fail the run: so
+# the last line ends in `|| true`
 
 commit=${1:?the commit to ask about}
 repo=${GITHUB_REPOSITORY:-charming-rpg/charming-rpg-system-fifth}
@@ -20,4 +22,4 @@ try:
     passed = any(r["head_sha"] == sys.argv[1] and r["conclusion"] == "success" for r in runs)
 except (ValueError, KeyError, TypeError):
     passed = False
-print("true" if passed else "false")' "$commit"
+print("true" if passed else "false")' "$commit" || true

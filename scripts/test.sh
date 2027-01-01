@@ -4,6 +4,7 @@
 #
 #   scripts/test.sh                 every group
 #   scripts/test.sh creation gm     one or more groups
+#   scripts/test.sh fifth           every group but engine
 #   scripts/test.sh list            the groups and their test files
 #
 # Groups:
@@ -11,8 +12,11 @@
 #   maps      zones, hazards, walls, moving and travel
 #   gm        monsters, and what the GM and the rules run
 #   play      class features, combat, spells, items and the scenarios
-#   scale     what Fifth's size asks of Charming: the browser's module,
-#             storage and speed
+#   engine    Charming, with Fifth as its sample: the browser's module, time
+#             passing, the library and speed. Fifth is data, so a change to
+#             it does not change what these test: CI runs them as CHARMING_REV
+#             moves, as they change themselves, and every night (see
+#             scripts/tests-needed.sh)
 #
 # It says so when the checkout is not at CHARMING_REV, the revision Fifth was
 # last tested with. Each test program runs as soon as it is built, several
@@ -25,9 +29,10 @@ cd "$ROOT" || exit 1
 CREATION="fifth_creation"
 MAPS="fifth_maps fifth_triggers fifth_recipes fifth_travel fifth_flying"
 GM="fifth_gm"
-PLAY="fifth_play fifth_pages fifth_summons fifth_smoke fifth_added fifth_temple fifth_homebrew quiet_time"
-SCALE="fifth_module_cut fight_speed rest_speed timeline_speed library_again"
-ALL="creation maps gm play scale"
+PLAY="fifth_play fifth_pages fifth_summons fifth_smoke fifth_added fifth_temple fifth_homebrew fifth_sent"
+ENGINE="fifth_module_cut quiet_time library_again fight_speed rest_speed timeline_speed"
+FIFTH="creation maps gm play"
+ALL="$FIFTH engine"
 
 tests_of() {
     case "$1" in
@@ -35,7 +40,7 @@ tests_of() {
     maps) echo "$MAPS" ;;
     gm) echo "$GM" ;;
     play) echo "$PLAY" ;;
-    scale) echo "$SCALE" ;;
+    engine) echo "$ENGINE" ;;
     *) return 1 ;;
     esac
 }
@@ -46,7 +51,7 @@ if [ "${1:-}" = list ]; then
 fi
 
 # Every test file is in exactly one group
-listed=" $CREATION $MAPS $GM $PLAY $SCALE "
+listed=" $CREATION $MAPS $GM $PLAY $ENGINE "
 for f in tests/*.rs; do
     name=$(basename "$f" .rs)
     if [[ $listed != *" $name "* ]]; then
@@ -72,10 +77,11 @@ fi
 
 groups=("$@")
 [ ${#groups[@]} -eq 0 ] && read -ra groups <<<"$ALL"
+[ "${groups[*]}" = fifth ] && read -ra groups <<<"$FIFTH"
 names=()
 for g in "${groups[@]}"; do
     if ! t=$(tests_of "$g"); then
-        echo "No group $g: the groups are $ALL"
+        echo "No group $g: the groups are $ALL, and fifth is all but engine"
         exit 1
     fi
     read -ra more <<<"$t"

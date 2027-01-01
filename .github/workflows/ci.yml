@@ -143,6 +143,9 @@ jobs:
         with:
           path: charming-rpg-system-fifth
           persist-credentials: false
+          # A pull request's commit here is a merge, and its first parent the
+          # trunk it is merged into, which says what it changes
+          fetch-depth: 2
 
       - name: Read CHARMING_REV
         id: rev
@@ -201,9 +204,18 @@ jobs:
         working-directory: charming-rpg-system-fifth
         run: cargo clippy --all-targets -- -D warnings
 
-      - name: Every group of Fifth's tests
+      # On a pull request, the engine group only if it changes what that group
+      # tests (see scripts/tests-needed.sh); every group otherwise
+      - name: Every group of Fifth's tests the change needs
         working-directory: charming-rpg-system-fifth
-        run: FIFTH_TEST_JOBS=$(nproc) scripts/test.sh
+        run: |
+          groups=()
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            mapfile -d '' -t files < <(git diff --name-only --no-renames -z HEAD^1 HEAD)
+            [ "$(scripts/tests-needed.sh "${files[@]}")" = all ] || groups=(fifth)
+          fi
+          echo "Groups: ${groups[*]:-every one}"
+          FIFTH_TEST_JOBS=$(nproc) scripts/test.sh "${groups[@]}"
 
       # Builds a newer one has replaced, Fifth's and Charming's command's, so
       # the kept build does not grow without end (Charming's script, in the
