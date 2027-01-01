@@ -1459,12 +1459,29 @@ function "pow2" {
   value = param.n <= 0 ? 1 : (param.n == 1 ? 2 : (param.n == 2 ? 4 : 8))
 }
 
-# Guidance (SRD 5.2.1): concentration, 1d4 to the checks of one skill. A
-# check has no tag for each skill, so Fifth adds it to every ability check
+# Whether a Guidance on a creature is for a skill. One the GM starts by hand
+# names none, and is for any
+function "guided_in" {
+  param "who" {}
+  param "skill" {
+    type = string
+  }
+
+  value = param.skill != "" && any(statuses(param.who, status.guided), each.skill == param.skill || each.skill == "")
+}
+
+# Guidance (SRD 5.2.1): concentration, and "the creature adds 1d4 to any ability
+# check using the chosen skill"
 status "guided" {
   applies_to  = creature
   label       = "Guided"
-  description = "+1d4 to ability checks, while the caster concentrates."
+  description = "+1d4 to ability checks using ${instance.skill == "" ? "a skill" : instance.skill}, while the caster concentrates."
+
+  # The skill chosen, by its name
+  param "skill" {
+    type    = string
+    default = ""
+  }
 
   # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
   param "level" {
@@ -1472,13 +1489,13 @@ status "guided" {
   }
 
   roll_modifier {
-    rolls = [check]
+    rolls = [guided_check]
     add   = "1d4"
   }
 }
 
 action "guidance" {
-  label   = "Guidance on ${input.target.name}"
+  label   = "Guidance on ${input.target.name} for ${input.skill}"
   actor   = character
   ability = guidance
   when    = can_cast(self) && !slot_yielded(self, source)
@@ -1490,12 +1507,16 @@ action "guidance" {
   input "target" {
     options = filter(allies_of(self), in_range(self, each, setting.range))
   }
+  input "skill" {
+    label   = "Which skill?"
+    options = [for r in table.skills : r.SKILL]
+  }
 
   costs {
     ACTIONS = 1
   }
 
-  message = "${self.name} touches ${input.target.name} and murmurs a prayer."
+  message = "${self.name} touches ${input.target.name} and murmurs a prayer for ${input.skill}."
 
   effect "status" {
     status  = guided
@@ -1504,6 +1525,7 @@ action "guidance" {
     sustain = concentration
     params {
       level = 0
+      skill = input.skill
     }
   }
 }

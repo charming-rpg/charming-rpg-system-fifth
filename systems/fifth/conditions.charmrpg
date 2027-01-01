@@ -85,6 +85,10 @@ roll_tag "str_attack" {
 roll_tag "check" {
   label = "Ability check"
 }
+# A check using the skill a Guidance names (see `guided`)
+roll_tag "guided_check" {
+  label = "Guided check"
+}
 roll_tag "stealth" {
   label = "Stealth"
 }

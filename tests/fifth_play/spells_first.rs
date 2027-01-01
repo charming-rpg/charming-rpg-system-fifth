@@ -547,6 +547,39 @@ fn acid_burns_again_at_the_end_of_the_targets_next_turn() {
     }
 }
 
+/// Guidance (SRD 5.2.1): "choose a skill. Until the spell ends, the creature
+/// adds 1d4 to any ability check using the chosen skill": with any ability,
+/// and not to a check of another skill, or of none.
+#[test]
+fn guidance_adds_to_checks_of_the_chosen_skill_alone() {
+    let (mut game, lyra) = lyra_knowing("guidance", 1);
+    let brannoc = id(&game, "brannoc");
+    stand(&mut game, brannoc, 4, 4);
+    let mut cast = offer(&game, lyra, "guidance", "Guidance");
+    cast.insert("target".to_string(), Input::Entity(brannoc));
+    let skill = Input::of(&Value::String("Arcana".into()));
+    cast.insert("skill".to_string(), skill);
+    accepted(take(&mut game, lyra, "guidance", cast));
+    for (asked, guided) in [
+        (vec![("skill", "Arcana")], true),
+        (vec![("skill", "Arcana"), ("ability", "WIS")], true),
+        (vec![("skill", "Stealth")], false),
+        (vec![("skill", "History")], false),
+        (vec![("ability", "INT")], false),
+    ] {
+        let args = asked
+            .iter()
+            .map(|(k, v)| (k.to_string(), Value::String(v.to_string())))
+            // Too low to fail, which would offer Brannoc Tactical Mind
+            .chain([("dc".to_string(), Value::whole(-10))])
+            .collect();
+        accepted(ask_and_answer(&mut game, "check", brannoc, args));
+        let added = last_bonus(&game, "check");
+        let right = if guided { 1..=4 } else { 0..=0 };
+        assert!(right.contains(&added), "{asked:?}: {added}");
+    }
+}
+
 /// Charm Person (SRD 5.2.1): a Wisdom save, and "You can target one
 /// additional creature for each spell slot level above 1": one at the 1st
 /// level, two at the 2nd. A creature which fails is Charmed. Both are Humanoids,

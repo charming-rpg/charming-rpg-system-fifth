@@ -1074,6 +1074,7 @@ procedure "check" {
         param.skill == "Athletics" ? [roll_tag.d20_test, roll_tag.check, roll_tag.athletics] : (
         param.skill == "Perception" ? [roll_tag.d20_test, roll_tag.check, roll_tag.perception] : (
         param.skill == "Survival" ? [roll_tag.d20_test, roll_tag.check, roll_tag.survival] : [roll_tag.d20_test, roll_tag.check])))),
+      guided_in(self, param.skill) ? [roll_tag.guided_check] : [],
       try([{
             STR = roll_tag.str_check, DEX = roll_tag.dex_check, CON = roll_tag.con_check, INT = roll_tag.int_check,
             WIS = roll_tag.wis_check, CHA = roll_tag.cha_check,
