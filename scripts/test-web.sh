@@ -3,7 +3,7 @@
 # real Dex and PostgreSQL, in Docker), as Charming's own scripts/test-web.sh
 # does for its content: Charming at ../charming-rpg (at CHARMING_REV, see
 # README.md), with Fifth's game system and scenarios (and their themes and tile
-# sets) as its content. It works on a copy of Charming, with its own secrets,
+# sets) mounted as its content. It works on a copy of Charming, with its own secrets,
 # volumes and ports, so it touches nothing of a stack set up there, and removes
 # it all afterwards. Needs Docker, OpenSSL and Node, and ports 17910 and 15590
 # free. FIFTH_WEB_TEST_PORT, FIFTH_WEB_TEST_DEX_PORT and FIFTH_WEB_TEST_PROJECT
@@ -83,8 +83,20 @@ if [ -z "${FIFTH_WEB_TEST_USE:-}" ]; then
     # (themes and tilesets here are links to them)
     (cd "$CHARMING" && git ls-files -co --exclude-standard | grep -vxFf <(git ls-files -d) | grep -v -e '^web-tests/' -e '^content/systems/' -e '^content/scenarios/' -e '^content/layers/' | tar -cf "$TARFILE" -T - 2>/dev/null)
     tar -x -C "$STACK" -f "$TARFILE"
-    mkdir -p "$STACK/content"
-    (cd "$ROOT" && git ls-files -co --exclude-standard systems scenarios | grep -vxFf <(git ls-files -d) | tar -cf - -T -) | tar -x -C "$STACK/content"
+    # Fifth's are mounted, not built in, so the image is of Charming alone and
+    # Docker builds it again only as Charming changes, not for each change to
+    # Fifth. They are in deploy/, which Charming's .dockerignore leaves out
+    fifth=$STACK/deploy/fifth-content
+    mkdir -p "$fifth"
+    (cd "$ROOT" && git ls-files -co --exclude-standard systems scenarios | grep -vxFf <(git ls-files -d) | tar -cf - -T -) | tar -x -C "$fifth"
+    chmod -R a+rX "$fifth"
+    cat >"$STACK/deploy/fifth-content.yml" <<'END'
+services:
+  charming:
+    volumes:
+      - ./deploy/fifth-content/systems:/app/content/systems:ro
+      - ./deploy/fifth-content/scenarios:/app/content/scenarios:ro
+END
     # The image's build keeps its target in a cache of its own (CHARMING_CACHE, the
     # project's name); every file is newer than any build in it
     find "$STACK" -type f -exec touch {} +
@@ -94,8 +106,10 @@ if [ -z "${FIFTH_WEB_TEST_USE:-}" ]; then
     # The tests sign in with Dex's passwords (see Charming's scripts/setup.sh)
     export CHARMING_LOCAL_SIGN_IN=yes
     export COMPOSE_PROJECT_NAME=$PROJECT CHARMING_PORT=$PORT DEX_PORT=$DEX_PORT CHARMING_CACHE=$PROJECT
-    if ! scripts/setup.sh >setup.log 2>&1; then
-        tail -30 setup.log
+    export COMPOSE_FILE=docker-compose.yml:deploy/fifth-content.yml
+    # Its log is in deploy/ too: a new file beside the source is a new build
+    if ! scripts/setup.sh >deploy/setup.log 2>&1; then
+        tail -30 deploy/setup.log
         exit 1
     fi
     for _ in $(seq 1 60); do
