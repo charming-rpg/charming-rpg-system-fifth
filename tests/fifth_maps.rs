@@ -807,11 +807,11 @@ fn spike_growth_hurts_each_step_and_is_difficult_ground() {
     assert!(spiked);
 }
 
-/// Wall of Fire (SRD 5.2.1) runs between two points: the goblins beside it
-/// save as it appears, it is a barrier on the map while Pyra concentrates,
+/// Wall of Fire (SRD 5.2.1) runs between two points: the goblins in it save
+/// as it appears ("each creature in its area"), it is a barrier on the map while Pyra concentrates,
 /// and it goes, line and all, when she stops (see Zones in docs/dsl/maps.md).
 #[test]
-fn wall_of_fire_runs_along_its_line_and_flares_beside_it() {
+fn wall_of_fire_runs_along_its_line_and_flares_on_those_in_it() {
     let defs = crypt_defs_with(WALLER, SEAT_PYRA, "waller");
     let mut game =
         Game::create_seeded(defs, MemoryStorage::default(), Box::new(FixedClock(0)), 1).unwrap();
@@ -822,8 +822,12 @@ fn wall_of_fire_runs_along_its_line_and_flares_beside_it() {
         version: None,
     };
     let mut cast = offer(&game, pyra, "cast_wall_of_fire", "Wall of Fire");
-    cast.insert("from".to_string(), point(8, 1));
-    cast.insert("to".to_string(), point(8, 8));
+    cast.insert("from".to_string(), point(7, 1));
+    cast.insert("to".to_string(), point(7, 8));
+    cast.insert(
+        "side".to_string(),
+        Input::List(vec![Input::of(&Value::whole(1))]),
+    );
     accepted(take(&mut game, pyra, "cast_wall_of_fire", cast));
     let flared: Vec<EntityId> = game
         .timeline().unwrap()
@@ -850,6 +854,80 @@ fn wall_of_fire_runs_along_its_line_and_flares_beside_it() {
     accepted(take(&mut game, pyra, "end_sustain", stop));
     assert!(game.world().entity(wall).is_none());
     assert!(!game.world().maps[&crypt].barriers.contains_key(&wall));
+}
+
+/// "One side of the wall, selected by you when you cast this spell, deals 5d8
+/// Fire damage to each creature that ends its turn within 10 feet of that side
+/// or inside the wall. A creature takes the same damage when it enters the wall
+/// for the first time on a turn ... The other side of the wall deals no damage"
+/// (SRD 5.2.1). A wall down the map from (8, 1), with each side burning in turn.
+#[test]
+fn a_wall_of_fire_burns_on_the_side_its_caster_chose() {
+    let defs = crypt_defs_with(WALLER, SEAT_PYRA, "waller");
+    for (side, name) in [(1, "West"), (-1, "East")] {
+        let mut game = Game::create_seeded(
+            defs.clone(),
+            MemoryStorage::default(),
+            Box::new(FixedClock(0)),
+            1,
+        )
+        .unwrap();
+        let pyra = id(&game, "pyra");
+        let (west, east) = (id(&game, "goblin_1"), id(&game, "goblin_2"));
+        for (each, x) in [(west, 6), (east, 10)] {
+            stand(&mut game, each, x, 5);
+            set_level(&mut game, each, "HP_MAX", 900);
+            set_level(&mut game, each, "HP", 900);
+        }
+        let point = |x, y| Input::Point {
+            point: Point::whole(x, y).unwrap(),
+            version: None,
+        };
+        let action = "cast_wall_of_fire";
+        let mut cast = offer(&game, pyra, action, "Wall of Fire");
+        cast.insert("from".to_string(), point(8, 1));
+        cast.insert("to".to_string(), point(8, 8));
+        let sides = game
+            .choosing(pyra, action, &cast, Answerer::Player)
+            .unwrap()
+            .next
+            .unwrap();
+        let chosen = Input::of(&Value::whole(side));
+        let option = sides.options.iter().find(|o| o.label == name).unwrap();
+        assert_eq!(format!("{:?}", option.input), format!("{chosen:?}"));
+        cast.insert("side".to_string(), Input::List(vec![chosen]));
+        accepted(take(&mut game, pyra, action, cast));
+
+        let hp = |game: &Game<MemoryStorage>, who| number(game, who, "HP");
+        assert_eq!((hp(&game, west), hp(&game, east)), (900, 900), "{name}");
+        accepted(game.set_encounter(true, Some(vec![west, east])).unwrap());
+        let burning = if name == "West" { west } else { east };
+        let next = |game: &mut Game<MemoryStorage>| match game.turn_of().first() {
+            Some(whose) => accepted(game.end_turn(Some(*whose), Answerer::Gm).unwrap()),
+            None => accepted(game.approve_time_sure().unwrap()),
+        };
+        for _ in 0..2 {
+            next(&mut game);
+        }
+        for each in [west, east] {
+            assert_eq!(hp(&game, each) < 900, each == burning, "{name}");
+        }
+        // The one on the safe side steps up to the wall, and into it, and on
+        // through: burned once, as it enters
+        let safe = if burning == west { east } else { west };
+        while !game.turn_of().contains(&safe) {
+            next(&mut game);
+        }
+        let way = if safe == east { [9, 8, 7] } else { [7, 8, 9] };
+        set_level(&mut game, safe, "MOVE_LEFT", 30);
+        walk_to(&mut game, safe, (way[0], 5));
+        assert_eq!(hp(&game, safe), 900, "{name}");
+        walk_to(&mut game, safe, (way[1], 5));
+        let burned = hp(&game, safe);
+        assert!(burned < 900, "{name}");
+        walk_to(&mut game, safe, (way[2], 5));
+        assert_eq!(hp(&game, safe), burned, "{name}");
+    }
 }
 
 /// Wall of Fire (SRD 5.2.1) is "up to 60 feet long": its end is a point
@@ -885,6 +963,10 @@ fn a_walls_end_is_lit_and_judged_from_its_start() {
     // Taken, an end too far is refused, and one in reach is cast
     let mut far = started.clone();
     far.insert("to".to_string(), point(13, 0));
+    far.insert(
+        "side".to_string(),
+        Input::List(vec![Input::of(&Value::whole(1))]),
+    );
     let said = match take(&mut game, pyra, "cast_wall_of_fire", far) {
         Outcome::Rejected { reason } => reason,
         other => panic!("{other:?}"),
@@ -892,6 +974,10 @@ fn a_walls_end_is_lit_and_judged_from_its_start() {
     assert!(said.contains("further than 60"), "{said}");
     let mut near = started;
     near.insert("to".to_string(), point(12, 0));
+    near.insert(
+        "side".to_string(),
+        Input::List(vec![Input::of(&Value::whole(1))]),
+    );
     accepted(take(&mut game, pyra, "cast_wall_of_fire", near));
 }
 

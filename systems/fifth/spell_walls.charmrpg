@@ -2,13 +2,87 @@
 # two points in range, kept up by concentration (see Walls in docs/dsl/maps.md).
 # Each runs straight; a ringed or bent wall is the GM's
 
-# Wall of Fire: an opaque wall of fire, up to 60 feet long. As it appears,
-# each creature beside it saves (Dexterity) for half of 5d8 Fire damage.
-# Each that enters it, or ends its turn, within 10 feet of it takes 5d8
-# Fire damage once a turn: Fifth burns both sides, where the caster
-# chooses one, which is the GM's. 1d8 more for each slot level above 4th
+# A wall of a row of spell_walls.csv
+entity_type "spell_wall" {
+  extends  = spell_area
+  abstract = true
+
+  # Where its line starts and how far it runs, in columns and rows, and which
+  # side burns (see `side_name`). If the GM drags the wall they stay, so a wall
+  # dragged is the GM's to judge
+  attribute "FROM_X" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "FROM_Y" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "RUN_X" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "RUN_Y" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "BURNS" {
+    type    = number
+    default = 1
+    hidden  = true
+  }
+}
+
+# How far across a wall's line a creature's middle is, on the side its caster
+# chose if above 0. It is a product, not feet: squared, it is the distance
+# squared times the line's own length squared
+function "across" {
+  param "wall" {}
+  param "who" {}
+
+  let {
+    half = (squares_wide(param.who) - 1) / 2
+  }
+
+  value = param.wall.BURNS * (param.wall.RUN_X * (param.who.position.y + let.half - param.wall.FROM_Y) - param.wall.RUN_Y * (param.who.position.x + let.half - param.wall.FROM_X))
+}
+
+# Whether a creature is in a wall: the line runs through its space
+function "in_wall" {
+  param "wall" {}
+  param "who" {}
+
+  value = 4 * across(param.wall, param.who) * across(param.wall, param.who) <= (param.wall.RUN_X * param.wall.RUN_X + param.wall.RUN_Y * param.wall.RUN_Y) * squares_wide(param.who) * squares_wide(param.who)
+}
+
+# A side of a line between two points as the map shows it: 1 is to the right as
+# one goes along it, and -1 to the left
+function "side_name" {
+  param "side" {
+    type = number
+  }
+  param "from" {}
+  param "to" {}
+
+  let {
+    east  = param.side * (param.from.y - param.to.y)
+    south = param.side * (param.to.x - param.from.x)
+  }
+
+  value = max(let.east, 0 - let.east) > max(let.south, 0 - let.south) ? (let.east > 0 ? "East" : "West") : (let.south > 0 ? "South" : "North")
+}
+
+# Wall of Fire: an opaque wall of fire, up to 60 feet long. As it appears, each
+# creature in it saves (Dexterity) for half of 5d8 Fire damage. Each takes 5d8
+# as it enters the wall for the first time on a turn, and as it ends its turn in
+# it or within 10 feet of the side its caster chose. The other side is safe. 1d8
+# more for each slot level above 4th
 entity_type "wall_of_fire_wall" {
-  extends = spell_area
+  extends = spell_wall
 
   token {
     color = "#e0622a"
@@ -26,7 +100,8 @@ entity_type "wall_of_fire_wall" {
     who   = is_a(each, entity_type.creature)
 
     trigger "flare" {
-      on = "appear"
+      on   = "appear"
+      when = in_wall(self, trigger.entity)
 
       effect "zone_save" {
         target  = trigger.entity
@@ -38,9 +113,22 @@ entity_type "wall_of_fire_wall" {
       }
     }
 
-    trigger "burn" {
-      on     = ["enter", "turn_end"]
+    trigger "cross" {
+      on     = ["enter", "step"]
       repeat = "each_turn"
+      when   = in_wall(self, trigger.entity)
+
+      effect "deal" {
+        target = trigger.entity
+        dice   = "${self.LEVEL + 1}d8"
+        kind   = "fire"
+      }
+    }
+
+    trigger "burn" {
+      on     = "turn_end"
+      repeat = "each_turn"
+      when   = in_wall(self, trigger.entity) || across(self, trigger.entity) > 0
 
       effect "deal" {
         target = trigger.entity
@@ -60,7 +148,7 @@ definition "wall_of_fire_wall" {
 # ten 10-foot panels long, for up to 10 minutes. Sight passes through it;
 # a dome or sphere, and Disintegrate destroying it, are the GM's
 entity_type "wall_of_force_wall" {
-  extends = spell_area
+  extends = spell_wall
 
   token {
     color = "#9ad0e8"
@@ -81,7 +169,7 @@ definition "wall_of_force_wall" {
 # 10 minutes, which nothing passes or sees through. Each panel's Hit Points,
 # creatures it would enclose, and its becoming permanent are the GM's
 entity_type "wall_of_stone_wall" {
-  extends = spell_area
+  extends = spell_wall
 
   token {
     color = "#8a8478"
@@ -110,7 +198,7 @@ table "spell_walls" {
     type = number
   }
   column "BUILDS" {
-    type = definition(spell_area)
+    type = definition(spell_wall)
   }
   column "RANGE" {
     type = number
@@ -156,6 +244,14 @@ action "spell_wall_pattern" {
       range = row.LENGTH
     }
   }
+  # "One side of the wall, selected by you when you cast this spell"
+  input "side" {
+    label        = "Which side burns?"
+    options      = row.SPELL == definition.wall_of_fire ? [1, -1] : []
+    option_label = side_name(each, input.from, input.to)
+    min          = row.SPELL == definition.wall_of_fire ? 1 : 0
+    max          = 1
+  }
 
   require {
     condition = in_range(self, input.to, row.RANGE)
@@ -181,9 +277,14 @@ action "spell_wall_pattern" {
     sustain    = concentration
     lasts      = row.LASTS
     values {
-      OWNER = self
-      LEVEL = cast_at(input.level, row.SPELL_LEVEL)
-      DC    = spell_dc(self, casting(self, source))
+      OWNER  = self
+      LEVEL  = cast_at(input.level, row.SPELL_LEVEL)
+      DC     = spell_dc(self, casting(self, source))
+      FROM_X = input.from.x
+      FROM_Y = input.from.y
+      RUN_X  = input.to.x - input.from.x
+      RUN_Y  = input.to.y - input.from.y
+      BURNS  = length(input.side) > 0 ? first(input.side) : 1
     }
   }
   effect "spent_initiate_cast" {

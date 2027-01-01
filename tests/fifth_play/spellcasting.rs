@@ -1221,6 +1221,10 @@ fn empowered_spell_rolls_chosen_damage_dice_again() {
             },
         );
     }
+    wall.insert(
+        "side".to_string(),
+        Input::List(vec![Input::of(&Value::whole(1))]),
+    );
     take(&mut game, sable, "cast_wall_of_fire", wall);
     assert!(asked(&game), "{:?}", game.prompt());
     while asked(&game) {

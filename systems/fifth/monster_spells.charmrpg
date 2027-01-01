@@ -1343,6 +1343,14 @@ action "monster_spell_wall" {
       range = table.spell_walls["cast_${row.SPELL}"].LENGTH
     }
   }
+  # As a character's (see spell_wall_pattern)
+  input "side" {
+    label        = "Which side burns?"
+    options      = table.spell_walls["cast_${row.SPELL}"].SPELL == definition.wall_of_fire ? [1, -1] : []
+    option_label = side_name(each, input.from, input.to)
+    min          = table.spell_walls["cast_${row.SPELL}"].SPELL == definition.wall_of_fire ? 1 : 0
+    max          = 1
+  }
 
   require {
     condition = in_range(self, input.to, table.spell_walls["cast_${row.SPELL}"].RANGE)
@@ -1367,9 +1375,14 @@ action "monster_spell_wall" {
     sustain    = concentration
     lasts      = table.spell_walls["cast_${row.SPELL}"].LASTS
     values {
-      OWNER = self
-      LEVEL = cast_at(row.VERSION, table.spell_walls["cast_${row.SPELL}"].SPELL_LEVEL)
-      DC    = row.DC
+      OWNER  = self
+      LEVEL  = cast_at(row.VERSION, table.spell_walls["cast_${row.SPELL}"].SPELL_LEVEL)
+      DC     = row.DC
+      FROM_X = input.from.x
+      FROM_Y = input.from.y
+      RUN_X  = input.to.x - input.from.x
+      RUN_Y  = input.to.y - input.from.y
+      BURNS  = length(input.side) > 0 ? first(input.side) : 1
     }
   }
 }

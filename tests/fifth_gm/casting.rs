@@ -1593,6 +1593,10 @@ fn an_efreetis_wall_of_fire_and_a_mummy_lords_insect_plague_are_cast_at_their_le
             },
         );
     }
+    given.insert(
+        "side".to_string(),
+        Input::List(vec![Input::of(&Value::whole(1))]),
+    );
     accepted(take(&mut game, efreeti, action, given));
     let wall = game
         .world()
