@@ -285,6 +285,47 @@ fn an_incapacitated_creature_rolls_initiative_with_disadvantage() {
     }
 }
 
+/// Initiative is "a Dexterity check" (SRD 5.2.1), so what changes a check or
+/// any D20 Test changes it: Poisoned and Frightened give Disadvantage, and
+/// Exhaustion takes 2 a level. It has nothing to fail, so a rogue's Stroke of
+/// Luck does not ask about it.
+#[test]
+fn initiative_is_a_dexterity_check() {
+    // What she adds with no condition, her Dexterity and her Alert
+    let mut usual = None;
+    for (status, levels, notation, less) in [
+        (None, 0, "1d20", 0),
+        (Some("poisoned"), 1, "2d20kl1", 0),
+        (Some("frightened"), 1, "2d20kl1", 0),
+        (Some("exhaustion"), 2, "1d20", 4),
+    ] {
+        let mut game = crypt(1);
+        let [wren, ilse] = ["wren", "ilse"].map(|k| id(&game, k));
+        set_level(&mut game, wren, "ROGUE_LEVEL", 20);
+        for _ in 0..levels {
+            start(&mut game, wren, status.unwrap());
+        }
+        accepted(game.set_encounter(true, Some(vec![wren, ilse])).unwrap());
+        let timeline = game.timeline().unwrap();
+        let record = timeline
+            .iter()
+            .find_map(|e| match &e.kind {
+                EntryKind::Roll { record, .. }
+                    if e.target == Some(wren) && record.tags.iter().any(|t| t == "initiative") =>
+                {
+                    Some(record)
+                }
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(record.notation, notation, "{status:?}");
+        let whole = |d: charming_rpg_dsl::decimal::Decimal| d.to_string().parse::<i64>().unwrap();
+        let added = whole(record.total) - whole(record.natural);
+        assert_eq!(added, *usual.get_or_insert(added) - less, "{status:?}");
+        assert!(game.prompt().is_none(), "{status:?}");
+    }
+}
+
 /// A player asked for a roll is told what it is for and what it must beat,
 /// or that the GM keeps the DC to themselves, and with what the GM gave it
 /// (SRD 5.2.1: the GM may call for Advantage or Disadvantage). A player's own

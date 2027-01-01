@@ -6386,7 +6386,7 @@ status "enhanced_dexterity" {
   description = "Advantage on Dexterity checks, Initiative among them, from ${source.name}'s Enhance Ability."
 
   roll_modifier {
-    rolls = [dex_check, initiative]
+    rolls = [dex_check]
     flag  = advantage
   }
 }

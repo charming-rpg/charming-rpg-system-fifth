@@ -196,8 +196,7 @@ roll_flag "disadvantage" {
   label = "Disadvantage"
 }
 
-# Initiative is a Dexterity check. The turns roll has no `this`, so
-# advantage on it (e.g. from being invisible) cannot be read
+# Initiative is a Dexterity check, whose Dexterity the turns' roll does not add
 roll_modifier "initiative_dex" {
   applies_to = creature
   rolls      = [initiative]
@@ -214,8 +213,7 @@ roll_modifier "initiative_stat_block" {
 
 # Armour its wearer lacks training with (SRD 5.2.1, Armor Training):
 # Disadvantage on any D20 Test that involves Strength or Dexterity. A weapon
-# attack is one, and no spell is cast in such armour. Not played: Initiative,
-# a Dexterity check whose roll cannot read flags (see above)
+# attack is one, as is Initiative, and no spell is cast in such armour
 roll_modifier "untrained_armour" {
   applies_to = character
   when       = armour_untrained(self)

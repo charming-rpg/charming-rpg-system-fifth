@@ -21,7 +21,7 @@ system "fifth" {
   # Initiative, which has a tag of its own, and each roll of healing, a
   # spell's, a potion's or Second Wind's, with what added to it and what
   # halved it
-  log_rolls = [roll_tag.d20_test, roll_tag.healing, roll_tag.initiative]
+  log_rolls = [roll_tag.d20_test, roll_tag.healing]
 
   time {
     unit   = "round"
@@ -55,7 +55,9 @@ system "fifth" {
     roll "initiative" {
       label = "initiative"
       dice  = d20(this.flags)
-      tags  = [initiative]
+      # "they make a Dexterity check" (SRD 5.2.1, Initiative), so what changes one
+      # changes this: Poisoned, Exhaustion, armour worn without training
+      tags = [initiative, check, dex_check, d20_test]
     }
   }
 

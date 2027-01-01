@@ -600,7 +600,7 @@ reaction "stroke_of_luck" {
   unable = true
   on     = engine.roll_resolved
   rolls  = [d20_test]
-  when   = !trigger.roll.succeeded && has_feature(self, definition.stroke_of_luck) && !self.LUCK_USED
+  when   = trigger.roll.succeeded == false && has_feature(self, definition.stroke_of_luck) && !self.LUCK_USED
 
   label   = "Stroke of Luck, to make it a 20?"
   message = "${self.name}'s luck turns."
