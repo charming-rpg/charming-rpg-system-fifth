@@ -181,3 +181,44 @@ fn a_charm_ends_as_its_caster_or_an_ally_hurts_the_charmed() {
         assert!(done, "{spell}: the bandit always saved");
     }
 }
+
+/// Each of the spells which charm one creature (SRD 5.2.1) gives Advantage on
+/// its save "if you or your allies are fighting it", and only then.
+#[test]
+fn a_creature_being_fought_saves_with_advantage_against_a_charm() {
+    for (spell, level, name) in [
+        ("charm_person", 1, "bandit"),
+        ("charm_monster", 4, "wolf"),
+        ("dominate_beast", 4, "wolf"),
+        ("dominate_monster", 8, "wolf"),
+        ("dominate_person", 5, "bandit"),
+    ] {
+        for (side, fight, dice) in [
+            ("monsters", false, "1d20"),
+            ("monsters", true, "2d20kh1"),
+            ("neutral", true, "1d20"),
+        ] {
+            let (mut game, lyra) = lyra_charming(1);
+            let it = sturdy(&mut game, name);
+            let on_side = Edit::Set {
+                entity: it,
+                attribute: "SIDE".into(),
+                value: Value::String(side.into()),
+            };
+            game.edit(on_side, None).unwrap();
+            if fight {
+                accepted(game.set_encounter(true, Some(vec![lyra, it])).unwrap());
+                for _ in 0..4 {
+                    if game.turn_of().contains(&lyra) {
+                        break;
+                    }
+                    next_turn(&mut game);
+                }
+                assert!(game.turn_of().contains(&lyra));
+            }
+            cast_on(&mut game, lyra, spell, level, it);
+            let save = last_roll(&game, "wis_save");
+            assert_eq!(save.notation, dice, "{spell}, {side}, in a fight: {fight}");
+        }
+    }
+}

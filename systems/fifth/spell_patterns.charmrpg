@@ -120,6 +120,16 @@ table "spell_save_targets" {
   }
 }
 
+# Whether a caster or their allies are fighting a creature: it takes its turns
+# in a fight, on the side which fights theirs. One standing by, a neutral, is
+# not fought
+function "fought_by" {
+  param "who" {}
+  param "caster" {}
+
+  value = param.caster != null && in_encounter(param.who) && param.who.SIDE == opposed_side(param.caster)
+}
+
 # Whether a spell can target a creature, by the one kind its row allows
 function "of_kind" {
   param "who" {}
@@ -805,6 +815,9 @@ rule "spell_save" {
     dc      = trigger.dc
     against = trigger.condition
     spell   = trigger.spell
+    # "It does so with Advantage if you or your allies are fighting it": the
+    # spells which charm one creature (SRD 5.2.1, Charm Person)
+    edge = contains(["spell_charmed", "dominated"], trigger.condition) && fought_by(self, trigger.source) ? "Advantage" : "Normal"
   }
 
   message = "${self.name} ${call.save.held ? "resists" : "fails"}: ${call.save.said} against ${trigger.dc}."
