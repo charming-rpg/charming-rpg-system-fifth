@@ -372,6 +372,65 @@ fn color_spray_blinds_those_in_the_cone_who_fail() {
     panic!("blinded and not: {blinded:?}");
 }
 
+/// Color Spray's Blinded and Ray of Sickness's Poisoned (SRD 5.2.1) last
+/// "until the end of your next turn": through every turn between, whoever goes
+/// first, and gone as that turn ends, before the next creature's.
+#[test]
+fn color_spray_and_ray_of_sickness_last_to_the_end_of_the_casters_next_turn() {
+    for (spell, label, condition) in [
+        ("color_spray", "Color Spray", "blinded"),
+        ("ray_of_sickness", "Ray of Sickness", "poisoned"),
+    ] {
+        // With Lyra first in the round, and with a goblin before her
+        let mut seen = (false, false);
+        for seed in 1..=60 {
+            let (mut game, lyra) = lyra_knowing(spell, seed);
+            let (goblin, other) = (id(&game, "goblin_1"), id(&game, "goblin_2"));
+            stand(&mut game, goblin, 6, 3);
+            stand(&mut game, other, 12, 8);
+            set_level(&mut game, goblin, "HP_MAX", 200);
+            set_level(&mut game, goblin, "HP", 200);
+            accepted(
+                game.set_encounter(true, Some(vec![lyra, goblin, other]))
+                    .unwrap(),
+            );
+            let first = game.turn_of().contains(&lyra);
+            while !game.turn_of().contains(&lyra) {
+                next_turn(&mut game);
+            }
+            let action = format!("cast_{spell}");
+            let mut cast = offer(&game, lyra, &action, label);
+            if spell == "color_spray" {
+                area_at(&mut cast, 7, 3);
+            } else {
+                cast.insert("level".to_string(), Input::of(&Value::whole(1)));
+                cast.insert("target".to_string(), Input::Entity(goblin));
+            }
+            accepted(take(&mut game, lyra, &action, cast));
+            if !has(&game, goblin, condition) {
+                continue;
+            }
+            next_turn(&mut game);
+            while !game.turn_of().contains(&lyra) {
+                assert!(has(&game, goblin, condition), "{spell}, seed {seed}");
+                next_turn(&mut game);
+            }
+            assert!(has(&game, goblin, condition), "{spell}, seed {seed}");
+            next_turn(&mut game);
+            assert!(!has(&game, goblin, condition), "{spell}, seed {seed}");
+            if first {
+                seen.0 = true
+            } else {
+                seen.1 = true
+            }
+            if seen.0 && seen.1 {
+                break;
+            }
+        }
+        assert!(seen.0 && seen.1, "{spell}: {seen:?}");
+    }
+}
+
 /// Charm Person (SRD 5.2.1): a Wisdom save, and "You can target one
 /// additional creature for each spell slot level above 1": one at the 1st
 /// level, two at the 2nd. A creature which fails is Charmed. Both are Humanoids,

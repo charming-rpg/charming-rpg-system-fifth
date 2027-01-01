@@ -1,7 +1,7 @@
 id,SPELL,SPELL_LEVEL,CONCENTRATION,BONUS,HALF,RANGE,SHAPE,SIZE,CONDITION,LASTS,EXTRA_COUNT,EXTRA_SIDES,EXTRA_TYPE,EXTRA_UPCAST,SIZE_UPCAST,PUSH
 cast_acid_splash,acid_splash,0,,,,60,sphere,5,,,0,0,,0,0,0
 cast_circle_of_death,circle_of_death,6,,,true,150,sphere,60,,,0,0,,0,0,0
-cast_color_spray,color_spray,1,,,,0,cone,15,blinded,2,0,0,,0,0,0
+cast_color_spray,color_spray,1,,,,0,cone,15,color_sprayed,2,0,0,,0,0,0
 cast_confusion,confusion,4,true,,,90,sphere,10,confused,10,0,0,,0,5,0
 cast_cone_of_cold,cone_of_cold,5,,,true,0,cone,60,,,0,0,,0,0,0
 cast_entangle,entangle,1,true,,,90,cube,20,restrained,10,0,0,,0,0,0

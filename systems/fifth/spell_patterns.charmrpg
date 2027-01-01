@@ -531,6 +531,7 @@ function "condition_named" {
     baned              = status.baned
     blinded            = status.blinded
     charmed            = status.charmed
+    color_sprayed      = status.color_sprayed
     confused           = status.confused
     cursed_str         = status.cursed_str
     cursed_dex         = status.cursed_dex
@@ -566,6 +567,7 @@ function "condition_named" {
     poisoned           = status.poisoned
     scorched           = status.scorched
     prone              = status.prone
+    ray_sickened       = status.ray_sickened
     restrained         = status.restrained
     hazard_held        = status.hazard_held
     stunned            = status.stunned

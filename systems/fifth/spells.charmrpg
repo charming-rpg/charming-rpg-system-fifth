@@ -5728,6 +5728,71 @@ status "monster_held" {
   }
 }
 
+# Color Spray (SRD 5.2.1): "the Blinded condition until the end of your next
+# turn". The two rounds spell_save_areas.csv gives it are for where nobody takes
+# turns: in a fight the caster's turn always ends first
+status "color_sprayed" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Color Spray"
+  description = "Blinded by ${source.name}'s Color Spray until the end of ${source.name}'s next turn."
+  until       = !has_status(self, status.blinded)
+
+  ends_on {
+    turn_end = source
+    next     = true
+  }
+  on_start {
+    effect "status" {
+      status = blinded
+      target = self
+      source = source
+    }
+  }
+  on_end {
+    effect "end_status" {
+      status = blinded
+      target = self
+      source = source
+    }
+  }
+}
+
+# Ray of Sickness (SRD 5.2.1): "the Poisoned condition until the end of your
+# next turn", with its two rounds in spell_attacks.csv as Color Spray's
+status "ray_sickened" {
+  applies_to = creature
+  # What slot it was cast with (see A status's own params in docs/dsl/statuses.md)
+  param "level" {
+    type = number
+  }
+  label       = "Ray of Sickness"
+  description = "Poisoned by ${source.name}'s Ray of Sickness until the end of ${source.name}'s next turn."
+  until       = !has_status(self, status.poisoned)
+
+  ends_on {
+    turn_end = source
+    next     = true
+  }
+  on_start {
+    effect "status" {
+      status = poisoned
+      target = self
+      source = source
+    }
+  }
+  on_end {
+    effect "end_status" {
+      status = poisoned
+      target = self
+      source = source
+    }
+  }
+}
+
 # Sunburst (SRD 5.2.1): "A creature Blinded by this spell makes another
 # Constitution saving throw at the end of each of its turns, ending the effect
 # on itself on a success", for a minute, without concentration. The first save
