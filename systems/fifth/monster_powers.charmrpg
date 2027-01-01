@@ -892,6 +892,8 @@ rule "monster_rider" {
     when    = trigger.attack.RIDER_SAVE != ""
     ability = trigger.attack.RIDER_SAVE
     dc      = trigger.attack.RIDER_DC
+    # For Dwarven Resilience and its like (see save_tags)
+    against = trigger.attack.RIDER_CONDITION
   }
 
   effect "emit" {

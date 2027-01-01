@@ -1451,6 +1451,32 @@ fn a_death_dogs_sickness_asks_a_save_each_day() {
     panic!("the sickness never took");
 }
 
+/// Dwarven Resilience (SRD 5.2.1): "You also have Advantage on saving throws
+/// you make to avoid or end the Poisoned condition", which is what the save
+/// against a venomous bite avoids: Tamsin, a dwarf, has it, and Brannoc, a
+/// human, does not. A ghoul's Claw paralyzes, so neither has it there.
+#[test]
+fn a_dwarf_saves_against_a_venomous_bite_with_advantage() {
+    for (monster, action, attack, dwarf) in [
+        ("homunculus", "homunculus_bite", "Bite", "2d20kh1"),
+        ("death_dog", "death_dog_bite", "Bite", "2d20kh1"),
+        ("pit_fiend", "pit_fiend_bite", "Bite", "2d20kh1"),
+        ("ghoul", "ghoul_claw", "Claw", "1d20"),
+    ] {
+        for (who, name, dice) in [("tamsin", "Tamsin", dwarf), ("brannoc", "Brannoc", "1d20")] {
+            let (game, _) = monster_hits(
+                monster,
+                action,
+                &format!("{attack} {name}"),
+                who,
+                |_, _, _| {},
+            );
+            let save = last_roll(&game, "con_save");
+            assert_eq!(save.notation, dice, "{name} against a {monster}");
+        }
+    }
+}
+
 /// A rakshasa's Cursed Touch takes a rest's benefit away.
 #[test]
 fn a_rakshasas_curse_gives_no_rest() {
