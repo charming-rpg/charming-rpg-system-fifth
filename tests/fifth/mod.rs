@@ -647,6 +647,18 @@ pub fn damage_taken(game: &Game<MemoryStorage>) -> Vec<String> {
         .collect()
 }
 
+/// What a hit of `plus` damage of `kind` takes from a creature, dealt by the
+/// GM's command.
+pub fn hurt_by(game: &mut Game<MemoryStorage>, who: EntityId, kind: &str, plus: i64) -> i64 {
+    let before = number(game, who, "HP");
+    let blow = BTreeMap::from([
+        ("plus".to_string(), Value::whole(plus)),
+        ("kind".to_string(), Value::String(kind.into())),
+    ]);
+    accepted(game.run_command("deal_damage", &[who], blow).unwrap());
+    before - number(game, who, "HP")
+}
+
 /// Attacks a goblin beside Brannoc with his weapon until he hits, from
 /// seed 1, with `ready` making each game ready first. The game of the hit.
 pub fn brannoc_hits(ready: impl Fn(&mut Game<MemoryStorage>, EntityId)) -> Game<MemoryStorage> {

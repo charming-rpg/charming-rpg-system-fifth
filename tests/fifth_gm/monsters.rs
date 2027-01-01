@@ -1641,12 +1641,109 @@ fn a_cloaker_attaches_and_shares_its_damage() {
     accepted(game.run_command("deal_damage", &[cloaker], ten).unwrap());
     assert_eq!(number(&game, cloaker, "HP"), cloaker_hp - 5);
     assert_eq!(number(&game, brannoc, "HP"), brannoc_hp - 5);
+    // Halved, and then by Resistance: 20, 10, 5
+    resist(&mut game, cloaker, "cold");
+    assert_eq!(hurt_by(&mut game, cloaker, "cold", 20), 5);
     let go = offer(&game, cloaker, "let_go", "Let go of Brannoc");
     game.submit_as(Some(cloaker), "let_go", &go, Answerer::Gm)
         .unwrap();
     assert!(!has(&game, brannoc, "cloaker_attached"));
     assert!(!has(&game, brannoc, "blinded"));
     assert!(!has(&game, cloaker, "sheltering"));
+}
+
+/// Order of Application (SRD 5.2.1): "adjustments such as bonuses,
+/// penalties, or multipliers are applied first; Resistance is applied second;
+/// and Vulnerability is applied third", with its example: 28 Fire damage, 5
+/// taken off by an aura, on a creature with Resistance to all damage and
+/// Vulnerability to Fire, is 23, then 11, then 22. Stone's Endurance takes the
+/// 5 off here. Then each other adjustment, on a creature with Resistance.
+#[test]
+fn what_changes_damage_counts_before_resistance() {
+    let mut game = crypt(1);
+    let treant = bring(&mut game, "treant", 3, 3);
+    start(&mut game, treant, "petrified");
+    set_level(&mut game, treant, "ENDURE_BY", 5);
+    assert_eq!(hurt_by(&mut game, treant, "fire", 28), 22);
+
+    let cloaker = bring(&mut game, "cloaker", 6, 3);
+    resist(&mut game, cloaker, "slashing");
+    // Deflect Attacks: 15 - 5 = 10, then 5
+    set_level(&mut game, cloaker, "DEFLECT_BY", 5);
+    assert_eq!(hurt_by(&mut game, cloaker, "slashing", 15), 5);
+    // Uncanny Dodge halves 21 to 10, then Resistance to 5
+    start(&mut game, cloaker, "dodging_uncannily");
+    assert_eq!(hurt_by(&mut game, cloaker, "slashing", 21), 5);
+    // Resistance, the spell: 10 - 1d4, then half, rounded down
+    let kind = Edit::Set {
+        entity: cloaker,
+        attribute: "RESISTANCE_KIND".into(),
+        value: Value::String("slashing".into()),
+    };
+    accepted(game.edit(kind, None).unwrap());
+    let lost = hurt_by(&mut game, cloaker, "slashing", 10);
+    let eased: i64 = game
+        .timeline()
+        .unwrap()
+        .iter()
+        .rev()
+        .find_map(|e| match &e.kind {
+            EntryKind::Roll { record, .. } if record.notation == "1d4" => {
+                Some(record.total.to_string().parse().unwrap())
+            }
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(lost, (10 - eased) / 2);
+}
+
+/// What is taken off a hit of two types comes off the one Brannoc has no
+/// Resistance to first: the rules do not say which, and it is worth more to
+/// him. A hell hound's Bite is Piercing, which he resists, and 1d6 Fire, all
+/// of which goes before the rest of 7 comes off the Piercing.
+#[test]
+fn what_is_taken_off_a_hit_comes_off_what_is_not_resisted_first() {
+    let (game, _) = monster_hits(
+        "hell_hound",
+        "hell_hound_bite",
+        "Bite Brannoc",
+        "brannoc",
+        |g, _, who| {
+            resist(g, who, "piercing");
+            set_level(g, who, "ENDURE_BY", 7);
+        },
+    );
+    let brannoc = id(&game, "brannoc");
+    let bite = last_roll(&game, "damage");
+    let of = |kind: &str| -> i64 {
+        let parts = bite
+            .parts
+            .iter()
+            .filter(|p| p.tags.iter().any(|t| t == kind));
+        parts
+            .map(|p| p.total.to_string().parse::<i64>().unwrap())
+            .sum()
+    };
+    let (piercing, fire) = (of("piercing"), of("fire"));
+    assert!(piercing > 0 && fire > 0, "{bite:?}");
+    let off_piercing = 7 - fire;
+    let taken = std::cmp::max(0, piercing - off_piercing) / 2;
+    assert_eq!(
+        number(&game, brannoc, "HP_MAX") - number(&game, brannoc, "HP"),
+        taken,
+        "{piercing} piercing, {fire} fire"
+    );
+}
+
+/// Gives a creature Resistance to a damage type, as Protection from Energy
+/// keeps it.
+fn resist(game: &mut Game<MemoryStorage>, who: EntityId, kind: &str) {
+    let set = Edit::Set {
+        entity: who,
+        attribute: "SPELL_RESIST".into(),
+        value: Value::List(vec![Value::String(kind.into())]),
+    };
+    accepted(game.edit(set, None).unwrap());
 }
 
 /// A darkmantle's Crush with Advantage, on Brannoc Prone, attaches and

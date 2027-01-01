@@ -613,18 +613,40 @@ function "own_damage" {
   value = sum([for p in param.parts : p.total if p.source == null && (length(p.tags) > 0 ? p.tags[0] == param.type : false)])
 }
 
-# How much of a hit a creature takes: for each damage type, the sum of its
-# parts, at least 0, halved if a save halved it, then immunity, resistance
-# or vulnerability to it. Parts of no type are taken as they are
-function "damage_taken" {
+# The damage types a hit has, as text, and "" if it has parts of none, in the
+# order what is taken off its total comes off them: first where a point taken
+# off is worth most to the creature, as the rules do not say, so off what it
+# is Vulnerable to first, and off what it is Immune to last
+function "hit_kinds" {
   param "who" {}
   param "parts" {}
-  param "half" {
-    type = bool
+
+  value = sort_by(concat([for t in damage_types() : "${t}" if has_kind(param.parts, [t])], [""]), -mitigated(param.who, each, 4))
+}
+
+# How much of a hit is of one of `hit_kinds`, before anything changes it
+function "damage_of" {
+  param "parts" {}
+  param "kind" {
+    type = string
   }
 
-  value = (sum([for t in damage_types() : mitigated(param.who, "${t}", halved(param.half, sum([for p in param.parts : p.total if contains(p.tags, t)])))])
-    + halved(param.half, sum([for p in param.parts : p.total if !any(damage_types(), contains(p.tags, each))])))
+  value = sum([for p in param.parts : p.total if param.kind == "" ? !any(damage_types(), contains(p.tags, each)) : contains(p.tags, roll_tag_named(param.kind))])
+}
+
+# What a creature takes of a hit, given how much it has of each of its kinds,
+# with `less` taken off the total: "adjustments such as bonuses, penalties, or
+# multipliers are applied first; Resistance is applied second; and
+# Vulnerability is applied third" (SRD 5.2.1, Order of Application)
+function "damage_taken" {
+  param "who" {}
+  param "kinds" {}
+  param "amounts" {}
+  param "less" {
+    type = number
+  }
+
+  value = sum([for i, k in param.kinds : mitigated(param.who, k, max(0, param.amounts[i] - max(0, param.less - sum(slice(param.amounts, 0, i)))))])
 }
 
 # At least 0, and half of it, rounded down, if `half`
@@ -640,8 +662,8 @@ function "halved" {
 }
 
 # Damage of one type after immunity, resistance and then vulnerability, so
-# that one with both takes it halved and then doubled. Being petrified, and
-# Uncanny Dodge, resist every type
+# that one with both takes it halved and then doubled. Being petrified
+# resists every type
 function "mitigated" {
   param "who" {}
   param "kind" {
@@ -652,7 +674,7 @@ function "mitigated" {
   }
 
   value = (contains(param.who.IMMUNE, param.kind) ? 0 : (
-    (contains(param.who.RESIST, param.kind) || has_any_status(param.who, [status.petrified, status.dodging_uncannily, status.sheltering]) ? floor(param.amount / 2) : param.amount)
+    (contains(param.who.RESIST, param.kind) || has_status(param.who, status.petrified) ? floor(param.amount / 2) : param.amount)
     * (contains(param.who.VULNERABLE, param.kind) ? 2 : 1)))
 }
 
@@ -676,14 +698,19 @@ procedure "apply_damage" {
   # Resistance (the spell): "When the creature takes damage of the chosen type
   # ... the creature reduces the total damage taken by 1d4. A creature can
   # benefit from this spell only once per turn", when the hit has some of the
-  # type and something is left to reduce
+  # type and something is left to reduce. It, Deflect Attacks and Stone's
+  # Endurance come off the total, and a save, Uncanny Dodge and a cloaker's or
+  # rug's hold halve it, all before Resistance
   let {
     deflected = has_kind(param.parts, [roll_tag.bludgeoning, roll_tag.piercing, roll_tag.slashing]) || has_feature(self, definition.deflect_energy)
-    hit       = max(0, damage_taken(self, param.parts, param.half) - (let.deflected ? self.DEFLECT_BY : 0) - self.ENDURE_BY)
+    less      = (let.deflected ? self.DEFLECT_BY : 0) + self.ENDURE_BY
+    kinds     = hit_kinds(self, param.parts)
+    amounts   = [for k in let.kinds : halved(has_any_status(self, [status.dodging_uncannily, status.sheltering]), halved(param.half, damage_of(param.parts, k)))]
+    hit       = damage_taken(self, let.kinds, let.amounts, let.less)
     turn      = first(filter(contents(self.location), is_a(each, entity_type.creature) && has_turn(each)))
     eased     = self.RESISTANCE_KIND != "" && !(self.RESISTANCE_USED && self.RESISTANCE_TURN == let.turn) && let.hit > 0 && any(param.parts, contains(each.tags, roll_tag_named(self.RESISTANCE_KIND)) && each.total > 0)
-    easing    = let.eased ? min(let.hit, roll.ease.total) : 0
-    taken     = let.hit - let.easing
+    easing    = let.eased ? min(max(0, sum(let.amounts) - let.less), roll.ease.total) : 0
+    taken     = let.eased ? damage_taken(self, let.kinds, let.amounts, let.less + let.easing) : let.hit
   }
 
   roll "ease" {

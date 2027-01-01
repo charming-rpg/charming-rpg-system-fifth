@@ -2008,7 +2008,7 @@ status "rug_smothering" {
 }
 
 # A cloaker or rug holding someone: it halves the damage it takes (see
-# `mitigated`), as long as it holds on
+# `apply_damage`), as long as it holds on
 status "sheltering" {
   applies_to  = creature
   label       = "Sheltered by its victim"

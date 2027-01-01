@@ -917,18 +917,6 @@ entity "lumen" {
     assert!(!lit(&game, far), "45 feet off, dark");
 }
 
-/// What a hit of `plus` damage of `kind` takes from a creature, dealt by the
-/// GM's command.
-fn hurt_by(game: &mut Game<MemoryStorage>, who: EntityId, kind: &str, plus: i64) -> i64 {
-    let before = number(game, who, "HP");
-    let blow = BTreeMap::from([
-        ("plus".to_string(), Value::whole(plus)),
-        ("kind".to_string(), Value::String(kind.into())),
-    ]);
-    accepted(game.run_command("deal_damage", &[who], blow).unwrap());
-    before - number(game, who, "HP")
-}
-
 /// Resistance (SRD 5.2.1): a touched creature "reduces the total damage taken
 /// by 1d4" when it takes damage "of the chosen type", "only once per turn",
 /// while the caster concentrates. A hit of 10 slashing is eased by 1 to 4, a
