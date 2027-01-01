@@ -1495,7 +1495,7 @@ status "guided" {
 }
 
 action "guidance" {
-  label   = "Guidance on ${input.target.name} for ${input.skill}"
+  label   = "Guidance on ${input.target.name}"
   actor   = character
   ability = guidance
   when    = can_cast(self) && !slot_yielded(self, source)

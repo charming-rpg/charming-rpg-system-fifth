@@ -555,6 +555,9 @@ fn guidance_adds_to_checks_of_the_chosen_skill_alone() {
     let (mut game, lyra) = lyra_knowing("guidance", 1);
     let brannoc = id(&game, "brannoc");
     stand(&mut game, brannoc, 4, 4);
+    // The skill is asked once it is chosen, so its button names none
+    let buttons = labels(&game, lyra, "guidance");
+    assert_eq!(buttons, ["Guidance on Brannoc", "Guidance on Lyra"]);
     let mut cast = offer(&game, lyra, "guidance", "Guidance");
     cast.insert("target".to_string(), Input::Entity(brannoc));
     let skill = Input::of(&Value::String("Arcana".into()));
