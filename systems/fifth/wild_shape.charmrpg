@@ -4,10 +4,11 @@
 # temporary hit points equal to its druid level, and takes the beast's
 # Strength, Dexterity, Constitution, AC, speed (and its Fly and Climb Speeds,
 # and whether it hovers), size and darkvision, and its attacks. It casts no
-# spells. Its known forms, a skill or save the beast has better, and what its
-# gear does are the GM's: any beast of the challenge rating its level allows
-# is offered, and one with a Fly Speed from 8th level ("starting at level 8,
-# you can adopt a form that has a Fly Speed").
+# spells before Beast Spells, at 18th level. Its known forms, a skill or save
+# the beast has better, and what its gear does are the GM's: any beast of the
+# challenge rating its level allows is offered, and one with a Fly Speed from
+# 8th level ("starting at level 8, you can adopt a form that has a Fly
+# Speed").
 
 # Uses spent since a long rest; a short rest gives one back
 function "wild_shape_left" {
@@ -17,13 +18,27 @@ function "wild_shape_left" {
 }
 
 # Whether a creature can cast a spell now: not while incapacitated, nor in
-# a beast's shape, nor in armour it is not trained in (see `armour_untrained`),
-# nor in a Rage: "You can't maintain Concentration, and you can't cast spells"
+# a beast's shape before Beast Spells (see `beast_lacks` for what it still
+# cannot cast), nor in armour it is not trained in (see `armour_untrained`), nor
+# in a Rage: "You can't maintain Concentration, and you can't cast spells"
 # (SRD 5.2.1, Barbarian; for the first, see the sustain in spells.charmrpg)
 function "can_cast" {
   param "who" {}
 
-  value = !incapacitated(param.who) && !has_any_status(param.who, [status.wild_shaped, status.raging]) && !(is_a(param.who, entity_type.character) && armour_untrained(param.who))
+  value = (!incapacitated(param.who) && !has_status(param.who, status.raging)
+    && (!has_status(param.who, status.wild_shaped) || has_feature(param.who, definition.beast_spells))
+    && !(is_a(param.who, entity_type.character) && armour_untrained(param.who)))
+}
+
+# Whether a beast's form keeps a druid from giving a spell its material: with
+# Beast Spells it casts in that form, "except for any spell that has a Material
+# component with a cost specified or that consumes its Material component" (SRD
+# 5.2.1). Every action which casts such a spell asks it, so the spell says why
+function "beast_lacks" {
+  param "who" {}
+  param "spell" {}
+
+  value = has_status(param.who, status.wild_shaped) && (param.spell.MATERIAL_COST > 0 || param.spell.MATERIAL_CONSUMED)
 }
 
 # The XP of the highest challenge rating a druid's form may have: 1/4 to
@@ -97,7 +112,7 @@ action "leave_wild_shape" {
 status "wild_shaped" {
   applies_to  = character
   label       = "Wild Shape"
-  description = "In the form of a beast: its Strength, Dexterity, Constitution, AC, speeds and attacks, and no spells."
+  description = "In the form of a beast: its Strength, Dexterity, Constitution, AC, speeds and attacks%{ if !has_feature(self, definition.beast_spells) }, and no spells%{ endif }."
   # It ends when the druid is incapacitated or drops
   until = incapacitated(self) || self.HP <= 0
 
@@ -108,7 +123,7 @@ status "wild_shaped" {
     reason    = "${self.name} has taken no form yet. Act for them and take Wild Shape, which asks which beast."
   }
 
-  # A beast takes no weapon in hand; it casts nothing (see can_cast)
+  # A beast takes no weapon in hand, and casts as `can_cast` says
   # A form has no hands for a weapon or a shield, and what would be put in a
   # closed place has nowhere to go, so none of these is offered
   removes = [attack, wield, don_armour, don_shield, put_on, hold_item]

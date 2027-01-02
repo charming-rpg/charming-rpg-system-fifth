@@ -167,7 +167,8 @@ difference and a gap to close. Each is listed once.
   a level which gives them a spell they had chosen
 * **Weapon Mastery:** changing a mastery after a Long Rest is the GM's
 * **Wild Shape:** known forms, better skills and saves, and gear are the
-  GM's
+  GM's. From 18th level a druid casts in it (Beast Spells), and a spell whose
+  material has a cost or is used up says why it cannot
 * **Magic Initiate and lineage spells** are cast once a Long Rest with no
   slot, and also with slots. The same spell from two sources is two
   abilities, each cast its own way. Signature Spells and Spell Mastery are
