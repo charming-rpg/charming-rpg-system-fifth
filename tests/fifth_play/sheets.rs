@@ -464,6 +464,83 @@ fn packs_weigh_what_the_srd_says() {
     }
 }
 
+/// Each pack unpacks into what SRD 5.2.1 says it contains, which weighs what
+/// its Adventuring Gear table says the pack does, and the pack is gone. Not in a
+/// fight.
+#[test]
+fn a_pack_unpacks_into_its_contents() {
+    for (key, things, (kind, many)) in [
+        ("burglars_pack", 30, ("candle", 10)),
+        ("diplomats_pack", 27, ("ink_pen", 5)),
+        ("dungeoneers_pack", 28, ("torch", 10)),
+        ("entertainers_pack", 27, ("costume", 3)),
+        ("explorers_pack", 27, ("rations", 10)),
+        ("priests_pack", 13, ("holy_water", 1)),
+        ("scholars_pack", 17, ("oil", 10)),
+    ] {
+        let mut game = crypt(1);
+        let brannoc = id(&game, "brannoc");
+        let made_of = |game: &Game<MemoryStorage>, definition: &str| -> Vec<EntityId> {
+            (game.world().entities.into_iter())
+                .filter(|e| e.definition.as_deref() == Some(definition))
+                .map(|e| e.id)
+                .collect()
+        };
+        let all = |game: &Game<MemoryStorage>| game.world().entities.len();
+        let item = Value::block(charming_rpg_dsl::model::BlockKind::Definition, key);
+        accepted(
+            game.run_command("give_item", &[brannoc], [("item".into(), item)].into())
+                .unwrap(),
+        );
+        // The one just given, as Ilse has a Scholar's Pack of her own
+        let pack = made_of(&game, key).into_iter().max().unwrap();
+        let weight = |game: &Game<MemoryStorage>, item: EntityId| {
+            let Value::Number(n) = game.attribute(item, "WEIGHT").unwrap() else {
+                panic!("{key}: a weight is a number");
+            };
+            n.thousandths()
+        };
+        let packed = weight(&game, pack);
+        let had: std::collections::BTreeSet<_> =
+            game.world().entities.iter().map(|e| e.id).collect();
+        let had_kind = made_of(&game, kind).len();
+
+        let unpack = offer(&game, brannoc, "unpack", "Unpack ");
+        accepted(take(&mut game, brannoc, "unpack", unpack));
+        assert!(!made_of(&game, key).contains(&pack), "{key}");
+        assert_eq!(all(&game), had.len() - 1 + things, "{key}");
+        assert_eq!(made_of(&game, kind).len(), had_kind + many, "{key}");
+        let now: Vec<EntityId> = (game.world().entities.iter())
+            .map(|e| e.id)
+            .filter(|e| !had.contains(e))
+            .collect();
+        let unpacked: i64 = now.iter().map(|e| weight(&game, *e)).sum();
+        assert_eq!(unpacked, packed, "{key}");
+    }
+}
+
+/// A pack is not unpacked in a fight.
+#[test]
+fn a_pack_stays_packed_in_a_fight() {
+    let mut game = crypt(1);
+    let brannoc = id(&game, "brannoc");
+    let item = Value::block(
+        charming_rpg_dsl::model::BlockKind::Definition,
+        "explorers_pack",
+    );
+    accepted(
+        game.run_command("give_item", &[brannoc], [("item".into(), item)].into())
+            .unwrap(),
+    );
+    assert_eq!(labels(&game, brannoc, "unpack").len(), 1);
+    let goblin = id(&game, "goblin_1");
+    accepted(
+        game.set_encounter(true, Some(vec![brannoc, goblin]))
+            .unwrap(),
+    );
+    assert!(labels(&game, brannoc, "unpack").is_empty());
+}
+
 /// What gear weighs and costs, from SRD 5.2.1's Adventuring Gear, Arcane
 /// Focuses, Druidic Focuses and Holy Symbols tables: in pounds and gp, a part of
 /// either too.

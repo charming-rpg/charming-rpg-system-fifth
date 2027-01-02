@@ -370,7 +370,7 @@ fn the_whole_gear_table_is_for_sale() {
             rows += 1;
         }
     }
-    assert_eq!(rows, 63);
+    assert_eq!(rows, 64);
     m.pick("gear", &["backpack", "oil", "oil", "hooded_lantern"]);
     let done = draft::finish_unchecked(&m.game, &m.draft).unwrap();
     let pack = held(&done, "pack");

@@ -50,6 +50,7 @@ oil,Oil,Light,0.1,1,"You can douse a creature, object, or space with Oil or use 
 
 **Fuel.** Oil serves as fuel for Lamps and Lanterns. Once lit, a flask of Oil burns for 6 hours in a Lamp or Lantern. That duration doesn’t need to be consecutive; you can extinguish the burning Oil (as a Utilize action) and rekindle it again until it has burned for a total of 6 hours."
 paper,Paper (1 sheet),Writing,0.2,,One sheet of Paper can hold about 250 handwritten words.
+parchment_sheet,Parchment (1 sheet),Writing,0.1,,One sheet of Parchment can hold about 250 handwritten words.
 perfume,Perfume,Other,5,,"Perfume comes in a 4-ounce vial. For 1 hour after applying Perfume to yourself, you have Advantage on Charisma (Persuasion) checks made to influence an Indifferent Humanoid within 5 feet of yourself."
 basic_poison,Basic poison,Other,100,,"As a Bonus Action, you can use a vial of Basic Poison to coat one weapon or up to three pieces of ammunition. A creature that takes Piercing or Slashing damage from the poisoned weapon or ammunition takes an extra 1d4 Poison damage. Once applied, the poison retains potency for 1 minute or until its damage is dealt, whichever comes first."
 pole,Pole,Camp and climb,0.05,7,"A Pole is 10 feet long. You can use it to touch something up to 10 feet away. If you must make a Strength (Athletics) check as part of a High or Long Jump, you can use the Pole to vault, giving yourself Advantage on the check."

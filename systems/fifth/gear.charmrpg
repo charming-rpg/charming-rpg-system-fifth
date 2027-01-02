@@ -223,6 +223,76 @@ definition "scholars_pack" {
   WEIGHT      = 22
 }
 
+# What each pack contains (SRD 5.2.1, Adventuring Gear), a row for each kind of
+# thing in it and how many. The Scholar's 10 sheets of Parchment are the 10 it
+# is sold in
+table "packs" {
+  source = "items/packs.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "PACK" {
+    type = string
+  }
+  column "ITEM" {
+    type = definition(gear)
+  }
+  column "COUNT" {
+    type = number
+  }
+}
+
+# A pack is carried as one thing until it is unpacked, so what is carried is
+# short to read, and then its contents are in its place. What it weighs is
+# what they weigh
+action "unpack" {
+  label        = "Unpack ${input.pack.name}"
+  actor        = character
+  housekeeping = true
+  free         = true
+  takes        = 0
+  when         = !in_encounter(self)
+
+  input "pack" {
+    # One of someone's own with no rows in the table is not offered, as it
+    # would go and leave nothing
+    options = filter(self.pack, is_a(each, entity_type.gear) && contains([for r in table.packs : r.PACK], each.KEY))
+  }
+
+  message = "${self.name} unpacks ${input.pack.name}."
+
+  effect "unpack_each" {
+    for_each = filter(table.packs, each.PACK == input.pack.KEY)
+    to       = self
+    item     = each.ITEM
+    count    = each.COUNT
+  }
+  effect "remove" {
+    entity = input.pack
+  }
+}
+
+# So many of one thing, into a character's pack
+procedure "unpack_each" {
+  param "to" {
+    type = character
+  }
+  param "item" {
+    type = definition(gear)
+  }
+  param "count" {
+    type = number
+  }
+
+  effect "create" {
+    for_each   = range(0, param.count)
+    definition = param.item
+    to         = param.to.pack
+  }
+}
+
 # Ammunition
 definition "arrows" {
   type        = gear
