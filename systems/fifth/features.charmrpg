@@ -1103,6 +1103,17 @@ action "cunning_hide" {
   effect "hide_attempt" "hide" {}
 }
 
+# The levels of spell slot a class's recovery can give back: those of which
+# one is spent, up to half its level, rounded up, and none of 6th or higher
+function "recoverable_slots" {
+  param "who" {}
+  param "level" {
+    type = number
+  }
+
+  value = filter([1, 2, 3, 4, 5], each <= ceil(param.level / 2) && param.who.SLOTS[each - 1] < slots_max(caster_level(param.who), each))
+}
+
 # Arcane Recovery (SRD 5.2.1): "When you finish a Short Rest, you can choose
 # expended spell slots to recover. The spell slots can have a combined level
 # equal to no more than half your Wizard level (round up), and none of the
@@ -1115,13 +1126,13 @@ action "arcane_recovery" {
   actor        = character
   housekeeping = true
   ability      = arcane_recovery
-  when         = self.SLOTS[0] < slots_max(caster_level(self), 1) && !in_encounter(self) && has_status(self, status.short_rested)
+  when         = length(recoverable_slots(self, self.WIZARD_LEVEL)) > 0 && !in_encounter(self) && has_status(self, status.short_rested)
   takes        = 0
   in_sight     = true
 
   input "slots" {
     label        = "Which slots do you recover? Together up to level ${ceil(self.WIZARD_LEVEL / 2)}"
-    options      = filter([1, 2, 3, 4, 5], each <= ceil(self.WIZARD_LEVEL / 2) && self.SLOTS[each - 1] < slots_max(caster_level(self), each))
+    options      = recoverable_slots(self, self.WIZARD_LEVEL)
     option_label = "Level ${each}"
     max          = ceil(self.WIZARD_LEVEL / 2)
     repeat       = true
@@ -1153,13 +1164,13 @@ action "natural_recovery" {
   actor        = character
   housekeeping = true
   ability      = natural_recovery
-  when         = has_feature(self, definition.natural_recovery) && self.SLOTS[0] < slots_max(caster_level(self), 1) && !in_encounter(self) && has_status(self, status.short_rested)
+  when         = has_feature(self, definition.natural_recovery) && length(recoverable_slots(self, self.DRUID_LEVEL)) > 0 && !in_encounter(self) && has_status(self, status.short_rested)
   takes        = 0
   in_sight     = true
 
   input "slots" {
     label        = "Which slots do you recover? Together up to level ${ceil(self.DRUID_LEVEL / 2)}"
-    options      = filter([1, 2, 3, 4, 5], each <= ceil(self.DRUID_LEVEL / 2) && self.SLOTS[each - 1] < slots_max(caster_level(self), each))
+    options      = recoverable_slots(self, self.DRUID_LEVEL)
     option_label = "Level ${each}"
     max          = ceil(self.DRUID_LEVEL / 2)
     repeat       = true
