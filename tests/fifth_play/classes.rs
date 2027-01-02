@@ -958,6 +958,44 @@ fn arcane_recovery_recovers_the_slots_chosen() {
     assert!(left.unavailable.is_some(), "once until a Long Rest");
 }
 
+/// Arcane and Natural Recovery (SRD 5.2.1): "you can choose expended spell slots
+/// to recover", of any level up to what they recover, so each is offered with a
+/// 2nd-level slot spent and every 1st-level one left, and not with a 4th-level
+/// slot alone, which is more than half of 5th level.
+#[test]
+fn a_recovery_is_offered_for_a_spent_slot_of_any_level_it_recovers() {
+    let mut game = crypt(1);
+    let (ilse, tamsin) = (id(&game, "ilse"), id(&game, "tamsin"));
+    for (who, class) in [(ilse, "WIZARD_LEVEL"), (tamsin, "DRUID_LEVEL")] {
+        for other in ["WIZARD_LEVEL", "CLERIC_LEVEL", "DRUID_LEVEL"] {
+            set_level(&mut game, who, other, 0);
+        }
+        set_level(&mut game, who, class, 7);
+        set_level(&mut game, who, "LEVEL", 7);
+        start(&mut game, who, "short_rested");
+    }
+    hold(&mut game, tamsin, "circle_of_the_land", "subclasses");
+    for (who, action) in [(ilse, "arcane_recovery"), (tamsin, "natural_recovery")] {
+        // At 7th level: 4, 3, 3 and 1, and slots of up to 4 levels come back
+        for (slots, offered) in [
+            ([4, 3, 3, 1], false),
+            ([4, 2, 3, 1], true),
+            ([4, 3, 3, 0], true),
+            ([3, 3, 3, 1], true),
+        ] {
+            let left = slots.iter().chain(&[0; 5]).map(|n| Value::whole(*n));
+            let set = Edit::Set {
+                entity: who,
+                attribute: "SLOTS".into(),
+                value: Value::List(left.collect()),
+            };
+            game.edit(set, None).unwrap();
+            let is = !labels(&game, who, action).is_empty();
+            assert_eq!(is, offered, "{action} with {slots:?}");
+        }
+    }
+}
+
 /// Arcane Recovery is part of a Short Rest (SRD 5.2.1), so it is not offered
 /// in a fight.
 #[test]
