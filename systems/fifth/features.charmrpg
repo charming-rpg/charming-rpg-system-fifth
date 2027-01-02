@@ -1357,6 +1357,15 @@ action "turn_undead" {
     ACTIONS = 1
   }
 
+  # Sear Undead's damage is one roll for all: "Each Undead that fails its
+  # saving throw ... takes Radiant damage equal to the roll's total"
+  roll "sear" {
+    when  = sear_dice(self) > 0 && length(input.undead) > 0
+    label = "damage"
+    dice  = dice(max(1, sear_dice(self)), 8)
+    tags  = concat([roll_tag.damage], kind_tags("radiant"))
+  }
+
   # The use is spent either way: the SRD asks for Undead only to make a save,
   # and does not refuse the Channel Divinity when none is in range
   message = "${self.name} presents a holy symbol${any(foes_of(self), contains(each.KIND, "undead") && in_range(self, each, 30)) ? "." : ", but no Undead is within 30 feet."}"
@@ -1366,7 +1375,7 @@ action "turn_undead" {
     targets = input.undead
     args {
       dc   = spell_dc(self, "WIS")
-      sear = sear_dice(self)
+      sear = sear_dice(self) > 0 && length(input.undead) > 0 ? roll.sear.total : 0
     }
   }
 }
@@ -1395,10 +1404,10 @@ rule "turn_undead" {
 
   message = "${self.name} ${call.save.held ? "resists" : "is turned"}: ${call.save.said} against ${trigger.dc}."
 
-  effect "deal" {
+  effect "take_damage" {
     when   = !call.save.held && trigger.sear > 0
     target = self
-    dice   = "${max(1, trigger.sear)}d8"
+    amount = trigger.sear
     kind   = "radiant"
   }
   effect "status" {

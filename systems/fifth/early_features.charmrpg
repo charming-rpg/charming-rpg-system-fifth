@@ -102,8 +102,9 @@ action "magical_cunning" {
 }
 
 # Sear Undead: each undead failing its save against Turn Undead takes the
-# cleric's Wisdom modifier in d8s of radiant damage (at least 1d8), which
-# does not end its turning (see turn_undead in features.charmrpg)
+# total of one roll of the cleric's Wisdom modifier in d8s (at least 1d8), as
+# radiant damage, which does not end its turning (see turn_undead in
+# features.charmrpg)
 function "sear_dice" {
   param "who" {}
 
