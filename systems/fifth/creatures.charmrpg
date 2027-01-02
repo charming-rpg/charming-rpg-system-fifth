@@ -1686,6 +1686,18 @@ entity_type "creature" {
     holds  = ability_method
     record = true
   }
+  # Whether it rolled a trinket as it was made, and the number rolled, or 0
+  # (see creation.charmrpg)
+  slot "trinket_choice" {
+    label  = "Trinket"
+    holds  = trinket_choice
+    record = true
+  }
+  attribute "TRINKET_ROLL" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
   # Skills chosen as a character is made, one entity each, as a set
   # attribute cannot be chosen into by a choice process (see Limits of Charming's language in PLAN.md)
   container "trained" {

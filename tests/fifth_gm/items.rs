@@ -331,6 +331,30 @@ fn a_trinket_is_rolled_on_the_whole_table() {
     );
 }
 
+/// Each trinket of the table can be given by the GM, named by its number, so
+/// the list to give from tells the hundred apart, and says what it is.
+#[test]
+fn the_gm_gives_the_trinket_they_choose() {
+    let mut game = crypt(2);
+    let brannoc = id(&game, "brannoc");
+    let item = Value::block(charming_rpg_dsl::model::BlockKind::Definition, "trinket_17");
+    accepted(
+        game.run_command("give_item", &[brannoc], [("item".into(), item)].into())
+            .unwrap(),
+    );
+    let trinket = made_of(&game, "trinket_17")[0];
+    let log = game.event_log_after_for(0, Viewer::gm(None));
+    assert!(log.iter().any(|l| l.contains("Trinket (17)")), "{log:?}");
+    let csv = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("systems/fifth/tables/trinkets.csv"),
+    )
+    .unwrap();
+    let Value::String(what) = game.attribute(trinket, "WHAT").unwrap() else {
+        panic!("WHAT is text");
+    };
+    assert!(csv.lines().nth(17).unwrap().contains(&what), "{what}");
+}
+
 /// What the GM gives with Give item is said to the one who gets it, in the
 /// Log which their Meanwhile reads (the Drowned Temple's table of 2026-12-20:
 /// the eggs arrived with no word on the player's screen).

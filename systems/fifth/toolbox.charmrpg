@@ -493,6 +493,12 @@ entity_type "trinket" {
     default = ""
     label   = "What it is"
   }
+  # Its number on the table, or 0 for one the GM's command made
+  attribute "ROLL" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
 }
 
 definition "trinket" {
@@ -507,13 +513,45 @@ table "trinkets" {
   dice   = "1d100"
   key    = "ROLL"
   label  = "Trinkets"
+  said   = "${row.TRINKET}"
 
+  column "id" {
+    type = string
+  }
   column "ROLL" {
     type = range
   }
   column "TRINKET" {
     type = string
   }
+}
+
+# The same table, a definition for each row, as a step of creation can put a
+# definition in the pack but not say what it is (see the trinket step in
+# creation.charmrpg). Each is named by its number, so the GM's Give item can
+# tell them apart
+table "trinket_items" {
+  source = "tables/trinkets.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "ROLL" {
+    type = number
+  }
+  column "TRINKET" {
+    type = string
+  }
+}
+
+definition "trinket_item" {
+  for_each    = table.trinket_items
+  type        = trinket
+  name        = "Trinket (${row.ROLL})"
+  description = row.TRINKET
+  WHAT        = row.TRINKET
+  ROLL        = row.ROLL
 }
 
 # Heroic inspiration: the GM awards it. One who has it already keeps one,

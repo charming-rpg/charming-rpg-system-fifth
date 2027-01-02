@@ -272,7 +272,6 @@ spent, and the effect left to the GM.
   the one chosen, and `travelling` ends as the party stops, not at a Long
   Rest. The command `travel` stays, for a journey with no map
 * A target left out of a healing spell for being too far says nothing
-* A trinket rolled as a character is made is not offered
 
 ## Limits of Charming's language
 

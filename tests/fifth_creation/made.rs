@@ -116,6 +116,45 @@ fn a_dwarf_soldier_has_its_scores_tools_languages_and_kit() {
     );
 }
 
+/// Trinkets (SRD 5.2.1): "When you make your character, you can roll once on
+/// the Trinkets table". It is the player's to take or leave: one who leaves it
+/// owes no roll, and one who takes it has the trinket rolled in the pack.
+#[test]
+fn a_character_can_roll_a_trinket_as_it_is_made() {
+    let mut m = a_cleric([
+        "WIS_BASE", "STR_BASE", "CON_BASE", "CHA_BASE", "DEX_BASE", "INT_BASE",
+    ]);
+    assert!(m.steps().contains(&"trinket_choice".to_string()));
+    assert!(!m.steps().contains(&"trinket_roll".to_string()));
+    assert!(m.problems().is_empty(), "{:?}", m.problems());
+    let trinkets = |m: &Maker| -> Vec<String> {
+        held(&m.finish(), "pack")
+            .into_iter()
+            .filter(|i| i.starts_with("trinket"))
+            .map(Into::into)
+            .collect()
+    };
+    assert!(trinkets(&m).is_empty());
+
+    m.pick("trinket_choice", &["roll_trinket_once"]);
+    assert!(!m.problems().is_empty(), "the roll is owed");
+    draft::roll(&m.game, &mut m.draft, "trinket_roll", false).unwrap();
+    assert_eq!(m.draft.rolls["trinket_roll"].dice, "1d100");
+    // Once: it is not rolled again
+    assert!(draft::roll(&m.game, &mut m.draft, "trinket_roll", false).is_err());
+    for rolled in [1, 17, 100] {
+        let roll = m.draft.rolls.get_mut("trinket_roll").unwrap();
+        roll.faces = vec![rolled];
+        roll.total = Decimal::from_int(rolled).unwrap();
+        assert!(m.problems().is_empty(), "{:?}", m.problems());
+        assert_eq!(trinkets(&m), [format!("trinket_{rolled}")]);
+    }
+
+    // Left after all, it is not carried
+    m.pick("trinket_choice", &[]);
+    assert!(trinkets(&m).is_empty());
+}
+
 /// SRD 5.2.1's fighting styles: Archery adds 2 to ranged attacks only, and
 /// Two-Weapon Fighting adds the ability modifier to the off hand's damage.
 #[test]

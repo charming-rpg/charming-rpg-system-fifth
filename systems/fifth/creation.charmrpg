@@ -34,6 +34,17 @@ definition "rolled" {
   help        = "A d6 is a six-sided die. The page rolls them for you, once, and keeps what you roll."
 }
 
+# Whether a trinket is rolled as a character is made (SRD 5.2.1, Trinkets:
+# "you can roll once"), held in the character's "trinket_choice" slot
+entity_type "trinket_choice" {}
+
+definition "roll_trinket_once" {
+  type        = trinket_choice
+  name        = "Roll for a trinket"
+  description = "A simple item lightly touched by mystery, one of a hundred."
+  help        = "It costs nothing and has no use in the rules. It is there to start a story."
+}
+
 # The nine alignments (SRD 5.2.1, Step 4: Alignment), chosen as a
 # character is made, or left for later. Only Spirit Guardians reads one, for
 # an evil caster's necrotic spirits
@@ -901,6 +912,39 @@ choice_process "creation" {
     to    = self.pack
     all   = true
     where = kit_shield(self, this.option) && (self.shield == null || !is_a(self.shield, definition.shield))
+  }
+
+  # A trinket (SRD 5.2.1, Trinkets): "When you make your character, you can
+  # roll once on the Trinkets table to gain a Tiny trinket". A roll step is
+  # owed by whoever it applies to, so the player first says they want one, and
+  # a character made before this step owes nothing
+  step "trinket_choice" {
+    kind    = "choose"
+    label   = "Trinket"
+    short   = "You can roll once for a trinket, a small curiosity to carry, or leave it."
+    from    = trinket_choice
+    to      = self.trinket_choice
+    max     = 1
+    revisit = "never"
+  }
+  step "trinket_roll" {
+    kind      = "roll"
+    label     = "Roll a trinket"
+    short     = "Roll a hundred-sided die (1d100). The trinket of that number is in your pack."
+    when      = self.trinket_choice != null
+    dice      = "1d100"
+    attribute = self.TRINKET_ROLL
+    revisit   = "never"
+  }
+  step "trinket" {
+    kind  = "choose"
+    label = "Trinket found"
+    short = "The trinket you rolled."
+    when  = self.TRINKET_ROLL > 0
+    from  = trinket
+    to    = self.pack
+    all   = true
+    where = this.option.ROLL == self.TRINKET_ROLL
   }
 
   # What the character looks like, a picture of what it has chosen (its
