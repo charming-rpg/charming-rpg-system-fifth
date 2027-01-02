@@ -6,18 +6,8 @@ use super::*;
 fn holding(seed: u64, thing: &str) -> (Game<MemoryStorage>, EntityId) {
     let mut game = crypt(seed);
     let wren = id(&game, "wren");
-    let item = Value::block(charming_rpg_dsl::model::BlockKind::Definition, thing);
-    accepted(
-        game.run_command("give_item", &[wren], [("item".into(), item)].into())
-            .unwrap(),
-    );
+    give(&mut game, wren, thing);
     (game, wren)
-}
-
-fn made_of(game: &Game<MemoryStorage>, definition: &str) -> usize {
-    (game.world().entities.iter())
-        .filter(|e| e.definition.as_deref() == Some(definition))
-        .count()
 }
 
 /// Throws it at the target.

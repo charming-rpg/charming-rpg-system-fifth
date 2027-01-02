@@ -22,21 +22,6 @@ fn dark(things: &[&str]) -> (Game<MemoryStorage>, EntityId) {
     (game, wren)
 }
 
-fn give(game: &mut Game<MemoryStorage>, who: EntityId, thing: &str) {
-    let item = Value::block(charming_rpg_dsl::model::BlockKind::Definition, thing);
-    accepted(
-        game.run_command("give_item", &[who], [("item".into(), item)].into())
-            .unwrap(),
-    );
-}
-
-/// How many of a thing there are in the world.
-fn made_of(game: &Game<MemoryStorage>, definition: &str) -> usize {
-    (game.world().entities.iter())
-        .filter(|e| e.definition.as_deref() == Some(definition))
-        .count()
-}
-
 /// How many feet east of Wren's wall it is bright, and how many it is lit at
 /// all, along row 5, which nothing stands in the way of.
 fn lit(game: &Game<MemoryStorage>) -> (u32, u32) {

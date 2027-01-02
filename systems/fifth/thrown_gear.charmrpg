@@ -1,9 +1,9 @@
 # Adventuring gear which is thrown (SRD 5.2.1, Adventuring Gear): Acid,
-# Alchemist's Fire, Holy Water and a Net. "When you take the Attack action, you
-# can replace one of your attacks with throwing" one. There is no attack roll:
-# the target makes a Dexterity saving throw against 8 plus the thrower's
-# Dexterity modifier and Proficiency Bonus. Throwing one at an object is the
-# GM's
+# Alchemist's Fire, Holy Water, a Net and Oil. "When you take the Attack
+# action, you can replace one of your attacks with throwing" one. There is
+# no attack roll: the target makes a Dexterity saving throw against 8 plus
+# the thrower's Dexterity modifier and Proficiency Bonus. Throwing one at an
+# object is the GM's
 
 # How far each is thrown, in feet
 function "throw_range" {
@@ -18,7 +18,7 @@ function "gear_to_throw" {
   param "who" {}
 
   value = [
-    for d in [definition.acid, definition.alchemists_fire, definition.holy_water, definition.net] :
+    for d in [definition.acid, definition.alchemists_fire, definition.holy_water, definition.net, definition.oil] :
     first(filter(param.who.pack, each.definition == d)) if count(param.who.pack, each.definition == d) > 0
   ]
 }
@@ -135,6 +135,12 @@ rule "thrown_gear_lands" {
     when   = !let.too_big && !call.dodge.held && trigger.kind == definition.alchemists_fire
     status = burning
     target = self
+  }
+  effect "status" {
+    when   = !let.too_big && !call.dodge.held && trigger.kind == definition.oil
+    status = oiled
+    target = self
+    lasts  = 10
   }
   effect "status" {
     when   = !let.too_big && !call.dodge.held && trigger.kind == definition.net

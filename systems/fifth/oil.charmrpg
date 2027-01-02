@@ -1,0 +1,142 @@
+# Oil (SRD 5.2.1, Adventuring Gear), thrown at a creature or poured on the
+# ground. As fuel, see lights.charmrpg. Throwing it is thrown_gear.charmrpg's
+
+# "be covered in oil. If the target takes Fire damage before the oil dries
+# (after 1 minute), the target takes an extra 5 Fire damage from burning oil."
+# The oil burns away as it does, so it is taken once
+status "oiled" {
+  applies_to  = creature
+  label       = "Covered in oil"
+  description = "If the target takes Fire damage before the oil dries (after 1 minute), the target takes an extra 5 Fire damage from burning oil."
+
+  rule "oil_burns" {
+    on   = damaged
+    when = !trigger.extra && any(trigger.parts, contains(each.tags, roll_tag.fire) && each.total > 0)
+
+    message = "The oil on ${self.name} burns."
+
+    effect "take_parts" {
+      target = self
+      parts  = damage_parts(5, "fire")
+      extra  = true
+    }
+    effect "end_status" {
+      status = oiled
+      target = self
+    }
+  }
+}
+
+# Oil poured over a 5-foot square. It does nothing until it is lit
+entity_type "poured_oil" {
+  token {
+    color   = "#6b5a2a"
+    scenery = true
+  }
+}
+
+definition "oil_patch" {
+  type = poured_oil
+  name = "Poured oil"
+}
+
+# "If lit, the oil burns until the end of the turn 2 rounds from when the oil
+# was lit (or 12 seconds) and deals 5 Fire damage to any creature that enters
+# the area or ends its turn there. A creature can take this damage only once
+# per turn"
+entity_type "oil_fire" {
+  token {
+    color   = "#d9601a"
+    scenery = true
+  }
+
+  zone {
+    label = "Burning oil"
+    color = "#d9601a"
+    area  = square(self, 5)
+    who   = is_a(each, entity_type.creature)
+
+    trigger "burn" {
+      on     = ["enter", "turn_end"]
+      repeat = "each_turn"
+
+      effect "take_damage" {
+        target = trigger.entity
+        amount = 5
+        kind   = "fire"
+      }
+    }
+  }
+}
+
+definition "burning_oil" {
+  type = oil_fire
+  name = "Burning oil"
+}
+
+# "You can take the Utilize action to pour an Oil flask on level ground to
+# cover a 5-foot-square area within 5 feet of yourself"
+action "pour_oil" {
+  label = "Pour out a flask of Oil"
+  actor = creature
+  when  = self.position != null && count(self.pack, each.definition == definition.oil) > 0
+
+  input "there" {
+    point {
+      range = 5
+    }
+  }
+
+  costs {
+    ACTIONS = in_encounter(self) ? 1 : 0
+  }
+  # Haste's action may be a Utilize action (see `hasted`)
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+
+  message = "${self.name} pours out a flask of Oil."
+
+  effect "create" {
+    definition = definition.oil_patch
+    to         = self.location
+    at         = input.there
+  }
+  effect "remove" {
+    entity = first(filter(self.pack, each.definition == definition.oil))
+  }
+}
+
+# A Tinderbox lights "anything else with exposed fuel" as a Bonus Action. Fire
+# from elsewhere, a spell's or a torch's, setting it alight is the GM's
+action "light_oil" {
+  label = "Set ${input.oil.name} alight"
+  actor = creature
+
+  input "oil" {
+    select {
+      from  = poured_oil
+      where = in_range(self, each, 5)
+    }
+  }
+
+  require {
+    condition = count(self.pack, each.definition == definition.tinderbox) > 0
+    reason    = "${self.name} has no Tinderbox to light it with."
+  }
+  costs {
+    BONUS_ACTIONS = in_encounter(self) ? 1 : 0
+  }
+
+  message = "${self.name} sets the oil alight."
+
+  effect "create" {
+    definition = definition.burning_oil
+    to         = input.oil.location
+    at         = input.oil.position
+    lasts      = 2
+  }
+  effect "remove" {
+    entity = input.oil
+  }
+}

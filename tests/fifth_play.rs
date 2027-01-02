@@ -29,6 +29,8 @@ mod healing;
 mod interrupted;
 #[path = "fifth_play/lights.rs"]
 mod lights;
+#[path = "fifth_play/oil.rs"]
+mod oil;
 #[path = "fifth_play/reactions.rs"]
 mod reactions;
 #[path = "fifth_play/resting.rs"]
@@ -124,6 +126,22 @@ fn brannoc_attacks(
         accepted(outcome.unwrap());
     }
     damage_taken(game).len() > before
+}
+
+/// Gives one of a thing, by the GM's command.
+fn give(game: &mut Game<MemoryStorage>, who: EntityId, thing: &str) {
+    let item = Value::block(charming_rpg_dsl::model::BlockKind::Definition, thing);
+    accepted(
+        game.run_command("give_item", &[who], [("item".into(), item)].into())
+            .unwrap(),
+    );
+}
+
+/// How many of a thing there are in the world.
+fn made_of(game: &Game<MemoryStorage>, definition: &str) -> usize {
+    (game.world().entities.iter())
+        .filter(|e| e.definition.as_deref() == Some(definition))
+        .count()
 }
 
 /// The GM ends whoever's turn it is, or between rounds, lets the round

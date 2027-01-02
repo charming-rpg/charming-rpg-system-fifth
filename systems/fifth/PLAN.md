@@ -262,16 +262,17 @@ spent, and the effect left to the GM.
 * Mounted combat, fighting underwater, and Light Obscurement. The GM
   applies them with conditions, checks and the map's terrain
 * A Stable creature's 1 Hit Point after 1d4 hours. The GM gives it
-* What most adventuring gear does beside being carried: Oil thrown or poured,
-  Caltrops, Ball Bearings and a Hunting Trap set, Manacles and a Chain,
-  Antitoxin and Basic Poison. Each says its rule, and the GM applies it. A
-  Candle, a Torch, a Lamp and a Hooded Lantern are lit and shed their light
-  (`lights.charmrpg`), but a Bullseye Lantern's is a Cone, and a token sheds
-  light in a circle alone. The light of one dropped, that a lit one is held,
-  and so takes a hand, and a Torch's attack, are the GM's. Acid, Alchemist's Fire,
-  Holy Water and a Net are thrown at a creature (`thrown_gear.charmrpg`);
-  thrown at an object, and destroying a Net, are the GM's.
-  What a container holds, and the focus a spell asks for, are not checked
+* What most adventuring gear does beside being carried: Caltrops, Ball
+  Bearings and a Hunting Trap set, Manacles and a Chain, Antitoxin and Basic
+  Poison. Each says its rule, and the GM applies it. A Candle, a Torch, a Lamp
+  and a Hooded Lantern are lit and shed their light (`lights.charmrpg`), but a
+  Bullseye Lantern's is a Cone, and a token sheds light in a circle alone. The
+  light of one dropped, that a lit one is held, and so takes a hand, and a
+  Torch's attack, are the GM's. Acid, Alchemist's Fire, Holy Water, a Net and
+  Oil are thrown at a creature (`thrown_gear.charmrpg`); thrown at an object,
+  and destroying a Net, are the GM's. Oil is poured out and set alight with a
+  Tinderbox (`oil.charmrpg`); other fire lighting it is the GM's. What a
+  container holds, and the focus a spell asks for, are not checked
 * Curses and Influence's attitudes
 * The Toolbox's magical contagions (Cackle Fever, Sewer Plague and Sight
   Rot), thin ice, high altitude, heavy precipitation, strong wind (only as
