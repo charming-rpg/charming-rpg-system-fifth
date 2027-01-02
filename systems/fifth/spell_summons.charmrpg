@@ -182,6 +182,10 @@ action "find_familiar" {
   }
 
   require {
+    condition = !beast_lacks(self, source)
+    reason    = "A beast's form cannot give ${source.name} its material, which has a cost or is used up."
+  }
+  require {
     condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
     reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
   }
@@ -238,6 +242,11 @@ action "find_familiar_ritual" {
     options = [definition.bat, definition.cat, definition.frog, definition.hawk, definition.lizard, definition.octopus,
       definition.owl, definition.rat, definition.raven, definition.spider, definition.weasel]
     option_label = "${each.name}"
+  }
+
+  require {
+    condition = !beast_lacks(self, source)
+    reason    = "A beast's form cannot give ${source.name} its material, which has a cost or is used up."
   }
 
   message = "${self.name} performs the ritual of Find Familiar."
@@ -484,6 +493,10 @@ action "summon_dragon" {
     }
   }
 
+  require {
+    condition = !beast_lacks(self, source)
+    reason    = "A beast's form cannot give ${source.name} its material, which has a cost or is used up."
+  }
   require {
     condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
     reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."

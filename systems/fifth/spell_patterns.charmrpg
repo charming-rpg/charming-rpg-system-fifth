@@ -1462,6 +1462,10 @@ action "spell_save_area_pattern" {
   }
 
   require {
+    condition = !beast_lacks(self, source)
+    reason    = "A beast's form cannot give ${source.name} its material, which has a cost or is used up."
+  }
+  require {
     condition = !starts_beside_caster(row.SPELL) || !inside(self, input.area)
     reason    = "${source.name} starts beside ${self.name}: choose a place next to them."
   }
@@ -1787,6 +1791,10 @@ action "cast_spell" {
     max     = 1
   }
 
+  require {
+    condition = !beast_lacks(self, source)
+    reason    = "A beast's form cannot give ${source.name} its material, which has a cost or is used up."
+  }
   costs {
     ACTIONS         = row.CASTING == "action" ? 1 : 0
     BONUS_ACTIONS   = row.CASTING == "bonus action" ? 1 : 0
@@ -1862,6 +1870,11 @@ action "cast_ritual" {
   takes    = 0
   when     = can_cast(self) && !slot_yielded(self, source) && !has_status(self, status.performing_ritual)
 
+  require {
+    condition = !beast_lacks(self, source)
+    reason    = "A beast's form cannot give ${source.name} its material, which has a cost or is used up."
+  }
+
   message = "${self.name} performs the ritual of ${source.name}."
 
   effect "status" {
@@ -1889,6 +1902,11 @@ action "cast_ritual_from_book" {
   actor    = character
   takes    = 0
   when     = reads_ritual(self, row.SPELL)
+
+  require {
+    condition = !beast_lacks(self, own_ability(self, row.SPELL))
+    reason    = "A beast's form cannot give ${row.SPELL.name} its material, which has a cost or is used up."
+  }
 
   message = "${self.name} reads the ritual of ${row.SPELL.name} from their spellbook."
 

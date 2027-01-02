@@ -2308,6 +2308,10 @@ action "bless" {
   }
 
   require {
+    condition = !beast_lacks(self, source)
+    reason    = "A beast's form cannot give ${source.name} its material, which has a cost or is used up."
+  }
+  require {
     condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
     reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
   }
@@ -2793,6 +2797,10 @@ action "protection_from_evil_and_good" {
     option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
   }
 
+  require {
+    condition = !beast_lacks(self, source)
+    reason    = "A beast's form cannot give ${source.name} its material, which has a cost or is used up."
+  }
   require {
     condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
     reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."
@@ -5179,6 +5187,10 @@ action "revivify" {
     option_label = each == 0 ? "No slot${free_note(self, source, 0)}" : "Level ${each}"
   }
 
+  require {
+    condition = !beast_lacks(self, source)
+    reason    = "A beast's form cannot give ${source.name} its material, which has a cost or is used up."
+  }
   require {
     condition = source.SPELL_LEVEL == 0 || self.SLOT_SPELL_LEFT > 0 || initiate_ready(self, source)
     reason    = "${self.name} has spent a spell slot on a spell this turn, and can spend only one."

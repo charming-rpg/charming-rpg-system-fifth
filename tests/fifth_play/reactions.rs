@@ -513,6 +513,35 @@ fn counterspell_needs_a_free_hand() {
     assert_eq!(slot(&game, cora, 3), 2, "not asked");
 }
 
+/// A reaction which is a spell follows Beast Spells (SRD 5.2.1, Druid, level
+/// 18) as any spell does: Cora, in a wolf's shape, is asked for Counterspell
+/// with it, and not without.
+#[test]
+fn counterspell_in_wild_shape_needs_beast_spells() {
+    for (level, asked) in [(17, false), (18, true)] {
+        let defs = crypt_defs_with(COUNTER_PAIR, SEAT_COUNTER_PAIR, "counter_beast");
+        let mut game =
+            Game::create_seeded(defs, MemoryStorage::default(), Box::new(FixedClock(0)), 1)
+                .unwrap();
+        let (cora, zane, goblin) = (id(&game, "cora"), id(&game, "zane"), id(&game, "goblin_1"));
+        take_class(&mut game, cora, "druid", level);
+        let wolf = offer(&game, cora, "wild_shape", "Wild Shape into Wolf");
+        accepted(take(&mut game, cora, "wild_shape", wolf));
+        pass_time(&mut game);
+        assert!(has(&game, cora, "wild_shaped"));
+        stand(&mut game, goblin, 6, 5);
+        let mut given = offer(&game, zane, "magic_missile", "Magic Missile");
+        given.insert("level".to_string(), Input::of(&Value::whole(1)));
+        let dart = Input::Entity(goblin);
+        given.insert(
+            "darts".to_string(),
+            Input::List(vec![dart.clone(), dart.clone(), dart]),
+        );
+        take(&mut game, zane, "magic_missile", given);
+        assert_eq!(game.prompt().is_some(), asked, "level {level}");
+    }
+}
+
 /// Subtle Spell (SRD 5.2.1): "you can spend 1 Sorcery Point to cast it
 /// without any Verbal, Somatic, or Material components", and Counterspell
 /// answers "a creature ... casting a spell with Verbal, Somatic, or Material

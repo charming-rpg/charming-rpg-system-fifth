@@ -3077,6 +3077,103 @@ fn font_of_magic_makes_a_slot_from_its_sorcerer_level() {
     }
 }
 
+/// A druid in a wolf's shape, with Beast Spells, these spells, and a slot for
+/// each, beside a dead friend, for Revivify: what each cast offered says of why it cannot be taken, by its spell's
+/// name and whether its material has a cost or is used up. A spell cast after
+/// something else, as a smite is, is not among them.
+fn casts_as_a_wolf(spells: &[String]) -> Vec<(String, bool, Option<String>)> {
+    // Levels enough, in every class which prepares, to have them all ready
+    let druid = format!(
+        r#"
+entity "fern" {{
+  type           = character
+  name           = "Fern"
+  location       = crypt
+  at             = point(4, 3)
+  WIS_BASE       = 16
+  LEVEL          = 18
+  DRUID_LEVEL    = 18
+  BARD_LEVEL     = 20
+  CLERIC_LEVEL   = 20
+  PALADIN_LEVEL  = 20
+  RANGER_LEVEL   = 20
+  SORCERER_LEVEL = 20
+  WARLOCK_LEVEL  = 20
+  WIZARD_LEVEL   = 20
+  SLOTS          = [4, 3, 3, 3, 3, 1, 1, 1, 1]
+  abilities      = [wild_shape, beast_spells, {}]
+}}
+"#,
+        spells.join(", ")
+    );
+    let defs = crypt_defs_with(&druid, SEAT_FERN, "beast_spells");
+    let mut game =
+        Game::create_seeded(defs, MemoryStorage::default(), Box::new(FixedClock(0)), 1).unwrap();
+    let fern = id(&game, "fern");
+    assert!(number(&game, fern, "PREPARED_MAX") >= spells.len() as i64);
+    let wolf = offer(&game, fern, "wild_shape", "Wild Shape into Wolf");
+    accepted(take(&mut game, fern, "wild_shape", wolf));
+    pass_time(&mut game);
+    assert!(has(&game, fern, "wild_shaped"));
+    let wren = id(&game, "wren");
+    stand(&mut game, wren, 4, 4);
+    start(&mut game, wren, "dead");
+    let mut casts = Vec::new();
+    for o in game.actions_for(fern) {
+        // The spell an action comes from is among its inputs
+        let spell = o.inputs.values().find_map(|i| match i {
+            Input::Entity(e) if game.attribute(*e, "SPELL_LEVEL").is_ok() => Some(*e),
+            _ => None,
+        });
+        // Nor is changing what is prepared a cast
+        let Some(spell) = spell.filter(|_| !o.action.contains("prepare")) else {
+            continue;
+        };
+        let used_up = game.attribute(spell, "MATERIAL_CONSUMED").unwrap() == Value::Bool(true);
+        let costs = used_up || number(&game, spell, "MATERIAL_COST") > 0;
+        casts.push((game.name(spell), costs, o.unavailable));
+    }
+    casts
+}
+
+/// Beast Spells (SRD 5.2.1, Druid, level 18): "While using Wild Shape, you can
+/// cast spells in Beast form, except for any spell that has a Material
+/// component with a cost specified or that consumes its Material component."
+/// Each of those says why it is refused, whatever action casts it. (That the
+/// class gives it at 18th level, `counterspell_in_wild_shape_needs_beast_spells`
+/// says.)
+#[test]
+fn beast_spells_casts_in_wild_shape_what_has_no_costly_material() {
+    let base = support::load_cached(&private("systems/fifth"), &private("scenarios/fifth_crypt"));
+    let spells = base.definitions.iter().filter(|d| d.entity_type == "spell");
+    let spells: Vec<String> = spells.map(|d| d.name.clone()).collect();
+    let parts: Vec<&[String]> = spells.chunks(120).collect();
+    let casts: Vec<_> = std::thread::scope(|s| {
+        let asked: Vec<_> = parts
+            .iter()
+            .map(|part| s.spawn(|| casts_as_a_wolf(part)))
+            .collect();
+        asked.into_iter().flat_map(|a| a.join().unwrap()).collect()
+    });
+    let named = |costly: bool| {
+        let of = casts.iter().filter(|(_, c, _)| *c == costly);
+        of.map(|(n, ..)| n.as_str())
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    // Each of SRD 5.2.1's 57 spells with such a material is asked about
+    assert_eq!(named(true).len(), 57, "{:?}", named(true));
+    for name in ["Cure Wounds", "Moonbeam", "Call Lightning", "Fireball"] {
+        assert!(named(false).contains(name), "{name}");
+    }
+    for (name, costly, unavailable) in &casts {
+        let said = "A beast's form cannot give";
+        let refused = unavailable.as_ref().is_some_and(|w| w.starts_with(said));
+        assert_eq!(refused, *costly, "{name}: {unavailable:?}");
+    }
+    let can = casts.iter().filter(|(.., w)| w.is_none()).count();
+    assert!(can > 150, "{can} can be cast");
+}
+
 /// Wild Shape's uses (SRD 5.2.1, Druid Features): two from 2nd level, three
 /// from 6th and four from 17th.
 #[test]
