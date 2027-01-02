@@ -354,6 +354,30 @@ fn gear_is_bought_several_of_one() {
     assert!(held(&done, "pack").contains(&"potion_of_healing"));
 }
 
+/// Every item of SRD 5.2.1's Adventuring Gear table is for sale as a character
+/// is made, in a group to find it by, and what is bought is in the pack.
+#[test]
+fn the_whole_gear_table_is_for_sale() {
+    let mut m = a_wizard();
+    let sold = m.ids("gear");
+    let csv = std::fs::read_to_string(private("systems/fifth/items/gear.csv")).unwrap();
+    let mut rows = 0;
+    for line in csv.lines().filter(|l| l.contains(',')) {
+        let id = line.split(',').next().unwrap();
+        // A row's own line, not the header's or a later paragraph's
+        if id != "id" && id.chars().all(|c| c.is_ascii_lowercase() || c == '_') {
+            assert!(sold.contains(&id.to_string()), "{id} is not for sale");
+            rows += 1;
+        }
+    }
+    assert_eq!(rows, 63);
+    m.pick("gear", &["backpack", "oil", "oil", "hooded_lantern"]);
+    let done = draft::finish_unchecked(&m.game, &m.draft).unwrap();
+    let pack = held(&done, "pack");
+    assert_eq!(pack.iter().filter(|i| **i == "oil").count(), 2, "{pack:?}");
+    assert!(pack.contains(&"hooded_lantern"), "{pack:?}");
+}
+
 /// A Sage's kit gives 8 sheets of Parchment, as SRD 5.2.1's Sage does, not
 /// the 10 sheets Parchment is sold in, which an Acolyte's kit gives. (A Sage
 /// who takes a wizard's kit as well has two Quarterstaffs and two Robes, as

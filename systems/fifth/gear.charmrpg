@@ -378,6 +378,7 @@ definition "rope" {
     You can bind an unwilling creature with the Rope only if the creature has the Grappled, Incapacitated, or Restrained condition. If the creature’s legs are bound, the creature has the Restrained condition until it escapes. Escaping the Rope requires the creature to make a successful DC 15 Dexterity (Acrobatics) check as an action.
   EOT
   KEY    = "rope"
+  KIND   = "Camp and climb"
   COST   = 1
   WEIGHT = 5
 }
@@ -387,6 +388,7 @@ definition "torch" {
   name        = "Torch"
   description = "A Torch burns for 1 hour, casting Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. When you take the Attack action, you can attack with the Torch, using it as a Simple Melee weapon. On a hit, the target takes 1 Fire damage."
   KEY         = "torch"
+  KIND        = "Light"
   COST        = 0.01
   WEIGHT      = 1
 }
@@ -396,6 +398,7 @@ definition "rations" {
   name        = "Rations (1 day)"
   description = "Rations consist of travel-ready food, including jerky, dried fruit, hardtack, and nuts. A creature which eats less than half the food it needs in a day must succeed on a DC 10 Constitution saving throw or gain 1 Exhaustion level at the day’s end, and one which eats nothing for 5 days gains 1 Exhaustion level, and another for each day after."
   KEY         = "rations"
+  KIND        = "Camp and climb"
   COST        = 0.5
   WEIGHT      = 2
 }
@@ -437,6 +440,7 @@ definition "book" {
   name        = "Book"
   description = "A Book contains fiction or nonfiction. If you consult an accurate nonfiction Book about its topic, you gain a +5 bonus to Intelligence (Arcana, History, Nature, or Religion) checks you make about that topic."
   KEY         = "book"
+  KIND        = "Writing"
   COST        = 25
   WEIGHT      = 5
 }
@@ -446,6 +450,7 @@ definition "parchment" {
   name        = "Parchment (10 sheets)"
   description = "One sheet of Parchment can hold about 250 handwritten words."
   KEY         = "parchment"
+  KIND        = "Writing"
   COST        = 1
 }
 
@@ -456,6 +461,7 @@ definition "parchment_8" {
   name        = "Parchment (8 sheets)"
   description = "One sheet of Parchment can hold about 250 handwritten words."
   KEY         = "parchment_8"
+  KIND        = "Writing"
 }
 
 definition "robe" {
@@ -463,6 +469,7 @@ definition "robe" {
   name        = "Robe"
   description = "A Robe has vocational or ceremonial significance. Some events and locations admit only people wearing a Robe bearing certain colors or symbols."
   KEY         = "robe"
+  KIND        = "Clothes"
   COST        = 1
   WEIGHT      = 4
 }
@@ -472,6 +479,7 @@ definition "travelers_clothes" {
   name        = "Traveler's clothes"
   description = "Traveler’s Clothes are resilient garments designed for travel in various environments."
   KEY         = "travelers_clothes"
+  KIND        = "Clothes"
   COST        = 2
   WEIGHT      = 4
 }
@@ -481,6 +489,7 @@ definition "quiver" {
   name        = "Quiver"
   description = "A Quiver holds up to 20 Arrows."
   KEY         = "quiver"
+  KIND        = "Containers"
   COST        = 1
   WEIGHT      = 1
 }
@@ -490,8 +499,26 @@ definition "pouch" {
   name        = "Pouch"
   description = "A Pouch holds up to 6 pounds within one-fifth of a cubic foot."
   KEY         = "pouch"
+  KIND        = "Containers"
   COST        = 0.5
   WEIGHT      = 1
+}
+
+# The rest of the Adventuring Gear table (SRD 5.2.1), a row each. What one does
+# beside being carried is its text, which the GM applies (see What is not yet
+# built in PLAN.md). A Staff or a Wooden staff is a focus here, and the
+# Quarterstaff it also is, a weapon of its own
+table "gear" {
+  source = "items/gear.csv"
+  key    = "id"
+  type   = gear
+}
+
+definition "gear" {
+  for_each   = table.gear
+  type       = gear
+  attributes = row
+  KEY        = row.key
 }
 
 # Tools a character is trained with, beside its class's and background's,

@@ -55,6 +55,7 @@ ALLOWED = {
     "spells.csv:find_the_path": "the SRD's text breaks a sentence at a page",
     "creation.charmrpg:neutral": "an alignment, in Fifth's words after the SRD's",
     "creation.charmrpg:point_buy": "the SRD points to its Ability Score Point Costs table; Fifth says the costs",
+    "gear.csv:glass_bottle": "the SRD's text runs the fraction of 1½ pints into 11/2",
     "gear.charmrpg:rations": "the SRD points to its Malnutrition rule; Fifth says it",
     # What the rules say in Fifth's words, not the SRD's: a status says what
     # it does while it lasts, a class says what it is, a language is a name

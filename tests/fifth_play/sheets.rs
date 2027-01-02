@@ -464,6 +464,41 @@ fn packs_weigh_what_the_srd_says() {
     }
 }
 
+/// What gear weighs and costs, from SRD 5.2.1's Adventuring Gear, Arcane
+/// Focuses, Druidic Focuses and Holy Symbols tables: in pounds and gp, a part of
+/// either too.
+#[test]
+fn gear_weighs_and_costs_what_the_srd_says() {
+    let mut game = crypt(1);
+    for (key, weight, cost) in [
+        ("acid", "1", "25"),
+        ("antitoxin", "0", "50"),
+        ("backpack", "5", "2"),
+        ("basket", "2", "0.4"),
+        ("candle", "0", "0.01"),
+        ("flask", "1", "0.02"),
+        ("focus_staff", "4", "5"),
+        ("holy_reliquary", "2", "5"),
+        ("lamp", "1", "0.5"),
+        ("mirror", "0.5", "5"),
+        ("oil", "1", "0.1"),
+        ("pole", "7", "0.05"),
+        ("sack", "0.5", "0.01"),
+        ("spyglass", "1", "1000"),
+        ("waterskin", "5", "0.2"),
+        ("yew_wand", "1", "10"),
+    ] {
+        let item = made_from(&mut game, key);
+        for (attribute, expected) in [("WEIGHT", weight), ("COST", cost)] {
+            let got = game.attribute(item, attribute).unwrap();
+            assert!(
+                matches!(&got, Value::Number(n) if n.to_string() == expected),
+                "{key} {attribute}: {got:?}"
+            );
+        }
+    }
+}
+
 /// A magic item costs what SRD 5.2.1's Magic Item Rarities and Values table
 /// gives for its rarity, halved for a consumable other than a Spell Scroll,
 /// which costs 30 GP, as a cantrip's does (see Where Fifth differs from the SRD in PLAN.md).
