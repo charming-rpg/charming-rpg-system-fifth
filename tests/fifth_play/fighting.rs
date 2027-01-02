@@ -862,6 +862,55 @@ fn a_loading_weapon_fires_once_for_an_action() {
     assert_eq!(number(&game, brannoc, "ATTACKS_LEFT"), 0);
 }
 
+/// Versatile (SRD 5.2.1): "The weapon deals that damage when used with two
+/// hands to make a melee attack", so a spear with nothing in the other hand
+/// rolls its d8 in hand, and its d6 thrown, and Great Weapon Fighting's dice,
+/// for a weapon held in two hands, only in hand.
+#[test]
+fn a_versatile_weapon_rolls_its_smaller_die_when_it_is_thrown() {
+    let rolled = |style: bool, column: i64| {
+        let gunn = format!(
+            r#"
+entity "gunn" {{
+  type      = character
+  name      = "Gunn"
+  location  = crypt
+  at        = point(5, 3)
+  abilities = [{}]
+}}
+"#,
+            if style { "great_weapon_style" } else { "" }
+        );
+        let seat = (
+            "players            = [brannoc,",
+            "players            = [gunn, brannoc,",
+        );
+        for seed in 1..=60 {
+            let defs = crypt_defs_with(&gunn, seat, "gunn");
+            let mut game = Game::create_seeded(
+                defs,
+                MemoryStorage::default(),
+                Box::new(FixedClock(0)),
+                seed,
+            )
+            .unwrap();
+            let (gunn, goblin) = (id(&game, "gunn"), id(&game, "goblin_1"));
+            hold(&mut game, gunn, "spear", "main_hand");
+            stand(&mut game, goblin, column, 3);
+            let given = offer(&game, gunn, "attack", "Attack Goblin");
+            accepted(take(&mut game, gunn, "attack", given));
+            if let Some(dice) = damage_dice(&game).first() {
+                return dice.clone();
+            }
+        }
+        panic!("no hit in 60 seeds");
+    };
+    for (style, in_hand) in [(false, "1d8"), (true, "1d[gwf_d8]")] {
+        assert_eq!(rolled(style, 6), in_hand);
+        assert_eq!(rolled(style, 8), "1d6", "thrown");
+    }
+}
+
 /// Each weapon's own ammunition (SRD 5.2.1, Weapons and Ammunition): a sling's
 /// and a firearm's bullets are two things, and neither fires the other's.
 #[test]

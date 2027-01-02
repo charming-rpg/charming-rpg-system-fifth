@@ -322,7 +322,7 @@ procedure "weapon_damage" {
 
   let {
     savage = param.weapon.DICE_COUNT > 0 && savage_now(self)
-    dice   = damage_notation(self, param.weapon, param.weapon.DICE_COUNT * (param.crit ? 2 : 1))
+    dice   = damage_notation(self, param.weapon, param.weapon.DICE_COUNT * (param.crit ? 2 : 1), param.ranged)
   }
 
   roll "first" {

@@ -402,15 +402,20 @@ function "damage_dice" {
 # A weapon's damage dice as its wielder rolls them: a versatile weapon's
 # bigger die in two hands, and with Great Weapon Fighting, a melee weapon
 # held in two hands rolls dice whose 1 and 2 count as 3 (see the `gwf`
-# dice below). `count` is the dice, doubled on a critical hit
+# dice below). `count` is the dice, doubled on a critical hit, and `ranged`
+# that it is thrown, which is done with one hand: a versatile weapon deals its
+# bigger die "when used with two hands to make a melee attack" (SRD 5.2.1)
 function "damage_notation" {
   param "who" {}
   param "weapon" {}
   param "count" {
     type = number
   }
+  param "ranged" {
+    type = bool
+  }
 
-  value = (has_feature(param.who, definition.great_weapon_style) && !param.weapon.RANGED && two_handed_grip(param.who, param.weapon)
+  value = param.ranged ? "${param.count}d${param.weapon.DICE_SIDES}" : (has_feature(param.who, definition.great_weapon_style) && !param.weapon.RANGED && two_handed_grip(param.who, param.weapon)
     ? "${param.count}d[gwf_d${damage_sides(param.who, param.weapon)}]"
     : "${param.count}d${damage_sides(param.who, param.weapon)}")
 }
