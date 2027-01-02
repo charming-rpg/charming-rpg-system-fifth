@@ -1714,9 +1714,9 @@ entity_type "creature" {
     holds  = fighting_style
     record = true
   }
-  # How it gains hit points at each level, chosen at the first gained (see
-  # levels.charmrpg)
-  slot "hp_method" {
+  # How it gained hit points at each level after the first, one for each, the
+  # last the newest (see levels.charmrpg)
+  container "hp_method" {
     label  = "Hit point method"
     holds  = hit_point_method
     record = true

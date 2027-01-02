@@ -475,24 +475,26 @@ choice_process "advance" {
     where = contains(["Arcana", "History", "Investigation", "Medicine", "Nature", "Religion"], this.option.SKILL) && proficient(self, this.option.SKILL) && !expert_besides(self, this.option)
   }
 
-  # Hit points: the average or a roll, chosen at the first level gained,
-  # and then for every level after
+  # Hit points: the average or a roll, chosen at each level, as SRD 5.2.1
+  # says of every level gained: "Instead of rolling, you can use the fixed
+  # value". It starts as the level before was, so a player who always does the
+  # same is not asked again
   step "hp_method" {
-    kind  = "choose"
-    label = "Hit points"
-    short = "Take the average of your hit die at each level, or roll it."
-    when  = self.hp_method == null
-    from  = hit_point_method
-    to    = self.hp_method
-    min   = 1
-    max   = 1
+    kind    = "choose"
+    label   = "Hit points"
+    short   = "Take the average of your hit die for this level, or roll it."
+    from    = hit_point_method
+    to      = self.hp_method
+    min     = 1
+    max     = 1
+    default = length(self.hp_method) > 0 && this.option.name == hp_way(self).name
   }
 
   step "hp_roll" {
     kind      = "roll"
     label     = "Roll hit points"
     short     = "Roll your d${this.class.HIT_DIE}. Your Constitution modifier is added."
-    when      = is_a(self.hp_method, definition.rolled_hp)
+    when      = is_a(hp_way(self), definition.rolled_hp)
     dice      = "1d${this.class.HIT_DIE}"
     attribute = self.HP_ROLL
     revisit   = "never"
@@ -540,7 +542,7 @@ function "level_hp" {
   param "who" {}
   param "class" {}
 
-  value = (max(1, (is_a(param.who.hp_method, definition.rolled_hp) ? param.who.HP_ROLL : param.class.HIT_DIE / 2 + 1) + con_mod_before(param.who, param.class))
+  value = (max(1, (is_a(hp_way(param.who), definition.rolled_hp) ? param.who.HP_ROLL : param.class.HIT_DIE / 2 + 1) + con_mod_before(param.who, param.class))
     + default(param.who.species.HP_PER_LEVEL, 0) + draconic_hp(param.who, param.class))
 }
 
@@ -588,8 +590,15 @@ function "new_cantrips" {
     + (param.class.KEY == "druid" && class_level(param.who, param.class.KEY) == 0 && has_feature(param.who, definition.magician) ? 1 : 0))
 }
 
-# How hit points are gained, chosen once
+# How hit points are gained at a level, chosen at each
 entity_type "hit_point_method" {}
+
+# The way chosen for the newest level, or `null` before the first is gained
+function "hp_way" {
+  param "who" {}
+
+  value = length(param.who.hp_method) > 0 ? param.who.hp_method[length(param.who.hp_method) - 1] : null
+}
 
 definition "average_hp" {
   type        = hit_point_method
@@ -600,7 +609,7 @@ definition "average_hp" {
 definition "rolled_hp" {
   type        = hit_point_method
   name        = "Roll"
-  description = "Roll your hit die at each level. What you roll stays."
+  description = "Roll your hit die. What you roll stays."
 }
 
 # The spells a level of a class adds to those it prepares, by its table,

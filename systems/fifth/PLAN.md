@@ -365,7 +365,7 @@ and a character made at a higher level is made a level at a time.
   order first met, so `spells.csv` stays in order of spell level
 * **Levelling** is an advancement beside creation, with each level a request
   to the GM, due at the experience `levels.csv` gives. Hit points are by
-  average or roll, chosen once. A level shows the new class's choices,
+  average or roll, chosen at each level. A level shows the new class's choices,
   expertise, languages, spells to replace and invocations. A level's
   always-prepared subclass spells take none of the class's, and a player who
   had chosen one may have both, or change theirs for another

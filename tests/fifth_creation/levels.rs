@@ -92,7 +92,14 @@ fn a_cleric_gains_levels_and_the_life_domain_by_the_advancement() {
     level.pick("class", &["cleric"]);
     assert_eq!(
         level.steps(),
-        ["class", "replace_cantrip", "subclass", "prepared", "review"]
+        [
+            "class",
+            "replace_cantrip",
+            "subclass",
+            "prepared",
+            "hp_method",
+            "review"
+        ]
     );
     assert_eq!(level.ids("subclass"), ["life"]);
     let three = gain_level(&m, &two, &[("class", &["cleric"]), ("subclass", &["life"])]);
@@ -149,6 +156,7 @@ fn a_cleric_learns_a_cantrip_at_4th_and_gains_3rd_level_slots_at_5th() {
             "cantrips",
             "feat",
             "prepared",
+            "hp_method",
             "review"
         ]
     );
@@ -367,6 +375,56 @@ fn a_level_can_roll_its_hit_points() {
     let roll: i64 = number(&done, "HP_ROLL").parse().unwrap();
     assert!((1..=8).contains(&roll), "{roll}");
     assert_eq!(number(&done, "HP_MAX"), (10 + roll + 2).to_string());
+}
+
+/// Gaining a Level (SRD 5.2.1): "Each time you gain a level ... Instead of
+/// rolling, you can use the fixed value". Each level has its own choice, which
+/// starts as the one before, and changing it leaves the levels before alone.
+#[test]
+fn each_level_chooses_to_roll_or_take_the_average() {
+    let m = a_cleric([
+        "CON_BASE", "STR_BASE", "DEX_BASE", "WIS_BASE", "INT_BASE", "CHA_BASE",
+    ]);
+    // A level with what it picks, and the roll it owes, if any, made `rolled`
+    let level = |made: &Draft, picks: &[(&str, &[&str])], rolled: Option<i64>| -> Draft {
+        let mut level = Maker {
+            game: m.game.clone(),
+            draft: draft::new_level(&m.game, made).unwrap(),
+        };
+        level.pick("class", &["cleric"]);
+        for (step, options) in picks {
+            level.pick(step, options);
+        }
+        assert!(level.steps().contains(&"hp_method".to_string()));
+        assert_eq!(
+            level.steps().contains(&"hp_roll".to_string()),
+            rolled.is_some()
+        );
+        if let Some(rolled) = rolled {
+            draft::roll(&level.game, &mut level.draft, "hp_roll", false).unwrap();
+            let roll = level.draft.rolls.get_mut("hp_roll").unwrap();
+            roll.faces = vec![rolled];
+            roll.total = charming_rpg_dsl::decimal::Decimal::from_thousandths(rolled * 1000);
+        }
+        level.complete();
+        edit::made_from(&level.draft)
+    };
+    // 10 at 1st level, and Constitution's 2 with each level's own
+    let first = hp_max(&m, &m.draft);
+    let second = level(&m.draft, &[("hp_method", &["rolled_hp"])], Some(8));
+    assert_eq!(hp_max(&m, &second), first + 8 + 2);
+    // 3rd is rolled as 2nd was, with nothing chosen
+    let third = level(&second, &[("subclass", &["life"])], Some(7));
+    assert_eq!(hp_max(&m, &third), first + 10 + 7 + 2);
+    // 4th takes the average of a d8 instead, and 5th does as 4th did
+    let fourth = level(
+        &third,
+        &[("feat", &["asi_wis"]), ("hp_method", &["average_hp"])],
+        None,
+    );
+    assert_eq!(hp_max(&m, &fourth), first + 10 + 9 + 5 + 2);
+    let fifth = level(&fourth, &[], None);
+    assert_eq!(hp_max(&m, &fifth), first + 10 + 9 + 7 + 5 + 2);
 }
 
 /// Gaining a Level (SRD 5.2.1): "add your Constitution modifier to the roll,
