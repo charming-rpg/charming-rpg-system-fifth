@@ -251,9 +251,9 @@ spent, and the effect left to the GM.
   of Death (no rows)
 
 **The rest of the rules**
-* Swimming and burrowing on a map: a Swim and a Burrow Speed are shown
-  beside its Speed, a monster's and Roving's, and the GM moves the token.
-  What a spell, an invocation or a magic item gives of either is in its text
+* Burrowing on a map: a Burrow Speed is shown beside its Speed, and the GM
+  moves the token. What a spell, an invocation or a magic item gives of a
+  Swim or a Burrow Speed is in its text
 * Tremorsense, which is shown and finds nothing on a map: what touches the
   same surface is the GM's to say. So are Truesight's illusions, changed
   shapes and Ethereal Plane, a devil's Darkvision in magical Darkness, and

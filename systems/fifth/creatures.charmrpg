@@ -1157,12 +1157,12 @@ entity_type "creature" {
     label = "Climb Speed"
     value = max(special_speed(self, self.CLIMB_BASE), self.CLIMB_AS_SPEED > 0 || has_feature(self, definition.roving) ? self.SPEED : 0)
   }
-  # Shown, for the GM to go by: a map says nothing of water or of what can be
-  # dug through, so no action moves by these
   derived "SWIM_SPEED" {
     label = "Swim Speed"
     value = max(special_speed(self, self.SWIM_BASE), has_feature(self, definition.roving) ? self.SPEED : 0)
   }
+  # Shown, for the GM to go by: a map says nothing of what can be dug
+  # through, so no action moves by it
   derived "BURROW_SPEED" {
     label = "Burrow Speed"
     value = special_speed(self, self.BURROW_BASE)
@@ -1170,7 +1170,7 @@ entity_type "creature" {
   # The most it can go in a turn, by any of the speeds an action moves by:
   # what its movement is refilled to, and what a speed is counted against
   derived "TOP_SPEED" {
-    value = max(self.SPEED, self.FLY_SPEED, self.CLIMB_SPEED)
+    value = max(self.SPEED, self.FLY_SPEED, self.CLIMB_SPEED, self.SWIM_SPEED)
   }
   # Jumping (SRD 5.2.1): a long jump of its Strength score in feet, and a
   # high jump of 3 + its Strength modifier, each with a 10-foot run-up;
