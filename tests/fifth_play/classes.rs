@@ -2190,6 +2190,37 @@ fn sear_undead_burns_what_turn_undead_turns() {
     panic!("The zombie always saved");
 }
 
+/// Sear Undead (SRD 5.2.1): "Each Undead that fails its saving throw ... takes
+/// Radiant damage equal to the roll's total", so two which fail take the same,
+/// of one roll, whatever it comes to.
+#[test]
+fn sear_undead_rolls_once_for_every_undead_it_burns() {
+    let mut totals = std::collections::BTreeSet::new();
+    for seed in 1..=60 {
+        let mut game = crypt(seed);
+        let tamsin = id(&game, "tamsin");
+        let undead = [id(&game, "zombie"), id(&game, "skeleton")];
+        set_level(&mut game, tamsin, "CLERIC_LEVEL", 5);
+        stand(&mut game, tamsin, 4, 3);
+        for (at, who) in undead.into_iter().enumerate() {
+            stand(&mut game, who, 3, 3 + at as i64);
+            set_level(&mut game, who, "HP_MAX", 90);
+            set_level(&mut game, who, "HP", 90);
+        }
+        let mut turn = offer(&game, tamsin, "turn_undead", "Turn Undead");
+        let chosen = undead.map(Input::Entity).to_vec();
+        turn.insert("undead".to_string(), Input::List(chosen));
+        accepted(take(&mut game, tamsin, "turn_undead", turn));
+        assert_eq!(damage_dice(&game).len(), 1, "one roll, whoever saves");
+        if undead.iter().all(|who| has(&game, *who, "turned")) {
+            let [a, b] = undead.map(|who| 90 - number(&game, who, "HP"));
+            assert_eq!(a, b, "seed {seed}");
+            totals.insert(a);
+        }
+    }
+    assert!(totals.len() > 2, "{totals:?}");
+}
+
 /// Turn Undead (SRD 5.2.1) asks only for "each Undead of your choice within
 /// 30 feet", so with none in range the use is spent and the log says so.
 #[test]
