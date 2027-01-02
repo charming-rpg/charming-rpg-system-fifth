@@ -742,7 +742,12 @@ fn the_light_extra_attack_needs_a_light_weapon_in_the_other_hand() {
 /// Brannoc in The Crypt, with a weapon in his hand in place of what he held,
 /// the goblin ten feet off with many hit points, and arrows and bolts.
 fn armed_with(weapon: &str) -> (Game<MemoryStorage>, EntityId) {
-    let mut game = crypt(1);
+    armed_with_seed(weapon, 1)
+}
+
+/// The same, of a seed.
+fn armed_with_seed(weapon: &str, seed: u64) -> (Game<MemoryStorage>, EntityId) {
+    let mut game = crypt(seed);
     let (brannoc, goblin) = (id(&game, "brannoc"), id(&game, "goblin_1"));
     for held in ["main_hand", "off_hand"] {
         if let Ok(Value::Entity(it)) = game.attribute(brannoc, held) {
@@ -892,6 +897,28 @@ fn slings_blowguns_and_firearms_fire_their_own_ammunition() {
             "{weapon}: {outcome:?}"
         );
         assert_eq!(before, after);
+    }
+}
+
+/// Damage Rolls (SRD 5.2.1): "you don't add your ability modifier to a fixed
+/// damage amount that doesn't use a roll, such as the damage of a Blowgun". It
+/// deals 1, and a Blowgun +1 deals 2, as its bonus is the weapon's.
+#[test]
+fn a_blowgun_deals_its_one_damage_with_no_ability_modifier() {
+    for (weapon, dealt) in [("blowgun", 1), ("blowgun_plus_1", 2)] {
+        let mut hits = 0;
+        for seed in 1..=20 {
+            let (mut game, brannoc) = armed_with_seed(weapon, seed);
+            hold(&mut game, brannoc, "needles", "pack");
+            set_level(&mut game, brannoc, "DEX_BASE", 18);
+            let goblin = id(&game, "goblin_1");
+            let given = offer(&game, brannoc, "attack", "Attack Goblin");
+            accepted(take(&mut game, brannoc, "attack", given));
+            let lost = 500 - number(&game, goblin, "HP");
+            assert!(lost == 0 || lost == dealt, "{weapon}: {lost}");
+            hits += i64::from(lost > 0);
+        }
+        assert!(hits > 2, "{weapon}: {hits} hits");
     }
 }
 

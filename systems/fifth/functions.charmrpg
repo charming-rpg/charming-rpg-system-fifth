@@ -250,7 +250,10 @@ function "crit_dice" {
 
 # What a weapon's damage adds for its ability: the modifier, or for an
 # off-hand attack, the modifier only if it is negative. Rage's damage is a
-# part of its own (see rage in barbarian.charmrpg)
+# part of its own (see rage in barbarian.charmrpg).
+# A weapon with no dice adds none: "you don't add your ability modifier to a
+# fixed damage amount that doesn't use a roll, such as the damage of a Blowgun"
+# (SRD 5.2.1, Damage Rolls)
 function "ability_damage" {
   param "who" {}
   param "weapon" {
@@ -260,7 +263,7 @@ function "ability_damage" {
     type = bool
   }
 
-  value = param.add_mod ? weapon_mod(param.who, param.weapon) : min(0, weapon_mod(param.who, param.weapon))
+  value = param.weapon.DICE_COUNT == 0 ? 0 : (param.add_mod ? weapon_mod(param.who, param.weapon) : min(0, weapon_mod(param.who, param.weapon)))
 }
 
 # What kind of weapon it is, for proficiency: a longsword +1 is a longsword
