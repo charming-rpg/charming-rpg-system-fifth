@@ -1748,8 +1748,9 @@ entity_type "creature" {
     # The party blue, the foes' red, and ochre for those on no side, a
     # prisoner or a villager standing by, which are no foe (see side_note)
     color = self.SIDE == "party" ? "#3b6ea5" : self.SIDE == "monsters" ? "#a53b3b" : "#a08a3c"
-    # A foe's space is in the way, but a creature a cell above it flies over it
-    blocks = mover.SIDE != self.SIDE && self.HP > 0 && height_apart(mover, self) < 5
+    # A foe's space is in the way, unless the mover may pass through it (see
+    # may_pass), but a creature a cell above it flies over it
+    blocks = mover.SIDE != self.SIDE && self.HP > 0 && height_apart(mover, self) < 5 && !may_pass(mover, self)
     # A hex of a region is miles across, so a party shares it, travelling
     # or arriving (see Travel in travel.charmrpg)
     crowds = !has_status(self, status.dead) && !(self.map != null && is_a(self.map, entity_type.region)) && height_apart(mover, self) < 5

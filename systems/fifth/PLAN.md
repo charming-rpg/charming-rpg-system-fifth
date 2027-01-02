@@ -259,6 +259,9 @@ spent, and the effect left to the GM.
   shapes and Ethereal Plane, a devil's Darkvision in magical Darkness, and
   the senses a spell or a trait gives for a time: See Invisibility, True
   Seeing and a dwarf's Stonecunning
+* The space of a foe one may move through, by its size or as it is
+  Incapacitated, costs no more than any other, where the rules call it
+  Difficult Terrain
 * Mounted combat, fighting underwater, and Light Obscurement. The GM
   applies them with conditions, checks and the map's terrain
 * A Stable creature's 1 Hit Point after 1d4 hours. The GM gives it

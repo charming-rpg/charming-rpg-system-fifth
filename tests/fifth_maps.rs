@@ -754,6 +754,67 @@ fn moonbeam_burns_who_it_reaches_until_concentration_ends() {
     assert_eq!(beams(&game), 0);
 }
 
+/// Moving around Other Creatures (SRD 5.2.1): "you can pass through the space of
+/// ... a creature that has the Incapacitated condition, a Tiny creature, or a
+/// creature that is two sizes larger or smaller than you", and no other foe's;
+/// a halfling through that of one "a size larger" (Halfling Nimbleness). Nobody
+/// stops there.
+#[test]
+fn a_creature_moves_through_a_foe_two_sizes_off_tiny_or_incapacitated() {
+    // Where a walk of two cells through a foe one cell off ends
+    let through = |foe: &str, nimble: bool, status: Option<&str>, steps: i64| {
+        let walker = format!(
+            r#"
+entity "walker" {{
+  type      = character
+  name      = "Walker"
+  location  = crypt
+  at        = point(2, 7)
+  abilities = [{}]
+}}
+"#,
+            if nimble { "halfling_nimbleness" } else { "" }
+        );
+        let seat = (
+            "players            = [brannoc,",
+            "players            = [walker, brannoc,",
+        );
+        let defs = crypt_defs_with(&walker, seat, "walker");
+        let mut game =
+            Game::create_seeded(defs, MemoryStorage::default(), Box::new(FixedClock(0)), 1)
+                .unwrap();
+        let walker = id(&game, "walker");
+        for other in ["goblin_1", "goblin_2"] {
+            let other = id(&game, other);
+            stand(&mut game, other, 12, 8);
+        }
+        let foe = bring(&mut game, foe, 3, 7);
+        if let Some(status) = status {
+            start(&mut game, foe, status);
+        }
+        let path = (3..3 + steps).map(|x| Point::whole(x, 7).unwrap());
+        let path = Input::Path {
+            path: path.collect(),
+            version: None,
+        };
+        let given = Inputs::from([("route".to_string(), path)]);
+        let _ = take(&mut game, walker, "walk", given);
+        game.world().position(walker).unwrap() == Point::whole(2 + steps, 7).unwrap()
+    };
+    // The walker is Medium: a goblin is Small, an ogre Large, a rat Tiny
+    assert!(!through("goblin_warrior", false, None, 2));
+    assert!(through("goblin_warrior", false, Some("incapacitated"), 2));
+    assert!(through("rat", false, None, 2));
+    assert!(!through("ogre", false, None, 3));
+    assert!(through("ogre", true, None, 3), "nimble");
+    assert!(!through("goblin_warrior", true, None, 2), "it is smaller");
+    assert!(through("hill_giant", false, None, 4), "Huge, two sizes up");
+    assert!(
+        !through("rat", false, None, 1),
+        "and stops in no such space"
+    );
+}
+
 /// Spike Growth (SRD 5.2.1) makes the ground difficult and sharp: a goblin
 /// taking a step into it pays 10 feet for 5, and takes 2d4 piercing.
 #[test]
