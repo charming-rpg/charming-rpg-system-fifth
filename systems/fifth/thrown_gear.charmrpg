@@ -1,0 +1,205 @@
+# Adventuring gear which is thrown (SRD 5.2.1, Adventuring Gear): Acid,
+# Alchemist's Fire, Holy Water and a Net. "When you take the Attack action, you
+# can replace one of your attacks with throwing" one. There is no attack roll:
+# the target makes a Dexterity saving throw against 8 plus the thrower's
+# Dexterity modifier and Proficiency Bonus. Throwing one at an object is the
+# GM's
+
+# How far each is thrown, in feet
+function "throw_range" {
+  param "item" {}
+
+  value = param.item.definition == definition.net ? 15 : 20
+}
+
+# What of this a creature carries: one of each, as two flasks of a kind are
+# thrown alike
+function "gear_to_throw" {
+  param "who" {}
+
+  value = [
+    for d in [definition.acid, definition.alchemists_fire, definition.holy_water, definition.net] :
+    first(filter(param.who.pack, each.definition == d)) if count(param.who.pack, each.definition == d) > 0
+  ]
+}
+
+action "throw_gear" {
+  label = "Throw ${input.item.name} (DC ${8 + self.DEX_MOD + self.PROF} DEX${self.ATTACKS_LEFT > 0 ? ", ${self.ATTACKS_LEFT} ${self.ATTACKS_LEFT == 1 ? "attack" : "attacks"} left" : ""})"
+  actor = creature
+  when  = length(gear_to_throw(self)) > 0
+
+  input "item" {
+    options = gear_to_throw(self)
+  }
+  input "target" {
+    label       = "At whom?"
+    options     = filter(foes_of(self), in_range(self, each, throw_range(input.item)) && can_see(self, each))
+    option_note = side_note(self, each)
+    option_ask  = side_ask(self, each)
+  }
+
+  require {
+    condition = !has_status(self, status.charmed, input.target)
+    reason    = "${self.name} is charmed by ${input.target.name}."
+  }
+
+  let {
+    more = self.ATTACKS_LEFT > 0
+  }
+  costs {
+    ACTIONS      = let.more ? 0 : 1
+    ATTACKS_LEFT = let.more ? 1 : 0
+  }
+  # Haste's action is one attack of the Attack action alone, with none of
+  # Extra Attack's
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+
+  message = "${self.name} throws ${input.item.name} at ${input.target.name}."
+
+  # It is the Attack action, as a weapon's is (see `attack`)
+  effect "set" {
+    when = !let.more && paid == ""
+    values {
+      ATTACKING    = true
+      ATTACKS_LEFT = self.ATTACKS_LEFT + extra_attacks(self)
+      WEAPON_SWAPS = 0 - self.ATTACKS_LEFT
+    }
+  }
+  effect "set" {
+    when      = paid == "hasted"
+    attribute = self.HASTE_ATTACKED
+    value     = true
+  }
+  # A net lands where its target is, caught or not, as a thrown weapon does,
+  # and may be picked up once it holds no one. A flask is used up
+  effect "move" {
+    when   = input.item.definition == definition.net
+    entity = input.item
+    to     = input.target.location
+    at     = input.target.position
+  }
+  effect "emit" {
+    event  = gear_thrown
+    target = input.target
+    args {
+      item = input.item
+      kind = input.item.definition
+      dc   = 8 + self.DEX_MOD + self.PROF
+    }
+  }
+  effect "remove" {
+    when   = input.item.definition != definition.net
+    entity = input.item
+  }
+}
+
+# What was thrown reaches its target
+event "gear_thrown" {
+  param "item" {}
+  param "kind" {}
+  param "dc" {
+    type = number
+  }
+}
+
+rule "thrown_gear_lands" {
+  applies_to = creature
+  on         = gear_thrown
+
+  let {
+    # "The target succeeds automatically if it is Huge or larger"
+    too_big = trigger.kind == definition.net && size_rank(self) >= 4
+    # Holy Water harms only a Fiend or an Undead
+    dice = (trigger.kind == definition.acid ? "2d6" : (trigger.kind == definition.alchemists_fire ? "1d4" : (
+        trigger.kind == definition.holy_water && (contains(self.KIND, "fiend") || contains(self.KIND, "undead")) ? "2d8" : "")))
+    type = trigger.kind == definition.acid ? "acid" : (trigger.kind == definition.alchemists_fire ? "fire" : "radiant")
+  }
+
+  effect "save" "dodge" {
+    when    = !let.too_big
+    ability = "DEX"
+    dc      = trigger.dc
+  }
+
+  message = "%{ if let.too_big }${self.name} is too big for a net to hold.%{ else }${self.name} ${call.dodge.held ? "saves" : "fails"}: ${call.dodge.said} against ${trigger.dc}.%{ endif }"
+
+  effect "deal" {
+    when   = !let.too_big && !call.dodge.held && let.dice != ""
+    target = self
+    dice   = let.dice
+    kind   = let.type
+  }
+  effect "status" {
+    when   = !let.too_big && !call.dodge.held && trigger.kind == definition.alchemists_fire
+    status = burning
+    target = self
+  }
+  effect "status" {
+    when   = !let.too_big && !call.dodge.held && trigger.kind == definition.net
+    status = netted
+    target = self
+    source = trigger.item
+  }
+}
+
+# Restrained by a Net, until it escapes (SRD 5.2.1, Net). Destroying the net
+# (AC 10; 5 HP) is the GM's: ending this frees the creature
+status "netted" {
+  applies_to  = creature
+  label       = "Netted"
+  description = "To escape, the target or a creature within 5 feet of it must take an action to make a DC 10 Strength (Athletics) check, freeing the Restrained creature on a success. Destroying the Net (AC 10; 5 HP; Immunity to Bludgeoning, Poison, and Psychic damage) also frees the target, ending the effect."
+  repeat      = "keep"
+  until       = !has_status(self, status.restrained)
+
+  on_start {
+    effect "status" {
+      status = restrained
+      target = self
+      source = source
+    }
+  }
+  on_end {
+    effect "end_status" {
+      status = restrained
+      target = self
+      source = source
+    }
+  }
+}
+
+# Whether an item is a net with a living creature in it, which can't be
+# picked up
+function "holds_someone" {
+  param "item" {}
+
+  value = count(contents(param.item.location), is_a(each, entity_type.creature) && has_status(each, status.netted, param.item) && !has_status(each, status.dead)) > 0
+}
+
+action "escape_net" {
+  label = "${input.held == self ? "Escape the net" : "Free ${input.held.name} from the net"} (Athletics, DC 10)"
+  actor = creature
+
+  input "held" {
+    options = filter(allies_of(self), has_status(each, status.netted) && in_range(self, each, 5))
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  effect "check" "pull" {
+    ability = "STR"
+    skill   = "Athletics"
+    dc      = 10
+  }
+
+  message = "${self.name} pulls at the net: ${call.pull.said} against 10. ${call.pull.success ? "${input.held.name} is free." : "It holds."}"
+
+  effect "end_status" {
+    when   = call.pull.success
+    status = netted
+    target = input.held
+  }
+}

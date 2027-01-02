@@ -367,7 +367,7 @@ action "pick_up" {
   input "item" {
     select {
       from  = item
-      where = is_a(each.location, entity_type.place) && in_range(self, each, 5)
+      where = is_a(each.location, entity_type.place) && in_range(self, each, 5) && !holds_someone(each)
     }
   }
 

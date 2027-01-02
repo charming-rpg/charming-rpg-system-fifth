@@ -47,6 +47,8 @@ mod spells_high;
 mod spells_second;
 #[path = "fifth_play/spells_third.rs"]
 mod spells_third;
+#[path = "fifth_play/thrown_gear.rs"]
+mod thrown_gear;
 #[path = "fifth_play/wards.rs"]
 mod wards;
 
