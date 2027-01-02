@@ -690,6 +690,25 @@ function "size_rank" {
   value = index_of(["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"], param.who.SIZE)
 }
 
+# Whether a creature moves through a foe's space: "you can pass through the
+# space of an ally, a creature that has the Incapacitated condition, a Tiny
+# creature, or a creature that is two sizes larger or smaller than you" (SRD
+# 5.2.1, Moving around Other Creatures), and a halfling through that of any "a
+# size larger than you" (Halfling Nimbleness). None of them stops there, which
+# the token's `crowds` says. That such a space is Difficult Terrain is not
+# counted (see PLAN.md)
+function "may_pass" {
+  param "mover" {}
+  param "other" {}
+
+  let {
+    larger = size_rank(param.other) - size_rank(param.mover)
+  }
+
+  value = (incapacitated(param.other) || size_rank(param.other) == 0 || let.larger >= 2 || let.larger <= -2
+    || (let.larger >= 1 && has_feature(param.mover, definition.halfling_nimbleness)))
+}
+
 # A grappler can let go at any time
 action "release" {
   label = "Let go of ${input.target.name}"
