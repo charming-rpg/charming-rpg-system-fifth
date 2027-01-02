@@ -27,6 +27,8 @@ mod fighting;
 mod healing;
 #[path = "fifth_play/interrupted.rs"]
 mod interrupted;
+#[path = "fifth_play/lights.rs"]
+mod lights;
 #[path = "fifth_play/reactions.rs"]
 mod reactions;
 #[path = "fifth_play/resting.rs"]

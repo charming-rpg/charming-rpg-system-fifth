@@ -43,6 +43,24 @@ entity_type "gear" {
     default = 0
     hidden  = true
   }
+  # How many rounds a light has left to burn, 0 for one not yet lit or a lamp
+  # with no oil in it, when it was lit, and whether a lantern's hood is
+  # lowered (see lights.charmrpg)
+  attribute "BURN_LEFT" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "LIT_AT" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "HOODED" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
 }
 
 # The bundle of ammunition a character shoots a weapon with: the first in

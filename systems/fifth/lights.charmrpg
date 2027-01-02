@@ -1,0 +1,200 @@
+# Light to carry (SRD 5.2.1, Adventuring Gear): a Candle, a Torch, a Lamp and a
+# Hooded Lantern. What a creature carries has no light of its own on a map, so
+# the creature's token sheds it (see Senses and light in docs/engine/maps.md).
+# One dropped burns on and sheds none: gear has no token, as a type with one
+# has its things numbered, "Torch 2" (see Names told apart in
+# docs/engine/worlds.md). A Bullseye Lantern's light is a Cone, and a token's
+# is a circle, so that one is the GM's
+
+# How far each sheds Bright Light, and Dim Light in all, in feet; how long it
+# burns, in rounds, a flask of Oil for one which burns Oil
+table "lights" {
+  source = "items/lights.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "BRIGHT" {
+    type = number
+  }
+  column "DIM" {
+    type = number
+  }
+  column "ROUNDS" {
+    type = number
+  }
+  column "OIL" {
+    type = bool
+  }
+}
+
+# Lit, for as long as it has left to burn. A Candle or a Torch burnt out is
+# gone, and a Lamp or a Lantern wants another flask
+status "alight" {
+  applies_to  = gear
+  label       = "Lit"
+  description = "Burning, and shedding light."
+  repeat      = "keep"
+
+  on_start {
+    effect "set" {
+      attribute = self.LIT_AT
+      value     = time.now
+    }
+  }
+  on_end {
+    effect "emit" {
+      when   = self.BURN_LEFT <= time.now - self.LIT_AT
+      event  = burnt_out
+      target = self
+    }
+    effect "set" {
+      attribute = self.BURN_LEFT
+      value     = max(0, self.BURN_LEFT - (time.now - self.LIT_AT))
+    }
+  }
+}
+
+event "burnt_out" {}
+
+# Last, as the round it burns out in has other rules to run on the item (see
+# attunement_far_noticed), which fail on one already gone
+rule "burns_out" {
+  applies_to = gear
+  on         = burnt_out
+  priority   = "last"
+
+  message = "${self.name} burns out."
+
+  effect "remove" {
+    when   = !table.lights[self.KEY].OIL
+    entity = self
+  }
+}
+
+# How far a light sheds Bright Light, or Dim Light in all: 0 for one not lit
+function "bright_from" {
+  param "item" {}
+
+  value = has_status(param.item, status.alight) && !param.item.HOODED ? table.lights[param.item.KEY].BRIGHT : 0
+}
+
+# "reducing the light to Dim Light in a 5-foot radius", with the hood lowered
+function "dim_from" {
+  param "item" {}
+
+  value = has_status(param.item, status.alight) ? (param.item.HOODED ? 5 : table.lights[param.item.KEY].DIM) : 0
+}
+
+# The lit ones a creature carries
+function "lights_of" {
+  param "who" {}
+
+  value = filter(param.who.pack, is_a(each, entity_type.gear) && has_status(each, status.alight))
+}
+
+# One of each kind a creature could light, the one part burnt first
+function "lights_to_light" {
+  param "who" {}
+
+  value = compact([
+      for r in table.lights :
+      first(sort_by(filter(param.who.pack, is_a(each, entity_type.gear) && each.KEY == r.id && !has_status(each, status.alight)), each.BURN_LEFT > 0 ? 0 : 1))
+    ])
+}
+
+# "Using it to light a Candle, Lamp, Lantern, or Torch ... takes a Bonus
+# Action" (SRD 5.2.1, Tinderbox)
+action "light_gear" {
+  label = "Light ${input.item.name}"
+  actor = creature
+  when  = length(lights_to_light(self)) > 0
+
+  input "item" {
+    options = lights_to_light(self)
+  }
+
+  require {
+    condition = count(self.pack, each.definition == definition.tinderbox) > 0
+    reason    = "${self.name} has no Tinderbox to light it with."
+  }
+  require {
+    condition = input.item.BURN_LEFT > 0 || !table.lights[input.item.KEY].OIL || count(self.pack, each.definition == definition.oil) > 0
+    reason    = "${input.item.name} burns Oil, and ${self.name} has none."
+  }
+
+  let {
+    # A new flask, or a new candle or torch
+    fresh = input.item.BURN_LEFT == 0
+  }
+  costs {
+    BONUS_ACTIONS = in_encounter(self) ? 1 : 0
+  }
+
+  message = "${self.name} lights ${input.item.name}. It has ${time_text(let.fresh ? table.lights[input.item.KEY].ROUNDS : input.item.BURN_LEFT)} to burn."
+
+  effect "remove" {
+    when   = let.fresh && table.lights[input.item.KEY].OIL
+    entity = first(filter(self.pack, each.definition == definition.oil))
+  }
+  effect "set" {
+    when      = let.fresh
+    attribute = input.item.BURN_LEFT
+    value     = table.lights[input.item.KEY].ROUNDS
+  }
+  effect "status" {
+    status = alight
+    target = input.item
+    lasts  = let.fresh ? table.lights[input.item.KEY].ROUNDS : input.item.BURN_LEFT
+  }
+}
+
+# "you can extinguish the burning Oil (as a Utilize action) and rekindle it
+# again", and a Candle or a Torch the same. What it has left to burn is kept
+action "douse_gear" {
+  label = "Put out ${input.item.name}"
+  actor = creature
+  when  = length(lights_of(self)) > 0
+
+  input "item" {
+    options = lights_of(self)
+  }
+
+  costs {
+    ACTIONS = in_encounter(self) ? 1 : 0
+  }
+  # Haste's action may be a Utilize action (see `hasted`)
+  instead "hasted" {
+    HASTED_ACTION = hasted_cost(self)
+  }
+
+  message = "${self.name} puts out ${input.item.name}."
+
+  effect "end_status" {
+    status = alight
+    target = input.item
+  }
+}
+
+# "As a Bonus Action, you can lower the hood ... or raise it again"
+action "turn_hood" {
+  label = "${input.item.HOODED ? "Raise" : "Lower"} the hood of ${input.item.name}"
+  actor = creature
+  when  = count(lights_of(self), each.definition == definition.hooded_lantern) > 0
+
+  input "item" {
+    options = filter(lights_of(self), each.definition == definition.hooded_lantern)
+  }
+
+  costs {
+    BONUS_ACTIONS = in_encounter(self) ? 1 : 0
+  }
+
+  message = "${self.name} ${input.item.HOODED ? "raises" : "lowers"} the hood of ${input.item.name}."
+
+  effect "set" {
+    attribute = input.item.HOODED
+    value     = !input.item.HOODED
+  }
+}

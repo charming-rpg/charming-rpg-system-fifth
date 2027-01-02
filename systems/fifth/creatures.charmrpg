@@ -1779,6 +1779,16 @@ entity_type "creature" {
       level  = 1
       radius = lit_by_spell(self) ? 40 : 0
     }
+    # A candle, torch, lamp or lantern it carries lit, the furthest of them
+    # (see lights.charmrpg)
+    light {
+      level  = 2
+      radius = max(concat([0], [for i in lights_of(self) : bright_from(i)]))
+    }
+    light {
+      level  = 1
+      radius = max(concat([0], [for i in lights_of(self) : dim_from(i)]))
+    }
     # Across a region's map, as far as its land lets anyone see (see
     # travel.charmrpg)
     sees "sight" {

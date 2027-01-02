@@ -264,8 +264,11 @@ spent, and the effect left to the GM.
 * A Stable creature's 1 Hit Point after 1d4 hours. The GM gives it
 * What most adventuring gear does beside being carried: Oil thrown or poured,
   Caltrops, Ball Bearings and a Hunting Trap set, Manacles and a Chain,
-  Antitoxin and Basic Poison, and the light of a Candle, Lamp, Lantern or
-  Torch. Each says its rule, and the GM applies it. Acid, Alchemist's Fire,
+  Antitoxin and Basic Poison. Each says its rule, and the GM applies it. A
+  Candle, a Torch, a Lamp and a Hooded Lantern are lit and shed their light
+  (`lights.charmrpg`), but a Bullseye Lantern's is a Cone, and a token sheds
+  light in a circle alone. The light of one dropped, that a lit one is held,
+  and so takes a hand, and a Torch's attack, are the GM's. Acid, Alchemist's Fire,
   Holy Water and a Net are thrown at a creature (`thrown_gear.charmrpg`);
   thrown at an object, and destroying a Net, are the GM's.
   What a container holds, and the focus a spell asks for, are not checked

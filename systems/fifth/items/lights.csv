@@ -1,0 +1,5 @@
+id,BRIGHT,DIM,ROUNDS,OIL
+candle,5,10,600,false
+torch,20,40,600,false
+lamp,15,45,3600,true
+hooded_lantern,30,60,3600,true
