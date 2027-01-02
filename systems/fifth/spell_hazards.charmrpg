@@ -634,15 +634,25 @@ function "against_the_wind" {
   value = contains(param.step.terrain, "gust") && any(filter(contents(param.who.location), is_a(each, definition.gust_of_wind_area)), default(distance(param.step.to, each.OWNER), 0) < default(distance(param.step.from, each.OWNER), 0))
 }
 
-# What a step costs: Difficult Terrain, or the wind of a gust, costs a foot
-# more for each foot (see Zones in docs/dsl/maps.md), and so does crawling, all
-# a Prone creature can do: "each foot of movement costs 1 extra foot (2 extra
-# feet in Difficult Terrain)" (SRD 5.2.1)
+# Whether a step goes through Difficult Terrain, or against the wind of a gust:
+# a foot more for each foot (see Zones in docs/dsl/maps.md)
+function "rough_step" {
+  param "who" {}
+  param "step" {}
+
+  value = contains(param.step.terrain, "difficult") || against_the_wind(param.who, param.step)
+}
+
+# What a step costs: a foot more for each foot where it is rough, and so does
+# crawling, all a Prone creature can do, or swimming with no Swim Speed (see
+# `swim` in flying.charmrpg), of which it does one at a time: "each foot of
+# movement costs 1 extra foot (2 extra feet in Difficult Terrain)" (SRD 5.2.1,
+# Crawling and Swimming). One off the ground is over the water, not in it
 function "step_cost" {
   param "who" {}
   param "step" {}
 
-  value = param.step.distance * (1 + (contains(param.step.terrain, "difficult") || against_the_wind(param.who, param.step) ? 1 : 0) + (has_status(param.who, status.prone) ? 1 : 0))
+  value = param.step.distance * (1 + (rough_step(param.who, param.step) ? 1 : 0) + (has_status(param.who, status.prone) || (param.who.HEIGHT <= 0 && contains(param.step.terrain, "deep_water")) ? 1 : 0))
 }
 
 action "cast_gust_of_wind" {

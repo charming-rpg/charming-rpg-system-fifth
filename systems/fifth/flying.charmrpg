@@ -1,5 +1,5 @@
-# Flying, climbing and height (SRD 5.2.1, Speed, Fly Speed, Climb Speed,
-# Climbing, Flying, Hover and Falling). A map has no height of its own: a
+# Flying, climbing, swimming and height (SRD 5.2.1, Speed, Fly Speed, Climb
+# Speed, Swim Speed, Climbing, Flying, Swimming, Hover and Falling). A map has no height of its own: a
 # creature has a `HEIGHT` in feet, which its token reads (see creatures.charmrpg),
 # so `distance`, `in_range` and `adjacent` count it, and a flyer 30 feet up is
 # out of reach of a goblin below it. Walls, sight and areas do not read
@@ -56,11 +56,11 @@ function "natural_speed" {
 # What a Dash adds to the movement: "If you have a special speed, such as a Fly
 # Speed or Swim Speed, you can use that speed instead of your Speed when you
 # take this action", the one it moves by now: its top speed while it is
-# off the ground
+# off the ground, and its Swim Speed, if that is more, in deep water
 function "dash_feet" {
   param "who" {}
 
-  value = param.who.HEIGHT > 0 ? param.who.TOP_SPEED : param.who.SPEED
+  value = param.who.HEIGHT > 0 ? max(param.who.SPEED, param.who.FLY_SPEED, param.who.CLIMB_SPEED) : (contains(terrain_at(param.who), "deep_water") ? max(param.who.SPEED, param.who.SWIM_SPEED) : param.who.SPEED)
 }
 
 # How far apart two creatures are in height, in feet
@@ -161,6 +161,62 @@ action "climb" {
   }
 }
 
+# Whether a creature is in deep water or beside it, so it can swim from where
+# it is: a cell it covers, or one next to those
+function "by_deep_water" {
+  param "who" {}
+
+  let {
+    reach = filter([-1, 0, 1, 2, 3, 4], each <= squares_wide(param.who))
+  }
+
+  value = any([for x in let.reach : any([for y in let.reach : contains(terrain_at(point(param.who.position.x + x, param.who.position.y + y)), "deep_water")])])
+}
+
+# What a step costs by a Swim Speed, which swims "without expending the extra
+# movement normally associated with swimming" (SRD 5.2.1, Swim Speed). It is no
+# speed out of the water, so a step there costs more than any turn has
+function "swim_cost" {
+  param "who" {}
+  param "step" {}
+
+  value = contains(param.step.terrain, "deep_water") ? param.step.distance * (rough_step(param.who, param.step) ? 2 : 1) : 1000000
+}
+
+# Swimming: move by a route through deep water, the terrain a map calls
+# `deep_water`, by the Swim Speed. A creature with none swims by the walking
+# Move, each foot of which costs 1 extra foot there (see `step_cost`), and so
+# does one which is Prone, as it only crawls. Water which is waded is terrain
+# called `difficult`
+action "swim" {
+  label = in_encounter(self) ? "Swim (${speed_left(self, self.SWIM_SPEED)} feet left)" : "Swim"
+  actor = creature
+  free  = true
+  takes = 0
+  when  = self.position != null && self.SWIM_SPEED > 0 && self.HEIGHT <= 0 && speed_left(self, self.SWIM_SPEED) > 0 && !has_status(self, status.prone) && !is_a(self.map, entity_type.region) && by_deep_water(self)
+
+  input "route" {
+    path {
+      limit = in_encounter(self) ? speed_left(self, self.SWIM_SPEED) : 100000
+      cost  = swim_cost(self, each)
+    }
+  }
+
+  effect "walk" {
+    when   = in_encounter(self)
+    entity = self
+    path   = input.route
+    spends = self.MOVE_LEFT
+    cost   = swim_cost(self, each)
+  }
+  effect "walk" {
+    when   = !in_encounter(self)
+    entity = self
+    path   = input.route
+    cost   = swim_cost(self, each)
+  }
+}
+
 # Rising, diving and climbing up or down: each foot of height costs a foot of
 # movement, by its Fly Speed, or else its Climb Speed
 action "change_height" {
@@ -242,7 +298,7 @@ status "flying" {
     effect "change" {
       when      = in_encounter(self)
       attribute = self.MOVE_LEFT
-      by        = max(0, self.TOP_SPEED - max(self.SPEED, self.CLIMB_SPEED))
+      by        = max(0, self.TOP_SPEED - max(self.SPEED, self.CLIMB_SPEED, self.SWIM_SPEED))
     }
   }
   on_end {
@@ -391,7 +447,7 @@ status "draconic_wings" {
     effect "change" {
       when      = in_encounter(self)
       attribute = self.MOVE_LEFT
-      by        = max(0, self.TOP_SPEED - max(self.SPEED, self.CLIMB_SPEED))
+      by        = max(0, self.TOP_SPEED - max(self.SPEED, self.CLIMB_SPEED, self.SWIM_SPEED))
     }
   }
   on_end {

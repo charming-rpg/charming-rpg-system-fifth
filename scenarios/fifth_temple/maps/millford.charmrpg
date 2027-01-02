@@ -133,9 +133,9 @@ map "millford" {
     look   = "stone"
   }
 
-  # The stream: Fifth doubles a step's cost on terrain called difficult,
-  # but at the ford
-  terrain "difficult" {
+  # The stream, which is swum but at the ford: Fifth doubles a step's cost on
+  # terrain called deep_water, for one with no Swim Speed
+  terrain "deep_water" {
     label  = "The stream"
     color  = "#4f7a8a"
     ground = "river"

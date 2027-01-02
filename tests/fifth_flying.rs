@@ -604,13 +604,124 @@ fn a_stat_block_shows_its_swim_and_burrow_speeds() {
     }
 }
 
-/// Neither is a speed an action moves by on the map, so a Giant Shark on it
-/// goes as far as its Speed, 5 feet, and its movement is refilled to that.
+/// A Swim Speed is no speed over the ground: a Giant Shark there goes as far as
+/// its Speed, 5 feet, with no water by it to swim in.
 #[test]
 fn a_swim_speed_is_no_movement_over_the_ground() {
     let mut game = orla_game(1, "ashore");
-    let shark = bring(&mut game, "giant_shark", 7, 4);
-    assert_eq!(number(&game, shark, "TOP_SPEED"), 5);
+    let (shark, goblin) = (bring(&mut game, "giant_shark", 7, 4), id(&game, "goblin_1"));
+    accepted(game.set_encounter(true, Some(vec![shark, goblin])).unwrap());
+    assert_eq!(labels(&game, shark, "walk"), ["Move (5 feet left)"]);
+    assert!(labels(&game, shark, "swim").is_empty());
+}
+
+/// The crypt with deep water from wall to wall, columns 2 to 7 of it, and a
+/// part of that which is rough too, rows 8 and 9.
+fn flooded(name: &str) -> Game<MemoryStorage> {
+    let water = (
+        "  base      = \"flagstone\"\n",
+        "  base      = \"flagstone\"\n\n  terrain \"deep_water\" {\n    cells = [rect(point(2, 0), point(7, 9))]\n  }\n  terrain \"difficult\" {\n    cells = [rect(point(2, 8), point(7, 9))]\n  }\n",
+    );
+    let defs = crypt_defs_with("", water, name);
+    Game::create_seeded(defs, MemoryStorage::default(), Box::new(FixedClock(0)), 1).unwrap()
+}
+
+/// Cells in a row, from one column to another.
+fn along(row: i64, from: i64, to: i64) -> Vec<(i64, i64)> {
+    (from..=to).map(|x| (x, row)).collect()
+}
+
+/// Swimming (SRD 5.2.1): "While you're swimming, each foot of movement costs 1
+/// extra foot (2 extra feet in Difficult Terrain). You ignore this extra cost
+/// if you have a Swim Speed and use it to swim." Of two with a Speed of 30, one
+/// with a Swim Speed crosses 30 feet of deep water, and one without is out of
+/// movement half way.
+#[test]
+fn a_swim_speed_crosses_deep_water_and_a_speed_goes_half_as_far() {
+    let mut game = flooded("swim");
+    let (brannoc, goblin) = (id(&game, "brannoc"), id(&game, "goblin_1"));
+    stand(&mut game, goblin, 12, 2);
+    stand(&mut game, brannoc, 1, 2);
+    accepted(
+        game.set_encounter(true, Some(vec![brannoc, goblin]))
+            .unwrap(),
+    );
+    assert_eq!(number(&game, brannoc, "SPEED"), 30);
+    assert!(labels(&game, brannoc, "swim").is_empty(), "no Swim Speed");
+    let far = walk(&mut game, brannoc, "walk", &along(2, 2, 5));
+    assert!(matches!(far, Outcome::Rejected { .. }), "{far:?}");
+    accepted(walk(&mut game, brannoc, "walk", &along(2, 2, 4)));
+    assert_eq!(number(&game, brannoc, "MOVE_LEFT"), 0);
+
+    // A ranger's Roving: a Swim Speed equal to its Speed
+    let mut game = flooded("swim");
+    let (brannoc, goblin) = (id(&game, "brannoc"), id(&game, "goblin_1"));
+    take_class(&mut game, brannoc, "ranger", 5);
+    set_level(&mut game, brannoc, "RANGER_LEVEL", 6);
+    stand(&mut game, goblin, 12, 2);
+    stand(&mut game, brannoc, 1, 2);
+    accepted(
+        game.set_encounter(true, Some(vec![brannoc, goblin]))
+            .unwrap(),
+    );
+    let speed = number(&game, brannoc, "SWIM_SPEED");
+    assert_eq!(speed, number(&game, brannoc, "SPEED"));
+    let left = |feet: i64| vec![format!("Swim ({feet} feet left)")];
+    assert_eq!(labels(&game, brannoc, "swim"), left(speed));
+    accepted(walk(&mut game, brannoc, "swim", &along(2, 2, 7)));
+    assert_eq!(number(&game, brannoc, "MOVE_LEFT"), speed - 30);
+}
+
+/// A turn's movement is enough for the whole of a Swim Speed, though the Speed
+/// is less: a Reef Shark (Speed 5, Swim 30) goes the length of the water.
+#[test]
+fn a_shark_swims_farther_than_its_speed_in_one_move() {
+    let mut game = flooded("shark");
+    let (shark, goblin) = (bring(&mut game, "reef_shark", 2, 2), id(&game, "goblin_1"));
+    stand(&mut game, goblin, 12, 2);
+    accepted(game.set_encounter(true, Some(vec![shark, goblin])).unwrap());
+    accepted(walk(&mut game, shark, "swim", &along(2, 3, 7)));
+    assert_eq!(labels(&game, shark, "swim"), ["Swim (5 feet left)"]);
+    // All of its Speed is spent, so it cannot walk out as well
+    assert!(labels(&game, shark, "walk").is_empty());
+}
+
+/// A Swim Speed is counted against the others, as each is, goes no farther
+/// than the water, and pays for Difficult Terrain: a Crocodile (Speed 20, Swim
+/// 30). Knocked Prone it only crawls, and what Dashes in the water does it by
+/// its Swim Speed.
+#[test]
+fn a_crocodile_swims_by_its_swim_speed_and_leaves_the_water_by_its_speed() {
+    let mut game = flooded("crocodile");
+    let (crocodile, goblin) = (bring(&mut game, "crocodile", 3, 2), id(&game, "goblin_1"));
+    stand(&mut game, goblin, 12, 2);
+    accepted(
+        game.set_encounter(true, Some(vec![crocodile, goblin]))
+            .unwrap(),
+    );
+    assert_eq!(labels(&game, crocodile, "swim"), ["Swim (30 feet left)"]);
+    assert_eq!(labels(&game, crocodile, "walk"), ["Move (20 feet left)"]);
+    // Not onto the bank, two cells past the water's edge
+    let ashore = walk(&mut game, crocodile, "swim", &along(2, 4, 9));
+    assert!(matches!(ashore, Outcome::Rejected { .. }), "{ashore:?}");
+    // 15 feet by water leaves 15 swimming and 5 walking
+    accepted(walk(&mut game, crocodile, "swim", &along(2, 4, 6)));
+    assert_eq!(labels(&game, crocodile, "swim"), ["Swim (15 feet left)"]);
+    assert_eq!(labels(&game, crocodile, "walk"), ["Move (5 feet left)"]);
+    // A Dash in the water adds the Swim Speed
+    let dash = offer(&game, crocodile, "dash", "Dash");
+    accepted(take(&mut game, crocodile, "dash", dash));
+    assert_eq!(labels(&game, crocodile, "swim"), ["Swim (45 feet left)"]);
+
+    // Rough water costs a swimmer 1 extra foot, and another without the speed
+    stand(&mut game, crocodile, 2, 8);
+    accepted(walk(&mut game, crocodile, "swim", &along(8, 3, 4)));
+    assert_eq!(labels(&game, crocodile, "swim"), ["Swim (25 feet left)"]);
+    accepted(walk(&mut game, crocodile, "walk", &along(8, 5, 5)));
+    assert_eq!(labels(&game, crocodile, "swim"), ["Swim (10 feet left)"]);
+
+    start(&mut game, crocodile, "prone");
+    assert!(labels(&game, crocodile, "swim").is_empty());
 }
 
 /// Roving (SRD 5.2.1, Ranger): "You also have a Climb Speed and a Swim Speed
